@@ -1,0 +1,141 @@
+package app.woodyard.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+
+/** The four main tabs, left to right, with the raised + in the middle. */
+enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
+    Home("Home", WyIcons.Home, Route.Home),
+    Warehouses("Warehouses", WyIcons.Warehouse, Route.Warehouses),
+    People("People", WyIcons.People, Route.People),
+    Reports("Reports", WyIcons.Chart, Route.Reports),
+}
+
+/** Full-width solid white bottom bar. Active tab = soft light green block. */
+@Composable
+fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab) -> String = { it.label }) {
+    val router = LocalRouter.current
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .topBorder()
+            .navigationBarsPadding()
+            .height(76.dp)
+            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MainTab.entries.forEachIndexed { i, tab ->
+            if (i == 2) PlusButton { router.push(Route.NewEntry) }
+            NavItem(tab, labels(tab), tab == current) { if (tab != current) router.reset(tab.route) }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.NavItem(tab: MainTab, label: String, active: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .weight(1f)
+            .height(56.dp)
+            .clip(rounded(16))
+            .background(if (active) Wy.Primary100 else Color.Transparent)
+            .press(onClick = onClick)
+            .semantics { selected = active },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        val color = if (active) Wy.Primary800 else Wy.Nav
+        WyIcon(tab.icon, 24.dp, color, if (active) 2.2f else 2f)
+        Text(label, style = ts(13, if (active) 800 else 600, color), maxLines = 1)
+    }
+}
+
+/** Raised green + that opens New entry. */
+@Composable
+private fun PlusButton(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .offset(y = (-15).dp)
+            .size(60.dp)
+            .boxShadow(CircleShape, 2.dp, 6.dp, Color(0x2E101828))
+            .clip(CircleShape)
+            .background(Wy.Primary)
+            .border(4.dp, Color.White, CircleShape)
+            .press(onClick = onClick)
+            .semantics { contentDescription = "New entry" },
+        contentAlignment = Alignment.Center,
+    ) { WyIcon(WyIcons.Plus, 26.dp, Color.White, 2.8f) }
+}
+
+/** Header of a main tab: 22 px title (or the logo on Home) and icon buttons on the right. */
+@Composable
+fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().height(60.dp).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, Modifier.weight(1f), style = WyType.TabTitle)
+        actions()
+    }
+}
+
+/** Frame of a main tab: header, scrolling body (16 px sides, 12 px gaps) and the bottom bar. */
+@Composable
+fun TabScreen(
+    tab: MainTab,
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    navLabels: (MainTab) -> String = { it.label },
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
+        header()
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+        BottomNav(tab, labels = navLabels)
+    }
+}

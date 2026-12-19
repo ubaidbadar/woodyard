@@ -1,0 +1,229 @@
+package app.woodyard.data.model
+
+import androidx.compose.runtime.Immutable
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Tones
+import java.time.LocalDate
+
+/*
+ * What the app saves (Data model board). Totals are never typed: stock and balances are
+ * worked out from entries, so two phones adding entries offline never overwrite each other.
+ * Money is whole rupees (Long). Weight is kept in kg (Double).
+ */
+
+enum class Role(val label: String) { Owner("Owner"), Manager("Manager"), Assistant("Assistant") }
+
+@Immutable
+data class Session(val userId: String, val name: String, val username: String, val phone: String = "")
+
+@Immutable
+data class Business(
+    val id: String,
+    val name: String,
+    val role: Role,
+    val detail: String,
+    val trialDaysLeft: Int? = null,
+    val kgPerMunn: Double = 40.0,
+)
+
+enum class PersonType(val label: String, val plural: String, val tone: Tone) {
+    Workshop("Workshop", "Workshops", Tones.Workshop),
+    Buyer("Buyer", "Buyers", Tones.Buyer),
+    Labourer("Labourer", "Labour", Tones.Labour),
+    TruckOwner("Truck owner", "Truck owners", Tones.Truck),
+    Driver("Driver", "Drivers", Tones.Truck),
+    Staff("Staff", "Staff", Tones.Green),
+    Other("Other", "Others", Tones.Off),
+}
+
+/**
+ * One list for everyone. [balance] is worked out from entries:
+ * workshop + = advance they still hold, buyer + = they owe you, labourer/truck owner + = you owe them.
+ */
+@Immutable
+data class Person(
+    val id: String,
+    val name: String,
+    val type: PersonType,
+    val city: String,
+    val area: String = "",
+    val phone: String = "",
+    val fatherName: String = "",
+    val rate: String? = null,
+    /** Main balance, sign meaning depends on [type] (see class doc). */
+    val balance: Long = 0,
+    /** Advance given and the part already used in bills or cut from wages. */
+    val advanceGiven: Long = 0,
+    val advanceUsed: Long = 0,
+    /** Labourer: wages earned and already settled. */
+    val wagesEarned: Long = 0,
+    val wagesSettled: Long = 0,
+    /** Buyer: total sold and received. */
+    val sold: Long = 0,
+    val received: Long = 0,
+    /** Short line like "paid 7 days ago" or "2 jobs this week". */
+    val lastActivity: String = "",
+    val note: String = "",
+) {
+    val advanceLeft get() = advanceGiven - advanceUsed
+    val wagesDue get() = wagesEarned - wagesSettled
+    val place get() = if (area.isBlank()) city else "$area, $city"
+}
+
+@Immutable
+data class Warehouse(
+    val id: String,
+    val name: String,
+    val city: String,
+    val stockKg: Double,
+    val address: String = "",
+    val inCharge: String? = null,
+    val rent: Long = 0,
+    val capacityKg: Double = 0.0,
+    val avgCostPerMunn: Long = 0,
+    val active: Boolean = true,
+)
+
+enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
+
+/** One labourer's pick-up from one workshop, inside a collection run. */
+@Immutable
+data class Pickup(
+    val id: String,
+    val labourerId: String,
+    val workshopId: String,
+    val kg: Double,
+    val ratePerMunn: Long,
+    val slipPhotos: Int = 0,
+) {
+    val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+}
+
+@Immutable
+data class Cost(val label: String, val amount: Long)
+
+enum class EntryKind { StockIn, Truck, MoneyIn, MoneyOut, Advance, Wages, Expense, Move, Correction }
+
+enum class EntryStatus(val label: String, val tone: Tone) {
+    Done("Done", Tones.Success),
+    Paid("Paid", Tones.Success),
+    PartPaid("Part paid", Tones.Warn),
+    Unpaid("Unpaid", Tones.Danger),
+    Cancelled("Cancelled", Tones.Off),
+    OnRoad("On road", Tones.Green),
+}
+
+/** A line in the day book / today list. */
+@Immutable
+data class Entry(
+    val id: String,
+    val kind: EntryKind,
+    val title: String,
+    val detail: String,
+    val amount: Long = 0,
+    val weightKg: Double = 0.0,
+    val date: LocalDate,
+    val time: String = "",
+    val by: String = "",
+    val warehouseId: String? = null,
+    val status: EntryStatus = EntryStatus.Done,
+    val photos: Int = 0,
+)
+
+enum class TruckStep(val label: String) { Loaded("Loaded"), OnRoad("On road"), Delivered("Delivered") }
+
+@Immutable
+data class TruckDrop(val buyerId: String, val kg: Double, val ratePerMunn: Long, val receivedKg: Double? = null) {
+    val amount: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+}
+
+@Immutable
+data class Truck(
+    val id: String,
+    val number: String,
+    val warehouseId: String,
+    val ownerId: String?,
+    val driver: String,
+    val kg: Double,
+    val drops: List<TruckDrop>,
+    val loadingLabour: Long,
+    val rent: Long,
+    val rentBy: RentBy,
+    val otherCosts: List<Cost>,
+    val avgCostPerMunn: Long,
+    val step: TruckStep,
+    val date: LocalDate,
+    val time: String = "",
+    val slipPhotos: Int = 0,
+) {
+    val sale get() = drops.sumOf { it.amount }
+    val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
+    val costs get() = loadingLabour + (if (rentBy == RentBy.Me) rent else 0) + otherCosts.sumOf { it.amount }
+    val profit get() = sale - sawdustCost - costs
+}
+
+enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }
+
+enum class PayMethod(val label: String) { Cash("Cash"), Bank("Bank"), JazzCash("JazzCash"), Easypaisa("Easypaisa"), Cheque("Cheque") }
+
+/** One line in a person's ledger. [change] + / − as shown in the ledger. */
+@Immutable
+data class LedgerLine(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val change: Long,
+    val balanceAfter: Long,
+    val date: LocalDate,
+    val hasSlip: Boolean = false,
+    val cancelled: Boolean = false,
+)
+
+enum class SlipKind(val label: String) { StockIn("Stock in slip"), Weighbridge("Weighbridge slip"), Receipt("Receipt"), Person("Person"), Cnic("CNIC") }
+
+@Immutable
+data class Slip(val id: String, val kind: SlipKind, val title: String, val date: LocalDate? = null, val uri: String? = null)
+
+enum class ReminderKind(val label: String) { ToTake("To take"), ToPay("To pay"), Wages("Wages") }
+
+@Immutable
+data class Reminder(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val amount: Long,
+    val kind: ReminderKind,
+    val date: LocalDate,
+    val personId: String? = null,
+    val done: Boolean = false,
+)
+
+@Immutable
+data class ExpenseType(val id: String, val name: String, val urdu: String, val icon: String = "receipt", val shown: Boolean = true)
+
+@Immutable
+data class MeasureUnit(val id: String, val name: String, val kg: Double, val main: Boolean = false)
+
+@Immutable
+data class StaffMember(
+    val id: String,
+    val name: String,
+    val username: String,
+    val role: Role,
+    val warehouses: String,
+    val isYou: Boolean = false,
+)
+
+enum class ChangeKind(val label: String) { Edited("Edited"), Cancelled("Cancelled"), Deleted("Deleted") }
+
+@Immutable
+data class Change(
+    val id: String,
+    val what: String,
+    val kind: ChangeKind,
+    val who: String,
+    val time: String,
+    val from: String? = null,
+    val to: String? = null,
+    val reason: String? = null,
+)

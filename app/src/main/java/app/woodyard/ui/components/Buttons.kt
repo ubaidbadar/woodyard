@@ -1,0 +1,210 @@
+package app.woodyard.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.ts
+
+/** Button sizes used in the design. */
+enum class ButtonSize(val height: Dp, val font: Int, val weight: Int) {
+    /** Save bar button: 48 px, white 19 px text. */
+    Bar(48.dp, 19, 600),
+    /** Full-width block button (sign-in screens, sheets): 52 px, 16 px bold. */
+    Block(52.dp, 16, 700),
+    /** Big 52 px button with 19 px heavy text (Start, Open, Done). */
+    Hero(52.dp, 19, 800),
+}
+
+/** The one green main button. Disabled = grey, as on the "Form with errors" screen. */
+@Composable
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: ButtonSize = ButtonSize.Bar,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    icon: WyIconPath? = null,
+) {
+    val bg = if (enabled) Wy.Primary else Wy.BarBorder
+    val fg = if (enabled) Color.White else Color(0xFF667085)
+    Row(
+        modifier
+            .height(size.height)
+            .clip(Pill)
+            .background(bg)
+            .press(enabled && !loading, onClick)
+            .semantics { role = Role.Button }
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = fg, strokeWidth = 2.5.dp)
+        else if (icon != null) WyIcon(icon, 20.dp, fg, 2.4f)
+        Text(text, style = ts(size.font, size.weight, fg), maxLines = 1)
+    }
+}
+
+/** White button with a green border (Use fingerprint, Back). */
+@Composable
+fun OutlineButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Wy.Primary700,
+    border: Color = Wy.Primary,
+    icon: WyIconPath? = null,
+    height: Dp = 52.dp,
+    padding: Dp = 24.dp,
+    fontSize: Int = 16,
+) {
+    Row(
+        modifier
+            .height(height)
+            .clip(Pill)
+            .background(Color.White)
+            .border(1.5.dp, border, Pill)
+            .press(onClick = onClick)
+            .semantics { role = Role.Button }
+            .padding(horizontal = padding),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) WyIcon(icon, 20.dp, color, 2f)
+        Text(text, style = ts(fontSize, 700, color), maxLines = 1)
+    }
+}
+
+/** Grey-bordered "Back" button next to a main button. */
+@Composable
+fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, text: String = "Back") =
+    OutlineButton(text, onClick, modifier, color = Wy.Label, border = Wy.Border, padding = 20.dp)
+
+/** Red outlined button for "Cancel entry" and other undo-able destructive actions. */
+@Composable
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
+
+/** White pill with shadow: the quiet "Cancel" button. */
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 52.dp) {
+    Box(
+        modifier
+            .height(height)
+            .softShadow(Pill)
+            .clip(Pill)
+            .background(Color.White)
+            .press(onClick = onClick)
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = ts(16, 600, Wy.Label)) }
+}
+
+/** Dashed green "+ Add ..." button. */
+@Composable
+fun DashedButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 46.dp,
+    radius: Dp = 14.dp,
+    icon: WyIconPath? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .dashedBorder(Wy.Primary, radius)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .press(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) WyIcon(icon, 20.dp, Wy.Primary700, 2.4f)
+        Text(text, style = ts(14, 700, Wy.Primary700))
+    }
+}
+
+/** CSS `border: 1.5px dashed color`. */
+fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 1.5.dp) = drawBehind {
+    val w = width.toPx()
+    drawRoundRect(
+        color = color,
+        topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        cornerRadius = CornerRadius(radius.toPx()),
+        style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * density, 3f * density))),
+    )
+}
+
+/** 44 x 44 icon button (`.ib`). */
+@Composable
+fun IconButton(
+    icon: WyIconPath,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Wy.Label,
+    iconSize: Dp = 22.dp,
+    stroke: Float = 2f,
+) {
+    Box(
+        modifier
+            .size(44.dp)
+            .clip(rounded(12))
+            .press(onClick = onClick)
+            .semantics { role = Role.Button; this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) { WyIcon(icon, iconSize, color, stroke) }
+}
+
+/** Text link in dark green, 44 px tall so it is easy to tap. */
+@Composable
+fun LinkText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 14, weight: Int = 700) {
+    Box(modifier.height(44.dp).press(onClick = onClick), contentAlignment = Alignment.Center) {
+        Text(text, style = ts(size, weight, Wy.Primary700))
+    }
+}
+
+
+/** `.chip` sized as a 52 px bar button ("Back", "Cancel", "+ Entry" in save bars). */
+@Composable
+fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, padding: Dp = 20.dp) {
+    Box(
+        modifier
+            .height(52.dp)
+            .clip(Pill)
+            .background(Color.White)
+            .border(1.dp, Wy.Border, Pill)
+            .press(onClick = onClick)
+            .padding(horizontal = padding),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = ts(14, 600, Wy.Label), maxLines = 1) }
+}

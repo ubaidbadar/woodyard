@@ -1,0 +1,43 @@
+package app.woodyard.feature.common
+
+import androidx.compose.ui.graphics.Color
+import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.util.Fmt
+
+/** Icon and soft colour for each kind of entry, same on Home, Day book and Search. */
+fun EntryKind.visual(): Pair<WyIconPath, Tone> = when (this) {
+    EntryKind.StockIn -> WyIcons.StockIn to Tones.Green
+    EntryKind.Truck -> WyIcons.Truck to Tones.Buyer
+    EntryKind.MoneyIn -> WyIcons.Cash to Tones.Success
+    EntryKind.MoneyOut, EntryKind.Advance -> WyIcons.Cash to Tones.Workshop
+    EntryKind.Wages -> WyIcons.Person to Tones.Labour
+    EntryKind.Expense -> WyIcons.Receipt to Tones.Off.copy(fg = Wy.Label)
+    EntryKind.Move -> WyIcons.Move to Tones.Off.copy(fg = Wy.Label)
+    EntryKind.Correction -> WyIcons.Trend to Tones.Off.copy(fg = Wy.Label)
+}
+
+/** "Words say who owes whom." Text and colour for a person's balance. */
+fun Person.balanceLabel(): Pair<String, Color>? {
+    val b = balance
+    if (b == 0L) return null
+    return when (type) {
+        PersonType.Workshop -> if (b > 0) "Advance ${Fmt.rs(b)}" to Wy.Primary700 else "You owe ${Fmt.rs(b)}" to Wy.MoneyOut
+        PersonType.Buyer -> if (b > 0) "Owes you ${Fmt.rs(b)}" to Wy.MoneyIn else "You owe ${Fmt.rs(b)}" to Wy.MoneyOut
+        else -> if (b > 0) "You owe ${Fmt.rs(b)}" to Wy.MoneyOut else "Owes you ${Fmt.rs(b)}" to Wy.MoneyIn
+    }
+}
+
+/** Grey line under a person's name in pickers: what matters for that field. */
+fun Person.pickerLine(): String = when (type) {
+    PersonType.Workshop -> "$city · " + if (advanceLeft > 0) "Advance left ${Fmt.rs(advanceLeft)}" else "No advance"
+    PersonType.Labourer -> "Wages due ${Fmt.rs(wagesDue)} · Advance left ${Fmt.rs(advanceLeft)}"
+    PersonType.Buyer -> "$city · owes you ${Fmt.rs(balance.coerceAtLeast(0))}"
+    else -> "${type.label} · $city"
+}

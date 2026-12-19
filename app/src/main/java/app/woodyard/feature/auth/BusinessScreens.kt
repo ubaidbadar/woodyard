@@ -1,0 +1,168 @@
+package app.woodyard.feature.auth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import app.woodyard.app.useAuth
+import app.woodyard.data.model.Business
+import app.woodyard.data.model.Role
+import app.woodyard.data.useLive
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.ui.components.Avatar
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.components.Choice
+import app.woodyard.ui.components.DashedButton
+import app.woodyard.ui.components.FieldLabel
+import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.QueryView
+import app.woodyard.ui.components.SaveBar
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.SelectField
+import app.woodyard.ui.components.Tag
+import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.press
+import app.woodyard.ui.components.rounded
+import app.woodyard.ui.components.softShadow
+import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.schema
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+import app.woodyard.util.Fmt
+import kotlinx.coroutines.launch
+
+/** One login can open several businesses. The chosen card has a green border. */
+@Composable
+fun ChooseBusinessScreen() {
+    val auth = useAuth()
+    val router = LocalRouter.current
+    val scope = rememberCoroutineScope()
+    val businesses = useLive { auth.businesses() }
+    var chosen by remember { mutableStateOf<String?>(null) }
+    val list = businesses.data.orEmpty()
+    val selected = chosen ?: list.firstOrNull()?.id
+    val open: (String) -> Unit = { id -> scope.launch { auth.openBusiness(id); router.reset(Route.Home) } }
+
+    Screen(
+        top = { TopBar("Choose business") },
+        spacing = 12.dp,
+        bottom = {
+            SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                Text(list.firstOrNull()?.let { "Last used: ${it.name}" }.orEmpty(), Modifier.weight(1f), style = WyType.Muted)
+                PrimaryButton("Open", { selected?.let(open) }, size = ButtonSize.Hero, enabled = selected != null)
+            }
+        },
+    ) {
+        Text("One login can open more than one business. Records of each business stay separate.", style = ts(15, 400, Wy.Muted))
+        QueryView(businesses) { items ->
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items.forEach { b -> BusinessCard(b, b.id == selected) { chosen = b.id; open(b.id) } }
+            }
+        }
+        DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
+    }
+}
+
+@Composable
+private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
+    val shape = rounded(20)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (selected) Modifier else Modifier.softShadow(shape))
+            .background(Color.White, shape)
+            .border(2.dp, if (selected) Wy.Primary else Color.Transparent, shape)
+            .press(onClick = onClick)
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(Fmt.initials(b.name), Tones.Green, 48.dp)
+        Column(Modifier.weight(1f)) {
+            Text(b.name, style = ts(16, 700))
+            Text(b.detail, style = WyType.Muted)
+            val tag = when {
+                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.Green.copy(fg = Color(0xFF33691E))
+                b.role != Role.Owner -> "Staff" to Tones.Off
+                else -> null
+            }
+            if (tag != null) Tag(tag.first, tag.second, Modifier.padding(top = 6.dp))
+        }
+        WyIcon(WyIcons.ChevronRight, 20.dp, Color(0xFF667085))
+    }
+}
+
+private val munnChoices = listOf(
+    Choice(40.0, "40 kg", "Usual munn today", icon = WyIcons.Trend, tone = Tones.Green),
+    Choice(37.32, "37.32 kg", "Old munn", icon = WyIcons.Trend, tone = Tones.Green),
+)
+
+private val setupSchema = schema {
+    required("name", "Type the business name.")
+    required("warehouse", "Name your first warehouse.")
+    required("city", "Type the city.")
+}
+
+/** "Set up your business": three quick answers, then the first-time Home. */
+@Composable
+fun SetUpBusinessScreen() {
+    val auth = useAuth()
+    val router = LocalRouter.current
+    Form(
+        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0),
+        schema = setupSchema,
+        onSubmit = {
+            auth.createBusiness(data.string("name"), data.string("warehouse"), data.string("city"), data.get("kgPerMunn"))
+            router.reset(Route.Home)
+        },
+    ) {
+        Screen(
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
+            spacing = 16.dp,
+            bottom = {
+                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                    PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
+                }
+            },
+        ) {
+            BrandRow()
+            PageTitle("Set up your business", "Your account is ready. Three quick answers and you are ready.")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FieldLabel("Language")
+                LanguageTabs(Modifier.fillMaxWidth())
+            }
+            TextInput(register("name"), "Business name")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))
+                TextInput(register("city"), "City", Modifier.weight(1f))
+            }
+            SelectField(
+                register<Double>("kgPerMunn"), "1 munn is", "How heavy is 1 munn?", munnChoices,
+                showPicture = false,
+                footer = "The app saves everything in kg, so your old entries never change.",
+                display = { it.title to "You can change this later in Settings" },
+            )
+        }
+    }
+}

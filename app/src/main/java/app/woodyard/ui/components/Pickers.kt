@@ -1,0 +1,211 @@
+package app.woodyard.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.woodyard.ui.form.Field
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+
+/** What a choice shows: picture (initials or icon), name and a small grey line. */
+@Immutable
+data class Choice<T>(
+    val value: T,
+    val title: String,
+    val subtitle: String? = null,
+    val initials: String? = null,
+    val icon: WyIconPath? = null,
+    val tone: Tone? = null,
+    /** Used by the city chips in long lists. */
+    val group: String? = null,
+)
+
+@Composable
+private fun ChoicePicture(choice: Choice<*>) {
+    val tone = choice.tone ?: return
+    when {
+        choice.icon != null -> IconCircle(choice.icon, tone, 40.dp, 20.dp)
+        choice.initials != null -> Avatar(choice.initials, tone, 40.dp)
+    }
+}
+
+/** The field that opens a sheet (`.pick`): picture, name, grey line, chevron. */
+@Composable
+fun PickButton(
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    height: Dp = 56.dp,
+    error: Boolean = false,
+    placeholder: Boolean = false,
+    centered: Boolean = false,
+    chevron: Boolean = !centered,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(rounded(16))
+            .background(Color.White)
+            .fieldBorder(false, error, 16.dp)
+            .press(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        Column(if (centered) Modifier else Modifier.weight(1f)) {
+            Text(
+                title, style = ts(15, 600, if (placeholder) Wy.Muted else Wy.Text),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle != null) Text(subtitle, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (chevron) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
+    }
+}
+
+/** One big row in a sheet. Chosen = green tint, green border, tick. */
+@Composable
+fun SheetRow(choice: Choice<*>, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(rounded(14))
+            .background(if (selected) Wy.Primary50 else Color.Transparent)
+            .border(1.5.dp, if (selected) Wy.Primary else Color.Transparent, rounded(14))
+            .press(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ChoicePicture(choice)
+        Column(Modifier.weight(1f)) {
+            Text(choice.title, style = ts(15, if (selected) 700 else 600))
+            if (choice.subtitle != null) Text(choice.subtitle, style = WyType.Muted)
+        }
+        RadioDot(selected)
+    }
+}
+
+/** Last row of every sheet: dashed "+ New ...". */
+@Composable
+fun SheetAddRow(text: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .dashedBorder(Wy.Primary, 14.dp)
+            .clip(rounded(14))
+            .press(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WyIcon(WyIcons.Plus, 20.dp, Wy.Primary700, 2.4f)
+        Text(text, style = ts(15, 700, Wy.Primary700))
+    }
+}
+
+/**
+ * The sheet behind every dropdown. With more than 6 rows it shows a search box and city chips.
+ * The search text and chosen chip live here, not in the screen.
+ */
+@Composable
+fun <T> ChoiceSheet(
+    title: String,
+    choices: List<Choice<T>>,
+    selected: T?,
+    onPick: (T) -> Unit,
+    onClose: () -> Unit,
+    searchHint: String = "Search name or phone",
+    addLabel: String? = null,
+    onAdd: () -> Unit = {},
+    footer: String? = null,
+) {
+    var query by remember { mutableStateOf("") }
+    var group by remember { mutableStateOf<String?>(null) }
+    val groups = remember(choices) { choices.mapNotNull { it.group }.distinct() }
+    val long = choices.size > 6 || groups.size > 1
+
+    Sheet(title, onClose) {
+        if (long) SheetSearch(query, { query = it }, searchHint)
+        if (long && groups.size > 1) {
+            ChipRow(listOf<Pair<String?, String>>(null to "All cities") + groups.map { it to it }, group, { group = it })
+        }
+        choices
+            .filter { group == null || it.group == group }
+            .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.orEmpty().contains(query, true) }
+            .forEach { c -> SheetRow(c, c.value == selected) { onPick(c.value); onClose() } }
+        if (addLabel != null) SheetAddRow(addLabel) { onClose(); onAdd() }
+        if (footer != null) Text(footer, style = WyType.Muted)
+    }
+}
+
+/**
+ * Label + pick button + sheet, bound to a form field. The open/close state is owned here
+ * through [Overlay], so the screen never has to hold it.
+ */
+@Composable
+fun <T> SelectField(
+    field: Field<T>,
+    label: String?,
+    sheetTitle: String,
+    choices: List<Choice<T>>,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Choose",
+    height: Dp = 56.dp,
+    showPicture: Boolean = true,
+    addLabel: String? = null,
+    onAdd: () -> Unit = {},
+    searchHint: String = "Search name or phone",
+    footer: String? = null,
+    hint: String? = null,
+    display: (Choice<T>) -> Pair<String, String?> = { it.title to it.subtitle },
+) {
+    val chosen = choices.firstOrNull { it.value == field.value }
+    LabeledField(label, modifier, field.error, hint) {
+        Overlay(
+            trigger = { tools ->
+                val (title, sub) = chosen?.let(display) ?: (placeholder to null)
+                PickButton(
+                    title, tools.show, subtitle = sub, height = height, error = field.error != null,
+                    placeholder = chosen == null,
+                    leading = if (showPicture && chosen?.tone != null) ({ ChoicePicture(chosen) }) else null,
+                )
+            },
+        ) { tools ->
+            ChoiceSheet(sheetTitle, choices, field.value, field.onChange, tools.hide, searchHint, addLabel, onAdd, footer)
+        }
+    }
+}

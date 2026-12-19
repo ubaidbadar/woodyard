@@ -1,0 +1,285 @@
+package app.woodyard.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+
+/** White card, radius 20, soft shadow. Pass [onClick] to make the whole card tappable. */
+@Composable
+fun Card(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    padding: PaddingValues = PaddingValues(0.dp),
+    spacing: Dp = 0.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .card()
+            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+            .padding(padding),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        content = content,
+    )
+}
+
+/** Round avatar with initials (`.av`), coloured by person type. */
+@Composable
+fun Avatar(initials: String, tone: Tone, size: Dp = 42.dp, fontSize: Int = 14) {
+    Box(Modifier.size(size).clip(CircleShape).background(tone.bg), contentAlignment = Alignment.Center) {
+        Text(initials, style = ts(fontSize, 700, tone.fg))
+    }
+}
+
+/** Round icon badge (list rows, sheet rows, empty states). */
+@Composable
+fun IconCircle(
+    icon: WyIconPath,
+    tone: Tone = Tones.Green,
+    size: Dp = 36.dp,
+    iconSize: Dp = 18.dp,
+    stroke: Float = 2f,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+) {
+    Box(Modifier.size(size).clip(shape).background(tone.bg), contentAlignment = Alignment.Center) {
+        WyIcon(icon, iconSize, tone.fg, stroke)
+    }
+}
+
+/** Status word in a soft pill: Paid, Part paid, Unpaid, Cancelled, On road. */
+@Composable
+fun Tag(text: String, tone: Tone, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier.clip(Pill).background(tone.bg).padding(horizontal = 10.dp, vertical = 3.dp),
+        style = ts(12, 700, tone.fg),
+    )
+}
+
+/** Message box kinds from the States board. */
+enum class NoticeKind(val bg: Color, val border: Color, val fg: Color, val icon: WyIconPath) {
+    Success(Color(0xFFECFDF3), Color(0xFF6CE9A6), Color(0xFF166534), WyIcons.Check),
+    Warning(Color(0xFFFFFAEB), Color(0xFFFEC84B), Color(0xFF93370D), WyIcons.Info),
+    Error(Color(0xFFFEF3F2), Color(0xFFFDA29B), Color(0xFFB42318), WyIcons.Info),
+    Offline(Color(0xFFFFFAEB), Color(0xFFFEC84B), Color(0xFF93370D), WyIcons.Wifi),
+    Info(Wy.Primary50, Wy.Primary300, Wy.Primary900, WyIcons.Info),
+}
+
+/** "Say what happened and what to do, in one or two short lines." */
+@Composable
+fun Notice(
+    title: String,
+    body: String? = null,
+    kind: NoticeKind = NoticeKind.Info,
+    modifier: Modifier = Modifier,
+    icon: WyIconPath = kind.icon,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(rounded(14))
+            .background(kind.bg)
+            .border(1.dp, kind.border, rounded(14))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        WyIcon(icon, 20.dp, kind.fg)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = ts(14, 700, kind.fg, lineHeight = 1.4.em))
+            if (body != null) Text(body, style = ts(13, 400, kind.fg, lineHeight = 1.4.em))
+        }
+        trailing?.invoke()
+    }
+}
+
+/** Heading above a list, with an optional link on the right ("Today" · "Day book"). */
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = WyType.Section)
+        if (action != null) Text(action, Modifier.press(onClick = onAction), style = ts(13, 600, Wy.Primary700))
+    }
+}
+
+/**
+ * One row in a list card (`.li`): leading avatar/icon, title, grey line, something on the right.
+ * Draws its own divider unless it is the [last] row.
+ */
+@Composable
+fun ListRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    last: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    titleStyle: androidx.compose.ui.text.TextStyle = ts(15, 600),
+    divider: Color = Wy.LineSoft,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+                .padding(padding),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            Column(Modifier.weight(1f)) {
+                Text(title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = WyType.Muted)
+            }
+            trailing?.invoke(this)
+        }
+        if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
+    }
+}
+
+/** Amount on the right of a row, coloured by direction, never colour alone (the words say it too). */
+@Composable
+fun BalanceText(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 13) =
+    Text(text, modifier.widthIn(max = 120.dp), style = ts(size, 700, color), textAlign = TextAlign.End)
+
+/** Big green gradient card with white text (stock banner, totals). */
+@Composable
+fun BannerCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    padding: Dp = 20.dp,
+    spacing: Dp = 14.dp,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val shape = rounded(24)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .boxShadow(shape, 12.dp, 28.dp, Color(0x4D3E6E22))
+            .clip(shape)
+            .background(Wy.Banner)
+            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+            .padding(padding),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        content = content,
+    )
+}
+
+/** Small white number card ("Cash in hand Rs 184,500"). */
+@Composable
+fun StatCard(label: String, value: String, modifier: Modifier = Modifier, color: Color = Wy.Text, onClick: (() -> Unit)? = null) {
+    Card(modifier, onClick, PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Text(label, style = ts(13, 500, Wy.Muted))
+        Text(value, Modifier.padding(top = 4.dp), style = ts(20, 800, color, letterSpacing = (-0.01).em))
+    }
+}
+
+/** Grey shapes where a list will be. "No spinner screens." */
+@Composable
+fun SkeletonList(rows: Int = 3, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(rows) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Wy.Line))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.fillMaxWidth(0.6f).height(12.dp).clip(rounded(6)).background(Wy.Line))
+                    Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(rounded(6)).background(Wy.LineSoft))
+                }
+            }
+        }
+    }
+}
+
+/** "Explain, then offer the next step." */
+@Composable
+fun EmptyState(
+    icon: WyIconPath,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    tone: Tone = Tones.Green,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
+    Column(
+        modifier.fillMaxWidth().padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconCircle(icon, tone, 56.dp, 26.dp)
+        Text(title, style = ts(14, 700), textAlign = TextAlign.Center)
+        Text(body, style = WyType.Muted, textAlign = TextAlign.Center)
+        if (action != null) PrimaryButton(action, onAction, size = ButtonSize.Bar)
+    }
+}
+
+/** Shows [Query] states the same way everywhere: grey rows while loading, a red box on error. */
+@Composable
+fun <T> QueryView(
+    query: app.woodyard.data.Query<T>,
+    modifier: Modifier = Modifier,
+    loading: @Composable () -> Unit = { SkeletonList(modifier = modifier) },
+    content: @Composable (T) -> Unit,
+) {
+    val data = query.data
+    when {
+        data != null -> content(data)
+        query.error != null -> Notice("Could not load", query.error, NoticeKind.Error, modifier,
+            trailing = { Text("Try again", Modifier.press(onClick = query.refetch), style = ts(13, 700, Wy.MoneyOut)) })
+        else -> loading()
+    }
+}
+
+/** Settings-style row: round icon, name, grey line, chevron (or anything on the right). */
+@Composable
+fun MenuRow(
+    icon: WyIconPath,
+    title: String,
+    subtitle: String? = null,
+    onClick: (() -> Unit)? = null,
+    last: Boolean = false,
+    tone: Tone = Tones.Green,
+    titleColor: Color = Wy.Text,
+    trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085)) },
+) {
+    ListRow(
+        title, subtitle = subtitle, last = last, onClick = onClick,
+        titleStyle = ts(15, 600, titleColor),
+        leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
+        trailing = trailing,
+    )
+}
