@@ -16,6 +16,12 @@ import app.woodyard.feature.auth.CreateAccountScreen
 import app.woodyard.feature.auth.PinLockScreen
 import app.woodyard.feature.auth.SetUpBusinessScreen
 import app.woodyard.feature.home.HomeScreen
+import app.woodyard.feature.records.CancelEntrySheet
+import app.woodyard.feature.records.DayBookScreen
+import app.woodyard.feature.records.RemindersScreen
+import app.woodyard.feature.records.ReportsScreen
+import app.woodyard.feature.records.SearchScreen
+import app.woodyard.feature.records.SlipsScreen
 import app.woodyard.feature.money.BalancesScreen
 import app.woodyard.feature.money.ExpenseScreen
 import app.woodyard.feature.money.PayWagesScreen
@@ -93,6 +99,11 @@ fun ScreenFor(route: Route) {
         is Route.GiveAdvance -> PaymentScreen(route.personId, moneyIn = false, advance = true)
         is Route.PayWages -> PayWagesScreen(route.personId)
         Route.Expense -> ExpenseScreen()
+        Route.Reports -> ReportsScreen()
+        Route.DayBook -> DayBookScreen()
+        Route.Slips -> SlipsScreen()
+        Route.Search -> SearchScreen()
+        Route.Reminders -> RemindersScreen()
         is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
         Route.AddWarehouse -> AddWarehouseScreen()
         is Route.MoveStock -> MoveStockScreen(route.fromId)
@@ -106,6 +117,7 @@ fun ScreenFor(route: Route) {
 fun SheetFor(route: Route) {
     when (route) {
         Route.NewEntry -> NewEntrySheet()
+        is Route.CancelEntry -> CancelEntrySheet(route.entryId)
         else -> Unit
     }
 }

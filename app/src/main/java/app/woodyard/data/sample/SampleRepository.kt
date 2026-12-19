@@ -10,6 +10,7 @@ import app.woodyard.data.StockInDraft
 import app.woodyard.data.SyncStatus
 import app.woodyard.data.TruckDraft
 import app.woodyard.data.WarehouseMonth
+import app.woodyard.data.CashDay
 import app.woodyard.data.UserError
 import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.Business
@@ -164,6 +165,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
     override fun entries(day: LocalDate?): Flow<List<Entry>> =
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
+    override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
         _entries.map { list -> list.filter { it.warehouseId == warehouseId && it.weightKg != 0.0 } }
     override fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth> =
@@ -187,14 +189,22 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun staff(): Flow<List<StaffMember>> = _staff
     override fun changes(): Flow<List<Change>> = _changes
 
+    override fun cashDay(day: LocalDate): Flow<CashDay> = _entries.map { list ->
+        val mine = list.filter { it.date == day && it.kind != EntryKind.StockIn && it.status != EntryStatus.Cancelled }
+        val moneyIn = mine.filter { it.amount > 0 }.sumOf { it.amount }
+        val moneyOut = -mine.filter { it.amount < 0 }.sumOf { it.amount }
+        CashDay(cash - moneyIn + moneyOut, moneyIn, moneyOut)
+    }
+
     override suspend fun monthReport(month: YearMonth): MonthReport {
         delay(latency)
         return MonthReport(
-            month, sales = 1_182_000, profit = 186_400, costs = 64_200, boughtKg = 3_120 * 40.0, soldKg = 2_950 * 40.0, trucks = 11,
-            weekly = listOf(28_000, 41_000, 52_400, 65_000),
+            month, sales = 1_787_100, profit = 374_350, costs = 153_500, boughtKg = 3_900 * 40.0, soldKg = 3_450 * 40.0, trucks = 11,
+            weekly = listOf(62_000, 101_000, 78_000, 133_350),
             byCity = listOf("Lahore" to 1_480 * 40.0, "Faisalabad" to 960 * 40.0, "Kasur" to 420 * 40.0, "Multan" to 260 * 40.0),
             topBuyers = listOf("Al-Madina Bricks" to 593_600, "Ghazi Bricks" to 300_000, "Noor Bricks" to 226_000),
             costsByType = listOf("Truck rent" to 36_000, "Loading labour" to 14_200, "Warehouse rent" to 52_800, "Tea and food" to 4_100),
+            bought = 1_380_000, expenses = 92_000, wages = 61_500, labourers = 31,
         )
     }
 

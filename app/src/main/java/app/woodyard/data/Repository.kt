@@ -126,7 +126,16 @@ data class MonthReport(
     val byCity: List<Pair<String, Double>>,
     val topBuyers: List<Pair<String, Long>>,
     val costsByType: List<Pair<String, Long>>,
+    val bought: Long = 0,
+    val expenses: Long = 0,
+    val wages: Long = 0,
+    val labourers: Int = 0,
 )
+
+/** Cash for one day: opening, in, out. Closing = opening + in − out. One counter document per day. */
+data class CashDay(val opening: Long, val moneyIn: Long, val moneyOut: Long) {
+    val closing get() = opening + moneyIn - moneyOut
+}
 
 /** Everything inside one business. A Firestore version listens to `businesses/{id}/...`. */
 interface BusinessRepository {
@@ -137,6 +146,7 @@ interface BusinessRepository {
     fun person(id: String): Flow<Person?>
     fun ledger(personId: String): Flow<List<LedgerLine>>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
+    fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>
     fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth>
     fun trucks(): Flow<List<Truck>>
@@ -147,6 +157,7 @@ interface BusinessRepository {
     fun units(): Flow<List<MeasureUnit>>
     fun staff(): Flow<List<StaffMember>>
     fun changes(): Flow<List<Change>>
+    fun cashDay(day: LocalDate): Flow<CashDay>
     suspend fun monthReport(month: java.time.YearMonth): MonthReport
     suspend fun search(text: String): List<Entry>
 

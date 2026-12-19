@@ -110,8 +110,14 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, text: String 
 
 /** Red outlined button for "Cancel entry" and other undo-able destructive actions. */
 @Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false) {
+    if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
+    Box(
+        modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(onClick = onClick)
+            .semantics { role = Role.Button }.padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = ts(16, 700, Color.White), maxLines = 1) }
+}
 
 /** White pill with shadow: the quiet "Cancel" button. */
 @Composable

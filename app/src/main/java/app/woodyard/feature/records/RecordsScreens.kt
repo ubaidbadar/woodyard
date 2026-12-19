@@ -1,0 +1,277 @@
+package app.woodyard.feature.records
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import app.woodyard.app.useRepo
+import app.woodyard.data.model.ReminderKind
+import app.woodyard.data.model.Slip
+import app.woodyard.data.model.SlipKind
+import app.woodyard.data.useLive
+import app.woodyard.data.useQuery
+import app.woodyard.feature.common.asChoices
+import app.woodyard.feature.people.PersonRow
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.platform.usePhotoPicker
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.CheckBox
+import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.DateField
+import app.woodyard.ui.components.EmptyState
+import app.woodyard.ui.components.FieldLabel
+import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.IconCircle
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.MoneyInput
+import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.QueryView
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.SearchBar
+import app.woodyard.ui.components.SectionHeader
+import app.woodyard.ui.components.SelectField
+import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.press
+import app.woodyard.ui.components.rounded
+import app.woodyard.ui.components.softShadow
+import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.schema
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+import app.woodyard.util.Fmt
+import java.time.LocalDate
+import kotlinx.coroutines.launch
+import java.time.temporal.ChronoUnit
+
+// ---------- Slips and photos ----------
+
+private val slipFilters = listOf(
+    null to "All", SlipKind.StockIn to "Stock in", SlipKind.Weighbridge to "Weighbridge slip",
+    SlipKind.Receipt to "Receipts", SlipKind.Person to "People",
+)
+
+/** Every slip and photo, searchable by person, truck or date. */
+@Composable
+fun SlipsScreen() {
+    val repo = useRepo()
+    val pick = usePhotoPicker { }
+    var text by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableStateOf<SlipKind?>(null) }
+    Screen(
+        top = { TopBar("Slips and photos") { IconButton(WyIcons.Camera, "Take photo", pick, iconSize = 20.dp) } },
+        contentPadding = PaddingValues(16.dp),
+        spacing = 16.dp,
+    ) {
+        SearchBar(text, { text = it }, "Person, truck or date", bordered = false)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
+        }
+        QueryView(useLive { repo.slips() }) { all ->
+            val list = all.filter {
+                (kind == null || it.kind == kind || (kind == SlipKind.Person && it.kind == SlipKind.Cnic)) &&
+                    (text.isBlank() || it.title.contains(text, true) || (it.date?.let(Fmt::dayMonth)?.contains(text, true) == true))
+            }
+            if (list.isEmpty()) EmptyState(WyIcons.Camera, "No photos", "Slips you add to entries show here.")
+            list.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { SlipTile(it, Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlipTile(s: Slip, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(rounded(14)).background(Wy.LineSoft).border(1.dp, Wy.Line, rounded(14)),
+            contentAlignment = Alignment.Center,
+        ) { WyIcon(WyIcons.Slip, 30.dp, Color(0xFF667085), 1.6f) }
+        Text(s.kind.label, style = ts(13, 600))
+        Text(listOfNotNull(s.title, s.date?.let(Fmt::dayMonth)).joinToString(" · "), style = WyType.Muted)
+    }
+}
+
+// ---------- Search ----------
+
+/** Search people, entries and photos at once. Typing waits a moment before asking the database. */
+@Composable
+fun SearchScreen() {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    var text by rememberSaveable { mutableStateOf("") }
+    Screen(
+        top = {
+            Row(Modifier.height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(WyIcons.Back, "Back", router::back, color = Wy.Text)
+                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f), bordered = false)
+            }
+        },
+        contentPadding = PaddingValues(16.dp),
+        spacing = 16.dp,
+    ) {
+        if (text.isBlank()) RecentSearches { text = it }
+        else SearchResults(text.trim())
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecentSearches(onPick: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel("Recent")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Al-Madina", "LES-4521", "Bashir").forEach { Chip(it, false, { onPick(it) }) }
+        }
+    }
+}
+
+@Composable
+private fun SearchResults(text: String) {
+    val repo = useRepo()
+    val people = useLive { repo.people() }.data.orEmpty().filter { it.name.contains(text, true) || it.phone.contains(text) || it.city.contains(text, true) }
+    val entries = useQuery(text) { kotlinx.coroutines.delay(250); repo.search(text) }
+    val slips = useLive { repo.slips() }.data.orEmpty().filter { it.title.contains(text, true) }
+    if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> PersonRow(p, i == people.lastIndex) } }
+    entries.data?.takeIf { it.isNotEmpty() }?.let { list -> Group("Entries") { list.forEachIndexed { i, e -> EntryRow(e, i == list.lastIndex, showDay = true) } } }
+    if (slips.isNotEmpty()) Group("Photos") {
+        slips.forEachIndexed { i, s ->
+            ListRow(
+                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = i == slips.lastIndex, titleStyle = ts(14, 600),
+                leading = { IconCircle(WyIcons.Slip, Tones.Off.copy(fg = Wy.Label), 40.dp) },
+            )
+        }
+    }
+    if (people.isEmpty() && slips.isEmpty() && entries.data?.isEmpty() == true) EmptyState(WyIcons.Search, "Nothing found", "Try a name, a truck number or an amount.")
+}
+
+@Composable
+private fun Group(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldLabel(title)
+        Card { content() }
+    }
+}
+
+// ---------- Reminders ----------
+
+/** Payments to take or give, grouped Today / This week / Later / Done. */
+@Composable
+fun RemindersScreen() {
+    val repo = useRepo()
+    var kind by rememberSaveable { mutableStateOf<ReminderKind?>(null) }
+    Screen(
+        top = { TabHeader("Reminders") { Overlay(trigger = { IconButton(WyIcons.Plus, "Add reminder", it.show, color = Wy.Text) }) { AddReminderSheet(it.hide) } } },
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+    ) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("All", kind == null, { kind = null })
+            ReminderKind.entries.forEach { k -> Chip(k.label, kind == k, { kind = k }) }
+        }
+        QueryView(useLive { repo.reminders() }) { all ->
+            val today = LocalDate.now()
+            val list = all.filter { kind == null || it.kind == kind }
+            val groups = listOf(
+                "Today" to list.filter { !it.done && it.date <= today },
+                "This week" to list.filter { !it.done && it.date > today && ChronoUnit.DAYS.between(today, it.date) <= 7 },
+                "Later" to list.filter { !it.done && ChronoUnit.DAYS.between(today, it.date) > 7 },
+                "Done" to list.filter { it.done },
+            ).filter { it.second.isNotEmpty() }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (groups.isEmpty()) EmptyState(WyIcons.Bell, "No reminders", "Add one for a payment you have to take or give.")
+                groups.forEach { (title, items) ->
+                    SectionHeader(title)
+                    Card {
+                        items.forEachIndexed { i, r ->
+                            ListRow(
+                                r.title,
+                                subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
+                                last = i == items.lastIndex,
+                                titleStyle = if (r.done) ts(14, 600, Color(0xFF667085)).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
+                                onClick = { },
+                                leading = { ReminderTick(r.id, r.done) },
+                                trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },
+                            )
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().softShadow(rounded(16)).background(Color.White, rounded(16)).padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    WyIcon(WyIcons.Bell, 20.dp, Wy.Primary700)
+                    Text("You get a phone notification at 9 AM on the day. It works without internet.", style = ts(13, 400, Wy.Label))
+                }
+            }
+        }
+    }
+}
+
+/** Tick box that saves straight away (works offline; Firestore queues the write). */
+@Composable
+private fun ReminderTick(id: String, done: Boolean) {
+    val repo = useRepo()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    Box(Modifier.press { scope.launch { repo.setReminderDone(id, !done) } }) { CheckBox(done) }
+}
+
+@Composable
+private fun AddReminderSheet(onClose: () -> Unit) {
+    val repo = useRepo()
+    val people = useLive { repo.people() }.data.orEmpty()
+    Sheet("Add reminder", onClose) {
+        Form(
+            defaultValues = mapOf("personId" to "", "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to ""),
+            schema = schema { required("personId", "Choose who it is") },
+            onSubmit = {
+                repo.addReminder(data.string("personId"), data.number("amount").toLong(), data.get("date"), data.string("note"))
+                onClose()
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SelectField(register<String>("personId"), "Who", "Who", people.asChoices())
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoneyInput(register("amount"), "Amount", Modifier.weight(1f))
+                    DateField(register("date"), Modifier.weight(1f), height = 48.dp)
+                }
+                TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
+                PrimaryButton("Add reminder", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block, loading = loading)
+            }
+        }
+    }
+}
