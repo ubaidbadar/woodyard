@@ -80,3 +80,13 @@ fun useGoogleIdToken(): suspend () -> String? {
         }
     }
 }
+
+/** Returns a function that copies [text] to the phone's clipboard. */
+@Composable
+fun useCopyText(): (String) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return { text ->
+        context.getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText("WoodYard", text))
+    }
+}

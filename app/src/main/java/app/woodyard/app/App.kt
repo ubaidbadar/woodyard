@@ -81,6 +81,13 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
     }
 }
 
+/** Where the app opens: welcome, choose a business, or straight to Home. */
+fun startRoute(auth: app.woodyard.data.AuthRepository): Route = when {
+    auth.session.value == null -> Route.Intro
+    auth.business.value == null -> Route.ChooseBusiness
+    else -> Route.Home
+}
+
 /** Route → screen. Each screen loads its own data with `useLive` / `useQuery`. */
 @Composable
 fun ScreenFor(route: Route) {

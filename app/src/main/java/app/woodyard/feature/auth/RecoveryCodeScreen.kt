@@ -13,8 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import app.woodyard.platform.useCopyText
+import app.woodyard.platform.useShareText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +82,8 @@ fun RecoveryCodeScreen(code: String, afterSignUp: Boolean = true) {
 /** The code in a big monospace line with Copy and Share buttons. Used again on Account. */
 @Composable
 fun CodeCard(code: String, label: String = "Your recovery code") {
-    val clipboard = LocalClipboardManager.current
+    val copy = useCopyText()
+    val share = useShareText()
     Card(padding = PaddingValues(18.dp), spacing = 12.dp) {
         Text(label, Modifier.align(Alignment.CenterHorizontally), style = ts(13, 600, Wy.Muted))
         Text(
@@ -91,8 +92,8 @@ fun CodeCard(code: String, label: String = "Your recovery code") {
             style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.06.em, color = Wy.Text),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlineButton("Copy", { clipboard.setText(AnnotatedString(code)) }, Modifier.weight(1f), height = 44.dp, padding = 8.dp, fontSize = 14)
-            OutlineButton("Share on WhatsApp", { clipboard.setText(AnnotatedString(code)) }, Modifier.weight(1f), height = 44.dp, padding = 8.dp, fontSize = 14)
+            OutlineButton("Copy", { copy(code) }, Modifier.weight(1f), height = 44.dp, padding = 8.dp, fontSize = 14)
+            OutlineButton("Share on WhatsApp", { share("My WoodYard recovery code: $code") }, Modifier.weight(1f), height = 44.dp, padding = 8.dp, fontSize = 14)
         }
     }
 }
