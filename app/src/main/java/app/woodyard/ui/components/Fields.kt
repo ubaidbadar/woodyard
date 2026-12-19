@@ -108,6 +108,7 @@ fun TextInput(
     textStyle: androidx.compose.ui.text.TextStyle = ts(16),
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    visual: VisualTransformation = VisualTransformation.None,
 ) {
     LabeledField(label, modifier, error, hint) {
         val source = remember { MutableInteractionSource() }
@@ -120,7 +121,7 @@ fun TextInput(
             cursorBrush = SolidColor(Wy.Primary),
             interactionSource = source,
             keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
-            visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+            visualTransformation = if (password) PasswordVisualTransformation() else visual,
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
                 Row(
@@ -156,11 +157,47 @@ fun TextInput(
     height: Dp = 48.dp,
     keyboard: KeyboardType = KeyboardType.Text,
     textStyle: androidx.compose.ui.text.TextStyle = ts(16),
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) = TextInput(
     field.value, field.onChange, modifier, label, placeholder, field.error, hint, height, keyboard,
-    textStyle = textStyle, trailing = trailing,
+    textStyle = textStyle, leading = leading, trailing = trailing,
 )
+
+/** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
+@Composable
+fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = 48.dp) =
+    TextInput(
+        field.value, { v -> field.value = v.filter(Char::isDigit).take(12) }, modifier, label, null, field.error, hint, height,
+        KeyboardType.Number, visual = ThousandsTransformation,
+        leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
+    )
+
+/** Weight: decimals allowed ("120.55"), unit shown at the end. */
+@Composable
+fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, unit: String = "munn", hint: String? = null) =
+    TextInput(
+        field.value, { v -> field.value = v.filter { it.isDigit() || it == '.' } }, modifier, label, null, field.error, hint,
+        keyboard = KeyboardType.Decimal,
+        trailing = { Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) },
+    )
+
+/** Shows 18000 as 18,000 while typing; the stored value stays plain digits. */
+private object ThousandsTransformation : VisualTransformation {
+    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+        val raw = text.text
+        val out = raw.reversed().chunked(3).joinToString(",").reversed()
+        val map = object : androidx.compose.ui.text.input.OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val after = raw.length - offset
+                return out.length - (after + (after - 1).coerceAtLeast(0) / 3)
+            }
+            override fun transformedToOriginal(offset: Int): Int =
+                (offset - out.take(offset).count { it == ',' }).coerceIn(0, raw.length)
+        }
+        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(out), map)
+    }
+}
 
 /** Password field with the eye icon. The show/hide state lives only here. */
 @Composable

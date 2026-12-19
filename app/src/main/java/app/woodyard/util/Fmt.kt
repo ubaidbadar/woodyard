@@ -14,7 +14,7 @@ object Fmt {
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val full = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-    private val weekday = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
+    private val weekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
 
     const val KG_PER_MUNN = 40.0
 

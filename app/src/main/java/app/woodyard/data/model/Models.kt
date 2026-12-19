@@ -68,7 +68,23 @@ data class Person(
     val advanceLeft get() = advanceGiven - advanceUsed
     val wagesDue get() = wagesEarned - wagesSettled
     val place get() = if (area.isBlank()) city else "$area, $city"
+
+    /** "Rs 20 per munn" → 20 (labourer wage or workshop sawdust rate). */
+    val ratePerMunn: Long? get() = rate.amountBefore("per munn")
+
+    /** "Rs 1,200 per day" → 1,200 (labourer on daily wage). */
+    val dailyWage: Long? get() = rate.amountBefore("per day")
+
+    /** Short words for the rate: "Rs 20 per munn" or "Daily wage". */
+    val rateLabel: String get() = if (dailyWage != null) "Daily wage" else rate.orEmpty()
+
+    /** What a labourer earns for carrying [kg] in one run. */
+    fun wageFor(kg: Double, kgPerMunn: Double = 40.0): Long =
+        ratePerMunn?.let { Math.round(kg / kgPerMunn * it) } ?: dailyWage ?: 0
 }
+
+private fun String?.amountBefore(unit: String): Long? =
+    this?.let { Regex("""Rs ([\d,]+) $unit""").find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
 
 @Immutable
 data class Warehouse(
@@ -128,13 +144,27 @@ data class Entry(
     val warehouseId: String? = null,
     val status: EntryStatus = EntryStatus.Done,
     val photos: Int = 0,
+    /** The truck (or other record) this entry belongs to. */
+    val refId: String? = null,
 )
 
 enum class TruckStep(val label: String) { Loaded("Loaded"), OnRoad("On road"), Delivered("Delivered") }
 
 @Immutable
-data class TruckDrop(val buyerId: String, val kg: Double, val ratePerMunn: Long, val receivedKg: Double? = null) {
+data class TruckDrop(
+    val buyerId: String,
+    val kg: Double,
+    val ratePerMunn: Long,
+    val receivedKg: Double? = null,
+    /** Paid against this drop so far. */
+    val paid: Long = 0,
+) {
     val amount: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val status: EntryStatus get() = when {
+        paid <= 0 -> EntryStatus.Unpaid
+        paid < amount -> EntryStatus.PartPaid
+        else -> EntryStatus.Paid
+    }
 }
 
 @Immutable
@@ -158,11 +188,18 @@ data class Truck(
 ) {
     val sale get() = drops.sumOf { it.amount }
     val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
-    val costs get() = loadingLabour + (if (rentBy == RentBy.Me) rent else 0) + otherCosts.sumOf { it.amount }
+    val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }
     val profit get() = sale - sawdustCost - costs
 }
 
 enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }
+
+/** Part of the truck rent that is my cost: all, none, or half when shared. */
+fun rentShare(rent: Long, by: RentBy): Long = when (by) {
+    RentBy.Me -> rent
+    RentBy.Buyer -> 0
+    RentBy.Shared -> rent / 2
+}
 
 enum class PayMethod(val label: String) { Cash("Cash"), Bank("Bank"), JazzCash("JazzCash"), Easypaisa("Easypaisa"), Cheque("Cheque") }
 

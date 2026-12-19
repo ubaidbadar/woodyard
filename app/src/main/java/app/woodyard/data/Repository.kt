@@ -103,7 +103,13 @@ data class HomeSummary(
     val advanceGiven: Long,
     val toTake: Long,
     val toGive: Long,
-)
+    /** First-time checklist on Home: which of the 3 setup steps are done. */
+    val hasWarehouse: Boolean = true,
+    val hasPeople: Boolean = true,
+    val hasEntries: Boolean = true,
+) {
+    val isNew get() = !(hasWarehouse && hasPeople && hasEntries)
+}
 
 data class MonthReport(
     val month: java.time.YearMonth,

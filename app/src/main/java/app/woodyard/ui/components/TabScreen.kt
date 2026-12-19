@@ -50,6 +50,17 @@ enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
 @Composable
 fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab) -> String = { it.label }) {
     val router = LocalRouter.current
+    NavBar(modifier) {
+        MainTab.entries.forEachIndexed { i, tab ->
+            if (i == 2) PlusButton { router.push(Route.NewEntry) }
+            NavItem(tab.icon, labels(tab), tab == current) { if (tab != current) router.reset(tab.route) }
+        }
+    }
+}
+
+/** The white bar itself; fill it with [NavItem]s and a [PlusButton]. */
+@Composable
+fun NavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier
             .fillMaxWidth()
@@ -60,16 +71,12 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab)
             .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MainTab.entries.forEachIndexed { i, tab ->
-            if (i == 2) PlusButton { router.push(Route.NewEntry) }
-            NavItem(tab, labels(tab), tab == current) { if (tab != current) router.reset(tab.route) }
-        }
-    }
+        content = content,
+    )
 }
 
 @Composable
-private fun RowScope.NavItem(tab: MainTab, label: String, active: Boolean, onClick: () -> Unit) {
+fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .weight(1f)
@@ -82,14 +89,14 @@ private fun RowScope.NavItem(tab: MainTab, label: String, active: Boolean, onCli
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         val color = if (active) Wy.Primary800 else Wy.Nav
-        WyIcon(tab.icon, 24.dp, color, if (active) 2.2f else 2f)
+        WyIcon(icon, 24.dp, color, if (active) 2.2f else 2f)
         Text(label, style = ts(13, if (active) 800 else 600, color), maxLines = 1)
     }
 }
 
 /** Raised green + that opens New entry. */
 @Composable
-private fun PlusButton(onClick: () -> Unit) {
+fun PlusButton(onClick: () -> Unit) {
     Box(
         Modifier
             .offset(y = (-15).dp)

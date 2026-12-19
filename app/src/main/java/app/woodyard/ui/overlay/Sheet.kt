@@ -54,6 +54,11 @@ private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 fun Sheet(
     title: String,
     onClose: () -> Unit,
+    background: Color = Color.White,
+    titleSize: Int = 18,
+    closeButton: Boolean = true,
+    gap: androidx.compose.ui.unit.Dp = 8.dp,
+    maxHeight: androidx.compose.ui.unit.Dp = 560.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
@@ -75,7 +80,7 @@ fun Sheet(
                 .offset { IntOffset(0, (drag + enter.value * 600f).roundToInt()) }
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Color(0x2E101828))
                 .clip(SheetShape)
-                .background(Color.White)
+                .background(background)
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .navigationBarsPadding()
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
@@ -94,12 +99,12 @@ fun Sheet(
                     },
             )
             Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f), style = ts(18, 700))
-                IconButton(WyIcons.Close, "Close", onClose, color = Wy.Label)
+                Text(title, Modifier.weight(1f), style = ts(titleSize, 700))
+                if (closeButton) IconButton(WyIcons.Close, "Close", onClose, color = Wy.Label)
             }
             Column(
-                Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(gap),
                 content = content,
             )
             Spacer(Modifier)

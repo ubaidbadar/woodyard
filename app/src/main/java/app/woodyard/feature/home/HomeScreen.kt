@@ -1,0 +1,313 @@
+package app.woodyard.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.woodyard.app.tr
+import app.woodyard.app.useAuth
+import app.woodyard.app.useRepo
+import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.Role
+import app.woodyard.data.useLive
+import app.woodyard.feature.common.visual
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.navigation.BalanceTab
+import app.woodyard.ui.components.BannerCard
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.IconCircle
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.MainTab
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.NoticeKind
+import app.woodyard.ui.components.Pill
+import app.woodyard.ui.components.QueryView
+import app.woodyard.ui.components.SectionHeader
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.TabScreen
+import app.woodyard.ui.components.press
+import app.woodyard.ui.components.rounded
+import app.woodyard.ui.components.softShadow
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.icons.WyLogo
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.ts
+import app.woodyard.util.Fmt
+import java.time.LocalDate
+
+/**
+ * Home. The screen itself holds no data: each block below subscribes to only what it shows,
+ * so a new entry re-draws the "Today" list and nothing else.
+ */
+@Composable
+fun HomeScreen() {
+    val auth = useAuth()
+    val business = useLive { auth.business }.data
+    if (business?.role == Role.Assistant) return StaffHomeScreen()
+
+    val repo = useRepo()
+    val router = LocalRouter.current
+    val summary = useLive { repo.home() }
+    if (summary.data?.isNew == true) return EmptyHomeScreen(summary.data)
+
+    TabScreen(MainTab.Home, header = { HomeHeader() }, navLabels = { tr(it.label) }) {
+        DateAndSync()
+        OfflineNotice()
+        StockBanner()
+        MoneyCards()
+        QuickActions()
+        SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
+        TodayList()
+    }
+}
+
+@Composable
+internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions() }) {
+    Row(
+        Modifier.fillMaxWidth().height(60.dp).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WyLogo(34.dp)
+            Text(tr("WoodYard"), style = ts(20, 700))
+        }
+        actions()
+    }
+}
+
+@Composable
+private fun HomeActions() {
+    val router = LocalRouter.current
+    IconButton(WyIcons.Search, "Search", { router.push(Route.Search) }, color = Wy.Text)
+    IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
+    IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
+}
+
+/** "Saturday, 19 December" and the sync dot. Listens to sync status only. */
+@Composable
+internal fun DateAndSync(who: String? = null) {
+    val repo = useRepo()
+    val sync = useLive { repo.sync() }.data
+    val router = LocalRouter.current
+    val today = LocalDate.now()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}" + (who?.let { " · $it" } ?: ""),
+            Modifier.weight(1f),
+            style = ts(13, 400, Wy.Muted),
+        )
+        val offline = sync != null && !sync.online
+        val problem = sync?.problem != null
+        Row(
+            Modifier.then(if (problem) Modifier.press { router.push(Route.SyncProblem) } else Modifier),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val dot = when {
+                problem -> Wy.MoneyOut
+                offline -> Wy.Warning
+                else -> Wy.Online
+            }
+            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+            Text(
+                tr(
+                    when {
+                        problem -> "Not sent"
+                        offline -> "Offline"
+                        else -> "All saved"
+                    },
+                ),
+                style = ts(13, 600, Wy.Online),
+            )
+        }
+    }
+}
+
+/** Yellow box shown only while there is no internet. */
+@Composable
+internal fun OfflineNotice() {
+    val repo = useRepo()
+    val sync = useLive { repo.sync() }.data ?: return
+    if (sync.online) return
+    Notice(
+        "No internet. ${sync.waiting} entries waiting.",
+        "Everything is saved on this phone. It will send by itself when the internet is back.",
+        NoticeKind.Offline,
+    )
+}
+
+/** Big green card: total stock, a bar split by warehouse, and the three cities. */
+@Composable
+private fun StockBanner() {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    val warehouses = useLive { repo.warehouses() }
+    BannerCard(onClick = { router.reset(Route.Warehouses) }) {
+        val list = warehouses.data.orEmpty()
+        val total = list.sumOf { it.stockKg }
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Total sawdust in stock"), style = ts(13, 500, Wy.Primary50))
+                Text(
+                    buildAnnotatedString {
+                        append(Fmt.munn(total, unit = false) + " ")
+                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, color = Wy.Primary50, letterSpacing = 0.em)) { append(tr("munn")) }
+                    },
+                    Modifier.padding(top = 2.dp),
+                    style = ts(36, 800, Color.White, letterSpacing = (-0.02).em),
+                )
+            }
+            GlassPill("= ${Fmt.num(total)} kg")
+        }
+        StockBar(list.map { it.stockKg })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            list.take(3).forEachIndexed { i, w ->
+                Column(Modifier.weight(1f)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(barShade(i)))
+                        Text(tr(w.city), style = ts(13, 400, Wy.Primary50), maxLines = 1)
+                    }
+                    Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = ts(16, 700, Color.White))
+                }
+            }
+        }
+    }
+}
+
+internal fun barShade(i: Int) = when (i) {
+    0 -> Color.White
+    1 -> Color.White.copy(alpha = .65f)
+    else -> Color.White.copy(alpha = .2f)
+}
+
+/** Rounded see-through white pill on a green banner ("= 98,000 kg"). */
+@Composable
+internal fun GlassPill(text: String) {
+    Text(
+        text,
+        Modifier
+            .clip(Pill)
+            .background(Color.White.copy(alpha = .2f))
+            .border(1.dp, Color.White.copy(alpha = .35f), Pill)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        style = ts(13, 700, Wy.Primary50),
+    )
+}
+
+/** 10 px bar split by warehouse share, 3 px gaps. */
+@Composable
+private fun StockBar(parts: List<Double>) {
+    val total = parts.sum().takeIf { it > 0 } ?: return
+    Row(Modifier.fillMaxWidth().height(10.dp).clip(Pill), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        parts.forEachIndexed { i, kg ->
+            if (kg > 0) Box(Modifier.weight((kg / total).toFloat()).fillMaxHeight().background(barShade(i)))
+        }
+    }
+}
+
+/** 2 x 2 money cards. Each opens the list behind its number. */
+@Composable
+private fun MoneyCards() {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    QueryView(useLive { repo.home() }) { s ->
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatCard(tr("Cash in hand"), Fmt.rs(s.cashInHand), Modifier.weight(1f)) { router.push(Route.DayBook) }
+                StatCard(tr("Advance given"), Fmt.rs(s.advanceGiven), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatCard(tr("To take (buyers)"), Fmt.rs(s.toTake), Modifier.weight(1f), Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
+                StatCard(tr("To give (wages, rent)"), Fmt.rs(s.toGive), Modifier.weight(1f), Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
+            }
+        }
+    }
+}
+
+internal data class QuickAction(val label: String, val icon: WyIconPath, val route: Route)
+
+private val homeActions = listOf(
+    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn()),
+    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck()),
+    QuickAction("Payment", WyIcons.Cash, Route.Payment()),
+    QuickAction("Expense", WyIcons.Receipt, Route.Expense),
+)
+
+/** Four white tiles under the money cards. */
+@Composable
+internal fun QuickActions(actions: List<QuickAction> = homeActions) {
+    val router = LocalRouter.current
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions.forEach { a ->
+            Column(
+                Modifier
+                    .weight(1f)
+                    .softShadow(rounded(20))
+                    .background(Color.White, rounded(20))
+                    .press { router.push(a.route) }
+                    .padding(vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WyIcon(a.icon, 22.dp, Wy.Primary700)
+                Text(tr(a.label), style = ts(13, 600), maxLines = 1)
+            }
+        }
+    }
+}
+
+/** Today's entries. Listens to today's entries only. */
+@Composable
+private fun TodayList() {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    val today = LocalDate.now()
+    QueryView(useLive(today) { repo.entries(today) }) { entries ->
+        val shown = entries.filter { it.kind == EntryKind.StockIn || it.kind == EntryKind.Truck }.ifEmpty { entries }.take(3)
+        Card {
+            shown.forEachIndexed { i, e ->
+                val (icon, tone) = when (e.kind) {
+                    EntryKind.StockIn -> WyIcons.ArrowDown to Tones.Green
+                    EntryKind.Truck -> WyIcons.TruckBody to Tones.Buyer
+                    else -> e.kind.visual()
+                }
+                ListRow(
+                    e.title,
+                    subtitle = e.detail,
+                    last = i == shown.lastIndex,
+                    titleStyle = ts(14, 600),
+                    divider = Wy.Line,
+                    onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) else router.push(Route.DayBook) },
+                    leading = { IconCircle(icon, tone) },
+                    trailing = { Text(Fmt.rs(e.amount), style = ts(14, 600)) },
+                )
+            }
+        }
+    }
+}

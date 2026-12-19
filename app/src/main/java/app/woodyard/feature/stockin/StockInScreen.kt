@@ -1,0 +1,132 @@
+package app.woodyard.feature.stockin
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.woodyard.app.useRepo
+import app.woodyard.data.StockInDraft
+import app.woodyard.data.useLive
+import app.woodyard.data.model.Cost
+import app.woodyard.data.model.Pickup
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.ui.components.ChipButton
+import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.SaveBar
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.StepHeader
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormScope
+import app.woodyard.util.Fmt
+import java.time.LocalDate
+
+private val stepTitles = listOf("Who is collecting?", "What they picked up", "Check and save")
+
+/** Form field names for a stock in. One [Form] holds all three steps. */
+internal object F {
+    const val Warehouse = "warehouseId"
+    const val Date = "date"
+    const val Labourers = "labourerIds"
+    const val Pickups = "pickups"
+    const val Costs = "costs"
+    const val Photos = "photos"
+    const val Note = "note"
+}
+
+private fun StockInDraft?.asValues(): Map<String, Any?> = mapOf(
+    F.Warehouse to (this?.warehouseId ?: ""),
+    F.Date to (this?.date ?: LocalDate.now()),
+    F.Labourers to (this?.labourerIds ?: emptyList<String>()),
+    F.Pickups to (this?.pickups ?: emptyList<Pickup>()),
+    F.Costs to (this?.costs ?: emptyList<Cost>()),
+    F.Photos to (this?.slipPhotos ?: emptyList<String>()),
+    F.Note to (this?.note ?: ""),
+)
+
+/**
+ * Stock in = one collection run: several labourers, each picks up from one or more workshops,
+ * all bring sawdust to one warehouse. Three short steps, one form, one save.
+ */
+@Composable
+fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1) {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    var step by rememberSaveable { mutableIntStateOf(startStep) }
+    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val people = useLive { repo.people() }.data.orEmpty()
+
+    Form(
+        defaultValues = draft.asValues(),
+        onSubmit = {
+            val d = StockInDraft(
+                warehouseId = data.get(F.Warehouse),
+                date = data.get(F.Date),
+                labourerIds = data.get(F.Labourers),
+                pickups = data.get(F.Pickups),
+                costs = data.get(F.Costs),
+                slipPhotos = data.get(F.Photos),
+                note = data.string(F.Note),
+            )
+            val entry = repo.saveStockIn(d)
+            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, people).values.sum()
+            val city = warehouses.firstOrNull { it.id == d.warehouseId }?.city.orEmpty()
+            router.replace(
+                Route.Saved(
+                    body = "Stock in is added to $city warehouse. The balances are updated.",
+                    rows = listOf(
+                        "What" to "Stock in · ${d.pickups.map { it.workshopId }.distinct().size} workshops",
+                        "Weight" to Fmt.munn(d.pickups.sumOf { it.kg }),
+                        "Warehouse" to city,
+                        "Total cost" to Fmt.rs(total),
+                    ),
+                    entryId = entry.id,
+                    again = "Add another stock in" to Route.StockIn(),
+                ),
+            )
+        },
+    ) {
+        Screen(
+            top = {
+                Column {
+                    TopBar("Stock in", onBack = { if (step > 1) step-- else router.back() })
+                    StepHeader(step, 3, stepTitles[step - 1])
+                }
+            },
+            bottom = {
+                SaveBar(padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp)) {
+                    if (step > 1) ChipButton("Back", { step-- })
+                    Spacer(Modifier.weight(1f))
+                    if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
+                    else PrimaryButton("Save", submit, loading = loading)
+                }
+            },
+            spacing = if (step == 1) 14.dp else 10.dp,
+        ) {
+            when (step) {
+                1 -> WhoStep()
+                2 -> PickupsStep()
+                else -> CheckStep()
+            }
+        }
+    }
+}
+
+/** Small checks before moving to the next step; errors show under the field. */
+private fun FormScope.checkStep(step: Int): Boolean {
+    errors.clear()
+    when (step) {
+        1 -> {
+            if (watch<String>(F.Warehouse).isBlank()) form.setError(F.Warehouse, "Choose a warehouse")
+            if (watch<List<String>>(F.Labourers).isEmpty()) form.setError(F.Labourers, "Choose at least one labourer")
+        }
+        2 -> if (watch<List<Pickup>>(F.Pickups).isEmpty()) form.setError(F.Pickups, "Add at least one pick-up")
+    }
+    return errors.isEmpty()
+}

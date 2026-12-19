@@ -127,9 +127,10 @@ fun Notice(
 
 /** Heading above a list, with an optional link on the right ("Today" · "Day book"). */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, onAction: () -> Unit = {}) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = WyType.Section)
+        if (note != null) Text(note, style = WyType.Muted)
         if (action != null) Text(action, Modifier.press(onClick = onAction), style = ts(13, 600, Wy.Primary700))
     }
 }
@@ -148,6 +149,7 @@ fun ListRow(
     padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     titleStyle: androidx.compose.ui.text.TextStyle = ts(15, 600),
     divider: Color = Wy.LineSoft,
+    titleLines: Int = 1,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -162,7 +164,7 @@ fun ListRow(
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
-                Text(title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) Text(subtitle, style = WyType.Muted)
             }
             trailing?.invoke(this)

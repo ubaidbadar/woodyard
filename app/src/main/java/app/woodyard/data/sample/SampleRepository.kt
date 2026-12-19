@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
@@ -134,13 +135,26 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override fun sync(): Flow<SyncStatus> = _sync
 
-    override fun home(): Flow<HomeSummary> = _people.map { people ->
+    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses) { people, entries, warehouses ->
         HomeSummary(
             cashInHand = cash,
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
             toGive = 96_300,
+            hasWarehouse = warehouses.isNotEmpty(),
+            hasPeople = people.isNotEmpty(),
+            hasEntries = entries.isNotEmpty(),
         )
+    }
+
+    /** For previews and screenshots: the offline, first-time and assistant versions of screens. */
+    fun preview(offline: Boolean = false, waiting: Int = 0, role: Role? = null, fresh: Boolean = false) {
+        _sync.value = SyncStatus(online = !offline, waiting = waiting)
+        if (role != null) _business.update { it?.copy(role = role) }
+        if (fresh) {
+            _people.value = emptyList(); _entries.value = emptyList()
+            _warehouses.value = SampleData.warehouses.take(1).map { it.copy(stockKg = 0.0) }
+        }
     }
 
     override fun warehouses(): Flow<List<Warehouse>> = _warehouses
@@ -194,7 +208,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             changePerson(wid) { it.copy(advanceUsed = it.advanceUsed + bill, balance = it.balance - bill) }
         }
         draft.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
-            val wage = Math.round(list.sumOf { it.kg } / Fmt.KG_PER_MUNN * 20)
+            val wage = findPerson(lid)?.wageFor(list.sumOf { it.kg }) ?: 0L
             changePerson(lid) { it.copy(wagesEarned = it.wagesEarned + wage, balance = it.balance + wage) }
         }
         changeStock(draft.warehouseId, kg)
@@ -222,7 +236,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
         changeStock(draft.warehouseId, -draft.kg)
         addEntry(Entry(id(), EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${t.drops.size} buyers · on road",
-            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, EntryStatus.OnRoad, t.slipPhotos))
+            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, EntryStatus.OnRoad, t.slipPhotos, refId = t.id))
         return t
     }
 

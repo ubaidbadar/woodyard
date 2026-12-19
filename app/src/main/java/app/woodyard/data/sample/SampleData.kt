@@ -63,7 +63,7 @@ internal object SampleData {
             advanceGiven = 5_000, advanceUsed = 3_000, wagesEarned = 4_410, wagesSettled = 3_000, lastActivity = "2 jobs this week", note = "Works Mon to Sat"),
         Person("javed", "Javed", PersonType.Labourer, "Lahore", rate = "Rs 20 per munn", balance = 800,
             advanceGiven = 5_700, wagesEarned = 1_405, wagesSettled = 605, lastActivity = "1 job"),
-        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Daily wage", balance = 1_200,
+        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Rs 1,200 per day", balance = 1_200,
             advanceGiven = 8_000, advanceUsed = 1_200, wagesEarned = 2_400, wagesSettled = 1_200, lastActivity = "1 day wage"),
         Person("rafiq", "Rafiq", PersonType.Labourer, "Lahore", rate = "Rs 18 per munn"),
 
@@ -74,14 +74,14 @@ internal object SampleData {
     val trucks = listOf(
         Truck(
             "les4521", "LES-4521", "lahore", "karim", "Aslam", 300 * M,
-            listOf(TruckDrop("madina", 180 * M, 520, 179.5 * M), TruckDrop("sharif", 120 * M, 520, 120 * M)),
+            listOf(TruckDrop("madina", 180 * M, 520, 179.5 * M, paid = 50_000), TruckDrop("sharif", 120 * M, 520, 120 * M)),
             4_500, 18_000, RentBy.Me, listOf(Cost("Toll tax", 600)), 365, TruckStep.OnRoad, today, "1:40 PM", 3,
         ),
     )
 
     val entries = listOf(
         Entry("e1", EntryKind.StockIn, "Stock in from 3 workshops", "170.75 munn to Lahore · 3 labourers", -59_563, 170.75 * M, today, "10:15 AM", "Imran", "lahore", photos = 4),
-        Entry("e2", EntryKind.Truck, "Truck LES-4521", "300 munn to 2 brick kilns · on road", 156_000, -300 * M, today, "1:40 PM", "You", "lahore", EntryStatus.OnRoad, 3),
+        Entry("e2", EntryKind.Truck, "Truck LES-4521", "300 munn to 2 brick kilns · on road", 156_000, -300 * M, today, "1:40 PM", "You", "lahore", EntryStatus.OnRoad, 3, refId = "les4521"),
         Entry("e3", EntryKind.MoneyIn, "Payment from Al-Madina", "cash", 50_000, 0.0, today, "3:05 PM", "You"),
         Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore"),
         Entry("e5", EntryKind.Wages, "Wages paid · Bashir", "cash", -1_010, 0.0, today, "6:10 PM", "You"),

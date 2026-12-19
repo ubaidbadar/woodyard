@@ -83,13 +83,15 @@ fun OutlineButton(
     height: Dp = 52.dp,
     padding: Dp = 24.dp,
     fontSize: Int = 16,
+    shape: androidx.compose.ui.graphics.Shape = Pill,
+    weight: Int = 700,
 ) {
     Row(
         modifier
             .height(height)
-            .clip(Pill)
+            .clip(shape)
             .background(Color.White)
-            .border(1.5.dp, border, Pill)
+            .border(1.5.dp, border, shape)
             .press(onClick = onClick)
             .semantics { role = Role.Button }
             .padding(horizontal = padding),
@@ -97,7 +99,7 @@ fun OutlineButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
-        Text(text, style = ts(fontSize, 700, color), maxLines = 1)
+        Text(text, style = ts(fontSize, weight, color), maxLines = 1)
     }
 }
 
@@ -135,20 +137,29 @@ fun DashedButton(
     height: Dp = 46.dp,
     radius: Dp = 14.dp,
     icon: WyIconPath? = null,
+    color: Color = Wy.Primary700,
+    border: Color = Wy.Primary,
+    fontSize: Int = 14,
+    weight: Int = 700,
+    background: Color = Color.Transparent,
+    center: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
             .fillMaxWidth()
             .height(height)
-            .dashedBorder(Wy.Primary, radius)
+            .background(background, androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .dashedBorder(border, radius)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(radius))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, if (center) Alignment.CenterHorizontally else Alignment.Start),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) WyIcon(icon, 20.dp, Wy.Primary700, 2.4f)
-        Text(text, style = ts(14, 700, Wy.Primary700))
+        if (icon != null) WyIcon(icon, 20.dp, color, 2f)
+        Text(text, if (center) Modifier else Modifier.weight(1f), style = ts(fontSize, weight, color))
+        trailing?.invoke()
     }
 }
 

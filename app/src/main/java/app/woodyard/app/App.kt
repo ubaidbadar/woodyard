@@ -11,7 +11,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import app.woodyard.feature.auth.ChooseBusinessScreen
 import app.woodyard.feature.auth.CreateAccountScreen
+import app.woodyard.feature.auth.PinLockScreen
+import app.woodyard.feature.auth.SetUpBusinessScreen
+import app.woodyard.feature.home.HomeScreen
+import app.woodyard.feature.truck.SendTruckScreen
+import app.woodyard.feature.truck.TruckDetailScreen
+import app.woodyard.feature.stockin.StockInScreen
+import app.woodyard.feature.common.SavedScreen
+import app.woodyard.feature.home.NewEntrySheet
 import app.woodyard.feature.auth.ForgotPasswordScreen
 import app.woodyard.feature.auth.IntroScreen
 import app.woodyard.feature.auth.LoginScreen
@@ -34,11 +43,12 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             PortalHost {
                 SystemBackHandler(router.canGoBack, router::back)
                 AnimatedContent(
-                    router.current,
+                    router.screen,
                     Modifier.fillMaxSize().background(Wy.Page),
                     transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
                     label = "screen",
                 ) { route -> ScreenFor(route) }
+                router.sheet?.let { SheetFor(it) }
             }
         }
     }
@@ -54,6 +64,23 @@ fun ScreenFor(route: Route) {
         is Route.RecoveryCode -> RecoveryCodeScreen(route.code)
         Route.ForgotPassword -> ForgotPasswordScreen()
         is Route.ResetPassword -> ResetPasswordScreen(route.username, route.code)
+        Route.ChooseBusiness -> ChooseBusinessScreen()
+        Route.SetUpBusiness -> SetUpBusinessScreen()
+        Route.PinLock -> PinLockScreen()
+        Route.Home -> HomeScreen()
+        is Route.StockIn -> StockInScreen(route.draft, route.step)
+        is Route.Saved -> SavedScreen(route)
+        is Route.SendTruck -> SendTruckScreen(route.draft, route.step)
+        is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         else -> Box(Modifier.fillMaxSize())
+    }
+}
+
+/** Routes drawn as a bottom sheet over the current screen. */
+@Composable
+fun SheetFor(route: Route) {
+    when (route) {
+        Route.NewEntry -> NewEntrySheet()
+        else -> Unit
     }
 }

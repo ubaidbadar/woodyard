@@ -1,0 +1,88 @@
+package app.woodyard.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import app.woodyard.navigation.BalanceTab
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.ui.components.IconCircle
+import app.woodyard.ui.components.OutlineButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import app.woodyard.ui.components.boxShadow
+import app.woodyard.ui.components.press
+import app.woodyard.ui.components.rounded
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.ts
+
+private data class EntryTile(val title: String, val hint: String, val icon: WyIconPath, val tone: Tone, val route: Route)
+
+private val grey = Tones.Off.copy(fg = Wy.Label)
+
+private val tiles = listOf(
+    EntryTile("Stock in", "Sawdust bought and brought to warehouse", WyIcons.StockIn, Tones.Green, Route.StockIn()),
+    EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Buyer, Route.SendTruck()),
+    EntryTile("Money in", "Payment taken from a buyer", WyIcons.Upload, Tones.Success, Route.Payment(moneyIn = true)),
+    EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.StockIn, Tones.Danger, Route.Payment()),
+    EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Labour, Route.Balances(BalanceTab.ToGive)),
+    EntryTile("Expense", "Rent, diesel, bags, tea, repair", WyIcons.Receipt, grey, Route.Expense),
+    EntryTile("Move stock", "From one warehouse to another", WyIcons.Move, grey, Route.MoveStock()),
+    EntryTile("Stock correction", "After weighing, waste, drying", WyIcons.Trend, grey, Route.StockCorrection()),
+)
+
+/** "Add new": the raised + opens this. Picking a tile replaces the sheet with that form. */
+@Composable
+fun NewEntrySheet() {
+    val router = LocalRouter.current
+    Sheet("Add new", router::back, background = Wy.Page, titleSize = 22, gap = 10.dp, maxHeight = 740.dp) {
+        tiles.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { t -> Tile(t, Modifier.weight(1f)) { router.replace(t.route) } }
+            }
+        }
+        OutlineButton(
+            "Add a person",
+            { router.replace(Route.PersonForm()) },
+            Modifier.fillMaxWidth().padding(top = 6.dp),
+            color = Wy.Primary700,
+            icon = WyIcons.PersonAdd,
+            fontSize = 15,
+            weight = 600,
+            shape = rounded(12),
+        )
+    }
+}
+
+@Composable
+private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
+    val shape = rounded(20)
+    Column(
+        modifier
+            .heightIn(min = 112.dp)
+            .boxShadow(shape, 6.dp, 18.dp, Color(0x121E3A8A))
+            .background(Color.White, shape)
+            .border(1.dp, Wy.BarBorder, shape)
+            .press(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IconCircle(t.icon, t.tone, 42.dp, 22.dp)
+        Text(t.title, style = ts(15, 700))
+        Text(t.hint, style = ts(13, 400, Wy.Muted, lineHeight = 1.4.em))
+    }
+}

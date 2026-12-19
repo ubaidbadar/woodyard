@@ -1,5 +1,8 @@
 package app.woodyard.navigation
 
+/** A route drawn as a bottom sheet over the screen below it (New entry, Cancel entry). */
+interface SheetRoute
+
 /** Every screen in the app. Screens with data take the id they show. */
 sealed interface Route {
     // Start and sign in
@@ -20,10 +23,18 @@ sealed interface Route {
     data object Reports : Route
 
     // Home and stock in
-    data object NewEntry : Route
-    data object StockIn : Route
-    data class Saved(val title: String, val body: String) : Route
-    data object SendTruck : Route
+    data object NewEntry : Route, SheetRoute
+    /** Stock in can start pre-filled (copy of the last run, or a draft) and on any step. */
+    data class StockIn(val draft: app.woodyard.data.StockInDraft? = null, val step: Int = 1) : Route
+
+    /** Green tick screen after saving, with a short summary and what to do next. */
+    data class Saved(
+        val body: String,
+        val rows: List<Pair<String, String>> = emptyList(),
+        val entryId: String? = null,
+        val again: Pair<String, Route>? = null,
+    ) : Route
+    data class SendTruck(val draft: app.woodyard.data.TruckDraft? = null, val step: Int = 1) : Route
     data class TruckDetail(val truckId: String) : Route
 
     // Warehouses
@@ -46,7 +57,7 @@ sealed interface Route {
     data object Slips : Route
     data object Search : Route
     data object Reminders : Route
-    data class CancelEntry(val entryId: String) : Route
+    data class CancelEntry(val entryId: String) : Route, SheetRoute
 
     // Settings and team
     data object Settings : Route

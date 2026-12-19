@@ -13,6 +13,12 @@ class Router(start: Route) {
     val current: Route get() = stack.last()
     val canGoBack: Boolean get() = stack.size > 1
 
+    /** The full screen to draw: the top route that is not a sheet. */
+    val screen: Route get() = stack.last { it !is SheetRoute }
+
+    /** A sheet open on top of [screen], if any. */
+    val sheet: Route? get() = stack.last().takeIf { it is SheetRoute }
+
     fun push(route: Route) { stack.add(route) }
     fun back() { if (canGoBack) stack.removeAt(stack.lastIndex) }
     fun replace(route: Route) { stack[stack.lastIndex] = route }
