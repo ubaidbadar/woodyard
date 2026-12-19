@@ -85,6 +85,7 @@ fun OutlineButton(
     fontSize: Int = 16,
     shape: androidx.compose.ui.graphics.Shape = Pill,
     weight: Int = 700,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier
@@ -99,6 +100,7 @@ fun OutlineButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
+        leading?.invoke()
         Text(text, style = ts(fontSize, weight, color), maxLines = 1)
     }
 }

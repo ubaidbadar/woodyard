@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.LoginId
+import androidx.compose.ui.text.input.KeyboardType
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
@@ -22,8 +24,9 @@ import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
 
 private val forgotSchema = schema {
-    required("username", "Type your username.")
-    required("code", "Type the recovery code.")
+    rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
+    // Email accounts get a link instead, so the code is needed only for phone accounts.
+    rule("code") { v -> if (LoginId.parse(v.string("login")) is LoginId.Phone && v.string("code").isBlank()) "Type the recovery code." else null }
 }
 
 @Composable
@@ -32,43 +35,55 @@ private fun BlockBar(text: String, form: FormScope) =
         PrimaryButton(text, form.submit, Modifier.weight(1f), ButtonSize.Block, loading = form.loading)
     }
 
-/** Username + recovery code. Owners can also reset staff passwords from Staff. */
+/**
+ * Phone accounts: phone + the recovery code saved at sign-up. Email accounts: a reset link
+ * (free from Firebase). Owners can also reset staff passwords from Staff.
+ */
 @Composable
 fun ForgotPasswordScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
-        defaultValues = mapOf("username" to "", "code" to ""),
+        defaultValues = mapOf("login" to "", "code" to ""),
         schema = forgotSchema,
         onSubmit = {
-            auth.checkRecoveryCode(data.string("username"), data.string("code"))
-            router.push(Route.ResetPassword(data.string("username"), data.string("code")))
+            val login = data.string("login")
+            if (LoginId.parse(login) is LoginId.Email) {
+                auth.sendResetLink(login)
+                onSuccess("We sent a link to $login. Open it to choose a new password.")
+            } else {
+                auth.checkRecoveryCode(login, data.string("code"))
+                router.push(Route.ResetPassword(login, data.string("code")))
+            }
         },
     ) {
-        Screen(top = { TopBar("Forgot password") }, spacing = 16.dp, bottom = { BlockBar("Next", this) }) {
-            Lead("Type your username and the recovery code you saved when you made your account.")
-            TextInput(register("username"), "Username")
-            TextInput(register("code"), "Recovery code")
+        val email = LoginId.parse(watch<String>("login")) is LoginId.Email
+        Screen(top = { TopBar("Forgot password") }, spacing = 16.dp, bottom = { BlockBar(if (email) "Send link" else "Next", this) }) {
+            Lead("Type your phone and the recovery code you saved when you made your account. If you used an email, we send you a link.")
+            message?.let { Notice(it, kind = NoticeKind.Success) }
+            TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email)
+            if (!email) TextInput(register("code"), "Recovery code")
             Notice("Are you staff?", "Ask your owner. They can make a new password for you in Staff.")
             Notice("Lost the code too?", "If the owner is still logged in on another phone, open Account and make a new code.", NoticeKind.Warning)
         }
     }
 }
 
-private val resetSchema = schema {
+/** New password + type it again. Also used by Change password in Account. */
+internal val newPasswordSchema = schema {
     minLength("password", 6, "At least 6 letters or numbers.")
     matches("password2", "password", "The two passwords are not the same.")
 }
 
 @Composable
-fun ResetPasswordScreen(username: String, code: String) {
+fun ResetPasswordScreen(login: String, code: String) {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
         defaultValues = mapOf("password" to "", "password2" to ""),
-        schema = resetSchema,
+        schema = newPasswordSchema,
         onSubmit = {
-            auth.resetPassword(username, code, data.string("password"))
+            auth.resetPassword(login, code, data.string("password"))
             router.reset(Route.Login)
         },
     ) {

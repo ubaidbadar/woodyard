@@ -46,6 +46,7 @@ import app.woodyard.ui.components.DateField
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
@@ -230,13 +231,7 @@ fun RemindersScreen() {
                         }
                     }
                 }
-                Row(
-                    Modifier.fillMaxWidth().softShadow(rounded(16)).background(Color.White, rounded(16)).padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    WyIcon(WyIcons.Bell, 20.dp, Wy.Primary700)
-                    Text("You get a phone notification at 9 AM on the day. It works without internet.", style = ts(13, 400, Wy.Label))
-                }
+                InfoBox(WyIcons.Bell, "You get a phone notification at 9 AM on the day. It works without internet.")
             }
         }
     }

@@ -9,9 +9,10 @@ sealed interface Route {
     data object Intro : Route
     data object Login : Route
     data object CreateAccount : Route
-    data class RecoveryCode(val code: String) : Route
+    /** Shown after sign-up (step 2 of 2), or from Account after making a new code. */
+    data class RecoveryCode(val code: String, val afterSignUp: Boolean = true) : Route
     data object ForgotPassword : Route
-    data class ResetPassword(val username: String, val code: String) : Route
+    data class ResetPassword(val login: String, val code: String) : Route
     data object ChooseBusiness : Route
     data object SetUpBusiness : Route
     data object PinLock : Route

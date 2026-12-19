@@ -54,4 +54,6 @@ object Tones {
     val Danger = Tone(Color(0xFFFEE4E2), Color(0xFFB42318))
     val Warn = Tone(Color(0xFFFEF3C7), Color(0xFF92400E))
     val Off = Tone(Color(0xFFF2F4F7), Color(0xFF475467))
+    /** Plain grey icon on white (settings rows). */
+    val Plain = Tone(Color.White, Color(0xFF344054))
 }

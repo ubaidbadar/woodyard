@@ -42,18 +42,22 @@ import androidx.compose.foundation.layout.padding
 
 /** Step 2 of 2: show the recovery code once. Continue only after "I saved my recovery code". */
 @Composable
-fun RecoveryCodeScreen(code: String) {
+fun RecoveryCodeScreen(code: String, afterSignUp: Boolean = true) {
     val router = LocalRouter.current
     var saved by remember { mutableStateOf(false) }
     Screen(
         top = {
             TopBar("Save your code")
-            StepHeader(2, 2, "Recovery code", barHeight = 6.dp)
+            if (afterSignUp) StepHeader(2, 2, "Recovery code", barHeight = 6.dp)
         },
         spacing = 16.dp,
         bottom = {
             SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                PrimaryButton("Continue", { router.reset(Route.SetUpBusiness) }, Modifier.weight(1f), ButtonSize.Block, enabled = saved)
+                PrimaryButton(
+                    if (afterSignUp) "Continue" else "Done",
+                    { if (afterSignUp) router.reset(Route.SetUpBusiness) else router.back() },
+                    Modifier.weight(1f), ButtonSize.Block, enabled = saved,
+                )
             }
         },
     ) {
@@ -61,7 +65,7 @@ fun RecoveryCodeScreen(code: String) {
         CodeCard(code)
         Notice(
             "Keep it where only you can see it.",
-            "Take a screenshot or write it in a notebook. You can see it again in Account.",
+            "Take a screenshot or write it in a notebook. If you lose it, make a new one in Account.",
             NoticeKind.Warning,
         )
         Row(

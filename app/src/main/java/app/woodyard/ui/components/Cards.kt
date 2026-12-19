@@ -80,11 +80,11 @@ fun IconCircle(
 
 /** Status word in a soft pill: Paid, Part paid, Unpaid, Cancelled, On road. */
 @Composable
-fun Tag(text: String, tone: Tone, modifier: Modifier = Modifier) {
+fun Tag(text: String, tone: Tone, modifier: Modifier = Modifier, size: Int = 12) {
     Text(
         text,
         modifier.clip(Pill).background(tone.bg).padding(horizontal = 10.dp, vertical = 3.dp),
-        style = ts(12, 700, tone.fg),
+        style = ts(size, 700, tone.fg),
     )
 }
 
@@ -125,6 +125,18 @@ fun Notice(
     }
 }
 
+/** White note with a green icon under a list ("Every entry shows who added it."). */
+@Composable
+fun InfoBox(icon: WyIconPath, text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().card(rounded(16)).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        WyIcon(icon, 20.dp, Wy.Primary700)
+        Text(text, style = ts(13, 400, Wy.Label))
+    }
+}
+
 /** Heading above a list, with an optional link on the right ("Today" · "Day book"). */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, onAction: () -> Unit = {}) {
@@ -150,6 +162,10 @@ fun ListRow(
     titleStyle: androidx.compose.ui.text.TextStyle = ts(15, 600),
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
+    /** Small thing right after the title, like a "Default" tag. */
+    badge: (@Composable () -> Unit)? = null,
+    /** Replaces the plain grey [subtitle] line (Urdu text, coloured parts). */
+    subtitleContent: (@Composable () -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -164,8 +180,13 @@ fun ListRow(
         ) {
             leading?.invoke()
             Column(Modifier.weight(1f)) {
-                Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) Text(subtitle, style = WyType.Muted)
+                if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                    badge()
+                }
+                if (subtitleContent != null) subtitleContent()
+                else if (subtitle != null) Text(subtitle, style = WyType.Muted)
             }
             trailing?.invoke(this)
         }
@@ -276,11 +297,12 @@ fun MenuRow(
     last: Boolean = false,
     tone: Tone = Tones.Green,
     titleColor: Color = Wy.Text,
+    titleSize: Int = 15,
     trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085)) },
 ) {
     ListRow(
         title, subtitle = subtitle, last = last, onClick = onClick,
-        titleStyle = ts(15, 600, titleColor),
+        titleStyle = ts(titleSize, 600, titleColor),
         leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
         trailing = trailing,
     )

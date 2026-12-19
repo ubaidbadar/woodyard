@@ -40,3 +40,43 @@ fun usePhotoPicker(onPicked: (String) -> Unit): () -> Unit {
     }
     return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 }
+
+/** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */
+@Composable
+fun useShareText(): (String) -> Unit {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return { text ->
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(android.content.Intent.EXTRA_TEXT, text)
+        context.startActivity(android.content.Intent.createChooser(send, null))
+    }
+}
+
+/**
+ * Returns a function that opens the phone's Google account picker (Credential Manager) and gives
+ * back a Google ID token for Firebase Auth, or null if the person closed the picker.
+ * The web client id comes from `google-services.json` (string `default_web_client_id`).
+ */
+@android.annotation.SuppressLint("DiscouragedApi")
+@Composable
+fun useGoogleIdToken(): suspend () -> String? {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(context) {
+        suspend {
+            val res = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+            if (res == 0) throw IllegalStateException("Google sign-in is not set up yet (add google-services.json).")
+            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(context.getString(res)).build()
+            val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+            try {
+                val credential = androidx.credentials.CredentialManager.create(context).getCredential(context, request).credential
+                if (credential is androidx.credentials.CustomCredential &&
+                    credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
+                else throw IllegalStateException("Google sign-in did not work. Try again.")
+            } catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                null
+            }
+        }
+    }
+}

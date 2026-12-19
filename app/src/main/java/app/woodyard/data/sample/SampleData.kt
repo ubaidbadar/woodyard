@@ -19,6 +19,8 @@ import app.woodyard.data.model.Role
 import app.woodyard.data.model.Slip
 import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.StaffMember
+import app.woodyard.data.model.WaitReason
+import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.TruckStep
@@ -146,9 +148,15 @@ internal object SampleData {
     )
 
     val staff = listOf(
-        StaffMember("me", "You", "rehan786", Role.Owner, "All warehouses · everything", isYou = true),
-        StaffMember("imran", "Imran", "imran.lhr", Role.Assistant, "Lahore warehouse"),
-        StaffMember("tariq", "Tariq", "tariq.fsd", Role.Assistant, "Faisalabad warehouse"),
+        StaffMember("me", "You", "0300 1234567", Role.Owner, "All warehouses · everything", isYou = true),
+        StaffMember("imran", "Imran", "0301 7654321", Role.Assistant, "Lahore warehouse", warehouseIds = listOf("lahore")),
+        StaffMember("tariq", "Tariq", "0333 4455667", Role.Assistant, "Faisalabad warehouse", warehouseIds = listOf("faisalabad")),
+    )
+
+    val waiting = listOf(
+        WaitingEntry("w1", "Stock in · 3 workshops", "Rs 59,563 · 10:15 AM", EntryKind.StockIn, WaitReason.NoInternet),
+        WaitingEntry("w2", "Payment to Ali Workshop", "Rs 20,000 · 3:05 PM · photo", EntryKind.MoneyOut, WaitReason.Retrying, retryInMinutes = 2),
+        WaitingEntry("w3", "Expense · Truck rent", "Rs 18,000 · 4:20 PM", EntryKind.Expense, WaitReason.LoginAgain),
     )
 
     val changes = listOf(

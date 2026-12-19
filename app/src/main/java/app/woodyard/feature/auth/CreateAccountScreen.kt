@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.LoginId
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.BackButton
@@ -28,22 +29,21 @@ import androidx.compose.foundation.layout.PaddingValues
 
 private val accountSchema = schema {
     required("name", "Type your name.")
-    required("username", "Choose a username.")
-    rule("username") { v -> "Use only letters and numbers.".takeIf { v.string("username").any { !it.isLetterOrDigit() } } }
+    rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
     minLength("password", 6, "At least 6 letters or numbers.")
     matches("password2", "password", "The two passwords are not the same.")
 }
 
-/** Step 1 of 2: name, username, password, optional phone. No SMS, no email. */
+/** Step 1 of 2: name, phone or email, password. Or Google. Nothing to confirm, nothing sent. */
 @Composable
 fun CreateAccountScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
-        defaultValues = mapOf("name" to "", "username" to "", "password" to "", "password2" to "", "phone" to ""),
+        defaultValues = mapOf("name" to "", "login" to "", "password" to "", "password2" to ""),
         schema = accountSchema,
         onSubmit = {
-            val code = auth.createAccount(data.string("name"), data.string("username"), data.string("password"), data.string("phone"))
+            val code = auth.createAccount(data.string("name"), data.string("login"), data.string("password"))
             router.replace(Route.RecoveryCode(code))
         },
     ) {
@@ -66,10 +66,11 @@ fun CreateAccountScreen() {
             }
             if (error != null && errors.isEmpty()) Notice("Could not create the account", error, NoticeKind.Error)
             TextInput(register("name"), "Your name")
-            TextInput(register("username"), "Username", hint = "Letters and numbers. You log in with this.")
+            TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email,
+                hint = "You log in with this. We never send codes.")
             PasswordInput(register("password"), "Password", hint = "At least 6 letters or numbers.")
             PasswordInput(register("password2"), "Type password again")
-            TextInput(register("phone"), "Phone (optional)", hint = "Only for calling. We never send codes.", keyboard = KeyboardType.Phone)
+            GoogleButton(Modifier.fillMaxWidth())
         }
     }
 }

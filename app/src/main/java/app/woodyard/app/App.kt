@@ -43,6 +43,15 @@ import app.woodyard.feature.auth.ForgotPasswordScreen
 import app.woodyard.feature.auth.IntroScreen
 import app.woodyard.feature.auth.LoginScreen
 import app.woodyard.feature.auth.RecoveryCodeScreen
+import app.woodyard.feature.settings.AccountScreen
+import app.woodyard.feature.settings.AddStaffScreen
+import app.woodyard.feature.settings.BackupScreen
+import app.woodyard.feature.settings.ChangeLogScreen
+import app.woodyard.feature.settings.ExpenseTypesScreen
+import app.woodyard.feature.settings.SettingsScreen
+import app.woodyard.feature.settings.StaffScreen
+import app.woodyard.feature.settings.SyncProblemScreen
+import app.woodyard.feature.settings.UnitsScreen
 import app.woodyard.feature.auth.ResetPasswordScreen
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -79,9 +88,9 @@ fun ScreenFor(route: Route) {
         Route.Intro -> IntroScreen()
         Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
-        is Route.RecoveryCode -> RecoveryCodeScreen(route.code)
+        is Route.RecoveryCode -> RecoveryCodeScreen(route.code, route.afterSignUp)
         Route.ForgotPassword -> ForgotPasswordScreen()
-        is Route.ResetPassword -> ResetPasswordScreen(route.username, route.code)
+        is Route.ResetPassword -> ResetPasswordScreen(route.login, route.code)
         Route.ChooseBusiness -> ChooseBusinessScreen()
         Route.SetUpBusiness -> SetUpBusinessScreen()
         Route.PinLock -> PinLockScreen()
@@ -108,7 +117,17 @@ fun ScreenFor(route: Route) {
         Route.AddWarehouse -> AddWarehouseScreen()
         is Route.MoveStock -> MoveStockScreen(route.fromId)
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
-        else -> Box(Modifier.fillMaxSize())
+        Route.Settings -> SettingsScreen()
+        Route.Account -> AccountScreen()
+        Route.Units -> UnitsScreen()
+        Route.ExpenseTypes -> ExpenseTypesScreen()
+        Route.Staff -> StaffScreen()
+        Route.AddStaff -> AddStaffScreen()
+        Route.Backup -> BackupScreen()
+        Route.ChangeLog -> ChangeLogScreen()
+        Route.SyncProblem -> SyncProblemScreen()
+        // Sheet routes are drawn by SheetFor over the screen below them.
+        Route.NewEntry, is Route.CancelEntry -> Unit
     }
 }
 
@@ -118,6 +137,6 @@ fun SheetFor(route: Route) {
     when (route) {
         Route.NewEntry -> NewEntrySheet()
         is Route.CancelEntry -> CancelEntrySheet(route.entryId)
-        else -> Unit
+        else -> Unit // not a sheet
     }
 }

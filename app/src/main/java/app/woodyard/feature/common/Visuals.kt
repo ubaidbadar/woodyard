@@ -41,3 +41,13 @@ fun Person.pickerLine(): String = when (type) {
     PersonType.Buyer -> "$city · owes you ${Fmt.rs(balance.coerceAtLeast(0))}"
     else -> "${type.label} · $city"
 }
+
+/** Icon saved with an expense type (a short name, so it can live in Firestore). */
+fun app.woodyard.data.model.ExpenseType.iconPath(): WyIconPath = when (icon) {
+    "truck" -> WyIcons.Truck
+    "cash" -> WyIcons.Cash
+    "warehouse" -> WyIcons.Warehouse
+    "edit" -> WyIcons.Edit
+    "trend" -> WyIcons.Trend
+    else -> WyIcons.Receipt
+}

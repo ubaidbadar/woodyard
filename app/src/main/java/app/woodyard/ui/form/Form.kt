@@ -94,10 +94,10 @@ class FormScope internal constructor(val form: FormState, val submit: () -> Unit
  *
  * ```
  * Form(
- *   defaultValues = mapOf("username" to "", "password" to ""),
- *   schema = schema { required("username", "Type your username") },
- *   onSubmit = { auth.login(data.string("username"), data.string("password")); onSuccess() },
- * ) { TextInput(register("username"), "Username"); PrimaryButton("Log in", loading = loading, onClick = submit) }
+ *   defaultValues = mapOf("login" to "", "password" to ""),
+ *   schema = schema { required("login", "Type your phone or email") },
+ *   onSubmit = { auth.login(data.string("login"), data.string("password")); onSuccess() },
+ * ) { TextInput(register("login"), "Phone or email"); PrimaryButton("Log in", loading = loading, onClick = submit) }
  * ```
  */
 @Composable

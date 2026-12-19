@@ -14,7 +14,14 @@ import java.time.LocalDate
 enum class Role(val label: String) { Owner("Owner"), Manager("Manager"), Assistant("Assistant") }
 
 @Immutable
-data class Session(val userId: String, val name: String, val username: String, val phone: String = "")
+data class Session(
+    val userId: String,
+    val name: String,
+    /** Phone or email they log in with, as shown ("0300 1234567"). */
+    val login: String,
+    val phone: String = "",
+    val viaGoogle: Boolean = false,
+)
 
 @Immutable
 data class Business(
@@ -251,14 +258,72 @@ data class ExpenseType(val id: String, val name: String, val urdu: String, val i
 @Immutable
 data class MeasureUnit(val id: String, val name: String, val kg: Double, val main: Boolean = false)
 
+/** What a staff member may do. The owner can do everything. */
+enum class Permission(val label: String) {
+    AddEntries("Add stock in and sales"),
+    AddMoney("Add expenses and payments"),
+    SeeProfit("See profit and margins"),
+    SeeBuyerBalances("See balances of buyers"),
+    EditOld("Edit or cancel old entries"),
+    OtherWarehouses("Use other warehouses"),
+    ;
+
+    companion object {
+        /** What a new assistant gets; a manager also sees profit and balances. */
+        fun defaultsFor(role: Role): Set<Permission> = when (role) {
+            Role.Owner -> entries.toSet()
+            Role.Manager -> setOf(AddEntries, AddMoney, SeeProfit, SeeBuyerBalances)
+            Role.Assistant -> setOf(AddEntries, AddMoney)
+        }
+    }
+}
+
 @Immutable
 data class StaffMember(
     val id: String,
     val name: String,
-    val username: String,
+    /** Phone or email the owner gave them to log in with. */
+    val login: String,
     val role: Role,
     val warehouses: String,
     val isYou: Boolean = false,
+    val warehouseIds: List<String> = emptyList(),
+    val permissions: Set<Permission> = Permission.defaultsFor(role),
+)
+
+/**
+ * Settings of the open business. [allowDecimals], [allowMixedUnits] and [autoBackup] live in the
+ * business document (same for every phone); [photosOnWifiOnly] and [pinOn] are kept on this phone only.
+ */
+@Immutable
+data class AppSettings(
+    val allowDecimals: Boolean = true,
+    val allowMixedUnits: Boolean = true,
+    val autoBackup: Boolean = true,
+    val photosOnWifiOnly: Boolean = true,
+    val pinOn: Boolean = true,
+    /** Usual rates, filled in new entries (Rs per munn; wage Rs per munn picked up). */
+    val buyRate: Long = 300,
+    val sellRate: Long = 380,
+    val wageRate: Long = 15,
+)
+
+/** Numbers on the Backup screen. */
+@Immutable
+data class BackupInfo(val entries: Int, val photos: Int, val waiting: Int, val lastBackup: String)
+
+/** Why a saved entry has not reached the server yet. */
+enum class WaitReason { NoInternet, Retrying, LoginAgain }
+
+/** An entry saved on this phone but not on the server yet (Firestore `hasPendingWrites`). */
+@Immutable
+data class WaitingEntry(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val kind: EntryKind,
+    val reason: WaitReason,
+    val retryInMinutes: Int = 0,
 )
 
 enum class ChangeKind(val label: String) { Edited("Edited"), Cancelled("Cancelled"), Deleted("Deleted") }

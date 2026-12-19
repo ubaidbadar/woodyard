@@ -1,6 +1,10 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.AppSettings
+import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.ExpenseType
@@ -25,18 +29,27 @@ import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
 
 /**
- * Sign in and businesses. Firebase Auth version: the username becomes a private email
- * (`rehan786@woodyard.app`), nothing is ever sent. Recovery code is saved at sign-up.
+ * Sign in and businesses. Log in with phone or email + password, or Google. No username and
+ * no confirmation step: nothing is sent by SMS or email (see [LoginId]). Phone accounts get a
+ * recovery code at sign-up; email accounts can also get a reset link.
  */
 interface AuthRepository {
     val session: StateFlow<Session?>
     val business: StateFlow<Business?>
-    suspend fun login(username: String, password: String, stayLoggedIn: Boolean)
+    suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
+    /** [idToken] comes from the phone's Google account picker (Credential Manager). */
+    suspend fun signInWithGoogle(idToken: String)
     /** Returns the recovery code to show on the "Save your code" screen. */
-    suspend fun createAccount(name: String, username: String, password: String, phone: String): String
-    suspend fun checkRecoveryCode(username: String, code: String)
-    suspend fun resetPassword(username: String, code: String, newPassword: String)
+    suspend fun createAccount(name: String, login: String, password: String): String
+    suspend fun checkRecoveryCode(login: String, code: String)
+    suspend fun resetPassword(login: String, code: String, newPassword: String)
+    /** Email accounts only: Firebase sends a reset link. Free, no confirmation needed to log in. */
+    suspend fun sendResetLink(email: String)
     suspend fun changePassword(newPassword: String)
+    /** Phone is optional and only used for calling; it is never used to sign in. */
+    suspend fun updatePhone(phone: String)
+    /** Asks for the password again first. Business records stay with the business. */
+    suspend fun deleteAccount(password: String)
     suspend fun newRecoveryCode(): String
     suspend fun logout()
     fun businesses(): Flow<List<Business>>
@@ -157,6 +170,10 @@ interface BusinessRepository {
     fun units(): Flow<List<MeasureUnit>>
     fun staff(): Flow<List<StaffMember>>
     fun changes(): Flow<List<Change>>
+    fun settings(): Flow<AppSettings>
+    fun backupInfo(): Flow<BackupInfo>
+    /** Entries saved on this phone that the server has not received yet. */
+    fun waiting(): Flow<List<WaitingEntry>>
     fun cashDay(day: LocalDate): Flow<CashDay>
     suspend fun monthReport(month: java.time.YearMonth): MonthReport
     suspend fun search(text: String): List<Entry>
@@ -174,8 +191,15 @@ interface BusinessRepository {
     suspend fun cancelEntry(entryId: String, reason: String)
     suspend fun setExpenseTypeShown(id: String, shown: Boolean)
     suspend fun addExpenseType(name: String, urdu: String)
-    suspend fun saveUnit(name: String, kg: Double)
-    suspend fun addStaff(name: String, username: String, password: String, role: Role, warehouseIds: List<String>)
+    suspend fun orderExpenseTypes(ids: List<String>)
+    /** Adds a unit, or changes one when [id] is given. Weights are saved in kg, so old records never change. */
+    suspend fun saveUnit(id: String?, name: String, kg: Double)
+    suspend fun addStaff(
+        name: String, login: String, password: String, role: Role,
+        warehouseIds: List<String>, permissions: Set<Permission>,
+    )
+    suspend fun setPermission(staffId: String, permission: Permission, on: Boolean)
+    suspend fun saveSettings(settings: AppSettings)
     suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String)
     suspend fun setReminderDone(id: String, done: Boolean)
     suspend fun retrySync()

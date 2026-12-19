@@ -4,6 +4,7 @@ import app.woodyard.data.AuthRepository
 import app.woodyard.data.BusinessRepository
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
+import app.woodyard.data.LoginId
 import app.woodyard.data.MonthReport
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.StockInDraft
@@ -13,7 +14,12 @@ import app.woodyard.data.WarehouseMonth
 import app.woodyard.data.CashDay
 import app.woodyard.data.UserError
 import app.woodyard.data.WagesDraft
+import app.woodyard.data.model.AppSettings
+import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.WaitReason
+import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Entry
@@ -60,52 +66,90 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
 
     // ---- Auth ------------------------------------------------------------------------------
-    private val accounts = mutableMapOf("rehan786" to "secret123")
-    private val codes = mutableMapOf("rehan786" to "KQ7M-2XPD-91TF")
+    // Keyed by the email Firebase Auth would see (see LoginId).
+    private val accounts = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "secret123")
+    private val codes = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "KQ7M-2XPD-91TF")
+    private val names = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "Rehan")
     private val _session = MutableStateFlow<Session?>(null)
     private val _business = MutableStateFlow<Business?>(null)
     private val _businesses = MutableStateFlow(SampleData.businesses)
     override val session: StateFlow<Session?> = _session.asStateFlow()
     override val business: StateFlow<Business?> = _business.asStateFlow()
 
-    override suspend fun login(username: String, password: String, stayLoggedIn: Boolean) {
-        delay(latency)
-        val user = username.trim().lowercase()
-        if (user !in accounts) throw UserError("No account with this username.", "username")
-        if (accounts[user] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
-        _session.value = Session(user, if (user == "rehan786") "Rehan" else user, user)
+    /** The signed-in account's key in [accounts]. */
+    private val me get() = _session.value?.userId
+
+    private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
+
+    private fun start(id: LoginId, name: String) {
+        val phone = (id as? LoginId.Phone)?.display.orEmpty()
+        _session.value = Session(id.authEmail, name, id.display, phone)
     }
 
-    override suspend fun createAccount(name: String, username: String, password: String, phone: String): String {
+    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
         delay(latency)
-        val user = username.trim().lowercase()
-        if (user in accounts) throw UserError("This username is taken. Try another one.", "username")
-        accounts[user] = password
+        val id = idOf(login)
+        if (id.authEmail !in accounts) throw UserError("No account with this phone or email. Check it, or create an account.", "login")
+        if (accounts[id.authEmail] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
+        start(id, names[id.authEmail] ?: id.display)
+    }
+
+    override suspend fun signInWithGoogle(idToken: String) {
+        delay(latency)
+        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", viaGoogle = true)
+    }
+
+    override suspend fun createAccount(name: String, login: String, password: String): String {
+        delay(latency)
+        val id = idOf(login)
+        if (id.authEmail in accounts) throw UserError("An account with this ${if (id is LoginId.Phone) "phone" else "email"} already exists. Log in instead.", "login")
+        accounts[id.authEmail] = password
+        names[id.authEmail] = name.trim()
         val code = List(3) { (1..4).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("") }.joinToString("-")
-        codes[user] = code
-        _session.value = Session(user, name.trim(), user, phone)
+        codes[id.authEmail] = code
+        start(id, name.trim())
         _businesses.value = emptyList()
         return code
     }
 
-    override suspend fun checkRecoveryCode(username: String, code: String) {
+    override suspend fun checkRecoveryCode(login: String, code: String) {
         delay(latency)
-        if (codes[username.trim().lowercase()] != code.trim().uppercase()) throw UserError("This code does not match. Check each letter.", "code")
+        if (codes[idOf(login).authEmail] != code.trim().uppercase()) throw UserError("This code does not match. Check each letter.", "code")
     }
 
-    override suspend fun resetPassword(username: String, code: String, newPassword: String) {
-        checkRecoveryCode(username, code)
-        accounts[username.trim().lowercase()] = newPassword
+    override suspend fun resetPassword(login: String, code: String, newPassword: String) {
+        checkRecoveryCode(login, code)
+        accounts[idOf(login).authEmail] = newPassword
+    }
+
+    override suspend fun sendResetLink(email: String) {
+        delay(latency)
+        if (idOf(email) !is LoginId.Email) throw UserError("Type your email.", "login")
     }
 
     override suspend fun changePassword(newPassword: String) {
         delay(latency)
-        _session.value?.let { accounts[it.username] = newPassword }
+        me?.let { accounts[it] = newPassword }
+    }
+
+    override suspend fun updatePhone(phone: String) {
+        delay(latency)
+        val digits = phone.filter(Char::isDigit)
+        if (digits.isNotEmpty() && digits.length !in 10..13) throw UserError("Type the full number, like 0300 1234567.", "phone")
+        _session.update { it?.copy(phone = phone.trim()) }
+    }
+
+    override suspend fun deleteAccount(password: String) {
+        delay(latency)
+        val user = me ?: return
+        if (accounts[user] != password) throw UserError("Wrong password.", "password")
+        accounts.remove(user)
+        logout()
     }
 
     override suspend fun newRecoveryCode(): String {
         delay(latency)
-        return "ZP4N-7HRC-2WQA".also { c -> _session.value?.let { codes[it.username] = c } }
+        return "ZP4N-7HRC-2WQA".also { c -> me?.let { codes[it] = c } }
     }
 
     override suspend fun logout() { _business.value = null; _session.value = null }
@@ -133,6 +177,8 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _units = MutableStateFlow(SampleData.units)
     private val _staff = MutableStateFlow(SampleData.staff)
     private val _changes = MutableStateFlow(SampleData.changes)
+    private val _settings = MutableStateFlow(AppSettings())
+    private val _waiting = MutableStateFlow(emptyList<WaitingEntry>())
     private var cash = 184_500L
 
     override fun sync(): Flow<SyncStatus> = _sync
@@ -152,6 +198,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     /** For previews and screenshots: the offline, first-time and assistant versions of screens. */
     fun preview(offline: Boolean = false, waiting: Int = 0, role: Role? = null, fresh: Boolean = false) {
         _sync.value = SyncStatus(online = !offline, waiting = waiting)
+        _waiting.value = if (waiting > 0) SampleData.waiting.take(waiting) else emptyList()
         if (role != null) _business.update { it?.copy(role = role) }
         if (fresh) {
             _people.value = emptyList(); _entries.value = emptyList()
@@ -188,6 +235,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun units(): Flow<List<MeasureUnit>> = _units
     override fun staff(): Flow<List<StaffMember>> = _staff
     override fun changes(): Flow<List<Change>> = _changes
+    override fun settings(): Flow<AppSettings> = _settings
+    override fun waiting(): Flow<List<WaitingEntry>> = _waiting
+    override fun backupInfo(): Flow<BackupInfo> = combine(_entries, _waiting) { entries, waiting ->
+        BackupInfo(entries = 1_270 + entries.size, photos = 612, waiting = waiting.size, lastBackup = "today, 8:10 PM")
+    }
 
     override fun cashDay(day: LocalDate): Flow<CashDay> = _entries.map { list ->
         val mine = list.filter { it.date == day && it.kind != EntryKind.StockIn && it.status != EntryStatus.Cancelled }
@@ -369,20 +421,34 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _types.update { it + ExpenseType(id(), name.trim(), urdu.trim()) }
     }
 
-    override suspend fun saveUnit(name: String, kg: Double) {
+    override suspend fun orderExpenseTypes(ids: List<String>) =
+        _types.update { list -> ids.mapNotNull { id -> list.firstOrNull { it.id == id } } }
+
+    override suspend fun saveUnit(id: String?, name: String, kg: Double) {
         delay(latency)
-        if (name.isBlank()) throw UserError("Type a name.", "name")
-        if (kg <= 0) throw UserError("Type how many kg.", "kg")
-        _units.update { it + MeasureUnit(id(), name.trim(), kg) }
+        if (_units.value.any { it.id != id && it.name.equals(name.trim(), true) }) throw UserError("You already have this unit.", "name")
+        if (id == null) _units.update { it + MeasureUnit(id(), name.trim(), kg) }
+        else _units.update { list -> list.map { if (it.id == id) it.copy(name = name.trim(), kg = kg) else it } }
     }
 
-    override suspend fun addStaff(name: String, username: String, password: String, role: Role, warehouseIds: List<String>) {
+    override suspend fun addStaff(
+        name: String, login: String, password: String, role: Role,
+        warehouseIds: List<String>, permissions: Set<Permission>,
+    ) {
         delay(latency)
-        if (_staff.value.any { it.username == username.trim().lowercase() }) throw UserError("This username is taken.", "username")
+        val id = idOf(login)
+        val user = id.authEmail
+        if (user in accounts) throw UserError("Someone already uses this phone or email.", "login")
         val names = _warehouses.value.filter { it.id in warehouseIds }.joinToString { it.name }
-        _staff.update { it + StaffMember(id(), name.trim(), username.trim().lowercase(), role, names.ifBlank { "No warehouse" }) }
-        accounts[username.trim().lowercase()] = password
+        val where = if (warehouseIds.size == 1) "$names warehouse" else names.ifBlank { "No warehouse" }
+        _staff.update { it + StaffMember(id(), name.trim(), id.display, role, where, warehouseIds = warehouseIds, permissions = permissions) }
+        accounts[user] = password
     }
+
+    override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) =
+        _staff.update { list -> list.map { if (it.id == staffId) it.copy(permissions = if (on) it.permissions + permission else it.permissions - permission) else it } }
+
+    override suspend fun saveSettings(settings: AppSettings) { _settings.value = settings }
 
     override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String) {
         val p = findPerson(personId)
@@ -396,6 +462,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _sync.value = _sync.value.copy(problem = null)
         delay(800)
         _sync.value = SyncStatus()
+        _waiting.value = emptyList()
     }
 
 }

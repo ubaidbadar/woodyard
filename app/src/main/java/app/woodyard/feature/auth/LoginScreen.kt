@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.LoginId
+import androidx.compose.ui.text.input.KeyboardType
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ActionBar
@@ -40,7 +42,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 
 private val loginSchema = schema {
-    required("username", "Type your username.")
+    rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
     required("password", "Type your password.")
 }
 
@@ -49,10 +51,10 @@ fun LoginScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
-        defaultValues = mapOf("username" to "", "password" to "", "stay" to true),
+        defaultValues = mapOf("login" to "", "password" to "", "stay" to true),
         schema = loginSchema,
         onSubmit = {
-            auth.login(data.string("username"), data.string("password"), data.bool("stay"))
+            auth.login(data.string("login"), data.string("password"), data.bool("stay"))
             router.reset(Route.ChooseBusiness)
         },
     ) {
@@ -66,12 +68,12 @@ fun LoginScreen() {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { LanguageTabs() }
             }
             BrandRow()
-            PageTitle("Log in", "Use your username and password. No SMS code and no email needed.")
+            PageTitle("Log in", "Use your phone or email and password. No SMS code, nothing to confirm.")
             if (error != null && errors.isEmpty()) Notice("Could not log in", error, NoticeKind.Error)
-            TextInput(register("username"), "Username")
+            TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email)
             PasswordInput(register("password"), "Password")
             StayLoggedIn(this@Form)
-            Notice("Staff log in here too.", "Use the username and password the owner made for you.")
+            Notice("Staff log in here too.", "Use the phone or email and password the owner gave you.")
         }
     }
 }
@@ -94,7 +96,7 @@ private fun LoginActions(form: FormScope) {
     val router = LocalRouter.current
     ActionBar {
         PrimaryButton("Log in", form.submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = form.loading)
-        OutlineButton("Use fingerprint", form.submit, Modifier.fillMaxWidth())
+        GoogleButton(Modifier.fillMaxWidth())
         Text(
             buildAnnotatedString {
                 append("New to WoodYard? ")

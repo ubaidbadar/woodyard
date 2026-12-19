@@ -18,6 +18,15 @@ import app.woodyard.app.Language
 import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.icons.WyLogo
+import app.woodyard.ui.icons.GoogleMark
+import app.woodyard.app.useAuth
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.platform.useGoogleIdToken
+import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.components.OutlineButton
+import app.woodyard.ui.form.Form
+import androidx.compose.foundation.layout.fillMaxWidth
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
@@ -43,7 +52,7 @@ fun BrandRow(size: Int = 52, textSize: Int = 26) {
     }
 }
 
-/** Big page title with a grey line under it ("Log in" / "Use your username..."). */
+/** Big page title with a grey line under it ("Log in" / "Use your phone or email..."). */
 @Composable
 fun PageTitle(title: String, body: String) {
     Column {
@@ -55,3 +64,25 @@ fun PageTitle(title: String, body: String) {
 /** Body paragraph at 16 px, used on the recovery screens. */
 @Composable
 fun Lead(text: String) = Text(text, style = ts(16, 400, Wy.Label, lineHeight = 1.5.em))
+
+/**
+ * "Continue with Google". Its own small Form gives it a loading state and shows errors.
+ * New Google users go to Set up business; others choose a business.
+ */
+@Composable
+fun GoogleButton(modifier: Modifier = Modifier) {
+    val auth = useAuth()
+    val router = LocalRouter.current
+    val getToken = useGoogleIdToken()
+    Form(modifier = modifier, onSubmit = {
+        val token = getToken() ?: return@Form
+        auth.signInWithGoogle(token)
+        router.reset(Route.ChooseBusiness)
+    }) {
+        OutlineButton(
+            if (loading) "Opening Google…" else "Continue with Google", submit, Modifier.fillMaxWidth(),
+            color = Wy.Text, border = Wy.Border, leading = { GoogleMark() },
+        )
+        error?.let { FieldError(it) }
+    }
+}

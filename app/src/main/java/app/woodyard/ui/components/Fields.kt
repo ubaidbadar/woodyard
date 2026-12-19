@@ -201,8 +201,8 @@ internal object ThousandsTransformation : VisualTransformation {
 
 /** Password field with the eye icon. The show/hide state lives only here. */
 @Composable
-fun PasswordInput(field: Field<String>, label: String, modifier: Modifier = Modifier, hint: String? = null) {
-    var visible by remember { mutableStateOf(false) }
+fun PasswordInput(field: Field<String>, label: String, modifier: Modifier = Modifier, hint: String? = null, startVisible: Boolean = false) {
+    var visible by remember { mutableStateOf(startVisible) }
     TextInput(
         field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible,
         trailing = {
