@@ -7,9 +7,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -148,12 +150,22 @@ fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifi
 
 /** A white card row with a label and a switch ("This is advance", "Stay logged in"). */
 @Composable
-fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier, height: Dp = 56.dp) {
+fun SwitchRow(
+    label: String,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    subtitle: String? = null,
+) {
     Row(
-        modifier.fillMaxWidth().height(height).card().press { onChange(!on) }.padding(horizontal = 16.dp),
+        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, Modifier.weight(1f), style = ts(15, 600))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = ts(15, 600))
+            if (subtitle != null) Text(subtitle, style = ts(13, 400, Wy.Muted))
+        }
         Switch(on, onChange)
     }
 }

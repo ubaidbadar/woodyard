@@ -16,6 +16,18 @@ import app.woodyard.feature.auth.CreateAccountScreen
 import app.woodyard.feature.auth.PinLockScreen
 import app.woodyard.feature.auth.SetUpBusinessScreen
 import app.woodyard.feature.home.HomeScreen
+import app.woodyard.feature.money.BalancesScreen
+import app.woodyard.feature.money.ExpenseScreen
+import app.woodyard.feature.money.PayWagesScreen
+import app.woodyard.feature.money.PaymentScreen
+import app.woodyard.feature.people.PeopleScreen
+import app.woodyard.feature.people.LedgerScreen
+import app.woodyard.feature.people.PersonFormScreen
+import app.woodyard.feature.warehouse.AddWarehouseScreen
+import app.woodyard.feature.warehouse.MoveStockScreen
+import app.woodyard.feature.warehouse.StockCorrectionScreen
+import app.woodyard.feature.warehouse.WarehouseDetailScreen
+import app.woodyard.feature.warehouse.WarehousesScreen
 import app.woodyard.feature.truck.SendTruckScreen
 import app.woodyard.feature.truck.TruckDetailScreen
 import app.woodyard.feature.stockin.StockInScreen
@@ -72,6 +84,19 @@ fun ScreenFor(route: Route) {
         is Route.Saved -> SavedScreen(route)
         is Route.SendTruck -> SendTruckScreen(route.draft, route.step)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
+        Route.Warehouses -> WarehousesScreen()
+        Route.People -> PeopleScreen()
+        is Route.PersonForm -> PersonFormScreen(route.personId)
+        is Route.Ledger -> LedgerScreen(route.personId)
+        is Route.Balances -> BalancesScreen(route.tab)
+        is Route.Payment -> PaymentScreen(route.personId, route.moneyIn)
+        is Route.GiveAdvance -> PaymentScreen(route.personId, moneyIn = false, advance = true)
+        is Route.PayWages -> PayWagesScreen(route.personId)
+        Route.Expense -> ExpenseScreen()
+        is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
+        Route.AddWarehouse -> AddWarehouseScreen()
+        is Route.MoveStock -> MoveStockScreen(route.fromId)
+        is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
         else -> Box(Modifier.fillMaxSize())
     }
 }

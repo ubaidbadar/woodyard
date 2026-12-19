@@ -90,7 +90,7 @@ fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: 
     ) {
         val color = if (active) Wy.Primary800 else Wy.Nav
         WyIcon(icon, 24.dp, color, if (active) 2.2f else 2f)
-        Text(label, style = ts(13, if (active) 800 else 600, color), maxLines = 1)
+        Text(label, style = ts(13, if (active) 800 else 600, color), softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
     }
 }
 

@@ -9,6 +9,7 @@ import app.woodyard.data.PaymentDraft
 import app.woodyard.data.StockInDraft
 import app.woodyard.data.SyncStatus
 import app.woodyard.data.TruckDraft
+import app.woodyard.data.WarehouseMonth
 import app.woodyard.data.UserError
 import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.Business
@@ -165,6 +166,18 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
         _entries.map { list -> list.filter { it.warehouseId == warehouseId && it.weightKg != 0.0 } }
+    override fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth> =
+        _entries.map { list ->
+            val mine = list.filter { it.warehouseId == warehouseId && java.time.YearMonth.from(it.date) == month }
+            // Lahore shows the design's month; the others add up the sample entries.
+            if (warehouseId == "lahore") WarehouseMonth(1_850 * 40.0, 1_550 * 40.0, 64_200)
+            else WarehouseMonth(
+                mine.filter { it.weightKg > 0 }.sumOf { it.weightKg },
+                -mine.filter { it.weightKg < 0 }.sumOf { it.weightKg },
+                mine.filter { it.kind == EntryKind.Expense }.sumOf { -it.amount },
+            )
+        }
+
     override fun trucks(): Flow<List<Truck>> = _trucks
     override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
     override fun slips() = MutableStateFlow(SampleData.slips)
@@ -295,7 +308,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
         delay(latency)
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
-        val saved = person.copy(id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type, balance = openingBalance)
+        val saved = person.copy(
+            id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
+            extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
+        )
         _people.update { list -> if (list.any { it.id == saved.id }) list.map { if (it.id == saved.id) saved else it } else list + saved }
         return saved
     }

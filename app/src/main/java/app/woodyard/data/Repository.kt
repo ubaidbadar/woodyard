@@ -111,6 +111,9 @@ data class HomeSummary(
     val isNew get() = !(hasWarehouse && hasPeople && hasEntries)
 }
 
+/** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */
+data class WarehouseMonth(val inKg: Double = 0.0, val outKg: Double = 0.0, val costs: Long = 0)
+
 data class MonthReport(
     val month: java.time.YearMonth,
     val sales: Long,
@@ -135,6 +138,7 @@ interface BusinessRepository {
     fun ledger(personId: String): Flow<List<LedgerLine>>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
     fun movements(warehouseId: String): Flow<List<Entry>>
+    fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth>
     fun trucks(): Flow<List<Truck>>
     fun truck(id: String): Flow<Truck?>
     fun slips(): Flow<List<Slip>>

@@ -179,11 +179,11 @@ fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modif
     TextInput(
         field.value, { v -> field.value = v.filter { it.isDigit() || it == '.' } }, modifier, label, null, field.error, hint,
         keyboard = KeyboardType.Decimal,
-        trailing = { Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) },
+        trailing = if (unit.isBlank()) null else ({ Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) }),
     )
 
 /** Shows 18000 as 18,000 while typing; the stored value stays plain digits. */
-private object ThousandsTransformation : VisualTransformation {
+internal object ThousandsTransformation : VisualTransformation {
     override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
         val raw = text.text
         val out = raw.reversed().chunked(3).joinToString(",").reversed()

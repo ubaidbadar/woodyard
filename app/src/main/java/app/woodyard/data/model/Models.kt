@@ -64,7 +64,15 @@ data class Person(
     /** Short line like "paid 7 days ago" or "2 jobs this week". */
     val lastActivity: String = "",
     val note: String = "",
+    /** A person can be more than one type (a workshop that also buys). */
+    val extraTypes: Set<PersonType> = emptySet(),
+    val cnic: String = "",
+    val phone2: String = "",
+    val whatsapp: Boolean = true,
+    val photo: String? = null,
 ) {
+    val types get() = setOf(type) + extraTypes
+
     val advanceLeft get() = advanceGiven - advanceUsed
     val wagesDue get() = wagesEarned - wagesSettled
     val place get() = if (area.isBlank()) city else "$area, $city"
@@ -214,6 +222,8 @@ data class LedgerLine(
     val date: LocalDate,
     val hasSlip: Boolean = false,
     val cancelled: Boolean = false,
+    /** Words before the running balance: "Bal", "Advance left", "Wages due". */
+    val balanceLabel: String = "Bal",
 )
 
 enum class SlipKind(val label: String) { StockIn("Stock in slip"), Weighbridge("Weighbridge slip"), Receipt("Receipt"), Person("Person"), Cnic("CNIC") }

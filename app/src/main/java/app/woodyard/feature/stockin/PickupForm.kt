@@ -19,6 +19,9 @@ import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.asChoices
+import app.woodyard.feature.common.WeightFields
+import app.woodyard.feature.common.weightDefaults
+import app.woodyard.feature.common.weightKg
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.platform.SystemBackHandler
@@ -49,12 +52,7 @@ import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.util.UUID
 
-/** Weight typed in munn, kg or both, as kg. Decimals allowed ("120.55" munn). */
-private fun FormValues.kg(): Double = when (get<WeightUnit>("unit")) {
-    WeightUnit.Munn -> number("munn") * Fmt.KG_PER_MUNN
-    WeightUnit.Kg -> number("kg")
-    WeightUnit.Mixed -> number("munn") * Fmt.KG_PER_MUNN + number("kg")
-}
+private fun FormValues.kg() = weightKg()
 
 private fun FormValues.rate() = number("rate").toLong()
 
@@ -71,12 +69,9 @@ fun PickupForm(labourerId: String, existing: Pickup?, onSave: (Pickup) -> Unit, 
         defaultValues = mapOf(
             "labourerId" to labourerId,
             "workshopId" to (existing?.workshopId ?: ""),
-            "unit" to WeightUnit.Munn,
-            "munn" to (existing?.let { Fmt.num(it.kg / Fmt.KG_PER_MUNN) } ?: ""),
-            "kg" to "",
             "rate" to (existing?.ratePerMunn?.toString() ?: ""),
             "photos" to (existing?.slipPhotos ?: 0),
-        ),
+        ) + weightDefaults(existing?.kg),
         schema = schema {
             required("workshopId", "Choose the workshop")
             rule("munn") { v -> "Type the weight".takeIf { v.kg() <= 0 && v.get<WeightUnit>("unit") != WeightUnit.Kg } }
@@ -105,7 +100,7 @@ fun PickupForm(labourerId: String, existing: Pickup?, onSave: (Pickup) -> Unit, 
         ) {
             LabourerPick()
             WorkshopPick()
-            WeightFields()
+            WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
             BillCard()
             SlipPhotoButton()
         }
@@ -138,22 +133,6 @@ private fun FormScope.WorkshopPick() {
         val usual = workshops.firstOrNull { it.id == field.value }?.ratePerMunn
         if (usual != null && watch<String>("rate").isBlank()) setValue("rate", usual.toString())
     }
-}
-
-/** Munn | Kg | Munn + Kg, then the weight and the rate side by side. */
-@Composable
-private fun FormScope.WeightFields() {
-    val unit = register<WeightUnit>("unit")
-    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        FieldLabel("Weight")
-        SegmentedTabs(WeightUnit.entries.map { it to it.label }, unit.value, unit.onChange)
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (unit.value != WeightUnit.Kg) WeightInput(register("munn"), "Munn", Modifier.weight(1f))
-        if (unit.value != WeightUnit.Munn) WeightInput(register("kg"), "Kg", Modifier.weight(1f), unit = "kg")
-        if (unit.value != WeightUnit.Mixed) MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
-    }
-    if (unit.value == WeightUnit.Mixed) MoneyInput(register("rate"), "Rate per munn")
 }
 
 /** Bill, how much comes from the advance, and what is left after. */

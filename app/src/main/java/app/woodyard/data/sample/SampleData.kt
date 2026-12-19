@@ -98,13 +98,13 @@ internal object SampleData {
             LedgerLine("l4", "Opening balance", "", 0, 250_000, daysAgo(18)),
         ),
         "ali" to listOf(
-            LedgerLine("a1", "Stock in · 120.75 munn", "Bill taken from advance", -42_263, 37_737, today),
-            LedgerLine("a2", "Advance given · cash", "Receipt photo", 80_000, 80_000, daysAgo(9), hasSlip = true),
+            LedgerLine("a1", "Stock in · 120.75 munn", "Bill taken from advance", -42_263, 37_737, today, balanceLabel = "Advance left"),
+            LedgerLine("a2", "Advance given · cash", "Receipt photo", 80_000, 80_000, daysAgo(9), hasSlip = true, balanceLabel = "Advance left"),
         ),
         "bashir" to listOf(
-            LedgerLine("b1", "Wages earned · stock in", "3 pick-ups · Lahore", 1_410, 1_410, today),
-            LedgerLine("b2", "Wages paid · cut from advance", "Advance used", -3_000, 2_000, daysAgo(7)),
-            LedgerLine("b3", "Advance given · cash", "Receipt photo", 5_000, 5_000, daysAgo(14), hasSlip = true),
+            LedgerLine("b1", "Wages earned · stock in", "3 pick-ups · Lahore", 1_410, 1_410, today, balanceLabel = "Wages due"),
+            LedgerLine("b2", "Wages paid · cut from advance", "Advance used", -3_000, 2_000, daysAgo(7), balanceLabel = "Advance left"),
+            LedgerLine("b3", "Advance given · cash", "Receipt photo", 5_000, 5_000, daysAgo(14), hasSlip = true, balanceLabel = "Advance left"),
         ),
     )
 
