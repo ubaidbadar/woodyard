@@ -62,11 +62,12 @@ fun useShareText(): (String) -> Unit {
 @Composable
 fun useGoogleIdToken(): suspend () -> String? {
     val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) {
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    return androidx.compose.runtime.remember(context, resources) {
         suspend {
-            val res = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+            val res = resources.getIdentifier("default_web_client_id", "string", context.packageName)
             if (res == 0) throw IllegalStateException("Google sign-in is not set up yet (add google-services.json).")
-            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(context.getString(res)).build()
+            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(resources.getString(res)).build()
             val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
             try {
                 val credential = androidx.credentials.CredentialManager.create(context).getCredential(context, request).credential
