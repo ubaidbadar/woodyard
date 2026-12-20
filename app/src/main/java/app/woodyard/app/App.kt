@@ -42,7 +42,6 @@ import app.woodyard.feature.home.NewEntrySheet
 import app.woodyard.feature.auth.ForgotPasswordScreen
 import app.woodyard.feature.auth.IntroScreen
 import app.woodyard.feature.auth.LoginScreen
-import app.woodyard.feature.auth.RecoveryCodeScreen
 import app.woodyard.feature.settings.AccountScreen
 import app.woodyard.feature.settings.AddStaffScreen
 import app.woodyard.feature.settings.BackupScreen
@@ -59,8 +58,21 @@ import app.woodyard.navigation.Router
 import app.woodyard.navigation.rememberRouter
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.overlay.PortalHost
+import app.woodyard.platform.useReminderAlarms
+import app.woodyard.data.useLive
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WoodYardTheme
+
+/** Keeps 9 AM phone alarms in step with the open business's reminders. */
+@Composable
+private fun ReminderAlarms() {
+    val business by useAuth().business.collectAsState()
+    val repo = useRepo()
+    val reminders = if (business != null) useLive(business?.id) { repo.reminders() }.data else null
+    useReminderAlarms(reminders)
+}
 
 /** The whole app: theme, services, router and the portal for sheets. */
 @Composable
@@ -76,15 +88,17 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                     label = "screen",
                 ) { route -> ScreenFor(route) }
                 router.sheet?.let { SheetFor(it) }
+                ReminderAlarms()
             }
         }
     }
 }
 
 /** Where the app opens: welcome, choose a business, or straight to Home. */
-fun startRoute(auth: app.woodyard.data.AuthRepository): Route = when {
-    auth.session.value == null -> Route.Intro
-    auth.business.value == null -> Route.ChooseBusiness
+fun startRoute(services: Services): Route = when {
+    services.auth.session.value == null -> Route.Intro
+    services.auth.business.value == null -> Route.ChooseBusiness
+    services.lock.pinOn -> Route.PinLock
     else -> Route.Home
 }
 
@@ -95,9 +109,8 @@ fun ScreenFor(route: Route) {
         Route.Intro -> IntroScreen()
         Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
-        is Route.RecoveryCode -> RecoveryCodeScreen(route.code, route.afterSignUp)
         Route.ForgotPassword -> ForgotPasswordScreen()
-        is Route.ResetPassword -> ResetPasswordScreen(route.login, route.code)
+        is Route.ResetPassword -> ResetPasswordScreen(route.code)
         Route.ChooseBusiness -> ChooseBusinessScreen()
         Route.SetUpBusiness -> SetUpBusinessScreen()
         Route.PinLock -> PinLockScreen()

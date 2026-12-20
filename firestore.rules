@@ -11,19 +11,21 @@ service cloud.firestore {
     function isOwner(bid) { return isMember(bid) && staff(bid).role == 'Owner'; }
     function may(bid, permission) { return isOwner(bid) || (isMember(bid) && permission in staff(bid).permissions); }
 
-    // Private profile: name, login, phone, recovery code, list of businesses.
+    // Private profile: name, login, pendingEmail, list of businesses.
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
-    // Password locked with the recovery code (see RecoveryVault). Anyone may read one document
-    // by its exact id (needed before logging in); nobody may list them.
-    match /recovery/{authEmail} {
+    // A phone account that added an email: logins/{phone private email} -> the email Firebase
+    // now signs it in with. Read by exact id before logging in; nobody may list them.
+    match /logins/{phoneAuthEmail} {
       allow get: if true;
       allow list: if false;
-      allow create, update: if signedIn() && request.auth.token.email == authEmail
+      // Only the phone account itself, while Firebase still signs it in with the phone email.
+      allow create: if signedIn() && request.auth.token.email == phoneAuthEmail
         && request.resource.data.uid == request.auth.uid;
-      allow delete: if signedIn() && request.auth.token.email == authEmail;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid
+        && (request.resource == null || request.resource.data.uid == request.auth.uid);
     }
 
     match /businesses/{bid} {
@@ -54,6 +56,12 @@ service cloud.firestore {
         allow read: if isMember(bid);
         allow create: if isMember(bid);
         allow update, delete: if false;
+      }
+
+      // Shrunk JPEG bytes (about 150 KB, under Firestore's 1 MB). Kept like entries.
+      match /photos/{id} {
+        allow read, create: if isMember(bid);
+        allow update, delete: if isOwner(bid);
       }
 
       match /{collection}/{doc=**} {

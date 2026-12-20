@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,7 +32,9 @@ import app.woodyard.data.model.rentShare
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.platform.usePhotoPicker
+import app.woodyard.feature.common.AddPhoto
+import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
@@ -90,7 +94,7 @@ fun TruckDetailScreen(truckId: String) {
                     t.drops.forEach { DropCard(it, people.firstOrNull { p -> p.id == it.buyerId }) }
                     SectionHeader("Costs of this truck")
                     CostsCard(t)
-                    SlipPhotos(t.slipPhotos)
+                    SlipPhotos(t.id, t.photos)
                 }
             }
         }
@@ -203,22 +207,22 @@ private fun CostRow(label: String, amount: Long) {
     }
 }
 
-/** Slip photo tiles and a dashed camera tile to add one more. */
+/** Slip photo tiles (tap to see large) and a dashed camera tile to add one more. */
 @Composable
-private fun SlipPhotos(count: Int) {
-    val pick = usePhotoPicker { }
-    SectionHeader("Weighbridge slips and photos", note = "$count photos")
+private fun SlipPhotos(truckId: String, photos: List<String>) {
+    val repo = useRepo()
+    val scope = rememberCoroutineScope()
+    SectionHeader("Weighbridge slips and photos", note = "${photos.size} photos")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        repeat(count.coerceAtMost(3)) {
-            Box(
-                Modifier.weight(1f).height(76.dp).clip(rounded(12)).background(Wy.LineSoft).border(1.dp, Wy.Line, rounded(12)),
-                contentAlignment = Alignment.Center,
-            ) { WyIcon(WyIcons.Slip, 26.dp, Color(0xFF667085), 1.6f) }
+        photos.takeLast(3).forEach { id ->
+            PhotoViewer(id, "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }
         }
-        Box(
-            Modifier.weight(1f).height(76.dp).background(Color.White, rounded(12)).dashedBorder(Wy.Primary, 12.dp).press(onClick = pick),
-            contentAlignment = Alignment.Center,
-        ) { WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700) }
-        repeat((3 - count).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+        AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open ->
+            Box(
+                Modifier.weight(1f).height(76.dp).background(Color.White, rounded(12)).dashedBorder(Wy.Primary, 12.dp).press(onClick = open),
+                contentAlignment = Alignment.Center,
+            ) { WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700) }
+        }
+        repeat((3 - photos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
     }
 }

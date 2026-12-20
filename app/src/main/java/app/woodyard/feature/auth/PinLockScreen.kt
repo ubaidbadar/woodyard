@@ -13,6 +13,13 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.rememberCoroutineScope
+import app.woodyard.app.useAuth
+import app.woodyard.app.useLock
+import app.woodyard.platform.useBiometricUnlock
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +44,26 @@ import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-/** Locks only this phone. The typed digits never leave this screen. */
+/**
+ * Locks only this phone. The typed digits are checked against the hash kept on the phone and
+ * never leave it. Fingerprint opens by itself if the phone has one set up.
+ */
 @Composable
-fun PinLockScreen(onUnlock: () -> Unit = {}) {
+fun PinLockScreen() {
     val router = LocalRouter.current
+    val lock = useLock()
+    val auth = useAuth()
+    val scope = rememberCoroutineScope()
     var pin by remember { mutableStateOf("") }
-    LaunchedEffect(pin) { if (pin.length == 4) { onUnlock(); router.reset(Route.Home) } }
+    var wrong by remember { mutableStateOf(false) }
+    val unlock = { router.reset(Route.Home) }
+    val fingerprint = useBiometricUnlock(unlock)
+    LaunchedEffect(Unit) { fingerprint?.invoke() }
+    LaunchedEffect(pin) {
+        if (pin.length == 4) {
+            if (lock.check(pin)) unlock() else { wrong = true; delay(300); pin = "" }
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().padding(24.dp),
@@ -52,11 +73,15 @@ fun PinLockScreen(onUnlock: () -> Unit = {}) {
         WyLogo(72.dp)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("WoodYard", style = ts(24, 800))
-            Text("Enter your 4 digit PIN", Modifier.padding(top = 4.dp), style = ts(14, 400, Wy.Muted))
+            Text(
+                if (wrong) "Wrong PIN. Try again." else "Enter your 4 digit PIN",
+                Modifier.padding(top = 4.dp), style = ts(14, if (wrong) 600 else 400, if (wrong) Wy.MoneyOut else Wy.Muted),
+            )
         }
         PinDots(pin.length)
-        Keypad(onDigit = { if (pin.length < 4) pin += it }, onDelete = { pin = pin.dropLast(1) }, onFingerprint = { pin = "0000" })
-        LinkText("Forgot PIN?", { router.reset(Route.Login) }, weight = 600)
+        Keypad(onDigit = { if (pin.length < 4) { wrong = false; pin += it } }, onDelete = { pin = pin.dropLast(1) }, onFingerprint = fingerprint)
+        // Forgot PIN: log in again with the password; the PIN is turned off.
+        LinkText("Forgot PIN?", { scope.launch { lock.setPin(null); auth.logout(); router.reset(Route.Login) } }, weight = 600)
     }
 }
 
@@ -70,13 +95,14 @@ private fun PinDots(filled: Int) {
 }
 
 @Composable
-private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onFingerprint: () -> Unit) {
+private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onFingerprint: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         listOf("123", "456", "789").forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { row.forEach { d -> DigitKey(d.toString(), onDigit) } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            IconKey(WyIcons.Fingerprint, "Fingerprint", Wy.Primary700, 34, onFingerprint)
+            if (onFingerprint != null) IconKey(WyIcons.Fingerprint, "Fingerprint", Wy.Primary700, 34, onFingerprint)
+            else Spacer(Modifier.size(76.dp))
             DigitKey("0", onDigit)
             IconKey(WyIcons.Backspace, "Delete", Wy.Label, 28, onDelete)
         }

@@ -50,4 +50,5 @@ object WyIcons {
     val Fingerprint = WyIconPath("M12 11v4M8 15c0-2.2 1.8-4 4-4s4 1.8 4 4v1M5 16c0-3.9 3.1-7 7-7s7 3.1 7 7M9 20c1-1 1.5-2.5 1.5-4")
     val Backspace = WyIconPath("M21 5H9l-6 7 6 7h12zM12 9l6 6M18 9l-6 6")
     val Globe = WyIconPath("M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18")
+    val Mail = WyIconPath("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM3 7l9 6 9-6")
 }

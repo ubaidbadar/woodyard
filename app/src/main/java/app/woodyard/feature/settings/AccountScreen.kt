@@ -18,6 +18,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.LoginId
+import app.woodyard.platform.useGoogleIdToken
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.NoticeKind
 import app.woodyard.feature.auth.newPasswordSchema
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -51,10 +55,10 @@ fun AccountScreen() {
     Screen(top = { TopBar("Account") }) {
         ProfileCard()
         Card {
-            LoginRow()
-            PhoneRow()
+            SignInWithRow()
+            EmailRow()
             ChangePasswordRow()
-            RecoveryCodeRow()
+            ConnectedAccountsRow()
         }
         Card {
             SwitchBusinessRow()
@@ -82,30 +86,49 @@ private fun ProfileCard() {
 }
 
 @Composable
-private fun LoginRow() {
+private fun SignInWithRow() {
     val session by useAuth().session.collectAsState()
     val s = session ?: return
-    MenuRow(WyIcons.Person, if (s.viaGoogle) "Google account" else "Phone or email", "${s.login} · you log in with this", trailing = null)
+    val ways = listOfNotNull(
+        s.login.takeIf { s.password }?.let { if (LoginId.parse(it) is LoginId.Phone) "Phone $it" else it },
+        if (s.google) "Google connected" else null,
+    )
+    MenuRow(WyIcons.Person, "Sign in with", ways.joinToString(" · ").ifBlank { s.login }, trailing = null)
 }
 
-/** Phone is optional, only for calling. Edited in a small sheet with its own Form. */
+/**
+ * The email reset links go to. Email accounts already have one; phone accounts can add one
+ * in a sheet with its own Form (Firebase sends a free link to finish it).
+ */
 @Composable
-private fun PhoneRow() {
+private fun EmailRow() {
     val auth = useAuth()
     val session by auth.session.collectAsState()
-    val phone = session?.phone.orEmpty()
+    val s = session ?: return
+    val subtitle = when {
+        s.email.isNotBlank() -> "${s.email} · used to reset your password"
+        s.pendingEmail.isNotBlank() -> "${s.pendingEmail} · open the link we sent to finish"
+        else -> "Not added · add one to reset your password"
+    }
+    val canAdd = s.email.isBlank() && s.password
     Overlay(trigger = {
         MenuRow(
-            WyIcons.Phone, "Phone (optional)", "${phone.ifBlank { "Not added" }} · only for calling", it.show,
-            trailing = { WyIcon(WyIcons.Edit, 18.dp, Color(0xFF667085)) },
+            WyIcons.Mail, "Email", subtitle, if (canAdd) it.show else null,
+            trailing = if (canAdd) ({ WyIcon(WyIcons.Edit, 18.dp, Color(0xFF667085)) }) else null,
         )
     }) { tools ->
-        Sheet("Phone number", tools.hide) {
-            Form(defaultValues = mapOf("phone" to phone), onSubmit = { auth.updatePhone(data.string("phone")); tools.hide() }) {
+        Sheet("Add email", tools.hide) {
+            Form(
+                defaultValues = mapOf("email" to s.pendingEmail),
+                schema = schema { rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type an email like name@gmail.com." else null } },
+                onSubmit = { auth.addEmail(data.string("email").trim()); onSuccess("Sent. Open the link in your email, then log in again.") },
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TextInput(register("phone"), "Phone (optional)", placeholder = "0300 1234567", keyboard = KeyboardType.Phone,
-                        hint = "Only used so people can call you. Never for logging in.")
-                    PrimaryButton("Save", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                    Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = ts(14, 400, Wy.Label))
+                    message?.let { Notice(it, kind = NoticeKind.Success) }
+                    FormErrorNotice()
+                    TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
+                    PrimaryButton("Send link", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
                 }
             }
         }
@@ -133,30 +156,20 @@ private fun ChangePasswordRow() {
     }
 }
 
-/**
- * The code is stored only as a hash, so it cannot be shown again. Making a new one
- * replaces the old one and opens the "Save your code" screen.
- */
+/** Google connected, or a button (with its own Form) to connect it. */
 @Composable
-private fun RecoveryCodeRow() {
+private fun ConnectedAccountsRow() {
     val auth = useAuth()
-    val router = LocalRouter.current
-    Overlay(trigger = { MenuRow(WyIcons.Shield, "Recovery code", "See it or make a new one", it.show, last = true) }) { tools ->
-        Sheet("Recovery code", tools.hide) {
-            Form(onSubmit = {
-                val code = auth.newRecoveryCode()
-                tools.hide()
-                router.push(Route.RecoveryCode(code, afterSignUp = false))
-            }) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        "For safety we keep your code locked, so we cannot show the old one. Make a new code and save it. The old code stops working.",
-                        style = ts(14, 400, Wy.Label),
-                    )
-                    FormErrorNotice()
-                    PrimaryButton("Make a new code", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
-                }
-            }
+    val session by auth.session.collectAsState()
+    val getToken = useGoogleIdToken()
+    if (session?.google == true) {
+        MenuRow(WyIcons.Shield, "Connected accounts", "Google · connected", trailing = null, last = true)
+        return
+    }
+    Form(onSubmit = { getToken()?.let { auth.connectGoogle(it) } }) {
+        Column {
+            MenuRow(WyIcons.Shield, "Connected accounts", if (loading) "Opening Google…" else "Google · tap to connect", submit, last = true)
+            FormErrorNotice()
         }
     }
 }
@@ -202,14 +215,15 @@ private fun DeleteAccount() {
         }
     }) { tools ->
         Sheet("Delete account", tools.hide) {
+            val hasPassword = useAuth().session.collectAsState().value?.password != false
             Form(
                 defaultValues = mapOf("password" to ""),
-                schema = schema { required("password", "Type your password.") },
+                schema = schema { if (hasPassword) required("password", "Type your password.") },
                 onSubmit = { auth.deleteAccount(data.string("password")); router.reset(Route.Intro) },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = ts(14, 400, Wy.Label))
-                    PasswordInput(register("password"), "Your password")
+                    if (hasPassword) PasswordInput(register("password"), "Your password")
                     DangerButton("Delete my account", submit, Modifier.fillMaxWidth(), filled = true)
                 }
             }

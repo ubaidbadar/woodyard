@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.BusinessRepository
 import app.woodyard.data.CashDay
@@ -54,6 +55,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import com.google.firebase.firestore.Blob
+import app.woodyard.platform.PhotoFiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -211,12 +214,70 @@ class FirestoreBusinessRepository(
         return recent().first().map { it.toEntry() }.filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }
     }
 
-    override fun slips(): Flow<List<Slip>> = recent().map { docs ->
-        docs.flatMap { d ->
+    /**
+     * Photos of recent entries, people and loose slips. Only the small entry/slip documents are
+     * listened to; the picture itself is read once per phone (see [photo]).
+     */
+    override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
+        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
+            .get().await().documents.map { it.toEntry() }
+
+    override fun slips(): Flow<List<Slip>> = combine(recent(), people(), looseSlips()) { docs, people, loose ->
+        val fromEntries = docs.flatMap { d ->
             val e = d.toEntry()
-            val kind = if (e.kind == app.woodyard.data.model.EntryKind.Truck) SlipKind.Weighbridge else if (e.kind == app.woodyard.data.model.EntryKind.StockIn) SlipKind.StockIn else SlipKind.Receipt
-            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().mapIndexed { i, uri -> Slip("${d.id}_$i", kind, e.title, e.date, uri) }
+            val kind = when (e.kind) {
+                app.woodyard.data.model.EntryKind.Truck -> SlipKind.Weighbridge
+                app.woodyard.data.model.EntryKind.StockIn -> SlipKind.StockIn
+                else -> SlipKind.Receipt
+            }
+            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().map { Slip(it, kind, e.title, e.date, it) }
         }
+        val fromPeople = people.flatMap { p ->
+            listOfNotNull(p.photo?.let { Slip(it, SlipKind.Person, p.name, null, it) }, p.cnicPhoto?.let { Slip(it, SlipKind.Cnic, p.name, null, it) })
+        }
+        (loose + fromEntries).sortedByDescending { it.date } + fromPeople
+    }
+
+    private fun looseSlips(): Flow<List<Slip>> = shared("slips") {
+        col("slips").orderBy("createdAt", Query.Direction.DESCENDING).limit(200).live().map { snap ->
+            snap.documents.map { d ->
+                val photo = d.getString("photo").orEmpty()
+                Slip(photo, SlipKind.entries.firstOrNull { it.name == d.getString("kind") } ?: SlipKind.Receipt, d.getString("title").orEmpty(),
+                    d.getString("day")?.let(LocalDate::parse), photo)
+            }
+        }
+    }
+
+    override suspend fun addSlip(photo: String, kind: SlipKind, title: String) {
+        val batch = Fire.db.batch()
+        batch.set(col("slips").document(), mapOf(
+            "photo" to photo, "kind" to kind.name, "title" to title, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
+        ))
+        batch.putPhotos(listOf(photo))
+        batch.update(biz, "photoCount", FieldValue.increment(1))
+        batch.commit()
+    }
+
+    override suspend fun addTruckPhotos(truckId: String, photos: List<String>) {
+        if (photos.isEmpty()) return
+        val batch = Fire.db.batch()
+        batch.update(col("trucks").document(truckId), "photos", FieldValue.arrayUnion(*photos.toTypedArray()))
+        batch.putPhotos(photos)
+        batch.update(biz, "photoCount", FieldValue.increment(photos.size.toLong()))
+        batch.commit()
+    }
+
+    /** One read, then kept on the phone as a file, so each photo is downloaded once. */
+    override suspend fun photo(id: String): ByteArray? =
+        col("photos").document(id).get().await().getBlob("data")?.toBytes()
+
+    /**
+     * Copies photos saved on this phone into photos/{id} (Firestore keeps them offline and sends
+     * them later). Free: no Cloud Storage needed; each photo is shrunk to about 150 KB first.
+     */
+    private fun WriteBatch.putPhotos(ids: List<String>) = ids.forEach { id ->
+        val bytes = PhotoFiles.read(id) ?: return@forEach
+        set(col("photos").document(id), mapOf("data" to Blob.fromBytes(bytes), "createdAt" to FieldValue.serverTimestamp()))
     }
 
     /** Entries written on this phone that the server has not confirmed yet. */
@@ -231,7 +292,7 @@ class FirestoreBusinessRepository(
     }
 
     override fun backupInfo(): Flow<BackupInfo> = combine(businessDoc, waiting()) { doc, waiting ->
-        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit().putString(KEY_LAST_SYNC, "today, ${now()}").apply()
+        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit { putString(KEY_LAST_SYNC, "today, ${now()}") }
         BackupInfo((doc.getLong("entryCount") ?: 0).toInt(), (doc.getLong("photoCount") ?: 0).toInt(), waiting.size,
             device.getString(KEY_LAST_SYNC, null) ?: "not yet")
     }
@@ -248,7 +309,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun saveSettings(settings: AppSettings) {
-        device.edit().putBoolean("photosOnWifiOnly", settings.photosOnWifiOnly).putBoolean("pinOn", settings.pinOn).apply()
+        device.edit { putBoolean("photosOnWifiOnly", settings.photosOnWifiOnly).putBoolean("pinOn", settings.pinOn) }
         biz.update(mapOf(
             "settings.allowDecimals" to settings.allowDecimals, "settings.allowMixedUnits" to settings.allowMixedUnits,
             "settings.autoBackup" to settings.autoBackup, "settings.buyRate" to settings.buyRate,
@@ -292,6 +353,7 @@ class FirestoreBusinessRepository(
         ) + p.payload)
         apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1)
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
+        batch.putPhotos(p.photos)
         batch.extra()
         batch.commit()
         return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
@@ -375,32 +437,40 @@ class FirestoreBusinessRepository(
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
+        val batch = Fire.db.batch()
+        batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
         if (person.id.isBlank()) {
             val ref = col("people").document()
-            ref.set(saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            batch.commit()
             return saved.copy(id = ref.id, balance = openingBalance)
         }
-        col("people").document(person.id).update(saved.formFields())
+        batch.update(col("people").document(person.id), saved.formFields())
+        batch.commit()
         return saved
     }
 
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
         if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
         val ref = if (warehouse.id.isBlank()) col("warehouses").document() else col("warehouses").document(warehouse.id)
-        ref.set(mapOf(
+        val batch = Fire.db.batch()
+        batch.putPhotos(listOfNotNull(warehouse.photo))
+        batch.set(ref, mapOf(
+            "pin" to warehouse.pin, "photo" to warehouse.photo,
             "name" to warehouse.name.trim(), "city" to warehouse.city.trim(), "address" to warehouse.address,
             "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
         ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L) else emptyMap(), SetOptions.merge())
+        batch.commit()
         return warehouse.copy(id = ref.id, stockKg = if (warehouse.id.isBlank()) openingKg else warehouse.stockKg)
     }
 
-    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long) {
-        post(Postings.move(warehouse(fromId), warehouse(toId), kg, truck, cost))
+    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {
+        post(Postings.move(warehouse(fromId), warehouse(toId), kg, truck, cost).copy(photos = photos))
     }
 
-    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String) {
+    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {
         val w = warehouse(warehouseId)
-        post(Postings.correction(w, countedKg, reason)) {
+        post(Postings.correction(w, countedKg, reason).copy(photos = photos)) {
             logChange(this, "Stock · ${w.name}", ChangeKind.Edited, Fmt.munn(w.stockKg), Fmt.munn(countedKg))
         }
     }

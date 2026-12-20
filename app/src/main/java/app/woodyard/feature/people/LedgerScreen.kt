@@ -17,6 +17,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
+import app.woodyard.platform.useShareFile
+import app.woodyard.platform.renderPdf
+import app.woodyard.data.export.Exports
+import app.woodyard.app.useAuth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -117,11 +126,22 @@ private fun ContactActions(p: Person) {
     val router = LocalRouter.current
     val number = p.phone.filter(Char::isDigit)
     val intl = if (number.startsWith("0")) "92" + number.drop(1) else number
-    val summary = "${p.name}: ${p.balanceWords()} (WoodYard)"
+    val repo = useRepo()
+    val auth = useAuth()
+    val share = useShareFile()
+    val scope = rememberCoroutineScope()
+    val sharePdf: () -> Unit = {
+        scope.launch {
+            val lines = repo.ledger(p.id).first()
+            val business = auth.business.value?.name ?: "WoodYard"
+            val bytes = withContext(Dispatchers.Default) { renderPdf(Exports.ledger(business, p, p.balanceWords(), lines)) }
+            share("${p.name.replace(Regex("[^A-Za-z0-9]+"), "-")}-ledger.pdf", Exports.PDF, bytes)
+        }
+    }
     Row {
         Action("Call", WyIcons.Phone, Modifier.weight(1f)) { if (number.isNotEmpty()) uri.openUri("tel:$number") }
         Action("WhatsApp", WyIcons.Message, Modifier.weight(1f)) { if (number.isNotEmpty()) uri.openUri("https://wa.me/$intl") }
-        Action("Share PDF", WyIcons.Share, Modifier.weight(1f)) { uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(summary, "UTF-8")) }
+        Action("Share PDF", WyIcons.Share, Modifier.weight(1f), sharePdf)
         Action("Remind", WyIcons.Bell, Modifier.weight(1f)) { router.push(Route.Reminders) }
     }
 }

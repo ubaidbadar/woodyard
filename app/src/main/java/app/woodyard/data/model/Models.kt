@@ -19,8 +19,14 @@ data class Session(
     val name: String,
     /** Phone or email they log in with, as shown ("0300 1234567"). */
     val login: String,
-    val phone: String = "",
-    val viaGoogle: Boolean = false,
+    /** Real email that reset links go to ("" if none). */
+    val email: String = "",
+    /** Email added in Account that waits for its confirm link to be opened. */
+    val pendingEmail: String = "",
+    /** Can sign in with Google. */
+    val google: Boolean = false,
+    /** Has a password (false for Google-only accounts). */
+    val password: Boolean = true,
 )
 
 @Immutable
@@ -77,6 +83,7 @@ data class Person(
     val phone2: String = "",
     val whatsapp: Boolean = true,
     val photo: String? = null,
+    val cnicPhoto: String? = null,
 ) {
     val types get() = setOf(type) + extraTypes
 
@@ -113,6 +120,9 @@ data class Warehouse(
     val capacityKg: Double = 0.0,
     val avgCostPerMunn: Long = 0,
     val active: Boolean = true,
+    /** Map pin as "lat,lng" ("" if none). */
+    val pin: String = "",
+    val photo: String? = null,
 )
 
 enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
@@ -125,9 +135,11 @@ data class Pickup(
     val workshopId: String,
     val kg: Double,
     val ratePerMunn: Long,
-    val slipPhotos: Int = 0,
+    /** Photo ids (see PhotoThumb). */
+    val photos: List<String> = emptyList(),
 ) {
     val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val slipPhotos: Int get() = photos.size
 }
 
 @Immutable
@@ -199,8 +211,10 @@ data class Truck(
     val step: TruckStep,
     val date: LocalDate,
     val time: String = "",
-    val slipPhotos: Int = 0,
+    /** Photo ids (weighbridge slips). */
+    val photos: List<String> = emptyList(),
 ) {
+    val slipPhotos: Int get() = photos.size
     val sale get() = drops.sumOf { it.amount }
     val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
     val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }

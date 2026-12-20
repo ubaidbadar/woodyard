@@ -10,7 +10,7 @@ if (file("google-services.json").exists()) apply(plugin = libs.plugins.google.se
 android {
     namespace = "app.woodyard"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
@@ -23,6 +23,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_FIREBASE", file("google-services.json").exists().toString())
+        // Password reset links (https://<project>.firebaseapp.com/__/auth/action?mode=resetPassword...)
+        // can open the New password screen. Without the app they open Firebase's own page.
+        val projectId = file("google-services.json").takeIf { it.exists() }?.readText()
+            ?.let { Regex("\"project_id\"\\s*:\\s*\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+        manifestPlaceholders["authHost"] = projectId?.let { "$it.firebaseapp.com" } ?: "woodyard.invalid"
     }
 
     // Upload signing comes from CI secrets (never committed). Without them the
@@ -69,6 +74,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.biometric.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

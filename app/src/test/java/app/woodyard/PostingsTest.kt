@@ -35,7 +35,7 @@ class PostingsTest {
     }
 
     @Test fun cashPaymentMovesCash() {
-        val p = Postings.payment(PaymentDraft("ali", false, 20_000, PayMethod.Cash, true, null, null, LocalDate.now()), ali)
+        val p = Postings.payment(PaymentDraft("ali", false, 20_000, PayMethod.Cash, true, null, emptyList(), LocalDate.now()), ali)
         assertEquals(20_000L, p.people.getValue("ali").advanceGiven)
         assertEquals(-20_000L, p.cash)
     }
@@ -45,7 +45,7 @@ class PostingsTest {
     }
 
     @Test fun cancellingUndoesExactly() {
-        val p = Postings.payment(PaymentDraft("ali", true, 9_000, PayMethod.Cash, false, null, null, LocalDate.now()), ali)
+        val p = Postings.payment(PaymentDraft("ali", true, 9_000, PayMethod.Cash, false, null, emptyList(), LocalDate.now()), ali)
         val delta = p.people.getValue("ali")
         assertEquals(emptyMap<String, Long>(), (delta + -delta).asMap())
     }

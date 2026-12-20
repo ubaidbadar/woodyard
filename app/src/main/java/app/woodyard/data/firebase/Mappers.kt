@@ -47,13 +47,14 @@ internal fun DocumentSnapshot.toPerson() = Person(
     note = str("note"),
     extraTypes = (get("extraTypes") as? List<*>).orEmpty().mapNotNull { t -> PersonType.entries.firstOrNull { it.name == t } }.toSet(),
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
+    cnicPhoto = getString("cnicPhoto"),
 )
 
 /** Only what the person form owns; running totals are changed by entries, never here. */
 internal fun Person.formFields(): Map<String, Any?> = mapOf(
     "name" to name.trim(), "type" to type.name, "extraTypes" to extraTypes.map { it.name }, "city" to city.trim(),
     "area" to area.trim(), "phone" to phone.trim(), "fatherName" to fatherName.trim(), "rate" to rate, "note" to note,
-    "cnic" to cnic, "phone2" to phone2, "whatsapp" to whatsapp, "photo" to photo,
+    "cnic" to cnic, "phone2" to phone2, "whatsapp" to whatsapp, "photo" to photo, "cnicPhoto" to cnicPhoto,
     "nameLower" to name.trim().lowercase(),
 )
 
@@ -61,6 +62,7 @@ internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     id = id, name = str("name"), city = str("city"), stockKg = dbl("stockKg"), address = str("address"),
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
     avgCostPerMunn = long("avgCostPerMunn"), active = getBoolean("active") ?: true,
+    pin = str("pin"), photo = getString("photo"),
 )
 
 internal fun DocumentSnapshot.toEntry() = Entry(
@@ -80,7 +82,7 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     loadingLabour = long("loadingLabour"), rent = long("rent"), rentBy = enum("rentBy", RentBy.Me),
     otherCosts = maps("otherCosts").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
     avgCostPerMunn = long("avgCostPerMunn"), step = enum("step", TruckStep.OnRoad), date = day("day"),
-    time = str("time"), slipPhotos = (get("photos") as? List<*>)?.size ?: 0,
+    time = str("time"), photos = (get("photos") as? List<*>).orEmpty().filterIsInstance<String>(),
 )
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(

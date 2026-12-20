@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -140,7 +141,7 @@ fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifi
     ) {
         Box(
             Modifier
-                .offset(x, 3.dp)
+                .offset { IntOffset(x.roundToPx(), 3.dp.roundToPx()) }
                 .size(22.dp)
                 .boxShadow(CircleShape, 1.dp, 2.dp, Color(0x40101828))
                 .background(Color.White, CircleShape),

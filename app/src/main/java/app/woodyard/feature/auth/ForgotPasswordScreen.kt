@@ -10,6 +10,7 @@ import app.woodyard.data.LoginId
 import androidx.compose.ui.text.input.KeyboardType
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
+import app.woodyard.ui.components.ActionBar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
@@ -24,49 +25,43 @@ import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
 
 private val forgotSchema = schema {
-    rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
-    // Email accounts get a link instead, so the code is needed only for phone accounts.
-    rule("code") { v -> if (LoginId.parse(v.string("login")) is LoginId.Phone && v.string("code").isBlank()) "Type the recovery code." else null }
+    rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type the email you signed up with." else null }
 }
 
-@Composable
-private fun BlockBar(text: String, form: FormScope) =
-    SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-        PrimaryButton(text, form.submit, Modifier.weight(1f), ButtonSize.Block, loading = form.loading)
-    }
-
 /**
- * Phone accounts: phone + the recovery code saved at sign-up. Email accounts: a reset link
- * (free from Firebase). Owners can also reset staff passwords from Staff.
+ * Email accounts get a free reset link from Firebase. Phone-only staff ask the owner; phone
+ * owners can use Google or the email they added in Account.
  */
 @Composable
 fun ForgotPasswordScreen() {
     val auth = useAuth()
-    val router = LocalRouter.current
     Form(
-        defaultValues = mapOf("login" to "", "code" to ""),
+        defaultValues = mapOf("email" to ""),
         schema = forgotSchema,
         onSubmit = {
-            val login = data.string("login")
-            if (LoginId.parse(login) is LoginId.Email) {
-                auth.sendResetLink(login)
-                onSuccess("We sent a link to $login. Open it to choose a new password.")
-            } else {
-                auth.checkRecoveryCode(login, data.string("code"))
-                router.push(Route.ResetPassword(login, data.string("code")))
-            }
+            val email = data.string("email").trim()
+            auth.sendResetLink(email)
+            onSuccess("We sent a link to $email. Open it to choose a new password.")
         },
     ) {
-        val email = LoginId.parse(watch<String>("login")) is LoginId.Email
-        Screen(top = { TopBar("Forgot password") }, spacing = 16.dp, bottom = { BlockBar(if (email) "Send link" else "Next", this) }) {
-            Lead("Type your phone and the recovery code you saved when you made your account. If you used an email, we send you a link.")
+        Screen(top = { TopBar("Forgot password") }, bottom = { ForgotBar(this) }) {
+            Lead("Type the email you used to sign up. We send you a link to make a new password.")
             message?.let { Notice(it, kind = NoticeKind.Success) }
-            TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email)
-            if (!email) TextInput(register("code"), "Recovery code")
-            Notice("Are you staff?", "Ask your owner. They can make a new password for you in Staff.")
-            Notice("Lost the code too?", "If the owner is still logged in on another phone, open Account and make a new code.", NoticeKind.Warning)
+            if (error != null && errors.isEmpty()) Notice("Could not send", error, NoticeKind.Error)
+            TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
+            Notice(
+                "Signed up with a phone number?",
+                "Staff: ask your owner. They can make a new password for you in Staff. Owners: sign in with Google, or add an email in Account while you are logged in.",
+                icon = null,
+            )
         }
     }
+}
+
+@Composable
+private fun ForgotBar(form: FormScope) = ActionBar {
+    PrimaryButton("Send reset link", form.submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = form.loading)
+    GoogleButton(Modifier.fillMaxWidth())
 }
 
 /** New password + type it again. Also used by Change password in Account. */
@@ -75,20 +70,25 @@ internal val newPasswordSchema = schema {
     matches("password2", "password", "The two passwords are not the same.")
 }
 
+/** Opened from the reset link; [code] is the link's one-time code. */
 @Composable
-fun ResetPasswordScreen(login: String, code: String) {
+fun ResetPasswordScreen(code: String) {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
         defaultValues = mapOf("password" to "", "password2" to ""),
         schema = newPasswordSchema,
         onSubmit = {
-            auth.resetPassword(login, code, data.string("password"))
+            auth.confirmReset(code, data.string("password"))
             router.reset(Route.Login)
         },
     ) {
-        Screen(top = { TopBar("New password") }, spacing = 16.dp, bottom = { BlockBar("Save password", this) }) {
-            Notice("Code is correct.", "Now choose a new password.", NoticeKind.Success)
+        Screen(top = { TopBar("New password") }, spacing = 16.dp, bottom = {
+            SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                PrimaryButton("Save password", submit, Modifier.weight(1f), ButtonSize.Block, loading = loading)
+            }
+        }) {
+            Notice("Link is correct.", "Now choose a new password.", NoticeKind.Success)
             if (error != null) Notice("Could not save", error, NoticeKind.Error, Modifier.fillMaxWidth())
             PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.")
             PasswordInput(register("password2"), "Type it again")

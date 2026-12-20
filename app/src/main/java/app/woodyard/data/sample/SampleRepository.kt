@@ -17,6 +17,8 @@ import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
+import app.woodyard.data.model.Slip
+import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
@@ -68,7 +70,6 @@ class SampleRepository : AuthRepository, BusinessRepository {
     // ---- Auth ------------------------------------------------------------------------------
     // Keyed by the email Firebase Auth would see (see LoginId).
     private val accounts = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "secret123")
-    private val codes = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "KQ7M-2XPD-91TF")
     private val names = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "Rehan")
     private val _session = MutableStateFlow<Session?>(null)
     private val _business = MutableStateFlow<Business?>(null)
@@ -82,8 +83,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
 
     private fun start(id: LoginId, name: String) {
-        val phone = (id as? LoginId.Phone)?.display.orEmpty()
-        _session.value = Session(id.authEmail, name, id.display, phone)
+        _session.value = Session(id.authEmail, name, id.display, email = (id as? LoginId.Email)?.address.orEmpty())
     }
 
     override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
@@ -94,37 +94,30 @@ class SampleRepository : AuthRepository, BusinessRepository {
         start(id, names[id.authEmail] ?: id.display)
     }
 
-    override suspend fun signInWithGoogle(idToken: String) {
+    override suspend fun signInWithGoogle(idToken: String): Boolean {
         delay(latency)
-        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", viaGoogle = true)
+        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false)
+        return false
     }
 
-    override suspend fun createAccount(name: String, login: String, password: String): String {
+    override suspend fun createAccount(name: String, login: String, password: String) {
         delay(latency)
         val id = idOf(login)
         if (id.authEmail in accounts) throw UserError("An account with this ${if (id is LoginId.Phone) "phone" else "email"} already exists. Log in instead.", "login")
         accounts[id.authEmail] = password
         names[id.authEmail] = name.trim()
-        val code = List(3) { (1..4).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("") }.joinToString("-")
-        codes[id.authEmail] = code
         start(id, name.trim())
         _businesses.value = emptyList()
-        return code
-    }
-
-    override suspend fun checkRecoveryCode(login: String, code: String) {
-        delay(latency)
-        if (codes[idOf(login).authEmail] != code.trim().uppercase()) throw UserError("This code does not match. Check each letter.", "code")
-    }
-
-    override suspend fun resetPassword(login: String, code: String, newPassword: String) {
-        checkRecoveryCode(login, code)
-        accounts[idOf(login).authEmail] = newPassword
     }
 
     override suspend fun sendResetLink(email: String) {
         delay(latency)
-        if (idOf(email) !is LoginId.Email) throw UserError("Type your email.", "login")
+        if (idOf(email, "email") !is LoginId.Email) throw UserError("Type the email you signed up with.", "email")
+    }
+
+    override suspend fun confirmReset(code: String, newPassword: String) {
+        delay(latency)
+        if (code.isBlank()) throw UserError("This link is old or was used already. Ask for a new one on Forgot password.")
     }
 
     override suspend fun changePassword(newPassword: String) {
@@ -132,24 +125,23 @@ class SampleRepository : AuthRepository, BusinessRepository {
         me?.let { accounts[it] = newPassword }
     }
 
-    override suspend fun updatePhone(phone: String) {
+    override suspend fun addEmail(email: String) {
         delay(latency)
-        val digits = phone.filter(Char::isDigit)
-        if (digits.isNotEmpty() && digits.length !in 10..13) throw UserError("Type the full number, like 0300 1234567.", "phone")
-        _session.update { it?.copy(phone = phone.trim()) }
+        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com.", "email")
+        _session.update { it?.copy(pendingEmail = id.address) }
+    }
+
+    override suspend fun connectGoogle(idToken: String) {
+        delay(latency)
+        _session.update { it?.copy(google = true) }
     }
 
     override suspend fun deleteAccount(password: String) {
         delay(latency)
         val user = me ?: return
-        if (accounts[user] != password) throw UserError("Wrong password.", "password")
+        if (_session.value?.password == true && accounts[user] != password) throw UserError("Wrong password.", "password")
         accounts.remove(user)
         logout()
-    }
-
-    override suspend fun newRecoveryCode(): String {
-        delay(latency)
-        return "ZP4N-7HRC-2WQA".also { c -> me?.let { codes[it] = c } }
     }
 
     override suspend fun logout() { _business.value = null; _session.value = null }
@@ -229,7 +221,16 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override fun trucks(): Flow<List<Truck>> = _trucks
     override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
-    override fun slips() = MutableStateFlow(SampleData.slips)
+    private val _slips = MutableStateFlow(SampleData.slips)
+    override fun slips(): Flow<List<Slip>> = _slips
+    override suspend fun addSlip(photo: String, kind: SlipKind, title: String) {
+        _slips.update { listOf(Slip(photo, kind, title, LocalDate.now(), photo)) + it }
+    }
+    override suspend fun addTruckPhotos(truckId: String, photos: List<String>) {
+        _trucks.update { list -> list.map { if (it.id == truckId) it.copy(photos = it.photos + photos) else it } }
+    }
+    /** Sample photos exist only on this phone (PhotoFiles). */
+    override suspend fun photo(id: String): ByteArray? = null
     override fun reminders(): Flow<List<Reminder>> = _reminders
     override fun expenseTypes(): Flow<List<ExpenseType>> = _types
     override fun units(): Flow<List<MeasureUnit>> = _units
@@ -259,6 +260,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
             bought = 1_380_000, expenses = 92_000, wages = 61_500, labourers = 31,
         )
     }
+
+    override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
+        _entries.value.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
 
     override suspend fun search(text: String): List<Entry> {
         delay(150)
@@ -292,7 +296,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val e = Entry(
             id(), EntryKind.StockIn, "Stock in from $workshops workshop${if (workshops > 1) "s" else ""}",
             "${Fmt.munn(kg)} to ${warehouse(draft.warehouseId).city} · ${draft.labourerIds.size} labourers",
-            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size,
+            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size + draft.pickups.sumOf { it.photos.size },
         )
         addEntry(e)
         return e
@@ -305,7 +309,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val t = Truck(
             id(), draft.number.uppercase(), draft.warehouseId, draft.ownerId, draft.driver, draft.kg, draft.drops,
             draft.loadingLabour, draft.rent, draft.rentBy, draft.otherCosts, wh.avgCostPerMunn, TruckStep.OnRoad,
-            draft.date, now(), draft.slipPhotos.size,
+            draft.date, now(), draft.slipPhotos,
         )
         _trucks.update { listOf(t) + it }
         draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
@@ -337,11 +341,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
             val old = m[p.id].orEmpty()
             val bal = (old.firstOrNull()?.balanceAfter ?: 0) + if (draft.isAdvance || draft.moneyIn.not()) draft.amount else -draft.amount
             m + (p.id to listOf(LedgerLine(id(), if (draft.isAdvance) "Advance given · ${draft.method.label.lowercase()}" else if (draft.moneyIn) "Payment taken · ${draft.method.label.lowercase()}" else "Payment given · ${draft.method.label.lowercase()}",
-                if (draft.photo != null) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photo != null)) + old)
+                if (draft.photos.isNotEmpty()) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photos.isNotEmpty())) + old)
         }
         addEntry(Entry(id(), if (draft.moneyIn) EntryKind.MoneyIn else if (draft.isAdvance) EntryKind.Advance else EntryKind.MoneyOut,
             (if (draft.moneyIn) "Payment from " else if (draft.isAdvance) "Advance to " else "Payment to ") + p.name,
-            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = if (draft.photo != null) 1 else 0))
+            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = draft.photos.size))
     }
 
     override suspend fun payWages(draft: WagesDraft) {
@@ -386,7 +390,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         return saved
     }
 
-    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long) {
+    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {
         delay(latency)
         if (fromId == toId) throw UserError("Choose two different warehouses.", "toId")
         if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}.", "munn")
@@ -395,7 +399,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             -cost, -kg, LocalDate.now(), now(), "You", fromId))
     }
 
-    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String) {
+    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {
         delay(latency)
         val diff = countedKg - warehouse(warehouseId).stockKg
         changeStock(warehouseId, diff)
