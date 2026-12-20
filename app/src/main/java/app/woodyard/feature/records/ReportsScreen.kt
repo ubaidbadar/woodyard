@@ -40,7 +40,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.TabScreen
@@ -55,7 +54,6 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import app.woodyard.ui.components.MoreDestinationNav
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import java.time.YearMonth
@@ -70,7 +68,7 @@ fun ReportsScreen() {
     // Opened from More; use the same back header as the other menu screens.
     Screen(top = {
         TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
-    }, bottom = { MoreDestinationNav() }) {
+    }) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->
                 Chip(m.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH), m == month, { month = m })

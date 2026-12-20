@@ -1,5 +1,13 @@
 package app.woodyard.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +57,7 @@ enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
 
 /** Shared floating capsule: selected item has icon and text, others are icons with accessible labels. */
 @Composable
-fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab) -> String = { it.label }) {
+fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
     val router = LocalRouter.current
     Row(
         modifier
@@ -65,7 +74,7 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab)
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MainTab.entries.forEach { tab ->
-                NavItem(tab.icon, labels(tab), tab == current) {
+                NavItem(tab.icon, tab.label, tab == current) {
                     // A tap on More while looking at one of its children returns to the menu.
                     if (router.current != tab.route) router.reset(tab.route)
                 }
@@ -77,12 +86,15 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier, labels: (MainTab)
 
 @Composable
 private fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: () -> Unit) {
+    val weight by animateFloatAsState(if (active) 1.8f else 1f, tween(220), label = "tab width")
+    val background by animateColorAsState(if (active) Wy.Banner else Wy.Card, tween(220), label = "tab background")
+    val color by animateColorAsState(if (active) Wy.OnBanner else Wy.Nav, tween(180), label = "tab icon")
     Row(
         Modifier
-            .weight(if (active) 1.8f else 1f)
+            .weight(weight)
             .fillMaxHeight()
             .clip(Pill)
-            .then(if (active) Modifier.background(Wy.Banner) else Modifier)
+            .background(background)
             .press(onClick = onClick)
             .semantics {
                 selected = active
@@ -93,10 +105,15 @@ private fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, o
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val color = if (active) Wy.OnBanner else Wy.Nav
-        WyIcon(icon, 24.dp, color, if (active) 2.2f else 2f)
-        if (active) Text(label, style = ts(15, 700, color), maxLines = 1, softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        WyIcon(icon, 24.dp, color, 2f)
+        AnimatedVisibility(
+            visible = active,
+            enter = expandHorizontally(tween(220), expandFrom = Alignment.Start) + fadeIn(tween(180)),
+            exit = shrinkHorizontally(tween(220), shrinkTowards = Alignment.Start) + fadeOut(tween(140)),
+        ) {
+            Text(label, style = ts(15, 700, color), maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -115,11 +132,13 @@ private fun PlusButton(onClick: () -> Unit) {
     ) { WyIcon(WyIcons.Plus, 30.dp, Color.White, 2.8f) }
 }
 
-/** Existing subpages keep their usual frame when opened as part of setup, or the More tab bar
- * when opened from the regular menu. */
-@Composable
-fun MoreDestinationNav() {
-    if (LocalRouter.current.root == Route.More) BottomNav(MainTab.More)
+/** The root app owns the one persistent bar; forms and onboarding never render one. */
+fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
+    Route.Home -> MainTab.Home.takeIf { homeReady }
+    Route.DayBook -> MainTab.Entries
+    Route.More, Route.Warehouses, Route.Workshops, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
+    Route.People, Route.Reports, Route.Settings -> MainTab.More.takeIf { root == Route.More }
+    else -> null
 }
 
 /** Header of a main tab: 22 px title (or the logo on Home) and icon buttons on the right. */
@@ -134,13 +153,11 @@ fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable
     }
 }
 
-/** Frame of a main tab: header, scrolling body (16 px sides, 12 px gaps) and the bottom bar. */
+/** Frame of a main tab: header and scrolling body. Navigation lives outside route transitions. */
 @Composable
 fun TabScreen(
-    tab: MainTab,
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    navLabels: (MainTab) -> String = { it.label },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
@@ -154,6 +171,5 @@ fun TabScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
         )
-        BottomNav(tab, labels = navLabels)
     }
 }

@@ -44,7 +44,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
@@ -78,7 +77,7 @@ private fun WarehousesHeader() {
 fun WarehousesScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
-    TabScreen(MainTab.More, header = { WarehousesHeader() }) {
+    TabScreen(header = { WarehousesHeader() }) {
         QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton() }) { list ->
             val total = list.sumOf { it.stockKg }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -153,7 +152,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 @Composable
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
-    TabScreen(MainTab.More, header = { WarehousesHeader() }) {
+    TabScreen(header = { WarehousesHeader() }) {
         CityChips(warehouseId)
         QueryView(useLive(warehouseId) { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
             val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView

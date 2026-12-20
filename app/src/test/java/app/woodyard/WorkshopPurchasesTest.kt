@@ -3,6 +3,8 @@ package app.woodyard
 import app.woodyard.data.WorkshopPurchase
 import app.woodyard.data.summarizeWorkshopPurchases
 import app.woodyard.ui.components.MainTab
+import app.woodyard.ui.components.mainTabForRoute
+import app.woodyard.navigation.Route
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -21,6 +23,17 @@ class WorkshopPurchasesTest {
         )
         assertEquals(8_030.0, totals.boughtKg, 0.001)
         assertEquals(4_830.0, totals.monthKg, 0.001)
+    }
+
+    @Test fun navigationBelongsToTheAppFrameAndIsHiddenDuringSetupAndForms() {
+        assertEquals(null, mainTabForRoute(Route.Home, Route.Home, false))
+        assertEquals(MainTab.Home, mainTabForRoute(Route.Home, Route.Home, true))
+        assertEquals(MainTab.Entries, mainTabForRoute(Route.DayBook, Route.Home, true))
+        assertEquals(MainTab.More, mainTabForRoute(Route.WorkshopDetail("ali"), Route.More, true))
+        assertEquals(MainTab.More, mainTabForRoute(Route.Settings, Route.More, true))
+        assertEquals(null, mainTabForRoute(Route.Settings, Route.Home, false))
+        assertEquals(null, mainTabForRoute(Route.WorkshopForm(), Route.More, true))
+        assertEquals(null, mainTabForRoute(Route.Ledger("bashir"), Route.More, true))
     }
 
     @Test fun mainNavigationHasOnlyTheChosenTabs() {

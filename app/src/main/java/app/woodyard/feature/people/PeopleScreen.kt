@@ -33,7 +33,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SearchBar
-import app.woodyard.ui.components.MoreDestinationNav
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
@@ -48,7 +47,6 @@ private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 fun PeopleScreen() {
     val router = LocalRouter.current
     Screen(
-        bottom = { MoreDestinationNav() },
         top = {
             TopBar("People") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)

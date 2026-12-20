@@ -52,8 +52,6 @@ import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.BottomNav
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
@@ -219,7 +217,6 @@ fun StaffHomeScreen() {
                 StaffToday()
             }
         }
-        BottomNav(MainTab.Home)
     }
 }
 

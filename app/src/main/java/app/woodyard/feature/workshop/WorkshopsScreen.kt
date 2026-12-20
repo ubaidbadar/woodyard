@@ -40,7 +40,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.SegmentedTabs
@@ -72,7 +71,6 @@ fun WorkshopsScreen() {
     var city by rememberSaveable { mutableStateOf<String?>(null) }
     val access = LocalAccess.current
     TabScreen(
-        MainTab.More,
         header = {
             TopBar("Workshops") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)

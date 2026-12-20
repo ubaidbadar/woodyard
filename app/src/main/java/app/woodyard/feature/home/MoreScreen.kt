@@ -6,7 +6,6 @@ import app.woodyard.data.model.Permission
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.TabScreen
@@ -17,7 +16,7 @@ import app.woodyard.ui.theme.Tones
 @Composable
 fun MoreScreen() {
     val router = LocalRouter.current
-    TabScreen(MainTab.More, header = { TabHeader("More") }) {
+    TabScreen(header = { TabHeader("More") }) {
         Card {
             MenuRow(WyIcons.Warehouse, "Warehouses", onClick = { router.push(Route.Warehouses) }, tone = Tones.Plain)
             MenuRow(WyIcons.Factory, "Workshops", onClick = { router.push(Route.Workshops) }, tone = Tones.Plain)

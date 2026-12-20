@@ -138,7 +138,7 @@ private fun EmailRow() {
 @Composable
 private fun ChangePasswordRow() {
     val auth = useAuth()
-    Overlay(trigger = { MenuRow(WyIcons.Lock, "Change password", "Last changed 2 months ago", it.show) }) { tools ->
+    Overlay(trigger = { MenuRow(WyIcons.Lock, "Change password", onClick = it.show) }) { tools ->
         Sheet("Change password", tools.hide) {
             Form(
                 defaultValues = mapOf("password" to "", "password2" to ""),

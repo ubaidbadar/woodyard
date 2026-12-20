@@ -6,7 +6,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +61,12 @@ import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.overlay.PortalHost
 import app.woodyard.platform.useReminderAlarms
 import app.woodyard.data.useLive
+import app.woodyard.data.Query
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.model.Role
+import app.woodyard.data.model.Permission
+import app.woodyard.ui.components.BottomNav
+import app.woodyard.ui.components.mainTabForRoute
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.woodyard.ui.theme.Wy
@@ -84,13 +91,32 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                 SystemBackHandler(router.canGoBack || secondaryTab) {
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
                 }
-                AnimatedContent(
-                    router.screenVisit,
-                    Modifier.fillMaxSize().background(Wy.Page),
-                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-                    label = "screen",
-                    contentKey = { it.key },
-                ) { visit -> ScreenFor(visit.route) }
+                // Keep the Home snapshot for the open business across tab visits. Neither the
+                // dashboard nor the bar flashes while a new owner is still loading onboarding.
+                val business by useAuth().business.collectAsState()
+                val repo = useRepo()
+                val access = LocalAccess.current
+                val currentBusiness = business
+                val staffHome = currentBusiness != null && currentBusiness.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)
+                val homeSummary = if (currentBusiness != null && !staffHome) {
+                    useLive(currentBusiness.id) { repo.home() }
+                } else Query<HomeSummary>()
+                val homeReady = currentBusiness != null && (staffHome || homeSummary.data?.let {
+                    currentBusiness.role != Role.Owner || !it.isNew
+                } == true)
+                val tab = mainTabForRoute(router.screen, router.root, homeReady)
+                Column(Modifier.fillMaxSize().background(Wy.Page)) {
+                    AnimatedContent(
+                        router.screenVisit,
+                        Modifier.weight(1f).fillMaxWidth(),
+                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                        label = "screen",
+                        contentKey = { it.key },
+                    ) { visit -> ScreenFor(visit.route, homeSummary) }
+                    // One bar, outside AnimatedContent: no duplicated/fading add button,
+                    // and selected-tab animations have the previous state to animate from.
+                    tab?.let { BottomNav(it) }
+                }
                 router.sheet?.let { SheetFor(it) }
                 ReminderAlarms()
             } }
@@ -108,7 +134,7 @@ fun startRoute(services: Services): Route = when {
 
 /** Route → screen. Each screen loads its own data with `useLive` / `useQuery`. */
 @Composable
-fun ScreenFor(route: Route) {
+fun ScreenFor(route: Route, homeSummary: Query<HomeSummary>) {
     when (route) {
         Route.Intro -> IntroScreen()
         Route.Login -> LoginScreen()
@@ -118,7 +144,7 @@ fun ScreenFor(route: Route) {
         Route.ChooseBusiness -> ChooseBusinessScreen()
         Route.SetUpBusiness -> SetUpBusinessScreen()
         Route.PinLock -> PinLockScreen()
-        Route.Home -> HomeScreen()
+        Route.Home -> HomeScreen(homeSummary)
         is Route.StockIn -> StockInScreen(route.draft, route.step, route.workshopId)
         is Route.Saved -> SavedScreen(route)
         is Route.SendTruck -> SendTruckScreen(route.draft, route.step)

@@ -32,7 +32,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.LinkText
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.ProgressTrack
@@ -57,7 +56,7 @@ fun WorkshopDetailScreen(workshopId: String) {
     val repo = useRepo()
     val workshop = useLive(workshopId) { repo.person(workshopId) }
 
-    TabScreen(MainTab.More, header = {
+    TabScreen(header = {
         TopBar("Workshop") {
             workshop.data?.let { PersonActionsMenu(it) }
         }

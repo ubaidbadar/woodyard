@@ -6,6 +6,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import org.junit.Assert.assertEquals
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.woodyard.app.AppLanguage
@@ -32,6 +34,36 @@ class WorkshopNavigationTest {
             val i = InstrumentationRegistry.getInstrumentation()
             i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    @Test fun plusButtonRemainsOneStableNodeDuringTabTransitionAndAccountHasNoFakeDate() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "stable-navigation")
+        ui.see("Total sawdust in stock")
+        val add = hasContentDescription("New entry")
+        val before = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
+        t.mainClock.autoAdvance = false
+        try {
+            t.onNodeWithContentDescription("Entries").performClick()
+            t.mainClock.advanceTimeBy(64)
+            val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
+            assertEquals(before, during)
+        } finally {
+            t.mainClock.autoAdvance = true
+        }
+        ui.see("Day book")
+        t.onNodeWithContentDescription("Entries").assertIsSelected()
+        t.onNodeWithContentDescription("More").performClick()
+        ui.tap("Settings")
+        t.runOnIdle { router.push(Route.Account) }
+        ui.see("Change password")
+        ui.gone("Last changed 2 months ago")
     }
 
     @Test fun labourerShowsSeparateBalancesAndSharedActions() {

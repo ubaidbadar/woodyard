@@ -43,7 +43,6 @@ import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
-import app.woodyard.ui.components.MoreDestinationNav
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.softShadow
@@ -76,7 +75,7 @@ import app.woodyard.data.model.Permission
 @Composable
 fun SettingsScreen() {
     val router = LocalRouter.current
-    Screen(top = { TopBar("Settings") }, bottom = { MoreDestinationNav() }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
+    Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
         BusinessCard()
         AccountCard()
         LanguageCard()

@@ -49,7 +49,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.Pill
@@ -75,21 +74,19 @@ import java.time.LocalDate
  * so a new entry re-draws the "Today" list and nothing else.
  */
 @Composable
-fun HomeScreen() {
+fun HomeScreen(summary: app.woodyard.data.Query<app.woodyard.data.HomeSummary>) {
     val auth = useAuth()
     val business = auth.business.collectAsState().value ?: return LoadingHome()
     // Staff who may not see money totals get the simple Home (their warehouse, today, no money).
     val access = LocalAccess.current
     if (business.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
 
-    val repo = useRepo()
     val router = LocalRouter.current
-    val summary = useLive(business.id) { repo.home() }
     // Do not show the dashboard until we know whether this business is still being set up.
     val home = summary.data ?: return LoadingHome(summary)
     if (business.role == Role.Owner && home.isNew) return EmptyHomeScreen(home)
 
-    TabScreen(MainTab.Home, header = { HomeHeader() }, navLabels = { tr(it.label) }) {
+    TabScreen(header = { HomeHeader() }) {
         DateAndSync()
         OfflineNotice()
         StockBanner()

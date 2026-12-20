@@ -47,8 +47,6 @@ import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TabHeader
-import app.woodyard.ui.components.BottomNav
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -75,7 +73,6 @@ fun DayBookScreen() {
                 IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
             }
         },
-        bottom = { BottomNav(MainTab.Entries) },
         contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {

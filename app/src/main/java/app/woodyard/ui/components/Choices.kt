@@ -1,6 +1,7 @@
 package app.woodyard.ui.components
 
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -65,18 +66,20 @@ fun <T> SegmentedTabs(
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
+            val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(180), label = "segment background")
+            val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(180), label = "segment label")
             Box(
                 Modifier
                     .weight(1f)
                     .height(height)
                     .clip(Pill)
-                    .background(if (on) Wy.Primary else Color.Transparent)
+                    .background(background)
                     .press { onSelect(value) }
                     .semantics { role = Role.Tab; this.selected = on }
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val base = ts(fontSize, if (on) 700 else 600, if (on) Color.White else Wy.Label)
+                val base = ts(fontSize, if (on) 700 else 600, textColor)
                 val style = labelStyle(value)?.let { base.merge(it) } ?: base
                 // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
                 val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
