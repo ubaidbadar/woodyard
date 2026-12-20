@@ -139,9 +139,15 @@ class FirestoreBusinessRepository(
 
     override fun entry(id: String): Flow<Entry?> = shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) it.toEntry() else null } }
 
+    /** Entries of this warehouse plus moves that came in from another one (toWarehouseId, same as the portal). */
     override fun movements(warehouseId: String): Flow<List<Entry>> = shared("moves/$warehouseId") {
-        col("entries").whereEqualTo("warehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(100)
-            .live().map { s -> s.documents.map { it.toEntry() }.filter { it.weightKg != 0.0 } }
+        val own = col("entries").whereEqualTo("warehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
+        val movedIn = col("entries").whereEqualTo("toWarehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(50).live()
+        combine(own, movedIn) { a, b ->
+            (a.documents + b.documents).distinctBy { it.id }
+                .sortedByDescending { it.getTimestamp("createdAt", com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .map { it.toEntry().seenFrom(warehouseId) }.filter { it.weightKg != 0.0 }
+        }
     }
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {

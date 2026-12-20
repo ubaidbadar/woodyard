@@ -655,4 +655,5 @@ internal val urduStrings: Map<String, String> = mapOf(
     "+ Stock in" to "+ مال آمد",
     "+ Truck" to "+ ٹرک",
     "+ Expense" to "+ خرچہ",
+    "Moved in" to "دوسرے گودام سے آیا",
 )

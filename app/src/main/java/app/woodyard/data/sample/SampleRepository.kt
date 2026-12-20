@@ -223,7 +223,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
     override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
-        _entries.map { list -> list.filter { it.warehouseId == warehouseId && it.weightKg != 0.0 } }
+        _entries.map { list -> list.filter { (it.warehouseId == warehouseId || it.toWarehouseId == warehouseId) && it.weightKg != 0.0 }.map { it.seenFrom(warehouseId) } }
     override fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth> =
         _entries.map { list ->
             val mine = list.filter { it.warehouseId == warehouseId && java.time.YearMonth.from(it.date) == month }
@@ -446,7 +446,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         changeStock(fromId, -kg); changeStock(toId, kg, kg / 40.0 * warehouse(fromId).avgCostPerMunn + cost)
         if (cost > 0) moveCash(LocalDate.now(), -cost)
         addEntry(Entry(id(), EntryKind.Move, "Moved to ${warehouse(toId).city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
-            -cost, -kg, LocalDate.now(), now(), "You", fromId))
+            -cost, -kg, LocalDate.now(), now(), "You", fromId, toWarehouseId = toId))
     }
 
     override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {

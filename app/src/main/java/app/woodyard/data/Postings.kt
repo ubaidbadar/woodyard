@@ -248,6 +248,7 @@ object Postings {
             EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), from.id,
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
+            payload = mapOf("toWarehouseId" to to.id),
             // The sawdust keeps its cost; the move cost is added to it at the new warehouse.
             average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / 40.0 * from.avgCostPerMunn + cost)),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),

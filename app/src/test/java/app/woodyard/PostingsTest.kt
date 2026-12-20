@@ -135,6 +135,12 @@ class PostingsTest {
         assertEquals(250L, later(bashir))
     }
 
+    @Test fun moveNamesTheWarehouseItWentTo() {
+        val from = app.woodyard.data.model.Warehouse("a", "A", "Lahore", stockKg = 4_000.0)
+        val to = app.woodyard.data.model.Warehouse("b", "B", "Kasur", 0.0)
+        assertEquals("b", Postings.move(from, to, 400.0, null, 0).payload["toWarehouseId"])
+    }
+
     /** Developer report P1: pay later with nobody named used to save and then vanish from "To give". */
     @Test(expected = UserError::class) fun payLaterExpenseNeedsAPerson() {
         Postings.expense(app.woodyard.data.ExpenseDraft("t", 2_000, null, null, null, false, emptyList(), LocalDate.now()), "Truck rent", null)
