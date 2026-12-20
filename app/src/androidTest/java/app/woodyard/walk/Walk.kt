@@ -52,6 +52,9 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     /** Taps the last matching thing (sheets are drawn last, on top). */
     fun tap(text: String) {
         see(text)
+        // Let the keyboard finish sliding away first: a button in the bottom bar moves with it,
+        // and a tap aimed while it moves can land beside the button (PR 9: Expense Save missed).
+        androidx.test.espresso.Espresso.closeSoftKeyboard(); t.waitForIdle()
         var nodes = t.onAllNodes(hasText(text) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
