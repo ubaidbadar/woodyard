@@ -177,6 +177,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     }
 
     // ---- Business data ---------------------------------------------------------------------
+    private val skippedOnboarding = MutableStateFlow<Set<String>>(emptySet())
     private val _sync = MutableStateFlow(SyncStatus())
     private val _warehouses = MutableStateFlow(SampleData.warehouses)
     private val _people = MutableStateFlow(SampleData.people)
@@ -198,7 +199,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override fun sync(): Flow<SyncStatus> = _sync
 
-    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses) { people, entries, warehouses ->
+    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses, skippedOnboarding, business) { people, entries, warehouses, skipped, opened ->
         HomeSummary(
             cashInHand = cash,
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
@@ -207,7 +208,14 @@ class SampleRepository : AuthRepository, BusinessRepository {
             hasWarehouse = warehouses.isNotEmpty(),
             hasPeople = people.isNotEmpty(),
             hasEntries = entries.isNotEmpty(),
+            hasWorkshop = people.any { it.type == PersonType.Workshop },
+            onboardingSkipped = opened?.id?.let { it in skipped } == true,
         )
+    }
+
+    override suspend fun skipOnboarding() {
+        val id = business.value?.id ?: throw UserError("Open a business first.")
+        skippedOnboarding.update { it + id }
     }
 
     /** For previews and screenshots: the offline, first-time and assistant versions of screens. */
@@ -388,20 +396,19 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (draft.amount <= 0) throw UserError("Type how much you are giving.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        val signed = if (draft.moneyIn) draft.amount else -draft.amount
-        // Same business rules as the real app.
-        val post = app.woodyard.data.Postings.payment(draft, p)
+        recordPayment(app.woodyard.data.Postings.payment(draft, p), p)
+    }
+
+    private fun recordPayment(post: app.woodyard.data.Posting, p: Person) {
         applyDelta(p.id, post.people.getValue(p.id))
-        if (draft.method.name == "Cash") moveCash(draft.date, signed)
+        if (post.cash != 0L) moveCash(post.date, post.cash)
         val line = post.ledger.first()
         _ledgers.update { m ->
             val old = m[p.id].orEmpty()
             val bal = (old.firstOrNull()?.balanceAfter ?: 0) + line.change
-            m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, draft.date, draft.photos.isNotEmpty())) + old)
+            m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, post.date, line.hasSlip)) + old)
         }
-        addEntry(Entry(id(), if (draft.moneyIn) EntryKind.MoneyIn else if (draft.isAdvance) EntryKind.Advance else EntryKind.MoneyOut,
-            (if (draft.moneyIn) "Payment from " else if (draft.isAdvance) "Advance to " else "Payment to ") + p.name,
-            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = draft.photos.size))
+        addEntry(Entry(id(), post.kind, post.title, post.detail, post.amount, 0.0, post.date, now(), "You", photos = post.photos.size, refId = post.refId))
     }
 
     override suspend fun payWages(draft: WagesDraft) {
@@ -426,7 +433,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid))
     }
 
-    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
+    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         delay(latency)
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
         app.woodyard.data.Postings.checkDuplicate(person, _people.value)
@@ -434,8 +441,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
             id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
             extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
         )
+        if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
+        val advance = app.woodyard.data.Postings.initialWorkshopAdvance(saved, initialAdvance)
         _people.update { list -> if (list.any { it.id == saved.id }) list.map { if (it.id == saved.id) saved else it } else list + saved }
-        return saved
+        if (person.id.isBlank() && openingBalance != 0L) {
+            val line = app.woodyard.data.Postings.openingLine(saved.id, openingBalance)
+            _ledgers.update { it + (saved.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, openingBalance, LocalDate.now(), false))) }
+        }
+        if (advance != null) recordPayment(advance, saved)
+        return findPerson(saved.id) ?: saved
     }
 
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {

@@ -21,6 +21,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.components.PrimaryButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,11 +83,15 @@ private data class SetupStep(val title: String, val hint: String, val done: Bool
 fun EmptyHomeScreen(summary: HomeSummary) {
     val steps = listOf(
         SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.AddWarehouse),
-        SetupStep("Add workshops and labourers", "Name, phone, photo, city", summary.hasPeople, Route.WorkshopForm()),
+        SetupStep("Add workshops", "Name, phone, photo, city", summary.hasWorkshop, Route.WorkshopForm()),
         SetupStep("Give advance or add stock", "Your first entry", summary.hasEntries, Route.NewEntry),
     )
     val next = steps.indexOfFirst { !it.done }
     val router = LocalRouter.current
+    val repo = useRepo()
+    val scope = rememberCoroutineScope()
+    var skipping by remember { mutableStateOf(false) }
+    var skipError by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("WoodYard", Modifier.weight(1f), style = ts(20, 800, Wy.Primary700))
@@ -98,6 +112,25 @@ fun EmptyHomeScreen(summary: HomeSummary) {
             }
             Card {
                 steps.forEachIndexed { i, step -> SetupRow(i, step, i == next, i == steps.lastIndex) }
+            }
+            if (summary.hasWarehouse) {
+                PrimaryButton("Skip for now", {
+                    skipping = true
+                    skipError = null
+                    scope.launch {
+                        try {
+                            repo.skipOnboarding()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            skipError = e.message ?: "Could not save. Try again."
+                        } finally {
+                            skipping = false
+                        }
+                    }
+                }, Modifier.fillMaxWidth(), ButtonSize.Block, loading = skipping)
+                Text("You can add workshops and entries later.", style = WyType.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                skipError?.let { FieldError(it) }
             }
             Card(padding = PaddingValues(18.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {

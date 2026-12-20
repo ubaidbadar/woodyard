@@ -13,6 +13,11 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.blendAverage
 import app.woodyard.data.model.owedByMe
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.model.EntryKind
 import org.junit.Test
 import java.time.LocalDate
 
@@ -34,6 +39,31 @@ class PostingsTest {
         assertEquals(2_000.0, p.stock.getValue("lahore"), 0.0)
         assertEquals(2_000.0, p.month.getValue("byCity.Lahore"), 0.0)
         assertEquals(-17_500L, p.amount)
+    }
+
+    @Test fun initialWorkshopAdvanceUsesOneNormalCashPosting() {
+        val workshop = ali.copy(id = "new-workshop", balance = 0, advanceGiven = 0)
+        val posting = requireNotNull(Postings.initialWorkshopAdvance(workshop, 50_000))
+        assertEquals(EntryKind.Advance, posting.kind)
+        assertEquals(-50_000L, posting.amount)
+        assertEquals(-50_000L, posting.cash)
+        assertEquals(50_000L, posting.people.getValue(workshop.id).balance)
+        assertEquals(50_000L, posting.people.getValue(workshop.id).advanceGiven)
+        assertEquals(workshop.id, posting.ledger.single().personId)
+        assertEquals(50_000L, posting.ledger.single().change)
+        assertNull(Postings.initialWorkshopAdvance(workshop, 0))
+    }
+
+    @Test(expected = UserError::class) fun invalidInitialAdvanceIsRejectedBeforeSaving() {
+        Postings.initialWorkshopAdvance(ali, Postings.MAX_AMOUNT)
+    }
+
+    @Test fun setupCanBeSkippedWithoutEntries() {
+        val setup = HomeSummary(0, 0, 0, 0, hasPeople = false, hasEntries = false)
+        assertTrue(setup.isNew)
+        assertFalse(setup.copy(onboardingSkipped = true).isNew)
+        assertFalse(setup.copy(hasEntries = true).isNew)
+        assertTrue(setup.copy(hasWarehouse = false, onboardingSkipped = true).isNew)
     }
 
     @Test fun cashPaymentMovesCash() {

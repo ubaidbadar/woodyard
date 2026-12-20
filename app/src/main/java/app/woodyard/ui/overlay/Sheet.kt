@@ -4,6 +4,13 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.runtime.CompositionLocalProvider
+import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -65,15 +72,28 @@ fun Sheet(
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
     val enter = remember { Animatable(1f) }
-    LaunchedEffect(Unit) { enter.animateTo(0f, tween(220)) }
-    SystemBackHandler(true, onClose)
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val close = {
+        focus.clearFocus(force = true)
+        keyboard?.hide()
+        onClose()
+    }
+    // A sheet is rendered in the root portal, outside the form that opened it.
+    // Release the underlying input before the user starts editing fields in the sheet.
+    LaunchedEffect(Unit) {
+        focus.clearFocus(force = true)
+        keyboard?.hide()
+        enter.animateTo(0f, tween(220))
+    }
+    SystemBackHandler(true, close)
 
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .matchParentSize()
                 .background(Color(0x73101828))
-                .clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
+                .clickable(remember { MutableInteractionSource() }, null, onClick = close),
         )
         // The panel sits above the keyboard, and its form scrolls when the keyboard leaves little room.
         Column(
@@ -87,6 +107,14 @@ fun Sheet(
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Color(0x2E101828))
                 .clip(SheetShape)
                 .background(background)
+                .focusProperties {
+                    onExit = {
+                        if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) {
+                            cancelFocusChange()
+                        }
+                    }
+                }
+                .focusGroup()
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .navigationBarsPadding()
                 .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
@@ -100,18 +128,21 @@ fun Sheet(
                     .background(Wy.Border)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
-                            onDragEnd = { if (drag > 120f) onClose() else drag = 0f },
+                            onDragEnd = { if (drag > 120f) close() else drag = 0f },
                         ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
                     },
             )
             Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = ts(titleSize, 700))
-                if (closeButton) IconButton(WyIcons.Close, "Close", onClose, color = Wy.Label)
+                if (closeButton) IconButton(WyIcons.Close, "Close", close, color = Wy.Label)
             }
             Column(
                 Modifier.weight(1f, fill = false).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(gap),
-                content = content,
+                content = {
+                    // Do not submit a screen's form from the keyboard in an overlay.
+                    CompositionLocalProvider(LocalImeDone provides null) { content() }
+                },
             )
             Spacer(Modifier)
         }

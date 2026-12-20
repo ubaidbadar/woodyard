@@ -1,7 +1,5 @@
 package app.woodyard.feature.people
 
-import app.woodyard.data.PaymentDraft
-import app.woodyard.data.model.PayMethod
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
@@ -124,7 +122,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
             val types = data.get<Set<PersonType>>("types")
             val base = existing.data ?: Person("", "", types.first(), "")
             val rate = data.string("rate")
-            val saved = repo.savePerson(
+            repo.savePerson(
                 base.copy(
                     name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
@@ -133,12 +131,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
                 ),
                 types,
                 data.openingBalance(types.first()),
-            )
-            // Add workshop: "Advance given now" is saved as a normal cash advance right after.
-            val advance = data.number("advanceNow").toLong()
-            if (isWorkshop && personId == null && advance > 0) repo.savePayment(
-                PaymentDraft(saved.id, moneyIn = false, amount = advance, method = PayMethod.Cash, isAdvance = true,
-                    linkTo = null, photos = emptyList(), date = java.time.LocalDate.now()),
+                initialAdvance = if (isWorkshop && personId == null) data.number("advanceNow").toLong() else 0,
             )
             router.back()
         },
@@ -146,9 +139,14 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
         Screen(
             top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
             bottom = {
-                SaveBar {
-                    Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
-                    PrimaryButton("Save", submit, loading = loading)
+                Column {
+                    (error ?: errors.values.firstOrNull())?.let {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { FieldError(it) }
+                    }
+                    SaveBar {
+                        Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
+                        PrimaryButton("Save", submit, loading = loading)
+                    }
                 }
             },
         ) {

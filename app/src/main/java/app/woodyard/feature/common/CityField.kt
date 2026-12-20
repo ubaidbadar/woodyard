@@ -1,6 +1,8 @@
 package app.woodyard.feature.common
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import app.woodyard.ui.components.FieldError
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -86,9 +88,12 @@ private fun AddCityForm(start: String, onAdded: (String) -> Unit) {
         schema = schema { minLength("name", 2, "Type the city name.") },
         onSubmit = { onAdded(repo.addCity(data.string("name"))) },
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
-            TextInput(register("name"), "City name", Modifier.weight(1f), placeholder = "New city name")
-            PrimaryButton("Add", submit, loading = loading)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
+                TextInput(register("name"), "City name", Modifier.weight(1f), placeholder = "New city name")
+                PrimaryButton("Add", submit, loading = loading)
+            }
+            error?.let { FieldError(it) }
         }
     }
 }

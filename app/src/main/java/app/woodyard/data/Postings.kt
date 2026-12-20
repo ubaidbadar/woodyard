@@ -179,6 +179,14 @@ object Postings {
         if (amount >= MAX_AMOUNT) throw UserError("That is too much. Check the amount.", field)
     }
 
+    /** Validate before creating the workshop so the advance can be saved in the same operation. */
+    fun initialWorkshopAdvance(p: Person, amount: Long, date: LocalDate = LocalDate.now()): Posting? {
+        if (amount == 0L) return null
+        if (p.type != PersonType.Workshop || amount < 0) throw UserError("Check the advance amount.", "advanceNow")
+        sane(amount, "advanceNow")
+        return payment(PaymentDraft(p.id, false, amount, PayMethod.Cash, true, null, emptyList(), date), p)
+    }
+
     fun payment(d: PaymentDraft, p: Person): Posting {
         if (d.amount <= 0) throw UserError("Type the amount.", "amount")
         sane(d.amount, "amount"); notFuture(d.date)

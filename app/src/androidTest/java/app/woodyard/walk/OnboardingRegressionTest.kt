@@ -1,0 +1,132 @@
+package app.woodyard.walk
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.Language
+import app.woodyard.app.Services
+import app.woodyard.app.WoodYardApp
+import app.woodyard.data.BusinessRepository
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.sample.SampleRepository
+import app.woodyard.navigation.Route
+import app.woodyard.navigation.Router
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class OnboardingRegressionTest {
+    @get:Rule val t = createComposeRule()
+
+    @Before fun prepare() {
+        AppLanguage.current = Language.English
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val i = InstrumentationRegistry.getInstrumentation()
+            i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    @After fun resetLanguage() { AppLanguage.current = Language.English }
+
+    @Test fun googleSetupWaitsForSummaryAndWorkshopAdvanceIsSaved() {
+        val repo = SampleRepository()
+        runBlocking { repo.signInWithGoogle("sample") }
+        val gate = CompletableDeferred<Unit>()
+        val delayed = object : BusinessRepository by repo {
+            override fun home(): Flow<HomeSummary> = flow {
+                gate.await()
+                emitAll(repo.home())
+            }
+        }
+        val router = Router(Route.SetUpBusiness)
+        t.setContent { WoodYardApp(Services(repo, delayed), router = router) }
+        val ui = Ui(t, "onboarding-regressions")
+        with(ui) {
+            type("Your phone number", "0301 7654321")
+            type("Business name", "Test Yard")
+            type("First warehouse", "Main warehouse")
+            type("City", "Lahore")
+            tap("Start")
+            gone("Set up your business")
+            // A slow first Home snapshot must never render dashboard content.
+            gone("Total sawdust in stock")
+            gone("Let us get started")
+            gate.complete(Unit)
+            see("Let us get started")
+            see("Add workshops")
+            gone("Add workshops and labourers")
+            tap("Add workshops")
+            type("Name", "Ali Workshop", touch = true)
+            tap("Choose city")
+            tap("Add new city")
+            type("City name", "Kasur", touch = true)
+            tap("Add")
+            gone("Add new city")
+            see("Kasur")
+            tap("More details (optional)")
+            type("Owner name", "Ali", touch = true)
+            type("Workshop address", "Main road", touch = true)
+            tap("Done")
+            gone("Workshop address")
+            type("Usual rate per munn", "400")
+            type("Advance given now", "50000")
+            tap("Save")
+            gone("Advance given now")
+            see("Total sawdust in stock")
+        }
+        val saved = runBlocking { repo.people().first().single() }
+        assertEquals(PersonType.Workshop, saved.type)
+        assertEquals("Kasur", saved.city)
+        assertEquals("Ali", saved.fatherName)
+        assertEquals("Main road", saved.area)
+        assertEquals(400L, saved.ratePerMunn)
+        assertEquals(50_000L, saved.balance)
+        assertEquals(50_000L, saved.advanceGiven)
+        assertEquals(-50_000L, runBlocking { repo.home().first().cashInHand })
+        val entry = runBlocking { repo.entries().first().single() }
+        assertEquals(EntryKind.Advance, entry.kind)
+        assertEquals(-50_000L, entry.amount)
+        assertEquals(50_000L, runBlocking { repo.ledger(saved.id).first().single().change })
+    }
+
+    @Test fun skipRemainingSetupWithoutRecordingMoneyOrStock() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("sample")
+            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+            repo.savePerson(app.woodyard.data.model.Person("", "Ali Workshop", PersonType.Workshop, "Lahore"),
+                setOf(PersonType.Workshop), 0L)
+        }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "skip-onboarding")
+        with(ui) {
+            see("Give advance or add stock")
+            tap("Skip for now")
+            see("Total sawdust in stock")
+            gone("Let us get started")
+            t.runOnIdle { router.push(Route.Settings) }
+            see("Dark mode")
+            t.runOnIdle { router.back() }
+            see("Total sawdust in stock")
+        }
+        assertFalse(runBlocking { repo.home().first().isNew })
+        assertEquals(0L, runBlocking { repo.home().first().cashInHand })
+        assertEquals(0, runBlocking { repo.entries().first().size })
+        assertEquals(0.0, runBlocking { repo.warehouses().first().single().stockKg }, 0.0)
+    }
+}

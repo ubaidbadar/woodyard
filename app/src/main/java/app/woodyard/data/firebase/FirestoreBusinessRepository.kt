@@ -54,6 +54,7 @@ import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
@@ -209,7 +210,13 @@ class FirestoreBusinessRepository(
             hasWarehouse = warehouses.isNotEmpty(),
             hasPeople = people.isNotEmpty(),
             hasEntries = (doc.getLong("entryCount") ?: 0) > 0,
+            hasWorkshop = people.any { it.type == PersonType.Workshop },
+            onboardingSkipped = doc.getBoolean("onboardingSkipped") == true,
         )
+    }
+
+    override suspend fun skipOnboarding() {
+        biz.update("onboardingSkipped", true)
     }
 
     override fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth> =
@@ -363,14 +370,18 @@ class FirestoreBusinessRepository(
      * Writes a [Posting] in one batch: the entry (with its effects, for cancelling), running
      * totals of people and warehouses, ledger lines, cash, and the day/month counters.
      */
-    private fun post(p: Posting, extra: WriteBatch.() -> Unit = {}): Entry {
+    private fun post(
+        p: Posting,
+        batch: WriteBatch = Fire.db.batch(),
+        personRefs: Map<String, DocumentReference> = emptyMap(),
+        extra: WriteBatch.() -> Unit = {},
+    ): Entry {
         val entryRef = col("entries").document()
         val month = YearMonth.from(p.date).toString()
         val time = now()
-        val batch = Fire.db.batch()
         val linePaths = mutableListOf<String>()
         p.ledger.forEachIndexed { i, l ->
-            val ref = personDoc(l.personId).collection("lines").document("${entryRef.id}_$i")
+            val ref = (personRefs[l.personId] ?: personDoc(l.personId)).collection("lines").document("${entryRef.id}_$i")
             linePaths += ref.path
             batch.set(ref, mapOf(
                 "entryId" to entryRef.id, "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
@@ -387,7 +398,7 @@ class FirestoreBusinessRepository(
                 "month" to p.month, "lines" to linePaths,
             ),
         ) + p.payload)
-        apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1)
+        apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1, personRefs = personRefs)
         // The new average cost is a value, not a running total, so cancelling an entry leaves it (same as the portal).
         p.average.forEach { (wid, avg) -> batch.update(col("warehouses").document(wid), "avgCostPerMunn", avg) }
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
@@ -401,10 +412,11 @@ class FirestoreBusinessRepository(
     private fun apply(
         batch: WriteBatch, people: Map<String, PersonDelta>, stock: Map<String, Double>, cash: Long,
         month: Map<String, Double>, date: LocalDate, sign: Int,
+        personRefs: Map<String, DocumentReference> = emptyMap(),
     ) {
         people.forEach { (id, d) ->
             val m = (if (sign > 0) d else -d).asMap()
-            if (m.isNotEmpty()) batch.update(personDoc(id), m.mapValues { FieldValue.increment(it.value) })
+            if (m.isNotEmpty()) batch.update(personRefs[id] ?: personDoc(id), m.mapValues { FieldValue.increment(it.value) })
         }
         val ym = YearMonth.from(date)
         stock.forEach { (wid, kg) ->
@@ -472,14 +484,17 @@ class FirestoreBusinessRepository(
         post(Postings.expense(draft, type, findPerson(draft.paidToId)))
     }
 
-    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
+    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
         Postings.checkDuplicate(saved, peopleById().values)
+        if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
         if (person.id.isBlank()) {
             val ref = col(if (saved.type == PersonType.Workshop) "workshops" else "people").document()
+            val created = saved.copy(id = ref.id, balance = openingBalance)
+            val advance = Postings.initialWorkshopAdvance(created, initialAdvance)
             batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
             if (openingBalance != 0L) {
                 // So the ledger explains the balance from day one.
@@ -489,8 +504,15 @@ class FirestoreBusinessRepository(
                     "hasSlip" to false, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
                 ))
             }
-            batch.commit()
-            return saved.copy(id = ref.id, balance = openingBalance)
+            if (advance == null) {
+                batch.commit()
+                return created
+            }
+            // One offline-capable batch creates the workshop, advance, ledger line and counters.
+            // Use the new reference directly: the shared people listener may still have the old list.
+            post(advance, batch, mapOf(ref.id to ref))
+            val delta = advance.people.getValue(ref.id)
+            return created.copy(balance = openingBalance + delta.balance, advanceGiven = delta.advanceGiven)
         }
         batch.update(personDoc(person.id), saved.formFields())
         batch.commit()

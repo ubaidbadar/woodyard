@@ -13,6 +13,10 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.printToString
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -74,10 +78,19 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         gone("Add new city")
     }
     /** Types into the field under the label [label]. */
-    fun type(label: String, value: String) {
+    fun type(label: String, value: String, touch: Boolean = false) {
+        fun enter(field: SemanticsNodeInteraction) {
+            val node = field.scroll()
+            if (touch) {
+                node.performTouchInput { click() }
+                node.assertIsFocused()
+                node.performTextInput(value)
+            } else node.performTextReplacement(value)
+            t.waitForIdle()
+        }
         see(label)
         val merged = t.onAllNodes(hasSetTextAction() and hasText(label, substring = true))
-        if (merged.fetchSemanticsNodes().isNotEmpty()) { merged.onLast().scroll().performTextReplacement(value); t.waitForIdle(); return }
+        if (merged.fetchSemanticsNodes().isNotEmpty()) { enter(merged.onLast()); return }
         // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
         val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
         // A label below the keyboard, or on a screen still sliding in, is 0 px tall: scroll it up and wait.
@@ -98,7 +111,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         val idx = all.indices.filter { val top = all[it].positionInRoot.y; top >= lbBottom - 1 && top - lbBottom < 200f }
             .minByOrNull { (all[it].positionInRoot.y - lbBottom) * 10 + kotlin.math.abs(all[it].positionInRoot.x - lbLeft) }
             ?: run { shot("FAIL-type"); error("No field under '$label'.\n" + dump().take(5000)) }
-        fields[idx].scroll().performTextReplacement(value); t.waitForIdle()
+        enter(fields[idx])
     }
 
     /** Types into the first (or last) field on screen, for screens with one big amount box. */

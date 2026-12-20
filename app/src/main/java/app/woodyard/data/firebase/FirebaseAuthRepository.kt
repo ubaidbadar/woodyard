@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -114,6 +115,8 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
             if (b != null) putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
         }
         openId.value = id
+        // Callers navigate to Home after this returns; its repository needs the new business id.
+        business.first { it?.id == id }
     }
 
     // ---- Sign in ----------------------------------------------------------------------------

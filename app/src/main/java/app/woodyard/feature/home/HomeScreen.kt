@@ -22,6 +22,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.SkeletonList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,15 +78,17 @@ import java.time.LocalDate
 @Composable
 fun HomeScreen() {
     val auth = useAuth()
-    val business = useLive { auth.business }.data
+    val business = auth.business.collectAsState().value ?: return LoadingHome()
     // Staff who may not see money totals get the simple Home (their warehouse, today, no money).
     val access = LocalAccess.current
-    if (business != null && business.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
+    if (business.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
 
     val repo = useRepo()
     val router = LocalRouter.current
-    val summary = useLive { repo.home() }
-    if (summary.data?.isNew == true) return EmptyHomeScreen(summary.data)
+    val summary = useLive(business.id) { repo.home() }
+    // Do not show the dashboard until we know whether this business is still being set up.
+    val home = summary.data ?: return LoadingHome(summary)
+    if (business.role == Role.Owner && home.isNew) return EmptyHomeScreen(home)
 
     TabScreen(MainTab.Home, header = { HomeHeader() }, navLabels = { tr(it.label) }) {
         DateAndSync()
@@ -93,6 +98,17 @@ fun HomeScreen() {
         QuickActions()
         SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
         TodayList()
+    }
+}
+
+@Composable
+private fun LoadingHome(summary: app.woodyard.data.Query<app.woodyard.data.HomeSummary> = app.woodyard.data.Query()) {
+    Screen(top = { HomeHeader(actions = {}) }) {
+        QueryView(summary, loading = {
+            SkeletonBanner()
+            SkeletonStats(4)
+            SkeletonList(3)
+        }) {}
     }
 }
 

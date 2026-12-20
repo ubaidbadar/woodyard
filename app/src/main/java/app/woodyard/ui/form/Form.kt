@@ -3,6 +3,8 @@ package app.woodyard.ui.form
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -119,23 +121,26 @@ fun Form(
 ) {
     val form = remember { FormState(defaultValues, schema?.requiredNames.orEmpty()) }
     val scope = rememberCoroutineScope()
+    val currentSchema by rememberUpdatedState(schema)
+    val currentValidationError by rememberUpdatedState(onValidationError)
+    val currentOnSubmit by rememberUpdatedState(onSubmit)
 
     val submit: () -> Unit = submit@{
         if (form.status.loading) return@submit
         val values = form.snapshot()
-        val problems = schema?.validate(values).orEmpty()
+        val problems = currentSchema?.validate(values).orEmpty()
         form.errors.clear()
         if (problems.isNotEmpty()) {
             form.errors.putAll(problems)
             form.status = FormStatus(error = "Check the red fields.")
-            onValidationError?.invoke(problems)
+            currentValidationError?.invoke(problems)
             return@submit
         }
         form.status = FormStatus(loading = true)
         scope.launch {
             val tools = SubmitScope(values, form)
             try {
-                tools.onSubmit()
+                currentOnSubmit(tools)
                 if (form.status.loading) form.status = FormStatus()
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -146,10 +151,16 @@ fun Form(
     }
     val formScope = remember(form) { FormScope(form, submit) }
     if (!imeSubmits) return Column(modifier) { formScope.content() }
-    // The keyboard's Next goes from box to box inside this form; on the last box it submits (rehan:
-    // no tapping each field, no tapping Save). Focus does not leave the form for fields behind a sheet.
+    // Keep keyboard traversal inside this form; direct taps and explicit focus clearing must
+    // still be able to leave it, especially when a portal opens a sheet over the form.
     CompositionLocalProvider(LocalImeDone provides submit) {
-        Column(modifier.focusProperties { onExit = { cancelFocusChange() } }.focusGroup()) { formScope.content() }
+        Column(modifier.focusProperties {
+            onExit = {
+                if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) {
+                    cancelFocusChange()
+                }
+            }
+        }.focusGroup()) { formScope.content() }
     }
 }
 

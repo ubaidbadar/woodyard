@@ -31,6 +31,7 @@ import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
+import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
@@ -153,8 +154,13 @@ fun SetUpBusinessScreen() {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
             spacing = 16.dp,
             bottom = {
-                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                    PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
+                Column {
+                    (error ?: errors.values.firstOrNull())?.let {
+                        Column(Modifier.padding(horizontal = 16.dp)) { FieldError(it) }
+                    }
+                    SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                        PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
+                    }
                 }
             },
         ) {

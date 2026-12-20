@@ -128,8 +128,11 @@ data class HomeSummary(
     val hasWarehouse: Boolean = true,
     val hasPeople: Boolean = true,
     val hasEntries: Boolean = true,
+    val hasWorkshop: Boolean = hasPeople,
+    val onboardingSkipped: Boolean = false,
 ) {
-    val isNew get() = !(hasWarehouse && hasPeople && hasEntries)
+    // Businesses already recording entries should never be sent back through setup.
+    val isNew get() = !hasWarehouse || (!hasEntries && !onboardingSkipped)
 }
 
 /** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */
@@ -162,6 +165,7 @@ data class CashDay(val opening: Long, val moneyIn: Long, val moneyOut: Long) {
 interface BusinessRepository {
     fun sync(): Flow<SyncStatus>
     fun home(): Flow<HomeSummary>
+    suspend fun skipOnboarding()
     fun warehouses(): Flow<List<Warehouse>>
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
@@ -196,7 +200,7 @@ interface BusinessRepository {
     suspend fun savePayment(draft: PaymentDraft)
     suspend fun payWages(draft: WagesDraft)
     suspend fun saveExpense(draft: ExpenseDraft)
-    suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person
+    suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person
     suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse
     suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String> = emptyList())
     suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String> = emptyList())
