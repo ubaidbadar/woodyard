@@ -53,8 +53,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # On a failure, print the test's own message (what was or wasn't on screen) into this log.
           script: |
-            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || (adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots; exit 1)
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || (adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots; grep -h -A60 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml | head -150; exit 1)
             adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots || true
 
       - name: Upload screenshots and test report
