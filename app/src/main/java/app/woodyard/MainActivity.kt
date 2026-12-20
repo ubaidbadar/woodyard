@@ -10,6 +10,7 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.app.startRoute
 import app.woodyard.navigation.Route
+import app.woodyard.platform.PhotoFiles
 import app.woodyard.data.firebase.FirebaseAuthRepository
 import app.woodyard.data.firebase.FirestoreBusinessRepository
 import app.woodyard.data.sample.SampleRepository
@@ -18,6 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        PhotoFiles.init(applicationContext)
         val services = AppServices.get(applicationContext)
         val start = resetCode(intent)?.let { Route.ResetPassword(it) } ?: startRoute(services.auth)
         setContent { WoodYardApp(services, start = start) }

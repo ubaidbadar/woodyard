@@ -17,6 +17,8 @@ import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
+import app.woodyard.data.model.Slip
+import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
@@ -219,7 +221,16 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override fun trucks(): Flow<List<Truck>> = _trucks
     override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
-    override fun slips() = MutableStateFlow(SampleData.slips)
+    private val _slips = MutableStateFlow(SampleData.slips)
+    override fun slips(): Flow<List<Slip>> = _slips
+    override suspend fun addSlip(photo: String, kind: SlipKind, title: String) {
+        _slips.update { listOf(Slip(photo, kind, title, LocalDate.now(), photo)) + it }
+    }
+    override suspend fun addTruckPhotos(truckId: String, photos: List<String>) {
+        _trucks.update { list -> list.map { if (it.id == truckId) it.copy(photos = it.photos + photos) else it } }
+    }
+    /** Sample photos exist only on this phone (PhotoFiles). */
+    override suspend fun photo(id: String): ByteArray? = null
     override fun reminders(): Flow<List<Reminder>> = _reminders
     override fun expenseTypes(): Flow<List<ExpenseType>> = _types
     override fun units(): Flow<List<MeasureUnit>> = _units
@@ -282,7 +293,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val e = Entry(
             id(), EntryKind.StockIn, "Stock in from $workshops workshop${if (workshops > 1) "s" else ""}",
             "${Fmt.munn(kg)} to ${warehouse(draft.warehouseId).city} · ${draft.labourerIds.size} labourers",
-            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size,
+            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size + draft.pickups.sumOf { it.photos.size },
         )
         addEntry(e)
         return e
@@ -295,7 +306,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val t = Truck(
             id(), draft.number.uppercase(), draft.warehouseId, draft.ownerId, draft.driver, draft.kg, draft.drops,
             draft.loadingLabour, draft.rent, draft.rentBy, draft.otherCosts, wh.avgCostPerMunn, TruckStep.OnRoad,
-            draft.date, now(), draft.slipPhotos.size,
+            draft.date, now(), draft.slipPhotos,
         )
         _trucks.update { listOf(t) + it }
         draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
@@ -327,11 +338,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
             val old = m[p.id].orEmpty()
             val bal = (old.firstOrNull()?.balanceAfter ?: 0) + if (draft.isAdvance || draft.moneyIn.not()) draft.amount else -draft.amount
             m + (p.id to listOf(LedgerLine(id(), if (draft.isAdvance) "Advance given · ${draft.method.label.lowercase()}" else if (draft.moneyIn) "Payment taken · ${draft.method.label.lowercase()}" else "Payment given · ${draft.method.label.lowercase()}",
-                if (draft.photo != null) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photo != null)) + old)
+                if (draft.photos.isNotEmpty()) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photos.isNotEmpty())) + old)
         }
         addEntry(Entry(id(), if (draft.moneyIn) EntryKind.MoneyIn else if (draft.isAdvance) EntryKind.Advance else EntryKind.MoneyOut,
             (if (draft.moneyIn) "Payment from " else if (draft.isAdvance) "Advance to " else "Payment to ") + p.name,
-            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = if (draft.photo != null) 1 else 0))
+            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = draft.photos.size))
     }
 
     override suspend fun payWages(draft: WagesDraft) {
@@ -376,7 +387,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         return saved
     }
 
-    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long) {
+    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {
         delay(latency)
         if (fromId == toId) throw UserError("Choose two different warehouses.", "toId")
         if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}.", "munn")
@@ -385,7 +396,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             -cost, -kg, LocalDate.now(), now(), "You", fromId))
     }
 
-    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String) {
+    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {
         delay(latency)
         val diff = countedKg - warehouse(warehouseId).stockKg
         changeStock(warehouseId, diff)

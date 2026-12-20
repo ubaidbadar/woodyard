@@ -54,7 +54,7 @@ fun ExpenseScreen() {
                     typeId = data.string("typeId"), amount = data.number("amount").toLong(),
                     warehouseId = data.string("warehouseId").ifBlank { null }, truckId = data.string("truckId").ifBlank { null },
                     paidToId = data.string("paidToId").ifBlank { null }, paidNow = data.bool("paidNow"),
-                    photo = data.get<List<String>>("photos").firstOrNull(), date = LocalDate.now(),
+                    photos = data.get("photos"), date = LocalDate.now(),
                 ),
             )
             router.back()

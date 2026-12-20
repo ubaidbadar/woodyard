@@ -97,7 +97,7 @@ fun MoveStockScreen(fromId: String?) {
         onSubmit = {
             val from = warehouses.first { it.id == data.string("fromId") }
             if (data.weightKg() > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.city}.", data.weightField())
-            repo.moveStock(data.string("fromId"), data.string("toId"), data.weightKg(), data.string("truck").ifBlank { null }, data.number("cost").toLong())
+            repo.moveStock(data.string("fromId"), data.string("toId"), data.weightKg(), data.string("truck").ifBlank { null }, data.number("cost").toLong(), data.get("photos"))
             router.back()
         },
     ) {
@@ -151,7 +151,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
             rule("kg") { v -> "Type what you counted".takeIf { v.weightKg() <= 0 && v.weightField() == "kg" } }
         },
         onSubmit = {
-            repo.correctStock(data.string("warehouseId"), data.weightKg(), data.string("reason"))
+            repo.correctStock(data.string("warehouseId"), data.weightKg(), data.string("reason"), data.get("photos"))
             router.back()
         },
     ) {

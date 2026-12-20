@@ -48,8 +48,10 @@ All money and stock rules are in `data/Postings.kt` (no Firebase code, unit test
 
 ## Not done yet
 
-- **Photos** are kept on the phone (their address is saved with the entry). Uploading them needs
-  Cloud Storage, which now requires the Blaze plan (it has a free quota but needs a card).
+- **Photos** stay free without Cloud Storage: each one is shrunk on the phone (longest side
+  1280 px, about 150 KB) and saved as bytes in `businesses/{bid}/photos/{id}`. Entries keep only
+  the ids, so lists never download pictures; a picture is read once per phone and then kept in
+  the app's files. The free plan's 1 GB holds roughly 6,000 photos.
 - **Forgot password**: email accounts get Firebase's free reset link. By default it opens
   Firebase's own page; if the phone opens it with the app, the New password screen handles it
   (intent filter on `<project>.firebaseapp.com/__/auth/action`). Phone accounts reset by adding

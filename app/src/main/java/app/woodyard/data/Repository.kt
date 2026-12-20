@@ -19,6 +19,7 @@ import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Role
 import app.woodyard.data.model.Session
 import app.woodyard.data.model.Slip
+import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.StaffMember
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
@@ -93,7 +94,7 @@ data class PaymentDraft(
     val method: PayMethod,
     val isAdvance: Boolean,
     val linkTo: String?,
-    val photo: String?,
+    val photos: List<String>,
     val date: LocalDate,
 )
 
@@ -106,7 +107,7 @@ data class ExpenseDraft(
     val truckId: String?,
     val paidToId: String?,
     val paidNow: Boolean,
-    val photo: String?,
+    val photos: List<String>,
     val date: LocalDate,
 )
 
@@ -186,8 +187,14 @@ interface BusinessRepository {
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person
     suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse
-    suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long)
-    suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String)
+    suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String> = emptyList())
+    suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String> = emptyList())
+    /** Adds photos to a truck that is already saved (weighbridge slip at the buyer). */
+    suspend fun addTruckPhotos(truckId: String, photos: List<String>)
+    /** A photo that is not part of an entry, taken from Slips and photos. */
+    suspend fun addSlip(photo: String, kind: SlipKind, title: String)
+    /** The photo's JPEG bytes from the database, for a phone that does not have it yet. */
+    suspend fun photo(id: String): ByteArray?
     suspend fun cancelEntry(entryId: String, reason: String)
     suspend fun setExpenseTypeShown(id: String, shown: Boolean)
     suspend fun addExpenseType(name: String, urdu: String)

@@ -25,7 +25,8 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.platform.SystemBackHandler
-import app.woodyard.platform.usePhotoPicker
+import app.woodyard.feature.common.AddPhoto
+import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.FieldLabel
@@ -65,6 +66,7 @@ private fun Person?.asValues(): Map<String, Any?> = mapOf(
     "whatsapp" to (this?.whatsapp ?: true),
     "city" to (this?.city ?: ""),
     "photo" to this?.photo,
+    "cnicPhoto" to this?.cnicPhoto,
     "fatherName" to (this?.fatherName ?: ""),
     "cnic" to (this?.cnic ?: ""),
     "address" to (this?.area ?: ""),
@@ -111,7 +113,7 @@ fun PersonFormScreen(personId: String?) {
             repo.savePerson(
                 base.copy(
                     name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
-                    whatsapp = data.bool("whatsapp"), photo = data.get("photo"), fatherName = data.string("fatherName"),
+                    whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
                     note = data.string("note"), rate = if (rate.isBlank()) base.rate else "Rs $rate per munn",
                 ),
@@ -146,19 +148,43 @@ fun PersonFormScreen(personId: String?) {
     }
 }
 
-/** Round dashed photo button; shows a green tick once a photo is chosen. */
+/** Round dashed photo button; shows the photo once one is chosen (tap again to change it). */
 @Composable
 private fun FormScope.PhotoCircle() {
     val photo = register<String?>("photo")
-    val pick = usePhotoPicker { photo.value = it }
-    Column(
-        Modifier.size(88.dp).clip(CircleShape).background(if (photo.value != null) Wy.Primary100 else Color.White)
-            .dashedBorder(Wy.Primary, 44.dp, 2.dp).press(onClick = pick),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-    ) {
-        WyIcon(if (photo.value != null) WyIcons.Check else WyIcons.Camera, 26.dp, Wy.Primary700)
-        Text("Photo", style = ts(13, 600, Wy.Primary700))
+    AddPhoto({ photo.value = it }) { open ->
+        val id = photo.value
+        if (id != null) {
+            PhotoThumb(id, Modifier.size(88.dp).press(onClick = open), CircleShape)
+        } else {
+            Column(
+                Modifier.size(88.dp).clip(CircleShape).background(Color.White)
+                    .dashedBorder(Wy.Primary, 44.dp, 2.dp).press(onClick = open),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            ) {
+                WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
+                Text("Photo", style = ts(13, 600, Wy.Primary700))
+            }
+        }
+    }
+}
+
+/** Small dashed camera square next to CNIC; shows the card photo once taken. */
+@Composable
+private fun FormScope.CnicPhoto() {
+    val photo = register<String?>("cnicPhoto")
+    AddPhoto({ photo.value = it }) { open ->
+        val id = photo.value
+        if (id != null) {
+            PhotoThumb(id, Modifier.size(48.dp).press(onClick = open), rounded(14), 18.dp)
+        } else {
+            Column(
+                Modifier.size(48.dp).background(Color.White, rounded(14)).dashedBorder(Wy.Primary, 14.dp).press(onClick = open),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) { WyIcon(WyIcons.Camera, 20.dp, Wy.Primary700) }
+        }
     }
 }
 
@@ -194,7 +220,6 @@ private fun MoreRow(onClick: () -> Unit) {
 @Composable
 private fun FormScope.MoreDetails(onDone: () -> Unit) {
     SystemBackHandler(true, onDone)
-    val cnicPhoto = usePhotoPicker { }
     Screen(
         top = { TopBar("More details", onBack = onDone) },
         bottom = {
@@ -210,11 +235,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")
-            Column(
-                Modifier.size(48.dp).background(Color.White, rounded(14)).dashedBorder(Wy.Primary, 14.dp).press(onClick = cnicPhoto),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) { WyIcon(WyIcons.Camera, 20.dp, Wy.Primary700) }
+            CnicPhoto()
         }
         TextInput(register("address"), "Address")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
