@@ -50,5 +50,10 @@ All money and stock rules are in `data/Postings.kt` (no Firebase code, unit test
 
 - **Photos** are kept on the phone (their address is saved with the entry). Uploading them needs
   Cloud Storage, which now requires the Blaze plan (it has a free quota but needs a card).
+- **Forgot password**: email accounts get Firebase's free reset link. By default it opens
+  Firebase's own page; if the phone opens it with the app, the New password screen handles it
+  (intent filter on `<project>.firebaseapp.com/__/auth/action`). Phone accounts reset by adding
+  an email or connecting Google in Account (the email change finishes when its free link is
+  opened; `logins/{phone}` then points the phone to that email).
 - **Owner resets a staff password**: needs a small Cloud Function (Blaze). Today the owner can
   remove the staff member and add them again with a new password.

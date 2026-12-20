@@ -39,8 +39,8 @@ internal object Fire {
  * a separate SaaS account and security rules only need "is this user in this business".
  *
  * ```
- * users/{uid}                         name, login, phone, businesses{bid: {name, role}}
- * recovery/{authEmail}                uid, vault (password locked with the recovery code)
+ * users/{uid}                         name, login, pendingEmail, businesses{bid: {name, role}}
+ * logins/{phoneAuthEmail}             uid, authEmail (a phone that added an email; get only)
  * businesses/{bid}                    name, ownerUid, kgPerMunn, cash, entryCount, photoCount, settings{}
  *   staff/{uid}                       name, login, role, warehouseIds[], permissions[]
  *   people/{id}                       name, type, city ... balance, advanceGiven ... (running totals)
@@ -59,7 +59,7 @@ internal object Fire {
  */
 internal object Paths {
     fun user(uid: String) = Fire.db.collection("users").document(uid)
-    fun recovery(authEmail: String) = Fire.db.collection("recovery").document(authEmail)
+    fun login(phoneAuthEmail: String) = Fire.db.collection("logins").document(phoneAuthEmail)
     fun business(bid: String) = Fire.db.collection("businesses").document(bid)
 }
 

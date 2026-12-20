@@ -19,8 +19,14 @@ data class Session(
     val name: String,
     /** Phone or email they log in with, as shown ("0300 1234567"). */
     val login: String,
-    val phone: String = "",
-    val viaGoogle: Boolean = false,
+    /** Real email that reset links go to ("" if none). */
+    val email: String = "",
+    /** Email added in Account that waits for its confirm link to be opened. */
+    val pendingEmail: String = "",
+    /** Can sign in with Google. */
+    val google: Boolean = false,
+    /** Has a password (false for Google-only accounts). */
+    val password: Boolean = true,
 )
 
 @Immutable

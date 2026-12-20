@@ -27,6 +27,17 @@ import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.form.Form
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
+import app.woodyard.data.LoginId
+import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
@@ -61,26 +72,59 @@ fun PageTitle(title: String, body: String) {
     }
 }
 
-/** Body paragraph at 16 px, used on the recovery screens. */
+/** Body paragraph at 16 px (Forgot password). */
 @Composable
 fun Lead(text: String) = Text(text, style = ts(16, 400, Wy.Label, lineHeight = 1.5.em))
+
+/**
+ * Phone | Email tabs over one "login" field. The tab is this component's own state: it only
+ * changes the label and keyboard (and clears the field), so the Form keeps a single value.
+ */
+@Composable
+fun LoginField(form: FormScope, hint: String? = null) {
+    var email by rememberSaveable { mutableStateOf(LoginId.parse(form.watch<String>("login")) is LoginId.Email) }
+    SegmentedTabs(
+        options = listOf(false to "Phone", true to "Email"),
+        selected = email,
+        onSelect = { if (it != email) { email = it; form.setValue("login", "") } },
+        modifier = Modifier.fillMaxWidth(),
+        fontSize = 15,
+    )
+    TextInput(
+        form.register("login"),
+        if (email) "Email" else "Phone number",
+        placeholder = if (email) "name@gmail.com" else "0300 1234567",
+        keyboard = if (email) KeyboardType.Email else KeyboardType.Phone,
+        hint = hint,
+    )
+}
+
+/** Thin line with "or" in the middle (Create account). */
+@Composable
+fun OrDivider() {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
+        Text("or", style = ts(13, 400, Wy.Muted))
+        Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
+    }
+}
 
 /**
  * "Continue with Google". Its own small Form gives it a loading state and shows errors.
  * New Google users go to Set up business; others choose a business.
  */
 @Composable
-fun GoogleButton(modifier: Modifier = Modifier) {
+fun GoogleButton(modifier: Modifier = Modifier, text: String = "Continue with Google") {
     val auth = useAuth()
     val router = LocalRouter.current
     val getToken = useGoogleIdToken()
     Form(modifier = modifier, onSubmit = {
         val token = getToken() ?: return@Form
-        auth.signInWithGoogle(token)
-        router.reset(Route.ChooseBusiness)
+        val isNew = auth.signInWithGoogle(token)
+        router.reset(if (isNew) Route.SetUpBusiness else Route.ChooseBusiness)
     }) {
         OutlineButton(
-            if (loading) "Opening Google…" else "Continue with Google", submit, Modifier.fillMaxWidth(),
+            if (loading) "Opening Google…" else text, submit, Modifier.fillMaxWidth(),
             color = Wy.Text, border = Wy.Border, leading = { GoogleMark() },
         )
         error?.let { FieldError(it) }

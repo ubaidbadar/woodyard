@@ -148,7 +148,7 @@ fun AddStaffScreen() {
         ) {
             FormErrorNotice()
             TextInput(register("name"), "Name", placeholder = "Imran")
-            TextInput(register("login"), "Phone or email", placeholder = "0301 7654321", keyboard = KeyboardType.Email, hint = "They log in with this.")
+            TextInput(register("login"), "Phone or email", placeholder = "0301 7654321", keyboard = KeyboardType.Email, hint = "They log in with this and the password below.")
             PasswordInput(register("password"), "Password for them", hint = "Tell it to them. They can change it later.", startVisible = true)
             RoleTabs(register("role"))
             WarehouseChips(register("warehouses"))
