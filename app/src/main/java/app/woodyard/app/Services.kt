@@ -5,9 +5,15 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.BusinessRepository
+import app.woodyard.data.DeviceLock
+import app.woodyard.data.MemoryDeviceLock
 
 /** The data sources the screens use. Swap the sample ones for Firebase ones in [MainActivity]. */
-class Services(val auth: AuthRepository, val data: BusinessRepository)
+class Services(
+    val auth: AuthRepository,
+    val data: BusinessRepository,
+    val lock: DeviceLock = MemoryDeviceLock(),
+)
 
 val LocalServices = staticCompositionLocalOf<Services> { error("No Services provided") }
 
@@ -15,6 +21,10 @@ val LocalServices = staticCompositionLocalOf<Services> { error("No Services prov
 @Composable
 @ReadOnlyComposable
 fun useRepo(): BusinessRepository = LocalServices.current.data
+
+@Composable
+@ReadOnlyComposable
+fun useLock(): DeviceLock = LocalServices.current.lock
 
 @Composable
 @ReadOnlyComposable

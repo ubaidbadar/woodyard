@@ -81,9 +81,10 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
 }
 
 /** Where the app opens: welcome, choose a business, or straight to Home. */
-fun startRoute(auth: app.woodyard.data.AuthRepository): Route = when {
-    auth.session.value == null -> Route.Intro
-    auth.business.value == null -> Route.ChooseBusiness
+fun startRoute(services: Services): Route = when {
+    services.auth.session.value == null -> Route.Intro
+    services.auth.business.value == null -> Route.ChooseBusiness
+    services.lock.pinOn -> Route.PinLock
     else -> Route.Home
 }
 

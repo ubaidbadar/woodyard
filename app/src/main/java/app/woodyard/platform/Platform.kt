@@ -185,3 +185,50 @@ fun useGoogleIdToken(): suspend () -> String? {
         }
     }
 }
+
+/** The phone's PIN, kept as a salted SHA-256 hash in the app's private settings. */
+class PrefsDeviceLock(context: Context) : app.woodyard.data.DeviceLock {
+    private val prefs = context.getSharedPreferences("woodyard-device", Context.MODE_PRIVATE)
+    override val pinOn get() = prefs.getBoolean("pinOn", false) && prefs.contains("pinHash")
+
+    override fun setPin(pin: String?) {
+        if (pin == null) {
+            prefs.edit().putBoolean("pinOn", false).remove("pinHash").remove("pinSalt").apply()
+            return
+        }
+        val salt = UUID.randomUUID().toString()
+        prefs.edit().putBoolean("pinOn", true).putString("pinSalt", salt).putString("pinHash", hash(salt, pin)).apply()
+    }
+
+    override fun check(pin: String): Boolean {
+        val salt = prefs.getString("pinSalt", null) ?: return false
+        return prefs.getString("pinHash", null) == hash(salt, pin)
+    }
+
+    private fun hash(salt: String, pin: String) =
+        java.security.MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray())
+            .joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * Returns a function that shows the phone's fingerprint / face prompt, or null if the phone
+ * has none set up. [onSuccess] runs only when the person is recognised.
+ */
+@Composable
+fun useBiometricUnlock(onSuccess: () -> Unit): (() -> Unit)? {
+    val context = LocalContext.current
+    val latest by rememberUpdatedState(onSuccess)
+    val launcher = androidx.biometric.compose.rememberAuthenticationLauncher { result ->
+        if (result is androidx.biometric.AuthenticationResult.Success) latest()
+    }
+    val available = androidx.biometric.BiometricManager.from(context)
+        .canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+    if (!available) return null
+    return {
+        launcher.launch(
+            androidx.biometric.AuthenticationRequest.biometricRequest(
+                "Unlock WoodYard", androidx.biometric.AuthenticationRequest.Biometric.Fallback.CustomOption("Use PIN"),
+            ) { setMinStrength(androidx.biometric.AuthenticationRequest.Biometric.Strength.Class2) },
+        )
+    }
+}

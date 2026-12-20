@@ -120,7 +120,7 @@ fun TextInput(
             textStyle = textStyle,
             cursorBrush = SolidColor(Wy.Primary),
             interactionSource = source,
-            keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else keyboard),
+            keyboardOptions = KeyboardOptions(keyboardType = if (password && keyboard != KeyboardType.NumberPassword) KeyboardType.Password else keyboard),
             visualTransformation = if (password) PasswordVisualTransformation() else visual,
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
@@ -201,10 +201,17 @@ internal object ThousandsTransformation : VisualTransformation {
 
 /** Password field with the eye icon. The show/hide state lives only here. */
 @Composable
-fun PasswordInput(field: Field<String>, label: String, modifier: Modifier = Modifier, hint: String? = null, startVisible: Boolean = false) {
+fun PasswordInput(
+    field: Field<String>,
+    label: String,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    startVisible: Boolean = false,
+    keyboard: KeyboardType = KeyboardType.Password,
+) {
     var visible by remember { mutableStateOf(startVisible) }
     TextInput(
-        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible,
+        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible, keyboard = keyboard,
         trailing = {
             IconButton(
                 if (visible) WyIcons.EyeOff else WyIcons.Eye,

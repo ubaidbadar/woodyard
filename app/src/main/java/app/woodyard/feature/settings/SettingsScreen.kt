@@ -42,6 +42,11 @@ import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.schema
+import app.woodyard.ui.components.PasswordInput
+import app.woodyard.ui.components.DangerButton
+import androidx.compose.ui.text.input.KeyboardType
+import app.woodyard.app.useLock
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -230,12 +235,44 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
 @Composable
 private fun PinRow() {
     val repo = useRepo()
+    val lock = useLock()
     val settings = useLive { repo.settings() }.data
-    Overlay(trigger = { Row(WyIcons.Lock, "PIN and fingerprint", settings?.let { if (it.pinOn) "On" else "Off" }, onClick = it.show) }) { tools ->
+    val on = settings?.pinOn == true && lock.pinOn
+    Overlay(trigger = { Row(WyIcons.Lock, "PIN and fingerprint", settings?.let { if (on) "On" else "Off" }, onClick = it.show) }) { tools ->
         Sheet("PIN and fingerprint", tools.hide) {
-            Card(padding = PaddingValues(16.dp)) {
-                SettingSwitch("Ask for PIN when the app opens", "Fingerprint works too, if the phone has it", { it.pinOn }) { copy(pinOn = it) }
+            if (on) {
+                // Its own small Form for the button's loading state.
+                Form(onSubmit = { lock.setPin(null); settings?.let { repo.saveSettings(it.copy(pinOn = false)) }; tools.hide() }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = ts(14, 400, Wy.Label))
+                        DangerButton("Turn off PIN", submit, Modifier.fillMaxWidth())
+                    }
+                }
+            } else {
+                NewPinForm { pin ->
+                    lock.setPin(pin)
+                    settings?.let { repo.saveSettings(it.copy(pinOn = true)) }
+                    tools.hide()
+                }
             }
+        }
+    }
+}
+
+private val pinSchema = schema {
+    rule("pin") { v -> if (!Regex("\\d{4}").matches(v.string("pin"))) "Type 4 numbers." else null }
+    matches("pin2", "pin", "The two PINs are not the same.")
+}
+
+/** Choose a 4 digit PIN and type it again. Only this phone is locked. */
+@Composable
+private fun NewPinForm(onSave: suspend (String) -> Unit) {
+    Form(defaultValues = mapOf("pin" to "", "pin2" to ""), schema = pinSchema, onSubmit = { onSave(data.string("pin")) }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = ts(14, 400, Wy.Label))
+            PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
+            PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
+            PrimaryButton("Turn on PIN", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
         }
     }
 }
