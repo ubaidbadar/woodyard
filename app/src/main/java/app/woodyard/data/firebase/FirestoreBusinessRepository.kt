@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import kotlinx.coroutines.flow.catch
 import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.BusinessRepository
@@ -142,9 +143,11 @@ class FirestoreBusinessRepository(
     /** Entries of this warehouse plus moves that came in from another one (toWarehouseId, same as the portal). */
     override fun movements(warehouseId: String): Flow<List<Entry>> = shared("moves/$warehouseId") {
         val own = col("entries").whereEqualTo("warehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
+        // If the toWarehouseId index is not deployed yet, this query fails: show the warehouse's own list anyway.
         val movedIn = col("entries").whereEqualTo("toWarehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(50).live()
+            .map { it.documents }.catch { emit(emptyList()) }
         combine(own, movedIn) { a, b ->
-            (a.documents + b.documents).distinctBy { it.id }
+            (a.documents + b).distinctBy { it.id }
                 .sortedByDescending { it.getTimestamp("createdAt", com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                 .map { it.toEntry().seenFrom(warehouseId) }.filter { it.weightKg != 0.0 }
         }
