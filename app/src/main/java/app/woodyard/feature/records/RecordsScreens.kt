@@ -38,6 +38,7 @@ import app.woodyard.data.useQuery
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.PersonRow
 import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
 import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoViewer
@@ -205,6 +206,7 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 @Composable
 fun RemindersScreen() {
     val repo = useRepo()
+    val router = LocalRouter.current
     var kind by rememberSaveable { mutableStateOf<ReminderKind?>(null) }
     Screen(
         top = { TabHeader("Reminders") { Overlay(trigger = { IconButton(WyIcons.Plus, "Add reminder", it.show, color = Wy.Text) }) { AddReminderSheet(it.hide) } } },
@@ -234,7 +236,7 @@ fun RemindersScreen() {
                                 subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
                                 last = i == items.lastIndex,
                                 titleStyle = if (r.done) ts(14, 600, Color(0xFF667085)).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
-                                onClick = { },
+                                onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
                                 trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },
                             )
