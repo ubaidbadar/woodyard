@@ -47,6 +47,21 @@ import app.woodyard.ui.components.card
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormErrorNotice
+import app.woodyard.app.useAuth
+import app.woodyard.data.export.Exports
+import app.woodyard.platform.renderPdf
+import app.woodyard.platform.useShareFile
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.SegmentedTabs
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.overlay.Sheet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.YearMonth
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
@@ -80,8 +95,8 @@ fun BackupScreen() {
         SectionHeader("Your data")
         Card {
             DataRow(WyIcons.History, "Restore on a new phone", "Sign in and everything comes back")
-            DataRow(WyIcons.FileDown, "Download Excel", "All entries, people and stock")
-            DataRow(WyIcons.FileDown, "Download PDF reports", "Choose dates and warehouses", last = true)
+            DownloadExcelRow()
+            DownloadPdfRow()
         }
     }
 }
@@ -134,8 +149,81 @@ private fun BackUpNowButton() {
 }
 
 @Composable
-private fun DataRow(icon: app.woodyard.ui.icons.WyIconPath, title: String, subtitle: String, last: Boolean = false) =
-    ListRow(title, subtitle = subtitle, last = last, titleStyle = ts(14, 600), leading = { IconCircle(icon, Tones.Green, 40.dp) })
+private fun DataRow(
+    icon: app.woodyard.ui.icons.WyIconPath, title: String, subtitle: String, last: Boolean = false, onClick: (() -> Unit)? = null,
+) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, titleStyle = ts(14, 600), leading = { IconCircle(icon, Tones.Green, 40.dp) })
+
+/** Makes one Excel file of everything and opens the share menu. Its own Form gives the row a loading state. */
+@Composable
+private fun DownloadExcelRow() {
+    val repo = useRepo()
+    val auth = useAuth()
+    val share = useShareFile()
+    Form(onSubmit = {
+        val business = auth.business.value
+        val bytes = withContext(Dispatchers.Default) {
+            Exports.workbook(
+                repo.entriesBetween(LocalDate.of(2000, 1, 1), LocalDate.now()), repo.people().first(), repo.warehouses().first(),
+                business?.kgPerMunn ?: 40.0,
+            )
+        }
+        share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes)
+    }) {
+        Column {
+            DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", onClick = submit)
+            FormErrorNotice()
+        }
+    }
+}
+
+private enum class Period(val label: String) { ThisMonth("This month"), LastMonth("Last month"), ThreeMonths("3 months") }
+
+/** Sheet: choose dates and warehouses, then a PDF opens in the share menu. */
+@Composable
+private fun DownloadPdfRow() {
+    val repo = useRepo()
+    val auth = useAuth()
+    val share = useShareFile()
+    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    Overlay(trigger = { DataRow(WyIcons.FileDown, "Download PDF reports", "Choose dates and warehouses", last = true, onClick = it.show) }) { tools ->
+        Sheet("PDF report", tools.hide) {
+            Form(
+                defaultValues = mapOf("period" to Period.ThisMonth, "warehouses" to emptySet<String>()),
+                onSubmit = {
+                    val month = YearMonth.now()
+                    val (from, to) = when (data.get<Period>("period")) {
+                        Period.ThisMonth -> month.atDay(1) to LocalDate.now()
+                        Period.LastMonth -> month.minusMonths(1).let { it.atDay(1) to it.atEndOfMonth() }
+                        Period.ThreeMonths -> month.minusMonths(2).atDay(1) to LocalDate.now()
+                    }
+                    val name = auth.business.value?.name ?: "WoodYard"
+                    val bytes = withContext(Dispatchers.Default) {
+                        renderPdf(Exports.report(name, from, to, repo.entriesBetween(from, to), warehouses, data.get("warehouses")))
+                    }
+                    share("${fileName(name)}-$from-to-$to.pdf", Exports.PDF, bytes)
+                    tools.hide()
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val period = register<Period>("period")
+                    SegmentedTabs(Period.entries.map { it to it.label }, period.value, period.onChange)
+                    val chosen = register<Set<String>>("warehouses")
+                    Text("Warehouses", style = ts(14, 600))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Chip("All", chosen.value.isEmpty(), { chosen.value = emptySet() })
+                        warehouses.forEach { w ->
+                            Chip(w.name, w.id in chosen.value, { chosen.value = if (w.id in chosen.value) chosen.value - w.id else chosen.value + w.id })
+                        }
+                    }
+                    FormErrorNotice()
+                    PrimaryButton("Make PDF", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                }
+            }
+        }
+    }
+}
+
+private fun fileName(business: String?) = (business ?: "WoodYard").replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').ifBlank { "WoodYard" }
 
 // ---------- Change history ----------
 

@@ -217,6 +217,10 @@ class FirestoreBusinessRepository(
      * Photos of recent entries, people and loose slips. Only the small entry/slip documents are
      * listened to; the picture itself is read once per phone (see [photo]).
      */
+    override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
+        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
+            .get().await().documents.map { it.toEntry() }
+
     override fun slips(): Flow<List<Slip>> = combine(recent(), people(), looseSlips()) { docs, people, loose ->
         val fromEntries = docs.flatMap { d ->
             val e = d.toEntry()

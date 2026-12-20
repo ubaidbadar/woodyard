@@ -178,6 +178,8 @@ interface BusinessRepository {
     fun cashDay(day: LocalDate): Flow<CashDay>
     suspend fun monthReport(month: java.time.YearMonth): MonthReport
     suspend fun search(text: String): List<Entry>
+    /** Every entry between two days (for downloads). One query; works from the phone's copy offline. */
+    suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>
 
     suspend fun saveStockIn(draft: StockInDraft): Entry
     suspend fun sendTruck(draft: TruckDraft): Truck
