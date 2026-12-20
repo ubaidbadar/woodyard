@@ -2,6 +2,8 @@ package app.woodyard.ui.icons
 
 /** Line icons from the design (24 x 24 viewBox, drawn as strokes). Generated from the design SVGs. */
 object WyIcons {
+    /** Workshop (saw mill) for the Workshops tab. */
+    val Factory = WyIconPath("M3 21V10l6 3V9l6 3V5h3v16zM7 17h2M12 17h2")
     val Back = WyIconPath("M15 5l-7 7 7 7")
     val Person = WyIconPath("M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 21c0-4 3.5-7 8-7s8 3 8 7")
     val Phone = WyIconPath("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")

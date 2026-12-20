@@ -44,11 +44,14 @@ internal object F {
     const val Workshop = "presetWorkshopId"
     /** Next was pressed on step 2 with something missing: the pick-ups show what. */
     const val Tried = "pickupsTried"
+    /** Which chosen labourer is open on step 2. */
+    const val Current = "currentLabourer"
 }
 
 private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
     F.Workshop to (workshopId ?: ""),
     F.Tried to false,
+    F.Current to 0,
     F.Warehouse to (this?.warehouseId ?: ""),
     F.Date to (this?.date ?: LocalDate.now()),
     F.Labourers to (this?.labourerIds ?: emptyList<String>()),
@@ -111,14 +114,24 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: S
                 SaveBar(padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp)) {
                     if (step > 1) ChipButton("Back", { step-- })
                     Spacer(Modifier.weight(1f))
-                    if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
+                    if (step == 2) {
+                        // "Save and add Nadeem" while labourers are left, then "Next".
+                        val next = nextLabourerName()
+                        PrimaryButton(if (next != null) "Save and add $next" else "Next", { if (nextLabourer() && checkStep(2)) step++ })
+                    } else if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
                     else PrimaryButton("Save", submit, loading = loading)
                 }
             },
             spacing = if (step == 1) 14.dp else 10.dp,
         ) {
             // Keyboard Next on the last box of a step goes to the next step; on step 3 it saves.
-            CompositionLocalProvider(LocalImeDone provides { if (step < 3) { if (checkStep(step)) step++ } else submit() }) {
+            CompositionLocalProvider(LocalImeDone provides {
+                when (step) {
+                    1 -> if (checkStep(1)) step++
+                    2 -> if (nextLabourer() && checkStep(2)) step++
+                    else -> submit()
+                }
+            }) {
                 when (step) {
                     1 -> WhoStep()
                     2 -> PickupsStep()

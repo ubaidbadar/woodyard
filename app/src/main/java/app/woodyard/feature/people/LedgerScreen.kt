@@ -290,7 +290,7 @@ private fun Details(p: Person) {
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
         InfoRow("City", p.place)
         if (p.area.isNotBlank()) InfoRow(if (p.type == PersonType.Workshop) "Workshop address" else "Address", p.area)
-        if (p.fatherName.isNotBlank()) InfoRow("Father's name", p.fatherName)
+        if (p.fatherName.isNotBlank()) InfoRow(if (p.type == PersonType.Workshop) "Owner name" else "Father's name", p.fatherName)
         if (p.cnic.isNotBlank()) InfoRow("CNIC", p.cnic)
         if (!p.rate.isNullOrBlank()) InfoRow(if (p.type == PersonType.Workshop) "Sawdust price per munn" else "Usual rate", p.rateLabel)
         if (p.note.isNotBlank()) InfoRow("Note", p.note)

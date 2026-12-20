@@ -22,6 +22,7 @@ sealed interface Route {
     /** Workshops: their own list, next to Warehouses (stored in their own collection). */
     data object Workshops : Route
     data class WorkshopForm(val workshopId: String? = null) : Route
+    data class WorkshopDetail(val workshopId: String) : Route
     data object People : Route
     data object Reports : Route
 

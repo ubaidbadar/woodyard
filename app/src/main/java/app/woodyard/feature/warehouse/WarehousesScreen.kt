@@ -1,8 +1,6 @@
 package app.woodyard.feature.warehouse
 
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.StatCard
-import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -64,26 +62,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-private fun WarehousesHeader() = PlacesHeader(Route.Warehouses)
-
-/** Warehouses tab header: title, + for the open list, and Warehouses | Workshops tabs (white track). */
-@Composable
-fun PlacesHeader(current: Route) {
+private fun WarehousesHeader() {
     val router = LocalRouter.current
-    val workshops = current == Route.Workshops
-    Column {
-        TabHeader(if (workshops) "Workshops" else "Warehouses") {
-            IconButton(
-                WyIcons.Plus, if (workshops) "Add workshop" else "Add warehouse",
-                { router.push(if (workshops) Route.WorkshopForm() else Route.AddWarehouse) }, color = Wy.Text,
-            )
-        }
-        SegmentedTabs(
-            listOf(false to "Warehouses", true to "Workshops"), workshops,
-            { w -> if (w != workshops) router.replace(if (w) Route.Workshops else Route.Warehouses) },
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        )
-    }
+    TabHeader("Warehouses") { IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text) }
 }
 
 /** Warehouses tab: total, then one card per warehouse with its share of all stock. */
@@ -107,12 +88,29 @@ fun WarehousesScreen() {
     }
 }
 
-/** White stat cards like "Cash in hand" on Home (rehan: no banner here). */
+/** White cards like "Cash in hand" on Home (rehan: no banner here). */
 @Composable
 private fun TotalCards(list: List<Warehouse>) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatCard("All stock", Fmt.munn(list.sumOf { it.stockKg }), Modifier.weight(1f))
-        StatCard("Stock value", Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) }), Modifier.weight(1f))
+        NoteCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), "munn", Fmt.count(list.size, "warehouse"), Modifier.weight(1f))
+        NoteCard("Stock value", Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) }), null, "all warehouses", Modifier.weight(1f))
+    }
+}
+
+/** Label, a big number (with a small unit), and a muted line under it. */
+@Composable
+private fun NoteCard(label: String, value: String, unit: String?, note: String, modifier: Modifier) {
+    Card(modifier, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Text(label, style = ts(13, 500, Wy.Label))
+        Text(
+            buildAnnotatedString {
+                append(value)
+                if (unit != null) withStyle(SpanStyle(fontSize = 14.sp, fontWeight = ts(14, 500).fontWeight)) { append(" $unit") }
+            },
+            Modifier.padding(top = 2.dp),
+            style = ts(22, 800),
+        )
+        Text(note, style = WyType.Muted)
     }
 }
 
@@ -191,12 +189,11 @@ private fun DetailCards(w: Warehouse) {
             style = ts(14, 500, Wy.Muted),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("Stock", Fmt.munn(w.stockKg), Modifier.weight(1f))
-            StatCard("In kg", "${Fmt.num(w.stockKg)} kg", Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("Average cost", "Rs ${w.avgCostPerMunn} / munn", Modifier.weight(1f))
-            StatCard("Stock value", Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn)), Modifier.weight(1f))
+            NoteCard("In stock · ${w.city}", Fmt.munn(w.stockKg, unit = false), "munn", "= ${Fmt.num(w.stockKg)} kg", Modifier.weight(1f))
+            NoteCard(
+                "Stock value", Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn)), null,
+                "${Fmt.rs(w.avgCostPerMunn)} per munn average", Modifier.weight(1f),
+            )
         }
     }
 }
@@ -288,7 +285,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
 @Composable
 private fun WarehousesSkeleton(stats: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(if (stats) 14.dp else 12.dp)) {
-        SkeletonStats(if (stats) 4 else 2)
+        SkeletonStats(2)
         if (stats) SkeletonStats(3, columns = 3) else SkeletonList(2, circle = 44.dp)
     }
 }

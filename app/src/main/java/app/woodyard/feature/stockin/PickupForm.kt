@@ -1,6 +1,16 @@
 package app.woodyard.feature.stockin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import app.woodyard.feature.common.AddPhoto
+import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -71,7 +81,16 @@ private val FormScope.values get() = form.snapshot()
  * [showErrors] turns on once Next was pressed with something missing.
  */
 @Composable
-internal fun InlinePickup(p: Pickup, showErrors: Boolean, onChange: (Pickup) -> Unit, onRemove: (() -> Unit)?) {
+internal fun InlinePickup(
+    p: Pickup,
+    showErrors: Boolean,
+    onChange: (Pickup) -> Unit,
+    onRemove: (() -> Unit)?,
+    /** Set on the workshop's own screen: shown with a lock and "Change". */
+    presetWorkshop: String = "",
+    onAnother: (() -> Unit)? = null,
+) {
+    var locked by rememberSaveable(p.id) { mutableStateOf(presetWorkshop.isNotBlank() && p.workshopId == presetWorkshop) }
     val latest by rememberUpdatedState(onChange)
     val tried by rememberUpdatedState(showErrors)
     Form(
@@ -92,16 +111,22 @@ internal fun InlinePickup(p: Pickup, showErrors: Boolean, onChange: (Pickup) -> 
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            WorkshopPick()
+            WorkshopPick(locked) { locked = false }
             WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
-            BillCard()
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SlipPhotoButton() }
-                if (onRemove != null) Text(
-                    "Remove", Modifier.press(onClick = onRemove).padding(horizontal = 6.dp, vertical = 12.dp),
-                    style = ts(13, 700, Wy.MoneyOut),
-                )
+            BillLine()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    AddPhoto({ id -> setValue("photos", watch<List<String>>("photos") + id) }) { open ->
+                        val n = watch<List<String>>("photos").size
+                        DashedButton(if (n > 0) "Slip photo ($n)" else "Slip photo", open, Modifier.fillMaxWidth(), height = 48.dp, radius = 24.dp, icon = WyIcons.Camera)
+                    }
+                }
+                if (onAnother != null) DashedButton("+ Another workshop", onAnother, Modifier.weight(1f), height = 48.dp, radius = 24.dp, border = Wy.Primary, background = Wy.Card)
             }
+            if (onRemove != null) Text(
+                "Remove this pick-up", Modifier.press(onClick = onRemove).padding(vertical = 6.dp),
+                style = ts(13, 700, Wy.MoneyOut),
+            )
         }
     }
 }
@@ -117,7 +142,7 @@ private fun problems(v: FormValues): Map<String, String> = buildMap {
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
 @Composable
-private fun FormScope.WorkshopPick() {
+private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit = {}) {
     val repo = useRepo()
     val router = LocalRouter.current
     val workshops = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Workshop }
@@ -125,8 +150,12 @@ private fun FormScope.WorkshopPick() {
     SelectField(
         field, "Picked up from", "Picked up from", workshops.asChoices(),
         searchHint = "Search workshop or city",
-        addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) },
+        addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) }, locked = locked,
     )
+    if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Set from the workshop screen. ", style = WyType.Muted)
+        Text("Change", Modifier.press(onClick = onUnlock).padding(vertical = 6.dp), style = ts(13, 700, Wy.Primary700))
+    }
     // Also when the list arrives after the workshop was already chosen (Stock in from its ledger).
     LaunchedEffect(field.value, workshops) {
         val usual = workshops.firstOrNull { it.id == field.value }?.ratePerMunn
@@ -134,21 +163,28 @@ private fun FormScope.WorkshopPick() {
     }
 }
 
-/** Bill, how much comes from the advance, and what is left after. */
+/** "Bill Rs 24,588 from advance · Left Rs 12,512" in one soft line, under the weight and rate. */
 @Composable
-private fun FormScope.BillCard() {
+private fun FormScope.BillLine() {
     val repo = useRepo()
     val workshopId = watch<String>("workshopId")
     val workshop = useLive(workshopId) { repo.person(workshopId) }.data
     val bill = values.let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
     if (bill <= 0) return
     val advance = workshop?.advanceLeft?.coerceAtLeast(0) ?: 0
-    val fromAdvance = minOf(bill, advance)
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 6.dp) {
-        Line("Sawdust bill", Fmt.rs(bill), bold = true)
-        Line("Taken from advance", Fmt.rs(fromAdvance), muted = true)
-        if (advance - bill >= 0) Line("Advance left after this", Fmt.rs(advance - bill), muted = true, bold = true, color = Wy.Primary700)
-        else Line("You will owe", Fmt.rs(bill - advance), muted = true, bold = true, color = Wy.MoneyOut)
+    Row(
+        Modifier.fillMaxWidth().background(Wy.Primary50, rounded(12)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            buildAnnotatedString {
+                append("Bill "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) }
+                append(if (advance > 0) " from advance" else "")
+            },
+            Modifier.weight(1f), style = ts(14),
+        )
+        if (advance - bill >= 0) Text("Left ${Fmt.rs(advance - bill)}", style = ts(13, 500, Wy.Muted))
+        else Text("You owe ${Fmt.rs(bill - advance)}", style = ts(13, 600, Wy.MoneyOut))
     }
 }
 

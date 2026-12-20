@@ -122,6 +122,7 @@ fun ScreenFor(route: Route) {
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()
         Route.Workshops -> app.woodyard.feature.workshop.WorkshopsScreen()
+        is Route.WorkshopDetail -> app.woodyard.feature.workshop.WorkshopDetailScreen(route.workshopId)
         is Route.WorkshopForm -> PersonFormScreen(route.workshopId, workshop = true)
         Route.People -> PeopleScreen()
         is Route.PersonForm -> PersonFormScreen(route.personId)

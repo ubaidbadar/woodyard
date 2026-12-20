@@ -71,12 +71,11 @@ class NewOwnerFlowTest {
             // Workshops have their own form (no type to choose).
             addPerson("Ali Workshop", null, "Kasur") {
                 // Workshops: fixed address and their own price per munn, right on the form.
-                type("Workshop address", "Shahdara"); type("Sawdust price per munn", "400")
+                type("Usual rate per munn", "400")
             }
             addPerson("Bashir", "Labourer", "Lahore")
             addPerson("Madina Bricks", "Buyer", "Sheikhupura")
             assertEquals(400L, person("Ali Workshop").ratePerMunn)
-            assertEquals("Shahdara", person("Ali Workshop").area)
 
             // Advance Rs 50,000 to the workshop from his ledger
             go(Route.Home); open(Route.Ledger(id("Ali Workshop"))); see("Ali Workshop")

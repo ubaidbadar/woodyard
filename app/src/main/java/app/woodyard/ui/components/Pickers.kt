@@ -69,6 +69,8 @@ fun PickButton(
     centered: Boolean = false,
     chevron: Boolean = !centered,
     leading: (@Composable () -> Unit)? = null,
+    /** Shows a lock instead of the arrow (the choice was made on another screen). */
+    locked: Boolean = false,
 ) {
     Row(
         modifier
@@ -90,7 +92,8 @@ fun PickButton(
             )
             if (subtitle != null) Text(subtitle, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (chevron) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
+        if (locked) WyIcon(WyIcons.Lock, 18.dp, Wy.Muted)
+        else if (chevron) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
     }
 }
 
@@ -192,6 +195,8 @@ fun <T> SelectField(
     footer: String? = null,
     hint: String? = null,
     display: (Choice<T>) -> Pair<String, String?> = { it.title to it.subtitle },
+    /** The choice is fixed (made on another screen): no sheet opens, a lock shows. */
+    locked: Boolean = false,
 ) {
     val chosen = choices.firstOrNull { it.value == field.value }
     LabeledField(label, modifier, field.error, hint, field.required) {
@@ -199,8 +204,8 @@ fun <T> SelectField(
             trigger = { tools ->
                 val (title, sub) = chosen?.let(display) ?: (placeholder to null)
                 PickButton(
-                    title, tools.show, subtitle = sub, height = height, error = field.error != null,
-                    placeholder = chosen == null,
+                    title, if (locked) ({}) else tools.show, subtitle = sub, height = height, error = field.error != null,
+                    placeholder = chosen == null, locked = locked,
                     leading = if (showPicture && chosen?.tone != null) ({ ChoicePicture(chosen) }) else null,
                 )
             },

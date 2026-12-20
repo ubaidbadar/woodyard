@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.model.PayMethod
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
@@ -80,6 +82,7 @@ private fun Person?.asValues(): Map<String, Any?> = mapOf(
     "phone2" to (this?.phone2 ?: ""),
     "opening" to Opening.None,
     "openingAmount" to "",
+    "advanceNow" to "",
     "note" to (this?.note ?: ""),
 )
 
@@ -121,7 +124,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
             val types = data.get<Set<PersonType>>("types")
             val base = existing.data ?: Person("", "", types.first(), "")
             val rate = data.string("rate")
-            repo.savePerson(
+            val saved = repo.savePerson(
                 base.copy(
                     name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
@@ -130,6 +133,12 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
                 ),
                 types,
                 data.openingBalance(types.first()),
+            )
+            // Add workshop: "Advance given now" is saved as a normal cash advance right after.
+            val advance = data.number("advanceNow").toLong()
+            if (isWorkshop && personId == null && advance > 0) repo.savePayment(
+                PaymentDraft(saved.id, moneyIn = false, amount = advance, method = PayMethod.Cash, isAdvance = true,
+                    linkTo = null, photos = emptyList(), date = java.time.LocalDate.now()),
             )
             router.back()
         },
@@ -151,10 +160,10 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             TextInput(register("city"), "City")
-            // A workshop stays in one place and sells at its own price, so both are asked here, not hidden.
-            if (PersonType.Workshop in watch<Set<PersonType>>("types")) {
-                TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
-                MoneyInput(register("rate"), "Sawdust price per munn", hint = "Filled in for you on stock in. You can change it any time.")
+            // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
+            if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))
+                if (personId == null) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
             }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }
@@ -226,7 +235,7 @@ private fun FormScope.MoreRow(onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text("More details (optional)", style = ts(14, 600))
-            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "CNIC, second phone, balance" else "CNIC, address, rate, balance", style = WyType.Muted)
+            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
     }
@@ -237,7 +246,10 @@ private fun FormScope.MoreRow(onClick: () -> Unit) {
 private fun FormScope.MoreDetails(onDone: () -> Unit) {
     val workshop = PersonType.Workshop in watch<Set<PersonType>>("types")
     Sheet("More details", onDone, gap = 14.dp, maxHeight = 640.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (workshop) {
+            TextInput(register("fatherName"), "Owner name")
+            TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TextInput(register("fatherName"), "Father's name", Modifier.weight(1f))
             TextInput(register("city"), "City", Modifier.weight(1f))
         }
