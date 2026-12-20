@@ -41,6 +41,11 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.waitUntil(ms) { t.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty() }
     } catch (e: Throwable) { shot("FAIL-gone"); throw AssertionError("'$text' still on screen.\n" + dump().take(6000), e) }
 
+    /** Waits until [done] is true (the data was saved); on failure says what the screen shows instead. */
+    fun saved(what: String, ms: Long = 8000, done: () -> Boolean) = try {
+        t.waitUntil(ms) { done() }
+    } catch (e: Throwable) { shot("FAIL-saved"); throw AssertionError("$what was not saved. Screen:\n" + dump().take(6000), e) }
+
     /** Taps the last matching thing (sheets are drawn last, on top). */
     fun tap(text: String) {
         see(text)

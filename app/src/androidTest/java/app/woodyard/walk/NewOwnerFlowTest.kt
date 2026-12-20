@@ -47,7 +47,9 @@ class NewOwnerFlowTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "new-owner")
         fun id(name: String) = runBlocking { repo.people().first() }.first { it.name == name }.id
-        fun person(name: String) = runBlocking { repo.people().first() }.first { it.name == name }
+        fun person(name: String) = runBlocking { repo.people().first() }.let { all ->
+            all.firstOrNull { it.name == name } ?: error("No person '$name'. Saved: ${all.map { it.name }}")
+        }
         fun go(r: Route) = t.runOnIdle { router.reset(r) }
         fun open(r: Route) = t.runOnIdle { router.push(r) }
 
@@ -61,7 +63,8 @@ class NewOwnerFlowTest {
             fun addPerson(name: String, type: String, city: String, extra: () -> Unit = {}) {
                 go(Route.Home); open(Route.PersonForm())
                 type("Name", name); tap(type); type("City", city); extra()
-                shot("person-$name"); tap("Save"); gone("Add person")
+                shot("person-$name"); tap("Save")
+                ui.saved("person $name") { runBlocking { repo.people().first() }.any { it.name == name } }
             }
             addPerson("Ali Workshop", "Workshop", "Kasur") {
                 // Workshops: fixed address and their own price per munn, right on the form.
