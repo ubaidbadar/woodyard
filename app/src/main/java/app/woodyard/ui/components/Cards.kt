@@ -238,22 +238,6 @@ fun StatCard(label: String, value: String, modifier: Modifier = Modifier, color:
     }
 }
 
-/** Grey shapes where a list will be. "No spinner screens." */
-@Composable
-fun SkeletonList(rows: Int = 3, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        repeat(rows) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Wy.Line))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.fillMaxWidth(0.6f).height(12.dp).clip(rounded(6)).background(Wy.Line))
-                    Box(Modifier.fillMaxWidth(0.35f).height(10.dp).clip(rounded(6)).background(Wy.LineSoft))
-                }
-            }
-        }
-    }
-}
-
 /** "Explain, then offer the next step." */
 @Composable
 fun EmptyState(
@@ -277,12 +261,12 @@ fun EmptyState(
     }
 }
 
-/** Shows [Query] states the same way everywhere: grey rows while loading, a red box on error. */
+/** Shows [Query] states the same way everywhere: a skeleton while loading (grey rows unless the screen passes its own shape), a red box on error. */
 @Composable
 fun <T> QueryView(
     query: app.woodyard.data.Query<T>,
     modifier: Modifier = Modifier,
-    loading: @Composable () -> Unit = { SkeletonList(modifier = modifier) },
+    loading: @Composable () -> Unit = { SkeletonList(3, modifier) }, // see Skeleton.kt
     content: @Composable (T) -> Unit,
 ) {
     val data = query.data

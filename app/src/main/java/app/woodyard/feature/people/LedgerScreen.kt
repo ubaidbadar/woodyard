@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -89,7 +91,9 @@ fun LedgerScreen(personId: String) {
         spacing = 16.dp,
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
-        QueryView(person) { p ->
+        QueryView(person, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonList(1, circle = 64.dp, inCard = false); SkeletonStats(2); SkeletonList(4) }
+        }) { p ->
             if (p == null) return@QueryView EmptyState(WyIcons.Person, "Person not found", "They may have been removed.")
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PersonHeader(p)

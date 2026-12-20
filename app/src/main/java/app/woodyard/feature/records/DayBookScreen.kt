@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -84,7 +85,7 @@ fun DayBookScreen() {
 @Composable
 private fun CashBanner(day: LocalDate) {
     val repo = useRepo()
-    val cash = useLive(day) { repo.cashDay(day) }.data ?: return
+    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonBanner()
     BannerCard(spacing = 0.dp) {
         Row {
             Text("Opening cash", Modifier.weight(1f), style = ts(13, 400, Wy.OnBanner))

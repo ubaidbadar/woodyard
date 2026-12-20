@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,9 @@ fun TruckDetailScreen(truckId: String) {
                 }
             },
         ) {
-            QueryView(truck) { t ->
+            QueryView(truck, loading = {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonBanner(); SkeletonList(2) }
+            }) { t ->
                 if (t == null) return@QueryView Text("This truck was removed.", style = WyType.Muted)
                 val people = useLive { repo.people() }.data.orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {

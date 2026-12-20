@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.SkeletonForm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -228,8 +229,9 @@ private fun UsualRatesRow(last: Boolean) {
 @Composable
 private fun UsualRatesSheet(onClose: () -> Unit) {
     val repo = useRepo()
-    val settings = useLive { repo.settings() }.data ?: return
+    val settings = useLive { repo.settings() }.data
     Sheet("Usual rates", onClose) {
+        if (settings == null) return@Sheet SkeletonForm(3)
         Form(
             defaultValues = mapOf(
                 "buy" to settings.buyRate.toString(), "sell" to settings.sellRate.toString(), "wage" to settings.wageRate.toString(),

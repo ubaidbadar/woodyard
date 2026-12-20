@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,7 +60,9 @@ fun BalancesScreen(start: BalanceTab) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         spacing = 12.dp,
     ) {
-        QueryView(useLive { repo.people() }) { people ->
+        QueryView(useLive { repo.people() }, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SkeletonBanner(pills = 0); SkeletonList(4) }
+        }) { people ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
                     BalanceTab.ToTake -> ToTakeTotal(people)

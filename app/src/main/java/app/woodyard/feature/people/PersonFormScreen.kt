@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SkeletonForm
+import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,7 +99,7 @@ fun PersonFormScreen(personId: String?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val existing = useLive(personId) { repo.person(personId.orEmpty()) }
-    if (personId != null && existing.loading) return
+    if (personId != null && existing.loading) return SkeletonScreen("Edit person") { SkeletonForm(5) }
 
     Form(
         defaultValues = existing.data.asValues(),

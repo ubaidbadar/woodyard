@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,7 +61,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
     val repo = useRepo()
     val router = LocalRouter.current
     // Wait for the list once, so the form starts with the right defaults (advance switch, names).
-    val people = useLive { repo.people() }.data ?: return
+    val people = useLive { repo.people() }.data ?: return SkeletonScreen(if (advance) "Give advance" else "Payment")
     Form(
         defaultValues = mapOf(
             "moneyIn" to moneyIn, "personId" to (personId ?: ""), "amount" to "",
@@ -140,7 +141,7 @@ private fun FormScope.AdvanceNote(p: Person?, big: Boolean) {
 fun PayWagesScreen(personId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return
+    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages")
     val start = labourers.firstOrNull { it.id == personId }
     Form(
         defaultValues = mapOf(

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -198,7 +199,8 @@ fun StaffHomeScreen() {
 private fun WarehouseBanner() {
     val repo = useRepo()
     val today = LocalDate.now()
-    val warehouse = useLive { repo.warehouses() }.data?.firstOrNull() ?: return
+    val warehouses = useLive { repo.warehouses() }.data ?: return SkeletonBanner()
+    val warehouse = warehouses.firstOrNull() ?: return
     val todays = useLive(today) { repo.entries(today) }.data.orEmpty().filter { it.warehouseId == warehouse.id }
     val inKg = todays.filter { it.weightKg > 0 }.sumOf { it.weightKg }
     val outKg = -todays.filter { it.weightKg < 0 }.sumOf { it.weightKg }

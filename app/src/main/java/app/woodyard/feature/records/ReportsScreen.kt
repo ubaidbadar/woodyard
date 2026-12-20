@@ -1,5 +1,8 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonStats
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +80,9 @@ fun ReportsScreen() {
 @Composable
 private fun MonthSummary(month: YearMonth) {
     val repo = useRepo()
-    QueryView(useQuery(month) { repo.monthReport(month) }) { r ->
+    QueryView(useQuery(month) { repo.monthReport(month) }, loading = {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SkeletonBanner(); SkeletonStats(2); SkeletonList(4, circle = 38.dp) }
+    }) { r ->
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             ProfitBanner(r)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

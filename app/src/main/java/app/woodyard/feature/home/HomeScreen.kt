@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.SkeletonStats
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -168,6 +170,7 @@ private fun StockBanner() {
     val repo = useRepo()
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }
+    if (warehouses.data == null && warehouses.error == null) return SkeletonBanner()
     BannerCard(onClick = { router.reset(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
         val total = list.sumOf { it.stockKg }
@@ -236,7 +239,7 @@ private fun StockBar(parts: List<Double>) {
 private fun MoneyCards() {
     val repo = useRepo()
     val router = LocalRouter.current
-    QueryView(useLive { repo.home() }) { s ->
+    QueryView(useLive { repo.home() }, loading = { SkeletonStats(4) }) { s ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard(tr("Cash in hand"), Fmt.rsMinus(s.cashInHand), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
