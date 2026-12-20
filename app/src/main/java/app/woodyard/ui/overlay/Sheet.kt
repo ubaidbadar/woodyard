@@ -54,7 +54,7 @@ private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 fun Sheet(
     title: String,
     onClose: () -> Unit,
-    background: Color = Color.White,
+    background: Color = Wy.Card,
     titleSize: Int = 18,
     closeButton: Boolean = true,
     gap: androidx.compose.ui.unit.Dp = 8.dp,

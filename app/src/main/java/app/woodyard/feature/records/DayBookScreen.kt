@@ -69,11 +69,11 @@ fun DayBookScreen() {
         spacing = 16.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Color.White), Wy.Text, 20.dp)
+            IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
             Text(dayTitle.format(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             IconButton(
                 WyIcons.Back, "Next day", { if (day < LocalDate.now()) day = day.plusDays(1) },
-                Modifier.rotate(180f).clip(CircleShape).background(Color.White), Wy.Text, 20.dp,
+                Modifier.rotate(180f).clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp,
             )
         }
         CashBanner(day)
@@ -87,8 +87,8 @@ private fun CashBanner(day: LocalDate) {
     val cash = useLive(day) { repo.cashDay(day) }.data ?: return
     BannerCard(spacing = 0.dp) {
         Row {
-            Text("Opening cash", Modifier.weight(1f), style = ts(13, 400, Wy.Primary50))
-            Text("Closing cash", style = ts(13, 400, Wy.Primary50))
+            Text("Opening cash", Modifier.weight(1f), style = ts(13, 400, Wy.OnBanner))
+            Text("Closing cash", style = ts(13, 400, Wy.OnBanner))
         }
         Row {
             Text(Fmt.rs(cash.opening), Modifier.weight(1f), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
@@ -107,7 +107,7 @@ private fun Glass(label: String, value: String, modifier: Modifier) {
         modifier.clip(rounded(14)).background(Color.White.copy(alpha = .2f))
             .border(1.dp, Color.White.copy(alpha = .35f), rounded(14)).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(label, style = ts(13, 400, Wy.Primary50))
+        Text(label, style = ts(13, 400, Wy.OnBanner))
         Text(value, style = ts(16, 700, Color.White))
     }
 }
@@ -138,13 +138,13 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
         e.title,
         subtitle = listOf(if (showDay) Fmt.dayMonth(e.date) else e.time, e.detail.substringAfterLast(" · ")).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
-        titleStyle = ts(14, 600, if (cancelled) Color(0xFF667085) else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         onClick = { if (!cancelled) router.push(Route.CancelEntry(e.id)) },
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {
             if (e.amount != 0L) Text(
                 (if (e.amount > 0) "+" else "−") + Fmt.rs(e.amount),
-                style = ts(14, 700, if (cancelled) Color(0xFF667085) else if (e.amount > 0) Wy.MoneyIn else Wy.MoneyOut),
+                style = ts(14, 700, if (cancelled) Wy.Icon else if (e.amount > 0) Wy.MoneyIn else Wy.MoneyOut),
             )
         },
     )

@@ -1,59 +1,95 @@
 package app.woodyard.ui.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-/** Design system colours (Design system board, section 02). One green for fills, dark green only for text. */
+/** System | Light | Dark. System follows the phone setting. */
+enum class ThemeMode { System, Light, Dark }
+
+/** The chosen theme mode. Saved on the phone by the platform layer. */
+object AppTheme {
+    var mode by mutableStateOf(ThemeMode.System)
+}
+
+/** Picks the light or dark value. */
+private fun c(light: Long, dark: Long) = if (Wy.dark) Color(dark) else Color(light)
+
+/**
+ * Design system colours (Design system board, section 02). One green for fills, dark green only for text.
+ * Every colour is a getter so the whole app switches when [dark] changes.
+ */
 object Wy {
-    val Primary = Color(0xFF689F38)
-    val Primary700 = Color(0xFF3E6E22)
-    val Primary800 = Color(0xFF2E5E1B)
-    val Primary900 = Color(0xFF1F4A12)
-    val Primary300 = Color(0xFFA5CC7E)
-    val Primary200 = Color(0xFFCFE5B8)
-    val Primary100 = Color(0xFFE3F0D6)
-    val Primary50 = Color(0xFFF3F9EC)
+    /** Set by [WoodYardTheme]. */
+    var dark by mutableStateOf(false)
 
-    val Page = Color(0xFFF3F4F6)
-    val Card = Color.White
-    val Line = Color(0xFFEAECF0)
-    val LineSoft = Color(0xFFF2F4F7)
-    val Border = Color(0xFFD0D5DD)
-    val BarBorder = Color(0xFFE4E7EC)
+    val Primary get() = Color(0xFF689F38)
+    val Primary700 get() = c(0xFF3E6E22, 0xFF9CCC65)
+    val Primary800 get() = c(0xFF2E5E1B, 0xFFB5D98E)
+    val Primary900 get() = c(0xFF1F4A12, 0xFFCFE5B8)
+    val Primary300 get() = c(0xFFA5CC7E, 0xFF4E7A2A)
+    val Primary200 get() = c(0xFFCFE5B8, 0xFF3A5A22)
+    val Primary100 get() = c(0xFFE3F0D6, 0xFF26381A)
+    val Primary50 get() = c(0xFFF3F9EC, 0xFF1C2716)
 
-    val Text = Color(0xFF101828)
-    val Label = Color(0xFF344054)
-    val Muted = Color(0xFF5B6270)
-    val Nav = Color(0xFF475467)
+    val Page get() = c(0xFFF3F4F6, 0xFF0F1215)
+    val Card get() = c(0xFFFFFFFF, 0xFF1A1E23)
+    val Line get() = c(0xFFEAECF0, 0xFF2A3037)
+    val LineSoft get() = c(0xFFF2F4F7, 0xFF22272D)
+    val Border get() = c(0xFFD0D5DD, 0xFF3D454F)
+    val BarBorder get() = c(0xFFE4E7EC, 0xFF2A3037)
 
-    val MoneyIn = Color(0xFF15803D)
-    val MoneyOut = Color(0xFFB42318)
-    val Warning = Color(0xFF92400E)
-    val Online = Color(0xFF1E6B45)
-    val ToGive = Color(0xFFA8261B)
+    val Text get() = c(0xFF101828, 0xFFF2F4F7)
+    val Label get() = c(0xFF344054, 0xFFD0D5DD)
+    val Muted get() = c(0xFF5B6270, 0xFFA3ABB8)
+    val Nav get() = c(0xFF475467, 0xFFB0B8C4)
+    /** Grey icons. */
+    val Icon get() = c(0xFF667085, 0xFF98A2B3)
+    /** Placeholder / very soft text. */
+    val Faint get() = c(0xFF98A2B3, 0xFF6B7380)
 
-    val Scrim = Color(0x59101828)
+    val MoneyIn get() = c(0xFF15803D, 0xFF4ADE80)
+    val MoneyOut get() = c(0xFFB42318, 0xFFF97066)
+    val Warning get() = c(0xFF92400E, 0xFFFBBF24)
+    val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
+    val ToGive get() = c(0xFFA8261B, 0xFFF97066)
 
-    val Banner = Brush.linearGradient(
+    /** Soft text on the green banners. Same in light and dark. */
+    val OnBanner get() = Color(0xFFF3F9EC)
+
+    val Scrim get() = c(0x59101828, 0x99000000)
+
+    private val BannerLight = Brush.linearGradient(
         0f to Color(0xFF376621),
         0.55f to Color(0xFF2E5E1B),
         1f to Color(0xFF1F4A12),
     )
+    private val BannerDark = Brush.linearGradient(
+        0f to Color(0xFF2F5A1C),
+        0.55f to Color(0xFF264E16),
+        1f to Color(0xFF1A3D0F),
+    )
+    val Banner get() = if (dark) BannerDark else BannerLight
 }
 
 /** Soft colour pair (background + text) for avatars and tags. */
 data class Tone(val bg: Color, val fg: Color)
 
+private fun t(lb: Long, lf: Long, db: Long, df: Long) =
+    if (Wy.dark) Tone(Color(db), Color(df)) else Tone(Color(lb), Color(lf))
+
 object Tones {
-    val Workshop = Tone(Color(0xFFFEF3C7), Color(0xFF92400E))
-    val Buyer = Tone(Color(0xFFCFFAFE), Color(0xFF155E75))
-    val Labour = Tone(Color(0xFFEDE9FE), Color(0xFF5B21B6))
-    val Truck = Tone(Color(0xFFE2E8F0), Color(0xFF334155))
-    val Green = Tone(Wy.Primary100, Wy.Primary700)
-    val Success = Tone(Color(0xFFDCFAE6), Color(0xFF166534))
-    val Danger = Tone(Color(0xFFFEE4E2), Color(0xFFB42318))
-    val Warn = Tone(Color(0xFFFEF3C7), Color(0xFF92400E))
-    val Off = Tone(Color(0xFFF2F4F7), Color(0xFF475467))
+    val Workshop get() = t(0xFFFEF3C7, 0xFF92400E, 0xFF3A2C10, 0xFFFCD34D)
+    val Buyer get() = t(0xFFCFFAFE, 0xFF155E75, 0xFF0E3540, 0xFF67E8F9)
+    val Labour get() = t(0xFFEDE9FE, 0xFF5B21B6, 0xFF2C2350, 0xFFC4B5FD)
+    val Truck get() = t(0xFFE2E8F0, 0xFF334155, 0xFF2A323D, 0xFFCBD5E1)
+    val Green get() = Tone(Wy.Primary100, Wy.Primary700)
+    val Success get() = t(0xFFDCFAE6, 0xFF166534, 0xFF14351F, 0xFF4ADE80)
+    val Danger get() = t(0xFFFEE4E2, 0xFFB42318, 0xFF3D1A17, 0xFFF97066)
+    val Warn get() = t(0xFFFEF3C7, 0xFF92400E, 0xFF3A2C10, 0xFFFCD34D)
+    val Off get() = t(0xFFF2F4F7, 0xFF475467, 0xFF22272D, 0xFFB0B8C4)
     /** Plain grey icon on white (settings rows). */
-    val Plain = Tone(Color.White, Color(0xFF344054))
+    val Plain get() = Tone(Wy.Card, Wy.Label)
 }

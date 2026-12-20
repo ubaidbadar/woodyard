@@ -67,6 +67,7 @@ fun LoginScreen() {
                 IconButton(WyIcons.Back, "Back", router::back, Modifier.offset(x = (-8).dp), color = Wy.Text)
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { LanguageTabs() }
             }
+            GoogleOneTap()
             BrandRow()
             PageTitle("Log in", "Use your phone number or email and your password. No code to wait for.")
             if (error != null && errors.isEmpty()) Notice("Could not log in", error, NoticeKind.Error)

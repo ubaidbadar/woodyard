@@ -235,7 +235,7 @@ fun RemindersScreen() {
                                 r.title,
                                 subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
                                 last = i == items.lastIndex,
-                                titleStyle = if (r.done) ts(14, 600, Color(0xFF667085)).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
+                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
                                 onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
                                 trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },

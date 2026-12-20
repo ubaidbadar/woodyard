@@ -64,7 +64,7 @@ fun NavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Un
     Row(
         modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(Wy.Card)
             .topBorder()
             .navigationBarsPadding()
             .height(76.dp)
@@ -104,7 +104,7 @@ fun PlusButton(onClick: () -> Unit) {
             .boxShadow(CircleShape, 2.dp, 6.dp, Color(0x2E101828))
             .clip(CircleShape)
             .background(Wy.Primary)
-            .border(4.dp, Color.White, CircleShape)
+            .border(4.dp, Wy.Card, CircleShape)
             .press(onClick = onClick)
             .semantics { contentDescription = "New entry" },
         contentAlignment = Alignment.Center,

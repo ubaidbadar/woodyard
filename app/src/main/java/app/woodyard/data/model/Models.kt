@@ -19,6 +19,8 @@ data class Session(
     val name: String,
     /** Phone or email they log in with, as shown ("0300 1234567"). */
     val login: String,
+    /** Phone number shown as "0300 1234567" ("" until a Google account adds one). */
+    val phone: String = "",
     /** Real email that reset links go to ("" if none). */
     val email: String = "",
     /** Email added in Account that waits for its confirm link to be opened. */
@@ -39,14 +41,17 @@ data class Business(
     val kgPerMunn: Double = 40.0,
 )
 
-enum class PersonType(val label: String, val plural: String, val tone: Tone) {
-    Workshop("Workshop", "Workshops", Tones.Workshop),
-    Buyer("Buyer", "Buyers", Tones.Buyer),
-    Labourer("Labourer", "Labour", Tones.Labour),
-    TruckOwner("Truck owner", "Truck owners", Tones.Truck),
-    Driver("Driver", "Drivers", Tones.Truck),
-    Staff("Staff", "Staff", Tones.Green),
-    Other("Other", "Others", Tones.Off),
+enum class PersonType(val label: String, val plural: String, private val toneOf: () -> Tone) {
+    Workshop("Workshop", "Workshops", { Tones.Workshop }),
+    Buyer("Buyer", "Buyers", { Tones.Buyer }),
+    Labourer("Labourer", "Labour", { Tones.Labour }),
+    TruckOwner("Truck owner", "Truck owners", { Tones.Truck }),
+    Driver("Driver", "Drivers", { Tones.Truck }),
+    Staff("Staff", "Staff", { Tones.Green }),
+    Other("Other", "Others", { Tones.Off });
+
+    /** Read on every draw so dark mode switches it. */
+    val tone: Tone get() = toneOf()
 }
 
 /**
@@ -147,13 +152,15 @@ data class Cost(val label: String, val amount: Long)
 
 enum class EntryKind { StockIn, Truck, MoneyIn, MoneyOut, Advance, Wages, Expense, Move, Correction }
 
-enum class EntryStatus(val label: String, val tone: Tone) {
-    Done("Done", Tones.Success),
-    Paid("Paid", Tones.Success),
-    PartPaid("Part paid", Tones.Warn),
-    Unpaid("Unpaid", Tones.Danger),
-    Cancelled("Cancelled", Tones.Off),
-    OnRoad("On road", Tones.Green),
+enum class EntryStatus(val label: String, private val toneOf: () -> Tone) {
+    Done("Done", { Tones.Success }),
+    Paid("Paid", { Tones.Success }),
+    PartPaid("Part paid", { Tones.Warn }),
+    Unpaid("Unpaid", { Tones.Danger }),
+    Cancelled("Cancelled", { Tones.Off }),
+    OnRoad("On road", { Tones.Green });
+
+    val tone: Tone get() = toneOf()
 }
 
 /** A line in the day book / today list. */

@@ -53,7 +53,7 @@ fun PrimaryButton(
     icon: WyIconPath? = null,
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
-    val fg = if (enabled) Color.White else Color(0xFF667085)
+    val fg = if (enabled) Color.White else Wy.Icon
     Row(
         modifier
             .height(size.height)
@@ -91,7 +91,7 @@ fun OutlineButton(
         modifier
             .height(height)
             .clip(shape)
-            .background(Color.White)
+            .background(Wy.Card)
             .border(1.5.dp, border, shape)
             .press(onClick = onClick)
             .semantics { role = Role.Button }
@@ -129,7 +129,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .height(height)
             .softShadow(Pill)
             .clip(Pill)
-            .background(Color.White)
+            .background(Wy.Card)
             .press(onClick = onClick)
             .padding(horizontal = 24.dp),
         contentAlignment = Alignment.Center,
@@ -220,7 +220,7 @@ fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         modifier
             .height(52.dp)
             .clip(Pill)
-            .background(Color.White)
+            .background(Wy.Card)
             .border(1.dp, Wy.Border, Pill)
             .press(onClick = onClick)
             .padding(horizontal = padding),

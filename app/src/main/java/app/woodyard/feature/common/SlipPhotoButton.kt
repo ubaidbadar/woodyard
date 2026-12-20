@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.Wy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
@@ -27,7 +28,7 @@ fun SlipPhotoButton(
         AddPhoto({ id -> field.value = field.value + id }) { open ->
             DashedButton(
                 label, open, height = 48.dp, icon = WyIcons.Camera, fontSize = fontSize, weight = 600,
-                background = Color.White, center = false,
+                background = Wy.Card, center = false,
                 trailing = { if (field.value.isNotEmpty()) Text("${field.value.size} added", style = WyType.Muted) },
             )
         }

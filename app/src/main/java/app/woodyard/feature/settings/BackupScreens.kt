@@ -113,7 +113,7 @@ private fun BackupBanner() {
             Column {
                 val waiting = (info?.waiting ?: 0) > 0
                 Text(if (waiting) "Some entries are waiting" else "Everything is saved online", style = ts(18, 800, Color.White))
-                Text("Last backup ${info?.lastBackup ?: "…"}", style = ts(13, 400, Wy.Primary50))
+                Text("Last backup ${info?.lastBackup ?: "…"}", style = ts(13, 400, Wy.OnBanner))
             }
         }
         Row {
@@ -127,7 +127,7 @@ private fun BackupBanner() {
 @Composable
 private fun BannerNumber(label: String, value: Int?, modifier: Modifier) {
     Column(modifier) {
-        Text(label, style = ts(13, 400, Wy.Primary50))
+        Text(label, style = ts(13, 400, Wy.OnBanner))
         Text(value?.let { Fmt.int(it.toLong()) } ?: "…", style = ts(16, 700, Color.White))
     }
 }
@@ -270,7 +270,7 @@ private fun ChangeItem(c: Change, last: Boolean) {
                     c.from, Modifier.background(Tones.Danger.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp),
                     style = ts(13, 400, Tones.Danger.fg).copy(textDecoration = TextDecoration.LineThrough),
                 )
-                WyIcon(WyIcons.ChevronRight, 14.dp, Color(0xFF667085))
+                WyIcon(WyIcons.ChevronRight, 14.dp, Wy.Icon)
                 Text(c.to, Modifier.background(Tones.Success.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13, 600, Tones.Success.fg))
             }
             if (c.reason != null) Text("Reason: ${c.reason}", Modifier.padding(top = 4.dp), style = WyType.Muted)

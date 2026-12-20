@@ -51,6 +51,7 @@ fun IntroScreen() {
         },
     ) {
         Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier.width(124.dp)) }
+        GoogleOneTap()
         IntroBanner()
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Feature(WyIcons.Warehouse, "Every warehouse, every city", "See stock in munn and kg for each warehouse.")
@@ -77,7 +78,7 @@ private fun IntroBanner() {
             Text("WoodYard", style = ts(22, 800, Color.White))
         }
         Text("Your sawdust business in one clear book", style = ts(30, 800, Color.White, (-0.01).em, 1.12.em))
-        Text("Stock, advances, labour, trucks and money. Works without internet. Free to use.", style = ts(15, 400, Wy.Primary50, lineHeight = 1.45.em))
+        Text("Stock, advances, labour, trucks and money. Works without internet. Free to use.", style = ts(15, 400, Wy.OnBanner, lineHeight = 1.45.em))
         Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniCard("Stock in warehouses", "2,450 munn", progress = 0.62f)
         }
@@ -92,7 +93,7 @@ private fun MiniCard(label: String, value: String, modifier: Modifier = Modifier
             .width(200.dp)
             .boxShadow(shape, 8.dp, 20.dp, Color(0x2E101828))
             .clip(shape)
-            .background(Color.White)
+            .background(Wy.Card)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(label, style = ts(12, 600, Wy.Muted))

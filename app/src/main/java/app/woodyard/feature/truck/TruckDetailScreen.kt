@@ -115,9 +115,9 @@ private fun TruckBanner(t: Truck, people: List<Person>) {
     BannerCard(spacing = 16.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("$from to ${to.joinToString(" and ")}", style = ts(13, 400, Wy.Primary50))
+                Text("$from to ${to.joinToString(" and ")}", style = ts(13, 400, Wy.OnBanner))
                 Text(Fmt.munn(t.kg), style = ts(30, 800, Color.White, letterSpacing = (-0.02).em))
-                Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = ts(13, 400, Wy.Primary50))
+                Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = ts(13, 400, Wy.OnBanner))
             }
             Text(
                 Fmt.dayMonth(t.date),
@@ -148,7 +148,7 @@ private fun StepDot(s: TruckStep, current: TruckStep, modifier: Modifier) {
                 now -> Box(Modifier.size(8.dp).clip(CircleShape).background(Wy.Primary))
             }
         }
-        Text(s.label, style = ts(13, 600, if (done || now) Color.White else Wy.Primary50))
+        Text(s.label, style = ts(13, 600, if (done || now) Color.White else Wy.OnBanner))
     }
 }
 
@@ -219,7 +219,7 @@ private fun SlipPhotos(truckId: String, photos: List<String>) {
         }
         AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open ->
             Box(
-                Modifier.weight(1f).height(76.dp).background(Color.White, rounded(12)).dashedBorder(Wy.Primary, 12.dp).press(onClick = open),
+                Modifier.weight(1f).height(76.dp).background(Wy.Card, rounded(12)).dashedBorder(Wy.Primary, 12.dp).press(onClick = open),
                 contentAlignment = Alignment.Center,
             ) { WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700) }
         }

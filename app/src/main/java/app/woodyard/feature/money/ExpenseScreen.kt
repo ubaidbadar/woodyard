@@ -90,7 +90,7 @@ private fun FormScope.TypeChips() {
     val types = useLive { repo.expenseTypes() }.data.orEmpty().filter { it.shown }
     val field = register<String>("typeId")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        FieldLabel("Type")
+        FieldLabel("Type", required = field.required)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             types.take(5).forEach { t -> Chip(t.name, field.value == t.id, { field.value = t.id }) }
             Chip("More", false, { router.push(Route.ExpenseTypes) })

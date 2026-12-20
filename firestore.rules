@@ -16,14 +16,14 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
-    // A phone account that added an email: logins/{phone private email} -> the email Firebase
-    // now signs it in with. Read by exact id before logging in; nobody may list them.
+    // One per phone: logins/{phone private email} -> uid and the email Firebase signs it in with.
+    // Keeps each phone to one account. Read by exact id before logging in; nobody may list them.
     match /logins/{phoneAuthEmail} {
       allow get: if true;
       allow list: if false;
-      // Only the phone account itself, while Firebase still signs it in with the phone email.
-      allow create: if signedIn() && request.auth.token.email == phoneAuthEmail
-        && request.resource.data.uid == request.auth.uid;
+      // Written at sign-up (or when a Google account adds its phone) by the account it points to.
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && (request.auth.token.email == phoneAuthEmail || request.auth.token.email == request.resource.data.authEmail);
       allow update, delete: if signedIn() && resource.data.uid == request.auth.uid
         && (request.resource == null || request.resource.data.uid == request.auth.uid);
     }

@@ -1,7 +1,11 @@
 package app.woodyard.ui.form
 
 /** Tiny validation schema, used like zod in the React Form: each rule returns an error message or null. */
-class Schema internal constructor(private val rules: List<Pair<String, (FormValues) -> String?>>) {
+class Schema internal constructor(
+    private val rules: List<Pair<String, (FormValues) -> String?>>,
+    /** Fields that must be filled; their labels get a red *. */
+    val requiredNames: Set<String> = emptySet(),
+) {
     fun validate(values: FormValues): Map<String, String> = buildMap {
         rules.forEach { (name, rule) -> if (name !in this) rule(values)?.let { put(name, it) } }
     }
@@ -9,8 +13,16 @@ class Schema internal constructor(private val rules: List<Pair<String, (FormValu
 
 class SchemaBuilder {
     internal val rules = mutableListOf<Pair<String, (FormValues) -> String?>>()
+    internal val requiredNames = mutableSetOf<String>()
 
-    fun rule(name: String, check: (FormValues) -> String?) { rules += name to check }
+    /**
+     * A custom check. Checked fields count as must-fill and show a red *; pass
+     * [required] = false for an optional field that is only checked when filled (email on sign up).
+     */
+    fun rule(name: String, required: Boolean = true, check: (FormValues) -> String?) {
+        if (required) requiredNames += name
+        rules += name to check
+    }
 
     fun required(name: String, message: String) = rule(name) {
         when (val v = it.map[name]) {
@@ -31,4 +43,4 @@ class SchemaBuilder {
         rule(name) { v -> message.takeIf { v.string(name) != v.string(other) } }
 }
 
-fun schema(build: SchemaBuilder.() -> Unit) = Schema(SchemaBuilder().apply(build).rules)
+fun schema(build: SchemaBuilder.() -> Unit) = SchemaBuilder().apply(build).let { Schema(it.rules, it.requiredNames) }

@@ -53,7 +53,11 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.theme.AppTheme
+import app.woodyard.ui.theme.ThemeMode
 import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.components.SegmentedTabs
+import androidx.compose.foundation.layout.width
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
@@ -68,6 +72,7 @@ fun SettingsScreen() {
         BusinessCard()
         AccountCard()
         LanguageCard()
+        ThemeCard()
         Group("Business setup") {
             UnitsRow()
             ExpenseTypesRow()
@@ -111,7 +116,7 @@ private fun BusinessCard() {
                 val count = warehouses?.size?.let { "$it warehouse" + if (it == 1) "" else "s" }
                 Text(listOfNotNull(business?.role?.label, count, "Rs").joinToString(" · "), style = WyType.Muted)
             }
-            WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085))
+            WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
         }
     }
 }
@@ -137,7 +142,7 @@ private fun LanguageCard() {
             IconCircle(WyIcons.Globe, Tones.Plain, 38.dp)
             Text("Language", Modifier.weight(1f), style = ts(14, 600))
             Row(
-                Modifier.softShadow(Pill).background(Color.White, Pill).padding(3.dp),
+                Modifier.softShadow(Pill).background(Wy.Card, Pill).padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Language.entries.forEach { lang ->
@@ -152,6 +157,22 @@ private fun LanguageCard() {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Auto | Light | Dark. Auto follows the phone's own dark mode setting. */
+@Composable
+private fun ThemeCard() {
+    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconCircle(WyIcons.Moon, Tones.Plain, 38.dp)
+            Text("Dark mode", Modifier.weight(1f), style = ts(14, 600))
+            SegmentedTabs(
+                listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
+                AppTheme.mode, { AppTheme.mode = it },
+                Modifier.width(186.dp), height = 34.dp, fontSize = 13,
+            )
         }
     }
 }

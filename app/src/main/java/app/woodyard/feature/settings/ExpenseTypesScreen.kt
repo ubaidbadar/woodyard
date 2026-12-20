@@ -136,7 +136,7 @@ private fun TypeRow(t: ExpenseType, last: Boolean, grip: Modifier) {
     ListRow(
         t.name, subtitle = null, last = last, titleStyle = ts(14, 600),
         leading = {
-            Box(grip.padding(vertical = 8.dp)) { WyIcon(WyIcons.Grip, 20.dp, Color(0xFF667085)) }
+            Box(grip.padding(vertical = 8.dp)) { WyIcon(WyIcons.Grip, 20.dp, Wy.Icon) }
             IconCircle(t.iconPath(), Tones.Off.copy(fg = Wy.Label), 38.dp)
         },
         subtitleContent = { if (t.urdu.isNotBlank()) Text(t.urdu, style = WyType.Muted.copy(fontFamily = NastaliqUrdu, lineHeight = 22.sp)) },

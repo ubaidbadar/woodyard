@@ -42,7 +42,7 @@ fun FormValues.weightField() = if (get<WeightUnit>("unit") == WeightUnit.Kg) "kg
 fun FormScope.WeightFields(label: String, extra: (@Composable RowScope.() -> Unit)? = null) {
     val unit = register<WeightUnit>("unit")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        FieldLabel(label)
+        FieldLabel(label, required = register<String>("munn").required || register<String>("kg").required)
         SegmentedTabs(WeightUnit.entries.map { it to it.label }, unit.value, unit.onChange)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

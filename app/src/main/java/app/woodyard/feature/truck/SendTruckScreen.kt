@@ -216,7 +216,7 @@ private fun FormScope.BuyersStep() {
                         Text(buyer?.name.orEmpty(), style = ts(15, 600))
                         Text("${buyer?.city.orEmpty()} · owes you ${Fmt.rs(buyer?.balance?.coerceAtLeast(0) ?: 0)}", style = WyType.Muted)
                     }
-                    IconButton(WyIcons.Edit, "Change", tools.show, color = androidx.compose.ui.graphics.Color(0xFF667085), iconSize = 18.dp)
+                    IconButton(WyIcons.Edit, "Change", tools.show, color = Wy.Icon, iconSize = 18.dp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStat("Weight", Fmt.munn(drop.kg), Modifier.weight(1f))
