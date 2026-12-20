@@ -10,7 +10,7 @@ if (file("google-services.json").exists()) apply(plugin = libs.plugins.google.se
 android {
     namespace = "app.woodyard"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {

@@ -69,5 +69,21 @@ object Exports {
         )
     }
 
+    /** One person's ledger, oldest first, with the balance after each line. */
+    fun ledger(business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>) = Report(
+        title = "${person.name} · ledger",
+        subtitle = listOf(business, person.city, person.phone).filter { it.isNotBlank() }.joinToString(" · "),
+        totals = listOf("Now" to balanceWords, "Lines" to lines.size.toString(), "Made on" to Fmt.date(LocalDate.now())),
+        header = listOf("Date", "Entry", "Change", "Balance"),
+        rows = lines.sortedBy { it.date }.map {
+            listOf(
+                Fmt.dayMonth(it.date),
+                it.title + (if (it.cancelled) " (cancelled)" else "") + if (it.detail.isNotBlank()) " · ${it.detail}" else "",
+                (if (it.change >= 0) "+" else "−") + Fmt.rs(it.change),
+                "${it.balanceLabel} ${Fmt.rs(it.balanceAfter)}",
+            )
+        },
+    )
+
     private fun round2(v: Double) = Math.round(v * 100) / 100.0
 }

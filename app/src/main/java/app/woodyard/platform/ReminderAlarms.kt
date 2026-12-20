@@ -1,5 +1,6 @@
 package app.woodyard.platform
 
+import androidx.core.content.edit
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -30,6 +31,7 @@ import java.time.ZoneId
  * phone, so the notification comes without internet. Asks for notification permission once
  * (Android 13+) when there is something to remind.
  */
+@Suppress("ComposableNaming") // a "use" hook, like the others
 @Composable
 fun useReminderAlarms(reminders: List<Reminder>?) {
     val context = LocalContext.current
@@ -67,8 +69,7 @@ internal object ReminderAlarms {
         }.filter { it.at > now }
         saved(context).forEach { cancel(context, it.id) }
         alarms.forEach { set(context, it) }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY, alarms.joinToString("\n") { it.line() }).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY, alarms.joinToString("\n") { it.line() }) }
         return alarms.size
     }
 

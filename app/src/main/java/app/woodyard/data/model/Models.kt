@@ -120,6 +120,9 @@ data class Warehouse(
     val capacityKg: Double = 0.0,
     val avgCostPerMunn: Long = 0,
     val active: Boolean = true,
+    /** Map pin as "lat,lng" ("" if none). */
+    val pin: String = "",
+    val photo: String? = null,
 )
 
 enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }

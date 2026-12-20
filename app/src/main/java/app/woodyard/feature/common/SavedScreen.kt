@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.woodyard.util.Fmt
+import app.woodyard.platform.useShareText
+import app.woodyard.data.useLive
+import app.woodyard.app.useRepo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,9 +86,25 @@ fun SavedScreen(route: Route.Saved) {
                             style = ts(14, 700, Wy.MoneyOut),
                         )
                     }
-                    LinkText("Share on WhatsApp", { router.push(Route.Slips) })
+                    ShareEntry(id)
                 }
             }
         }
     }
+}
+
+/** "Share on WhatsApp": the entry in a few words, through the phone's share menu. */
+@Composable
+private fun ShareEntry(entryId: String) {
+    val repo = useRepo()
+    val share = useShareText()
+    val entry = useLive(entryId) { repo.entry(entryId) }.data
+    LinkText("Share on WhatsApp", {
+        entry?.let { e ->
+            share(listOfNotNull(
+                e.title, e.detail.ifBlank { null }, if (e.weightKg != 0.0) Fmt.munn(kotlin.math.abs(e.weightKg)) else null,
+                if (e.amount != 0L) Fmt.rs(e.amount) else null, Fmt.date(e.date), "WoodYard",
+            ).joinToString("\n"))
+        }
+    })
 }

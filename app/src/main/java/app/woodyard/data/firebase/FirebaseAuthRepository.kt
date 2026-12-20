@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.LoginId
@@ -107,9 +108,10 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     override suspend fun openBusiness(id: String) {
         val b = _businesses.value.firstOrNull { it.id == id }
-        prefs.edit().putString(KEY_BUSINESS, id).apply {
+        prefs.edit {
+            putString(KEY_BUSINESS, id)
             if (b != null) putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
-        }.apply()
+        }
         openId.value = id
     }
 
@@ -128,7 +130,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
             val mapped = Paths.login(id.authEmail).get().await().getString("authEmail") ?: throw e
             auth.signInWithEmailAndPassword(mapped, password).await()
         }
-        prefs.edit().putBoolean(KEY_STAY, stayLoggedIn).apply()
+        prefs.edit { putBoolean(KEY_STAY, stayLoggedIn) }
     }
 
     /** Call when the app is closed; signs out if "Stay logged in" was off. */
@@ -227,12 +229,12 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         } catch (_: FirebaseAuthRecentLoginRequiredException) {
             throw UserError("For safety, log out and log in again, then delete the account.")
         }
-        prefs.edit().remove(KEY_BUSINESS).apply()
+        prefs.edit { remove(KEY_BUSINESS) }
         Unit
     }
 
     override suspend fun logout() {
-        prefs.edit().remove(KEY_BUSINESS).apply()
+        prefs.edit { remove(KEY_BUSINESS) }
         openId.value = null
         auth.signOut()
     }
@@ -267,7 +269,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         ))), SetOptions.merge())
         // Offline-safe: the batch is kept on the phone and sent when online.
         batch.commit()
-        prefs.edit().putString(KEY_BUSINESS_NAME, name.trim()).putString(KEY_BUSINESS_ROLE, Role.Owner.name).apply()
+        prefs.edit { putString(KEY_BUSINESS_NAME, name.trim()).putString(KEY_BUSINESS_ROLE, Role.Owner.name) }
         openBusiness(ref.id)
     }
 

@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.BusinessRepository
 import app.woodyard.data.CashDay
@@ -291,7 +292,7 @@ class FirestoreBusinessRepository(
     }
 
     override fun backupInfo(): Flow<BackupInfo> = combine(businessDoc, waiting()) { doc, waiting ->
-        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit().putString(KEY_LAST_SYNC, "today, ${now()}").apply()
+        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit { putString(KEY_LAST_SYNC, "today, ${now()}") }
         BackupInfo((doc.getLong("entryCount") ?: 0).toInt(), (doc.getLong("photoCount") ?: 0).toInt(), waiting.size,
             device.getString(KEY_LAST_SYNC, null) ?: "not yet")
     }
@@ -308,7 +309,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun saveSettings(settings: AppSettings) {
-        device.edit().putBoolean("photosOnWifiOnly", settings.photosOnWifiOnly).putBoolean("pinOn", settings.pinOn).apply()
+        device.edit { putBoolean("photosOnWifiOnly", settings.photosOnWifiOnly).putBoolean("pinOn", settings.pinOn) }
         biz.update(mapOf(
             "settings.allowDecimals" to settings.allowDecimals, "settings.allowMixedUnits" to settings.allowMixedUnits,
             "settings.autoBackup" to settings.autoBackup, "settings.buyRate" to settings.buyRate,
@@ -452,10 +453,14 @@ class FirestoreBusinessRepository(
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
         if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
         val ref = if (warehouse.id.isBlank()) col("warehouses").document() else col("warehouses").document(warehouse.id)
-        ref.set(mapOf(
+        val batch = Fire.db.batch()
+        batch.putPhotos(listOfNotNull(warehouse.photo))
+        batch.set(ref, mapOf(
+            "pin" to warehouse.pin, "photo" to warehouse.photo,
             "name" to warehouse.name.trim(), "city" to warehouse.city.trim(), "address" to warehouse.address,
             "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
         ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L) else emptyMap(), SetOptions.merge())
+        batch.commit()
         return warehouse.copy(id = ref.id, stockKg = if (warehouse.id.isBlank()) openingKg else warehouse.stockKg)
     }
 
