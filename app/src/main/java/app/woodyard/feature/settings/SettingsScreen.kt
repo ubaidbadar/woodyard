@@ -209,34 +209,53 @@ private fun WarehousesRow() {
 
 @Composable
 private fun UsualRatesRow(last: Boolean) {
-    Overlay(trigger = { Row(WyIcons.Cash, "Usual rates", "Default buy, sell and wage rates", last, it.show) }) { tools ->
+    Overlay(trigger = { Row(WyIcons.Cash, "Usual rates", "What workshops charge and buyers pay", last, it.show) }) { tools ->
         UsualRatesSheet(tools.hide)
     }
 }
 
-/** One Form for the three rates; saved together in the business settings. */
+/**
+ * Each workshop's and buyer's own rate per munn (the same `rate` field as the person form and the web).
+ * Stock in fills in the workshop's rate, Send truck the buyer's. One Form saves every changed rate.
+ */
 @Composable
 private fun UsualRatesSheet(onClose: () -> Unit) {
     val repo = useRepo()
-    val settings = useLive { repo.settings() }.data
-    Sheet("Usual rates", onClose) {
-        if (settings == null) return@Sheet SkeletonForm(3)
+    val people = useLive { repo.people() }.data
+    Sheet("Usual rates", onClose, maxHeight = 640.dp) {
+        if (people == null) return@Sheet SkeletonForm(3)
+        val groups = listOf(
+            "Workshops: what they charge per munn" to people.filter { it.type == PersonType.Workshop },
+            "Buyers: what they pay per munn" to people.filter { it.type == PersonType.Buyer },
+        )
+        val all = groups.flatMap { it.second }
         Form(
-            defaultValues = mapOf(
-                "buy" to settings.buyRate.toString(), "sell" to settings.sellRate.toString(), "wage" to settings.wageRate.toString(),
-            ),
+            defaultValues = all.associate { "rate:${it.id}" to (it.ratePerMunn?.toString() ?: "") },
             onSubmit = {
-                repo.saveSettings(settings.copy(
-                    buyRate = data.number("buy").toLong(), sellRate = data.number("sell").toLong(), wageRate = data.number("wage").toLong(),
-                ))
+                all.forEach { p ->
+                    val typed = data.string("rate:${p.id}").replace(",", "").toLongOrNull()?.takeIf { it > 0 }
+                    if (typed != p.ratePerMunn && p.dailyWage == null) {
+                        repo.savePerson(p.copy(rate = typed?.let { "Rs ${Fmt.num(it.toDouble())} per munn" }), p.types, 0)
+                    }
+                }
                 onClose()
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("New entries start with these. You can still change the rate in each entry.", style = WyType.Muted)
-                MoneyInput(register("buy"), "Buy rate (per munn)")
-                MoneyInput(register("sell"), "Sell rate (per munn)")
-                MoneyInput(register("wage"), "Labour wage (per munn)")
+                Text("Stock in and Send truck fill these in for you. You can still change the rate in each entry.", style = WyType.Muted)
+                groups.forEach { (title, list) ->
+                    FieldLabel(title)
+                    if (list.isEmpty()) Text("None added yet.", style = WyType.Muted)
+                    list.forEach { p ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.name, style = ts(15, 600, Wy.Text), maxLines = 1)
+                                if (p.place.isNotBlank()) Text(p.place, style = WyType.Muted, maxLines = 1)
+                            }
+                            MoneyInput(register("rate:${p.id}"), null, Modifier.width(132.dp))
+                        }
+                    }
+                }
                 PrimaryButton("Save rates", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
             }
         }
