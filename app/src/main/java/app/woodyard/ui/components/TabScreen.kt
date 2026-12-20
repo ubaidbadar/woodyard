@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -87,14 +88,15 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
 @Composable
 private fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: () -> Unit) {
     val weight by animateFloatAsState(if (active) 1.8f else 1f, tween(220), label = "tab width")
-    val background by animateColorAsState(if (active) Wy.Banner else Wy.Card, tween(220), label = "tab background")
+    val selectionAlpha by animateFloatAsState(if (active) 1f else 0f, tween(220), label = "tab background")
+    val banner = Wy.Banner
     val color by animateColorAsState(if (active) Wy.OnBanner else Wy.Nav, tween(180), label = "tab icon")
     Row(
         Modifier
             .weight(weight)
             .fillMaxHeight()
             .clip(Pill)
-            .background(background)
+            .drawBehind { drawRect(brush = banner, alpha = selectionAlpha) }
             .press(onClick = onClick)
             .semantics {
                 selected = active
