@@ -60,7 +60,7 @@ fun LoginScreen() {
     ) {
         Screen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
-            spacing = 16.dp,
+            spacing = 14.dp,
             bottom = { LoginActions(this) },
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -68,12 +68,12 @@ fun LoginScreen() {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { LanguageTabs() }
             }
             BrandRow()
-            PageTitle("Log in", "Use your phone or email and password. No SMS code, nothing to confirm.")
+            PageTitle("Log in", "Use your phone number or email and your password. No code to wait for.")
             if (error != null && errors.isEmpty()) Notice("Could not log in", error, NoticeKind.Error)
-            TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email)
+            LoginField(this@Form)
             PasswordInput(register("password"), "Password")
             StayLoggedIn(this@Form)
-            Notice("Staff log in here too.", "Use the phone or email and password the owner gave you.")
+            Notice("Staff log in here too.", "Use the phone or email and password the owner made for you.")
         }
     }
 }

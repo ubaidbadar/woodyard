@@ -22,6 +22,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_FIREBASE", file("google-services.json").exists().toString())
+        // Password reset links (https://<project>.firebaseapp.com/__/auth/action?mode=resetPassword...)
+        // can open the New password screen. Without the app they open Firebase's own page.
+        val projectId = file("google-services.json").takeIf { it.exists() }?.readText()
+            ?.let { Regex("\"project_id\"\\s*:\\s*\"([^\"]+)\"").find(it)?.groupValues?.get(1) }
+        manifestPlaceholders["authHost"] = projectId?.let { "$it.firebaseapp.com" } ?: "woodyard.invalid"
     }
 
     buildTypes {

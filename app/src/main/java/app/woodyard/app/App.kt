@@ -42,7 +42,6 @@ import app.woodyard.feature.home.NewEntrySheet
 import app.woodyard.feature.auth.ForgotPasswordScreen
 import app.woodyard.feature.auth.IntroScreen
 import app.woodyard.feature.auth.LoginScreen
-import app.woodyard.feature.auth.RecoveryCodeScreen
 import app.woodyard.feature.settings.AccountScreen
 import app.woodyard.feature.settings.AddStaffScreen
 import app.woodyard.feature.settings.BackupScreen
@@ -95,9 +94,8 @@ fun ScreenFor(route: Route) {
         Route.Intro -> IntroScreen()
         Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
-        is Route.RecoveryCode -> RecoveryCodeScreen(route.code, route.afterSignUp)
         Route.ForgotPassword -> ForgotPasswordScreen()
-        is Route.ResetPassword -> ResetPasswordScreen(route.login, route.code)
+        is Route.ResetPassword -> ResetPasswordScreen(route.code)
         Route.ChooseBusiness -> ChooseBusinessScreen()
         Route.SetUpBusiness -> SetUpBusinessScreen()
         Route.PinLock -> PinLockScreen()

@@ -104,7 +104,7 @@ fun Notice(
     body: String? = null,
     kind: NoticeKind = NoticeKind.Info,
     modifier: Modifier = Modifier,
-    icon: WyIconPath = kind.icon,
+    icon: WyIconPath? = kind.icon,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -116,7 +116,7 @@ fun Notice(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        WyIcon(icon, 20.dp, kind.fg)
+        if (icon != null) WyIcon(icon, 20.dp, kind.fg)
         Column(Modifier.weight(1f)) {
             Text(title, style = ts(14, 700, kind.fg, lineHeight = 1.4.em))
             if (body != null) Text(body, style = ts(13, 400, kind.fg, lineHeight = 1.4.em))

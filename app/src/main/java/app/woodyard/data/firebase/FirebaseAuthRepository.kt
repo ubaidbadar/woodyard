@@ -11,6 +11,9 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthActionCodeException
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -41,7 +44,7 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Firebase Auth with phone or email + password, or Google. Nothing is sent by SMS or email:
- * a phone number becomes a private email ([LoginId]); recovery uses [RecoveryVault].
+ * a phone number becomes a private email ([LoginId]). Email accounts reset with a free link.
  * The open business is remembered on the phone, so the app reopens straight to Home.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,20 +63,28 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
     private val profile = user.flatMapLatest { u -> u?.let { Paths.user(it.uid).live() }?.map { it.data.orEmpty() } ?: flowOf(null) }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    override val session: StateFlow<Session?> = combine(user, profile) { u, p ->
-        u ?: return@combine null
-        val google = u.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
-        Session(
+    /** Bumped after changes Firebase does not announce (connecting Google). */
+    private val refresh = MutableStateFlow(0)
+
+    override val session: StateFlow<Session?> = combine(user, profile, refresh) { u, p, _ ->
+        u?.let { sessionOf(it, p) }
+    }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser?.let { sessionOf(it, null) })
+
+    /** Known at once from Firebase's saved login (profile may still be loading), so the app opens straight to Home. */
+    private fun sessionOf(u: FirebaseUser, p: Map<String, Any?>?): Session {
+        val providers = u.providerData.map { it.providerId }
+        val authId = u.email?.let(LoginId::fromAuthEmail)
+        val email = (authId as? LoginId.Email)?.address.orEmpty()
+        return Session(
             userId = u.uid,
             name = p?.get("name") as? String ?: u.displayName.orEmpty(),
-            login = p?.get("login") as? String ?: u.email?.let { LoginId.fromAuthEmail(it).display }.orEmpty(),
-            phone = p?.get("phone") as? String ?: "",
-            viaGoogle = google,
+            login = p?.get("login") as? String ?: authId?.display.orEmpty(),
+            email = email,
+            pendingEmail = (p?.get("pendingEmail") as? String).orEmpty().takeIf { it != email }.orEmpty(),
+            google = GoogleAuthProvider.PROVIDER_ID in providers,
+            password = EmailAuthProvider.PROVIDER_ID in providers,
         )
-    }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser?.let { u ->
-        // Known at once from Firebase's saved login, so the app can open straight to Home.
-        Session(u.uid, u.displayName.orEmpty(), u.email?.let { LoginId.fromAuthEmail(it).display }.orEmpty())
-    })
+    }
 
     private val openId = MutableStateFlow(prefs.getString(KEY_BUSINESS, null))
     private val _businesses = profile.map { p -> p.businessList() }.stateIn(scope, SharingStarted.Eagerly, emptyList())
@@ -104,9 +115,19 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     // ---- Sign in ----------------------------------------------------------------------------
 
+    /**
+     * A phone that later added an email signs in with that email inside Firebase, so when the
+     * private phone email fails we look it up in logins/{phone} (one small read) and try again.
+     */
     override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) = authCall {
         val id = parse(login)
-        auth.signInWithEmailAndPassword(id.authEmail, password).await()
+        try {
+            auth.signInWithEmailAndPassword(id.authEmail, password).await()
+        } catch (e: FirebaseAuthException) {
+            if (id !is LoginId.Phone) throw e
+            val mapped = Paths.login(id.authEmail).get().await().getString("authEmail") ?: throw e
+            auth.signInWithEmailAndPassword(mapped, password).await()
+        }
         prefs.edit().putBoolean(KEY_STAY, stayLoggedIn).apply()
     }
 
@@ -115,99 +136,97 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         if (!prefs.getBoolean(KEY_STAY, true)) auth.signOut()
     }
 
-    override suspend fun signInWithGoogle(idToken: String) = authCall {
+    override suspend fun signInWithGoogle(idToken: String): Boolean = authCall {
         val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        val u = result.user ?: return@authCall
-        if (result.additionalUserInfo?.isNewUser == true) {
+        val u = result.user ?: return@authCall false
+        val isNew = result.additionalUserInfo?.isNewUser == true
+        if (isNew) {
             Paths.user(u.uid).set(mapOf(
-                "name" to u.displayName.orEmpty(), "login" to u.email.orEmpty(), "phone" to "",
+                "name" to u.displayName.orEmpty(), "login" to u.email.orEmpty(),
                 "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
             )).await()
         }
-        Unit
+        isNew
     }
 
-    override suspend fun createAccount(name: String, login: String, password: String): String = authCall {
+    override suspend fun createAccount(name: String, login: String, password: String) = authCall {
         val id = parse(login)
         val u = auth.createUserWithEmailAndPassword(id.authEmail, password).await().user ?: error("No user")
         u.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
-        val code = RecoveryVault.newCode()
-        val batch = Fire.db.batch()
-        batch.set(Paths.user(u.uid), mapOf(
-            "name" to name.trim(), "login" to id.display, "phone" to ((id as? LoginId.Phone)?.display ?: ""),
-            "businesses" to emptyMap<String, Any>(), "recoveryCode" to code, "createdAt" to FieldValue.serverTimestamp(),
+        // Offline-safe write; the profile shows at once from the cache.
+        Paths.user(u.uid).set(mapOf(
+            "name" to name.trim(), "login" to id.display,
+            "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
         ))
-        batch.set(Paths.recovery(id.authEmail), mapOf("uid" to u.uid, "vault" to RecoveryVault.lock(password, code)))
-        batch.commit().await()
-        code
-    }
-
-    override suspend fun checkRecoveryCode(login: String, code: String) {
-        recoveredPassword(parse(login), code)
-    }
-
-    /** Unlocks the old password with the code, logs in, sets the new one and locks it again. */
-    override suspend fun resetPassword(login: String, code: String, newPassword: String) = authCall {
-        val id = parse(login)
-        val old = recoveredPassword(id, code)
-        val u = auth.signInWithEmailAndPassword(id.authEmail, old).await().user ?: error("No user")
-        u.updatePassword(newPassword).await()
-        Paths.recovery(id.authEmail).update("vault", RecoveryVault.lock(newPassword, code)).await()
         Unit
     }
 
-    private suspend fun recoveredPassword(id: LoginId, code: String): String = authCall {
-        val vault = Paths.recovery(id.authEmail).get().await().getString("vault")
-            ?: throw UserError("No account with this phone or email.", "login")
-        RecoveryVault.unlock(vault, code) ?: throw UserError("This code does not match. Check each letter.", "code")
+    override suspend fun sendResetLink(email: String) = authCall {
+        val id = parse(email) as? LoginId.Email ?: throw UserError("Type the email you signed up with.", "login")
+        auth.sendPasswordResetEmail(id.address).await()
+        Unit
     }
 
-    override suspend fun sendResetLink(email: String) = authCall {
-        val id = parse(email) as? LoginId.Email ?: throw UserError("Type your email.", "login")
-        auth.sendPasswordResetEmail(id.address).await()
+    override suspend fun confirmReset(code: String, newPassword: String) = authCall {
+        try {
+            auth.confirmPasswordReset(code, newPassword).await()
+        } catch (_: FirebaseAuthActionCodeException) {
+            throw UserError("This link is old or was used already. Ask for a new one on Forgot password.")
+        }
         Unit
     }
 
     override suspend fun changePassword(newPassword: String) = authCall {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
-        u.updatePassword(newPassword).await()
-        // Keep the recovery code working with the new password.
-        val code = Paths.user(u.uid).get().await().getString("recoveryCode")
-        val email = u.email
-        if (code != null && email != null) Paths.recovery(email).update("vault", RecoveryVault.lock(newPassword, code)).await()
+        try {
+            u.updatePassword(newPassword).await()
+        } catch (_: FirebaseAuthRecentLoginRequiredException) {
+            throw UserError("For safety, log out and log in again, then change the password.")
+        }
         Unit
     }
 
-    override suspend fun newRecoveryCode(): String = authCall {
+    /**
+     * Firebase only changes the sign-in email after its link is opened (free email). Until then
+     * the phone still works as before; afterwards logins/{phone} points the phone to the email.
+     */
+    override suspend fun addEmail(email: String) = authCall {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
-        val email = u.email ?: throw UserError("Google accounts are recovered by Google.")
-        val vault = Paths.recovery(email).get().await().getString("vault")
-        val oldCode = Paths.user(u.uid).get().await().getString("recoveryCode")
-        val password = if (vault != null && oldCode != null) RecoveryVault.unlock(vault, oldCode) else null
-        password ?: throw UserError("Change your password once, then make a new code.")
-        val code = RecoveryVault.newCode()
+        val phone = LoginId.parse(session.value?.login.orEmpty()) as? LoginId.Phone
+            ?: throw UserError("You already log in with an email.")
+        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com.", "email")
+        u.verifyBeforeUpdateEmail(id.address).await()
         val batch = Fire.db.batch()
-        batch.update(Paths.user(u.uid), "recoveryCode", code)
-        batch.update(Paths.recovery(email), "vault", RecoveryVault.lock(password, code))
-        batch.commit().await()
-        code
+        batch.update(Paths.user(u.uid), "pendingEmail", id.address)
+        batch.set(Paths.login(phone.authEmail), mapOf("uid" to u.uid, "authEmail" to id.address))
+        batch.commit()
+        Unit
     }
 
-    override suspend fun updatePhone(phone: String) = authCall {
-        val u = auth.currentUser ?: return@authCall
-        if (phone.isNotBlank() && LoginId.parse(phone) !is LoginId.Phone) throw UserError("Type the full number, like 0300 1234567.", "phone")
-        // Saved offline too; no need to wait for the server.
-        Paths.user(u.uid).update("phone", phone.trim())
+    override suspend fun connectGoogle(idToken: String) = authCall {
+        val u = auth.currentUser ?: throw UserError("Log in again first.")
+        try {
+            u.linkWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        } catch (_: FirebaseAuthUserCollisionException) {
+            throw UserError("This Google account already has its own WoodYard account.")
+        }
+        refresh.value++
         Unit
     }
 
     override suspend fun deleteAccount(password: String) = authCall {
         val u = auth.currentUser ?: return@authCall
-        val email = u.email ?: throw UserError("Log in again first.")
-        u.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
-        Paths.recovery(email).delete().await()
+        val email = u.email
+        if (email != null && session.value?.password == true) {
+            u.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+        }
+        (LoginId.parse(session.value?.login.orEmpty()) as? LoginId.Phone)?.let { Paths.login(it.authEmail).delete().await() }
         Paths.user(u.uid).delete().await()
-        u.delete().await()
+        try {
+            u.delete().await()
+        } catch (_: FirebaseAuthRecentLoginRequiredException) {
+            throw UserError("For safety, log out and log in again, then delete the account.")
+        }
         prefs.edit().remove(KEY_BUSINESS).apply()
         Unit
     }
@@ -263,7 +282,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
             val staffAuth = FirebaseAuth.getInstance(second)
             val u = staffAuth.createUserWithEmailAndPassword(id.authEmail, password).await().user ?: error("No user")
             FirebaseFirestore.getInstance(second).collection("users").document(u.uid).set(mapOf(
-                "name" to name, "login" to id.display, "phone" to ((id as? LoginId.Phone)?.display ?: ""),
+                "name" to name, "login" to id.display,
                 "businesses" to mapOf(businessId to mapOf("name" to businessName, "role" to role.name, "detail" to "Staff · ${role.label}")),
                 "createdAt" to FieldValue.serverTimestamp(),
             )).await()

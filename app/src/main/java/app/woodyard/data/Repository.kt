@@ -30,27 +30,27 @@ import java.time.LocalDate
 
 /**
  * Sign in and businesses. Log in with phone or email + password, or Google. No username and
- * no confirmation step: nothing is sent by SMS or email (see [LoginId]). Phone accounts get a
- * recovery code at sign-up; email accounts can also get a reset link.
+ * no confirmation step: nothing is sent by SMS (see [LoginId]). Email accounts can get a free
+ * reset link; phone accounts can add an email or connect Google in Account for the same.
  */
 interface AuthRepository {
     val session: StateFlow<Session?>
     val business: StateFlow<Business?>
     suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
-    /** [idToken] comes from the phone's Google account picker (Credential Manager). */
-    suspend fun signInWithGoogle(idToken: String)
-    /** Returns the recovery code to show on the "Save your code" screen. */
-    suspend fun createAccount(name: String, login: String, password: String): String
-    suspend fun checkRecoveryCode(login: String, code: String)
-    suspend fun resetPassword(login: String, code: String, newPassword: String)
-    /** Email accounts only: Firebase sends a reset link. Free, no confirmation needed to log in. */
+    /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
+    suspend fun signInWithGoogle(idToken: String): Boolean
+    suspend fun createAccount(name: String, login: String, password: String)
+    /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
+    /** [code] is the one-time code from the reset link (oobCode). */
+    suspend fun confirmReset(code: String, newPassword: String)
     suspend fun changePassword(newPassword: String)
-    /** Phone is optional and only used for calling; it is never used to sign in. */
-    suspend fun updatePhone(phone: String)
+    /** Phone accounts: adds an email that reset links can be sent to. */
+    suspend fun addEmail(email: String)
+    /** Lets a phone or email account also sign in with Google. */
+    suspend fun connectGoogle(idToken: String)
     /** Asks for the password again first. Business records stay with the business. */
     suspend fun deleteAccount(password: String)
-    suspend fun newRecoveryCode(): String
     suspend fun logout()
     fun businesses(): Flow<List<Business>>
     suspend fun openBusiness(id: String)

@@ -35,7 +35,7 @@ import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-/** First screen: what the app does, then Create account or Log in. */
+/** First screen: what the app does, then Create account, Google or Log in. */
 @Composable
 fun IntroScreen() {
     val router = LocalRouter.current
@@ -45,16 +45,16 @@ fun IntroScreen() {
         bottom = {
             ActionBar {
                 PrimaryButton("Create account", { router.push(Route.CreateAccount) }, Modifier.fillMaxWidth(), ButtonSize.Hero)
+                GoogleButton(Modifier.fillMaxWidth())
                 OutlineButton("I already have an account", { router.push(Route.Login) }, Modifier.fillMaxWidth())
             }
         },
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier) }
+        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier.width(124.dp)) }
         IntroBanner()
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Feature(WyIcons.Warehouse, "Every warehouse, every city", "See stock in munn and kg for each warehouse.")
             Feature(WyIcons.Cash, "Advance and ledger for everyone", "Workshops, labourers, buyers and truck owners.")
-            Feature(WyIcons.Cloud, "Works without internet", "Saves on the phone and syncs when you are online. Free to use.")
         }
     }
 }
@@ -77,10 +77,9 @@ private fun IntroBanner() {
             Text("WoodYard", style = ts(22, 800, Color.White))
         }
         Text("Your sawdust business in one clear book", style = ts(30, 800, Color.White, (-0.01).em, 1.12.em))
-        Text("Stock, advances, labour, trucks and money. Same numbers on every phone.", style = ts(15, 400, Wy.Primary50, lineHeight = 1.45.em))
+        Text("Stock, advances, labour, trucks and money. Works without internet. Free to use.", style = ts(15, 400, Wy.Primary50, lineHeight = 1.45.em))
         Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             MiniCard("Stock in warehouses", "2,450 munn", progress = 0.62f)
-            MiniCard("Advance given", "Rs 324,500", Modifier.padding(start = 60.dp))
         }
     }
 }
