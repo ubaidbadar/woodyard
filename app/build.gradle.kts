@@ -14,18 +14,37 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.woodyard"
+        applicationId = "pk.woodyard"
         minSdk = 26 // java.time without desugaring
         targetSdk = 37
-        versionCode = 1
+        // CI sets VERSION_CODE to (highest Play bundle + 1); local builds stay 1.
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_FIREBASE", file("google-services.json").exists().toString())
     }
 
+    // Upload signing comes from CI secrets (never committed). Without them the
+    // release build is unsigned, exactly as a fresh clone behaves today.
+    signingConfigs {
+        create("ciRelease") {
+            val store = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (!store.isNullOrBlank()) {
+                storeFile = file(store)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val ciRelease = signingConfigs.getByName("ciRelease")
+            if (ciRelease.storeFile?.isFile == true && !ciRelease.storePassword.isNullOrBlank()) {
+                signingConfig = ciRelease
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

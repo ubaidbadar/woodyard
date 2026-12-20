@@ -10,7 +10,7 @@ build uses Firebase Auth + Cloud Firestore (see `AppServices` in `MainActivity.k
    Nothing is ever sent: phone numbers become private emails (`923001234567@phone.woodyard.app`),
    and there is no confirmation step.
 3. Build → Firestore Database → Create (production mode, region close to Pakistan, e.g. `asia-south1`).
-4. Project settings → Add app → Android, package `app.woodyard`. Add your debug and release
+4. Project settings → Add app → Android, package `pk.woodyard`. Add your debug and release
    **SHA-1** (needed for Google sign-in): `./gradlew signingReport`.
 5. Download `google-services.json` into `app/`. It is in `.gitignore`.
 
