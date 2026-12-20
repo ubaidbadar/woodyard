@@ -18,10 +18,19 @@ object Fmt {
 
     const val KG_PER_MUNN = 40.0
 
-    fun num(v: Double): String = dec.format(v)
+    fun num(v: Double): String = dec.format(if (abs(v) < 0.005) 0.0 else v)
     fun int(v: Long): String = whole.format(v)
     fun rs(v: Long): String = "Rs ${whole.format(abs(v))}"
-    fun signedRs(v: Long): String = (if (v >= 0) "+" else "−") + rs(v)
+    /** Rs with a minus sign when below zero (cash in hand can go negative). */
+    fun rsMinus(v: Long): String = ltr((if (v < 0) "−" else "") + rs(v))
+
+    /** "1 workshop", "3 workshops". */
+    fun count(n: Int, word: String, plural: String = word + "s"): String = "$n " + if (n == 1) word else plural
+
+    fun signedRs(v: Long): String = ltr((if (v >= 0) "+" else "−") + rs(v))
+
+    /** Keeps "−Rs 500" in that order inside right-to-left (Urdu) text. */
+    private fun ltr(s: String) = if (app.woodyard.app.AppLanguage.urdu) "\u2066$s\u2069" else s
 
     /** Weight is kept in kg inside; shown in munn. */
     fun munn(kg: Double, unit: Boolean = true): String = num(kg / KG_PER_MUNN) + if (unit) " munn" else ""

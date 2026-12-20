@@ -81,7 +81,7 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1) {
                 Route.Saved(
                     body = "Stock in is added to $city warehouse. The balances are updated.",
                     rows = listOf(
-                        "What" to "Stock in · ${d.pickups.map { it.workshopId }.distinct().size} workshops",
+                        "What" to "Stock in · ${Fmt.count(d.pickups.map { it.workshopId }.distinct().size, "workshop")}",
                         "Weight" to Fmt.munn(d.pickups.sumOf { it.kg }),
                         "Warehouse" to city,
                         "Total cost" to Fmt.rs(total),

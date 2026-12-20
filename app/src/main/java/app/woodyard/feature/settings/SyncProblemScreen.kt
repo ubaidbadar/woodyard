@@ -5,12 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import app.woodyard.util.Fmt
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
@@ -102,7 +103,7 @@ private fun SyncActions(list: List<WaitingEntry>) {
         }
         OutlineButton(
             "Share details with support",
-            { share("WoodYard: ${list.size} entries waiting\n" + list.joinToString("\n") { "- ${it.title} (${it.detail}): ${it.reasonTag().first}" }) },
+            { share("WoodYard: ${Fmt.count(list.size, "entry", "entries")} waiting\n" + list.joinToString("\n") { "- ${it.title} (${it.detail}): ${it.reasonTag().first}" }) },
             Modifier.fillMaxWidth(),
         )
     }

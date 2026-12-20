@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -90,7 +90,7 @@ fun TruckDetailScreen(truckId: String) {
                 val people = useLive { repo.people() }.data.orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     TruckBanner(t, people)
-                    SectionHeader("Buyers on this truck", note = "${t.drops.size} drops")
+                    SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
                     t.drops.forEach { DropCard(it, people.firstOrNull { p -> p.id == it.buyerId }) }
                     SectionHeader("Costs of this truck")
                     CostsCard(t)
@@ -212,7 +212,7 @@ private fun CostRow(label: String, amount: Long) {
 private fun SlipPhotos(truckId: String, photos: List<String>) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    SectionHeader("Weighbridge slips and photos", note = "${photos.size} photos")
+    SectionHeader("Weighbridge slips and photos", note = Fmt.count(photos.size, "photo"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         photos.takeLast(3).forEach { id ->
             PhotoViewer(id, "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }

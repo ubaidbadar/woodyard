@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -302,7 +302,7 @@ private fun LedgerActions(p: Person) {
             }
             PersonType.Workshop -> {
                 ChipButton("+ Entry", { router.push(Route.NewEntry) })
-                PrimaryButton("Give advance", { router.push(Route.Payment(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
+                PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Buyer -> {
                 ChipButton("+ Entry", { router.push(Route.NewEntry) })

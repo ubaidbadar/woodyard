@@ -123,12 +123,31 @@ data class Warehouse(
     val inCharge: String? = null,
     val rent: Long = 0,
     val capacityKg: Double = 0.0,
+    /** Average cost of the sawdust in stock (stock value ÷ munn). */
     val avgCostPerMunn: Long = 0,
     val active: Boolean = true,
     /** Map pin as "lat,lng" ("" if none). */
     val pin: String = "",
     val photo: String? = null,
 )
+
+/** What you have to pay this person: workshops/buyers when their balance is below zero, everyone else when above. */
+val Person.owedByMe: Long get() = when (type) {
+    PersonType.Workshop, PersonType.Buyer -> (-balance).coerceAtLeast(0)
+    else -> balance.coerceAtLeast(0)
+}
+
+/**
+ * The average cost per munn of a warehouse after [addKg] arrives costing [addCost] in all, mixed by weight with
+ * what is there. Stock whose cost was never known (average 0) takes the cost of what arrives, and sawdust that
+ * arrives with no known cost leaves the average as it was. Same rule as the web portal's `blendAverage`.
+ */
+fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double): Long {
+    if (addKg <= 0 || addCost <= 0) return average
+    val addAverage = addCost / (addKg / 40.0)
+    if (stockKg <= 0 || average <= 0) return Math.round(addAverage)
+    return Math.round((stockKg / 40.0 * average + addCost) / ((stockKg + addKg) / 40.0))
+}
 
 enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
 

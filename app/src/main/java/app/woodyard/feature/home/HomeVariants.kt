@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +39,7 @@ import app.woodyard.data.useLive
 import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
@@ -74,10 +75,13 @@ fun EmptyHomeScreen(summary: HomeSummary) {
         SetupStep("Give advance or add stock", "Your first entry", summary.hasEntries, Route.NewEntry),
     )
     val next = steps.indexOfFirst { !it.done }
+    val router = LocalRouter.current
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("WoodYard", Modifier.weight(1f), style = ts(20, 800, Wy.Primary700))
             SavedDot()
+            // Settings (account, language, dark mode, log out) must be reachable before the first entry too.
+            IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),

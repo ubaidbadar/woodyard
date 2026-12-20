@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +86,7 @@ private fun MonthSummary(month: YearMonth) {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Total("Expenses", Fmt.rs(r.expenses), r.costsByType.take(3).joinToString(", ") { it.first.lowercase() }, Modifier.weight(1f))
-                Total("Wages", Fmt.rs(r.wages), "${r.labourers} labourers", Modifier.weight(1f))
+                Total("Wages", Fmt.rs(r.wages), Fmt.count(r.labourers, "labourer"), Modifier.weight(1f))
             }
             ReportList(r)
         }

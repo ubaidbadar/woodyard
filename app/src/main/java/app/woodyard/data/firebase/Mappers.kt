@@ -61,7 +61,8 @@ internal fun Person.formFields(): Map<String, Any?> = mapOf(
 internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     id = id, name = str("name"), city = str("city"), stockKg = dbl("stockKg"), address = str("address"),
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
-    avgCostPerMunn = long("avgCostPerMunn"), active = getBoolean("active") ?: true,
+    avgCostPerMunn = long("avgCostPerMunn"),
+    active = getBoolean("active") ?: true,
     pin = str("pin"), photo = getString("photo"),
 )
 

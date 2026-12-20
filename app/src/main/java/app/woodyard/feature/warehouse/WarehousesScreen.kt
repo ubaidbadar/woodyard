@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
@@ -100,7 +100,7 @@ private fun TotalBanner(list: List<Warehouse>) {
                 BigMunn(list.sumOf { it.stockKg }, 34)
             }
             Text(
-                "${list.size} warehouses\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
+                "${Fmt.count(list.size, "warehouse")}\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
                 style = ts(13, 400, Wy.OnBanner),
                 textAlign = TextAlign.End,
             )

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
@@ -45,8 +45,8 @@ import app.woodyard.ui.theme.ts
 /** Label above a field (`.lbl`). */
 @Composable
 fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false) = Text(
-    if (!required) AnnotatedString(text) else buildAnnotatedString {
-        append(text)
+    if (!required) AnnotatedString(app.woodyard.app.tr(text)) else buildAnnotatedString {
+        append(app.woodyard.app.tr(text))
         withStyle(SpanStyle(color = Wy.MoneyOut, fontWeight = FontWeight.Bold)) { append(" *") }
     },
     modifier, style = WyType.Label,

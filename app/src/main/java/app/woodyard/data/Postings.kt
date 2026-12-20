@@ -8,6 +8,7 @@ import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.blendAverage
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
@@ -75,6 +76,8 @@ data class Posting(
     val ledger: List<LedgerPost> = emptyList(),
     /** Warehouse id → kg added (negative = taken out). */
     val stock: Map<String, Double> = emptyMap(),
+    /** Warehouse id → its new average cost per munn (written as a value, not added; same as the portal). */
+    val average: Map<String, Long> = emptyMap(),
     /** Cash in hand change. */
     val cash: Long = 0,
     /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.Lahore`). */
@@ -117,7 +120,9 @@ object Postings {
             EntryKind.StockIn, "Stock in from ${plural(workshops.size, "workshop")}",
             "${Fmt.munn(kg)} to ${warehouse.city} · ${plural(d.labourerIds.size, "labourer")}",
             -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
-            people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg), cash = -costs,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg),
+            // What the workshops charged for this sawdust, per munn, mixed into the warehouse's average.
+            average = mapOf(warehouse.id to blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills.toDouble())), cash = -costs,
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
                 "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
@@ -135,7 +140,8 @@ object Postings {
         return Posting(
             EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · on road",
             t.sale, -t.kg, t.date, warehouse.id, EntryStatus.OnRoad, refId = t.id,
-            people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg), cash = -t.costs,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg),
+            cash = -t.costs,
             month = mapOf(
                 "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to 1.0, "profit" to t.profit.toDouble(),
                 "costs" to t.costs.toDouble(), "weekly.${week(t.date)}" to t.profit.toDouble(),
@@ -204,6 +210,8 @@ object Postings {
             EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), from.id,
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
+            // The sawdust keeps its cost; the move cost is added to it at the new warehouse.
+            average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / 40.0 * from.avgCostPerMunn + cost)),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),
         )
     }

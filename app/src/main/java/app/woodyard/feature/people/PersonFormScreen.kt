@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -210,8 +210,10 @@ private fun MoreRow(onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(52.dp).card().press(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("More details (optional)", Modifier.weight(1f), style = ts(14, 600))
-        Text("CNIC, address, rate, balance", Modifier.weight(1f).padding(end = 8.dp), style = WyType.Muted)
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text("More details (optional)", style = ts(14, 600))
+            Text("CNIC, address, rate, balance", style = WyType.Muted)
+        }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
     }
 }

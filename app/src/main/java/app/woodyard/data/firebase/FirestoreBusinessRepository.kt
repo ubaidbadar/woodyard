@@ -42,6 +42,7 @@ import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -163,13 +164,7 @@ class FirestoreBusinessRepository(
             cashInHand = doc.getLong("cash") ?: 0,
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { p ->
-                when (p.type) {
-                    PersonType.Buyer -> (-p.balance).coerceAtLeast(0)
-                    PersonType.Workshop -> (-p.balance).coerceAtLeast(0)
-                    else -> p.balance.coerceAtLeast(0)
-                }
-            },
+            toGive = people.sumOf { it.owedByMe },
             hasWarehouse = warehouses.isNotEmpty(),
             hasPeople = people.isNotEmpty(),
             hasEntries = (doc.getLong("entryCount") ?: 0) > 0,
@@ -352,6 +347,8 @@ class FirestoreBusinessRepository(
             ),
         ) + p.payload)
         apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1)
+        // The new average cost is a value, not a running total, so cancelling an entry leaves it (same as the portal).
+        p.average.forEach { (wid, avg) -> batch.update(col("warehouses").document(wid), "avgCostPerMunn", avg) }
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
         batch.putPhotos(p.photos)
         batch.extra()
