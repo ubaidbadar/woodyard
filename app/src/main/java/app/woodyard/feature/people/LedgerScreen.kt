@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
@@ -88,7 +91,9 @@ fun LedgerScreen(personId: String) {
         spacing = 16.dp,
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
-        QueryView(person) { p ->
+        QueryView(person, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonList(1, circle = 64.dp, inCard = false); SkeletonStats(2); SkeletonList(4) }
+        }) { p ->
             if (p == null) return@QueryView EmptyState(WyIcons.Person, "Person not found", "They may have been removed.")
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PersonHeader(p)
@@ -201,13 +206,14 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
 private fun WagesCard(p: Person) {
     Card(padding = PaddingValues(16.dp), spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Wages to pay him", Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
-            Text(Fmt.rs(p.wagesDue), style = ts(22, 700, Wy.MoneyOut))
+            // His balance: wages and opening balance, less advance and cash paid.
+            Text(if (p.balance >= 0) "You owe him" else "He owes you", Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+            Text(Fmt.rs(p.balance), style = ts(22, 700, if (p.balance >= 0) Wy.MoneyOut else Wy.MoneyIn))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure("Wages earned", Fmt.rs(p.wagesEarned), Wy.Text, Modifier.weight(1f))
             Figure("Already settled", Fmt.rs(p.wagesSettled), Wy.Text, Modifier.weight(1f))
-            Figure("Still due", Fmt.rs(p.wagesDue), Wy.MoneyOut, Modifier.weight(1f))
+            Figure("Advance left", Fmt.rs(p.advanceLeft), Wy.Primary700, Modifier.weight(1f))
         }
     }
 }
@@ -302,7 +308,7 @@ private fun LedgerActions(p: Person) {
             }
             PersonType.Workshop -> {
                 ChipButton("+ Entry", { router.push(Route.NewEntry) })
-                PrimaryButton("Give advance", { router.push(Route.Payment(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
+                PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Buyer -> {
                 ChipButton("+ Entry", { router.push(Route.NewEntry) })

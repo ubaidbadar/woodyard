@@ -8,6 +8,8 @@ import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.blendAverage
+import app.woodyard.data.model.weOweMore
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
@@ -75,6 +77,8 @@ data class Posting(
     val ledger: List<LedgerPost> = emptyList(),
     /** Warehouse id → kg added (negative = taken out). */
     val stock: Map<String, Double> = emptyMap(),
+    /** Warehouse id → its new average cost per munn (written as a value, not added; same as the portal). */
+    val average: Map<String, Long> = emptyMap(),
     /** Cash in hand change. */
     val cash: Long = 0,
     /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.Lahore`). */
@@ -87,12 +91,30 @@ data class Posting(
 
 /** The business rules for every save, in one place, with no Firebase code (easy to test). */
 object Postings {
+    /** Stops a second copy of a person: same name in the same city, or the same phone. */
+    fun checkDuplicate(person: Person, others: Collection<Person>) {
+        val name = person.name.trim()
+        val phone = person.phone.filter(Char::isDigit).takeLast(10)
+        others.filter { it.id != person.id }.forEach { o ->
+            if (o.name.trim().equals(name, true) && o.city.trim().equals(person.city.trim(), true))
+                throw UserError("${o.name} in ${o.city} is already added. Open them from People.", "name")
+            if (phone.length == 10 && o.phone.filter(Char::isDigit).takeLast(10) == phone)
+                throw UserError("This phone is already saved for ${o.name}.", "phone")
+        }
+    }
+
+    /** The first ledger line of someone added with a balance from before the app. */
+    fun openingLine(personId: String, opening: Long) = LedgerPost(personId, "Opening balance", "before the app", opening)
+
+    /** Rs 10 crore: no single entry in this business is that big. */
+    const val MAX_AMOUNT = 100_000_000L
 
     private fun week(d: LocalDate) = ((d.dayOfMonth - 1) / 7).coerceAtMost(3)
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        notFuture(d.date)
         val kg = d.pickups.sumOf { it.kg }
         val deltas = mutableMapOf<String, PersonDelta>()
         val lines = mutableListOf<LedgerPost>()
@@ -106,7 +128,7 @@ object Postings {
             val wage = people[lid]?.wageFor(list.sumOf { it.kg }, kgPerMunn) ?: 0L
             wages += wage
             deltas[lid] = (deltas[lid] ?: PersonDelta()) + PersonDelta(balance = wage, wagesEarned = wage)
-            lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(list.sumOf { it.kg }), wage, Measure.WagesDue)
+            lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(list.sumOf { it.kg }), wage, Measure.Balance)
         }
         val bills = d.pickups.sumOf { it.bill }
         val costs = d.costs.sumOf { it.amount }
@@ -117,7 +139,9 @@ object Postings {
             EntryKind.StockIn, "Stock in from ${plural(workshops.size, "workshop")}",
             "${Fmt.munn(kg)} to ${warehouse.city} · ${plural(d.labourerIds.size, "labourer")}",
             -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
-            people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg), cash = -costs,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg),
+            // What the workshops charged for this sawdust, per munn, mixed into the warehouse's average.
+            average = mapOf(warehouse.id to blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills.toDouble())), cash = -costs,
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
                 "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
@@ -128,6 +152,7 @@ object Postings {
     }
 
     fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse): Posting {
+        notFuture(t.date)
         if (t.kg > warehouse.stockKg) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
         val deltas = t.drops.associate { it.buyerId to PersonDelta(balance = it.amount, sold = it.amount) }
         val lines = t.drops.map { LedgerPost(it.buyerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn", it.amount, hasSlip = t.slipPhotos > 0) }
@@ -135,7 +160,8 @@ object Postings {
         return Posting(
             EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · on road",
             t.sale, -t.kg, t.date, warehouse.id, EntryStatus.OnRoad, refId = t.id,
-            people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg), cash = -t.costs,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg),
+            cash = -t.costs,
             month = mapOf(
                 "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to 1.0, "profit" to t.profit.toDouble(),
                 "costs" to t.costs.toDouble(), "weekly.${week(t.date)}" to t.profit.toDouble(),
@@ -143,15 +169,27 @@ object Postings {
         )
     }
 
+    /** No entries for days that have not come yet (they would change cash today). */
+    private fun notFuture(date: LocalDate) {
+        if (date.isAfter(LocalDate.now())) throw UserError("The date cannot be after today.", "date")
+    }
+
+    /** Guards against a slip of the finger (Rs 10 crore and more). */
+    private fun sane(amount: Long, field: String) {
+        if (amount >= MAX_AMOUNT) throw UserError("That is too much. Check the amount.", field)
+    }
+
     fun payment(d: PaymentDraft, p: Person): Posting {
         if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        sane(d.amount, "amount"); notFuture(d.date)
         val advance = d.isAdvance && !d.moneyIn
+        // Paying someone (or giving advance) means we owe them less; taking money means we owe them more.
+        val change = if (d.moneyIn) p.weOweMore(d.amount) else -p.weOweMore(d.amount)
         val delta = when {
-            advance -> PersonDelta(balance = d.amount, advanceGiven = d.amount)
-            p.type == PersonType.Buyer -> PersonDelta(balance = -d.amount, received = d.amount)
-            p.type == PersonType.Labourer && !d.moneyIn -> PersonDelta(balance = -d.amount, wagesSettled = d.amount)
-            d.moneyIn -> PersonDelta(balance = d.amount)
-            else -> PersonDelta(balance = -d.amount)
+            advance -> PersonDelta(balance = change, advanceGiven = d.amount)
+            p.type == PersonType.Buyer && d.moneyIn -> PersonDelta(balance = change, received = d.amount)
+            p.type == PersonType.Labourer && !d.moneyIn -> PersonDelta(balance = change, wagesSettled = d.amount)
+            else -> PersonDelta(balance = change)
         }
         val how = d.method.label.lowercase()
         val title = when { advance -> "Advance given · $how"; d.moneyIn -> "Payment taken · $how"; else -> "Payment given · $how" }
@@ -172,24 +210,28 @@ object Postings {
         if (d.fromAdvance > p.advanceLeft) throw UserError("Only ${Fmt.rs(p.advanceLeft)} advance is left.", "fromAdvance")
         val total = d.fromAdvance + d.cash
         if (total <= 0) throw UserError("Type the amount.", "cash")
+        sane(total, "cash")
+        // The advance already lowered his balance when it was given, so only the cash moves it now.
         return Posting(
             EntryKind.Wages, "Wages paid · ${p.name}", if (d.fromAdvance > 0) "cut from advance" else "cash",
             -d.cash, 0.0, LocalDate.now(),
-            people = mapOf(p.id to PersonDelta(balance = -total, advanceUsed = d.fromAdvance, wagesSettled = total)),
-            ledger = listOf(LedgerPost(p.id, "Wages paid", if (d.fromAdvance > 0) "${Fmt.rs(d.fromAdvance)} from advance" else "cash", -total, Measure.WagesDue)),
+            people = mapOf(p.id to PersonDelta(balance = -d.cash, advanceUsed = d.fromAdvance, wagesSettled = total)),
+            ledger = listOf(LedgerPost(p.id, "Wages paid", if (d.fromAdvance > 0) "${Fmt.rs(d.fromAdvance)} from advance" else "cash", -d.cash, Measure.Balance)),
             cash = -d.cash,
         )
     }
 
     fun expense(d: ExpenseDraft, typeName: String, paidTo: Person?): Posting {
         if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        sane(d.amount, "amount"); notFuture(d.date)
+        val owe = paidTo?.weOweMore(d.amount) ?: 0
         return Posting(
             EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),
             if (d.paidNow) "cash" else "pay later", -d.amount, 0.0, d.date, d.warehouseId,
             if (d.paidNow) EntryStatus.Paid else EntryStatus.Unpaid, d.photos, d.truckId,
             // Pay later: we owe them, so it goes on their ledger.
-            people = if (!d.paidNow && paidTo != null) mapOf(paidTo.id to PersonDelta(balance = d.amount)) else emptyMap(),
-            ledger = if (!d.paidNow && paidTo != null) listOf(LedgerPost(paidTo.id, typeName, "to pay", d.amount)) else emptyList(),
+            people = if (!d.paidNow && paidTo != null) mapOf(paidTo.id to PersonDelta(balance = owe)) else emptyMap(),
+            ledger = if (!d.paidNow && paidTo != null) listOf(LedgerPost(paidTo.id, typeName, "to pay", owe)) else emptyList(),
             cash = if (d.paidNow) -d.amount else 0,
             month = mapOf("expenses" to d.amount.toDouble(), "costsByType.$typeName" to d.amount.toDouble(), "profit" to -d.amount.toDouble()),
             payload = mapOf("typeId" to d.typeId),
@@ -204,6 +246,8 @@ object Postings {
             EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), from.id,
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
+            // The sawdust keeps its cost; the move cost is added to it at the new warehouse.
+            average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / 40.0 * from.avgCostPerMunn + cost)),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),
         )
     }

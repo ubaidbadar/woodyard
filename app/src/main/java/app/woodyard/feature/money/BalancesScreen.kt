@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.BalanceTab
@@ -57,7 +60,9 @@ fun BalancesScreen(start: BalanceTab) {
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         spacing = 12.dp,
     ) {
-        QueryView(useLive { repo.people() }) { people ->
+        QueryView(useLive { repo.people() }, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SkeletonBanner(pills = 0); SkeletonList(4) }
+        }) { people ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
                     BalanceTab.ToTake -> ToTakeTotal(people)
@@ -86,11 +91,7 @@ private fun Total(label: String, amount: Long, line: String) {
 
 private val List<Person>.buyers get() = filter { it.type == PersonType.Buyer && it.balance > 0 }.sortedByDescending { it.balance }
 private val List<Person>.withAdvance get() = filter { it.advanceLeft > 0 && it.type in setOf(PersonType.Workshop, PersonType.Labourer) }
-private fun Person.owedByMe(): Long = when (type) {
-    PersonType.Workshop, PersonType.Buyer -> (-balance).coerceAtLeast(0)
-    else -> balance.coerceAtLeast(0)
-}
-private val List<Person>.toGive get() = filter { it.owedByMe() > 0 }
+private val List<Person>.toGive get() = filter { it.owedByMe > 0 }
 
 @Composable
 private fun ToTakeTotal(people: List<Person>) {
@@ -108,9 +109,9 @@ private fun AdvanceTotal(people: List<Person>) {
 
 @Composable
 private fun ToGiveTotal(people: List<Person>) {
-    val repo = useRepo()
-    val rent = useLive { repo.warehouses() }.data.orEmpty().sumOf { it.rent }
-    Total("Total you have to give", people.toGive.sumOf { it.owedByMe() } + rent, "Wages, truck rent, bills and warehouse rent")
+    val list = people.toGive
+    // Same number as Home. Monthly warehouse rent is listed below as a reminder, not added here.
+    Total("Total you have to give", list.sumOf { it.owedByMe }, "${list.size} ${if (list.size == 1) "person" else "people"} · wages, truck rent and unpaid bills")
 }
 
 // ---------- lists ----------
@@ -201,13 +202,13 @@ private fun ToGiveList(people: List<Person>) {
                 last = i == list.lastIndex && rents.isEmpty(),
                 onClick = { router.push(if (p.type == PersonType.Labourer) Route.PayWages(p.id) else Route.Payment(p.id)) },
                 leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
-                trailing = { Text(Fmt.rs(p.owedByMe()), style = ts(15, 700, Wy.MoneyOut)) },
+                trailing = { Text(Fmt.rs(p.owedByMe), style = ts(15, 700, Wy.MoneyOut)) },
             )
         }
         rents.forEachIndexed { i, w ->
             ListRow(
                 w.name,
-                subtitle = "Monthly rent",
+                subtitle = "Monthly rent · reminder, not in total",
                 last = i == rents.lastIndex,
                 onClick = { router.push(Route.Expense) },
                 leading = { Avatar(Fmt.initials(w.name), app.woodyard.ui.theme.Tones.Green, 40.dp) },

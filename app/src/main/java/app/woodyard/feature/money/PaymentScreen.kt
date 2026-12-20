@@ -1,12 +1,13 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -15,6 +16,7 @@ import app.woodyard.data.PaymentDraft
 import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.owedByMe
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.asChoices
@@ -59,11 +61,12 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
     val repo = useRepo()
     val router = LocalRouter.current
     // Wait for the list once, so the form starts with the right defaults (advance switch, names).
-    val people = useLive { repo.people() }.data ?: return
+    val people = useLive { repo.people() }.data ?: return SkeletonScreen(if (advance) "Give advance" else "Payment")
     Form(
         defaultValues = mapOf(
             "moneyIn" to moneyIn, "personId" to (personId ?: ""), "amount" to "",
-            "method" to PayMethod.Cash, "isAdvance" to (advance || !moneyIn && personId != null && people.firstOrNull { it.id == personId }?.type == PersonType.Workshop),
+            "method" to PayMethod.Cash, // Advance is on only from "Give advance". A plain payment must never turn into advance by itself.
+            "isAdvance" to advance,
             "photos" to emptyList<String>(),
         ),
         schema = schema {
@@ -138,13 +141,15 @@ private fun FormScope.AdvanceNote(p: Person?, big: Boolean) {
 fun PayWagesScreen(personId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return
+    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages")
     val start = labourers.firstOrNull { it.id == personId }
     Form(
         defaultValues = mapOf(
             "personId" to personId, "useAdvance" to true,
+            // His balance already has the advance taken off, so cash = what we still owe him;
+            // "cut from advance" only marks that much of his wages as settled by the advance.
             "fromAdvance" to (start?.let { minOf(it.wagesDue, it.advanceLeft).coerceAtLeast(0).toString() } ?: ""),
-            "cash" to (start?.let { (it.wagesDue - it.advanceLeft).coerceAtLeast(0).toString() } ?: ""),
+            "cash" to (start?.let { it.owedByMe.toString() } ?: ""),
         ),
         schema = schema {
             rule("cash") { v -> "Type how much you are paying.".takeIf { v.number("cash") + (if (v.bool("useAdvance")) v.number("fromAdvance") else 0.0) <= 0 } }
@@ -160,12 +165,13 @@ fun PayWagesScreen(personId: String) {
             FormErrorNotice()
             SelectField(
                 register<String>("personId"), "Labourer", "Labourer",
-                labourers.asChoices { "Wages due ${Fmt.rs(it.wagesDue)} · Advance left ${Fmt.rs(it.advanceLeft)}" },
+                labourers.asChoices { "You owe ${Fmt.rs(it.owedByMe)} · Advance left ${Fmt.rs(it.advanceLeft)}" },
             )
             if (p != null) {
                 Card(padding = PaddingValues(14.dp), spacing = 10.dp) {
-                    InfoRow("Wages due", Fmt.rs(p.wagesDue), bold = true)
-                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = app.woodyard.ui.theme.Wy.Primary700, bold = true)
+                    InfoRow("Wages not settled", Fmt.rs(p.wagesDue))
+                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = app.woodyard.ui.theme.Wy.Primary700)
+                    InfoRow("You owe him", Fmt.rs(p.owedByMe), bold = true)
                 }
                 val use = register<Boolean>("useAdvance")
                 SwitchRow("Cut from advance", use.value, use.onChange, subtitle = "Use his advance to pay the wages")
@@ -175,9 +181,9 @@ fun PayWagesScreen(personId: String) {
                 }
                 val v = form.snapshot()
                 val cut = if (use.value) v.number("fromAdvance").toLong() else 0
-                val paid = cut + v.number("cash").toLong()
+                val cash = v.number("cash").toLong()
                 Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
-                    InfoRow("Wages after this", "${Fmt.rs((p.wagesDue - paid).coerceAtLeast(0))} due", bold = true)
+                    InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
                     InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = app.woodyard.ui.theme.Wy.Primary700, bold = true)
                 }
             }

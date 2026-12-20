@@ -39,7 +39,7 @@ object AppLanguage {
         "Gujranwala" to "گوجرانوالہ",
     )
 
-    fun tr(en: String): String = if (urdu) ur[en] ?: en else en
+    fun tr(en: String): String = if (urdu) ur[en] ?: urduStrings[en] ?: en else en
 }
 
 /** Translate a label: `tr("Stock in")`. */

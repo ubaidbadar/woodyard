@@ -10,6 +10,8 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.blendAverage
+import app.woodyard.data.model.owedByMe
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -48,5 +50,114 @@ class PostingsTest {
         val p = Postings.payment(PaymentDraft("ali", true, 9_000, PayMethod.Cash, false, null, emptyList(), LocalDate.now()), ali)
         val delta = p.people.getValue("ali")
         assertEquals(emptyMap<String, Long>(), (delta + -delta).asMap())
+    }
+
+    @Test fun stockInSetsAverageCostFromWorkshopBills() {
+        val empty = lahore.copy(stockKg = 0.0)
+        val draft = StockInDraft(
+            "lahore", LocalDate.of(2026, 12, 19), listOf("bashir"),
+            listOf(Pickup("p1", "bashir", "ali", 100.0 * 40, 400)), emptyList(), emptyList(), "",
+        )
+        assertEquals(400L, Postings.stockIn(draft, people, empty, 40.0).average.getValue("lahore"))
+        // 100 munn at 400 already there, 100 more at 500 -> 450
+        val more = draft.copy(pickups = listOf(Pickup("p1", "bashir", "ali", 100.0 * 40, 500)))
+        assertEquals(450L, Postings.stockIn(more, people, empty.copy(stockKg = 4_000.0, avgCostPerMunn = 400), 40.0).average.getValue("lahore"))
+    }
+
+    @Test fun truckProfitUsesAverageCost() {
+        val w = lahore.copy(avgCostPerMunn = 400)
+        val d = app.woodyard.data.TruckDraft(
+            "lahore", "LES-1", "", "", 60.0 * 40, listOf(app.woodyard.data.model.TruckDrop("madina", 60.0 * 40, 600)),
+            0, 0, app.woodyard.data.model.RentBy.Me, emptyList(), emptyList(), LocalDate.now(),
+        )
+        val t = Postings.newTruck("t1", d, w)
+        assertEquals(24_000L, t.sawdustCost)
+        assertEquals(12_000L, t.profit)
+    }
+
+    @Test fun moveBlendsSourceAverageAndCost() {
+        val from = lahore.copy(avgCostPerMunn = 400)
+        val to = Warehouse("fsd", "Faisalabad", "Faisalabad", 0.0)
+        // 10 munn at 400 + Rs 1,000 transport = 500 per munn
+        assertEquals(500L, Postings.move(from, to, 400.0, null, 1_000).average.getValue("fsd"))
+        assertEquals(400L, blendAverage(4_000.0, 400, 400.0, 0.0))
+    }
+
+    @Test fun toGiveCountsLabourersWorkshopsAndBuyers() {
+        assertEquals(1_500L, bashir.copy(balance = 1_500).owedByMe)
+        assertEquals(3_000L, ali.copy(balance = -3_000).owedByMe)
+        assertEquals(0L, ali.owedByMe)
+    }
+
+    // ---- QA report P0: money signs, one rule for every person type ----
+
+    private fun pay(p: Person, amount: Long, moneyIn: Boolean = false, advance: Boolean = false, date: LocalDate = LocalDate.now()) =
+        Postings.payment(PaymentDraft(p.id, moneyIn, amount, PayMethod.Cash, advance, null, emptyList(), date), p)
+
+    @Test fun payingAWorkshopWeOweLowersWhatWeOwe() {
+        val owed = ali.copy(balance = -6_000) // we owe the workshop Rs 6,000
+        val p = pay(owed, 2_000)
+        assertEquals(2_000L, p.people.getValue("ali").balance) // -6,000 -> -4,000
+        assertEquals(4_000L, owed.copy(balance = owed.balance + p.people.getValue("ali").balance).owedByMe)
+        assertEquals(-2_000L, p.cash)
+    }
+
+    @Test fun payingALabourerOrSupplierLowersWhatWeOwe() {
+        assertEquals(-1_500L, pay(bashir.copy(balance = 5_000), 1_500).people.getValue("bashir").balance)
+        val supplier = Person("s", "Supplier", PersonType.Other, "Lahore", balance = 1_000)
+        assertEquals(-300L, pay(supplier, 300).people.getValue("s").balance)
+    }
+
+    @Test fun labourAdvanceIsNotAddedToToGive() {
+        val d = pay(bashir.copy(advanceGiven = 0), 1_000, advance = true).people.getValue("bashir")
+        assertEquals(-1_000L, d.balance)
+        assertEquals(1_000L, d.advanceGiven)
+        assertEquals(0L, bashir.copy(balance = d.balance).owedByMe)
+    }
+
+    @Test fun workshopAdvanceRaisesWhatTheyHold() {
+        assertEquals(5_000L, pay(ali, 5_000, advance = true).people.getValue("ali").balance)
+    }
+
+    @Test fun buyerMoneyInLowersWhatTheyOwe() {
+        val buyer = Person("b", "Buyer", PersonType.Buyer, "Kasur", balance = 6_000)
+        val d = pay(buyer, 2_500, moneyIn = true).people.getValue("b")
+        assertEquals(-2_500L, d.balance)
+        assertEquals(2_500L, d.received)
+    }
+
+    @Test fun payLaterExpenseRaisesWhatWeOweForEveryType() {
+        fun later(p: Person) = Postings.expense(
+            app.woodyard.data.ExpenseDraft("t", 250, null, null, p.id, false, emptyList(), LocalDate.now()), "Tea", p,
+        ).people.getValue(p.id).balance
+        assertEquals(250L, later(Person("s", "Supplier", PersonType.Other, "Lahore", balance = 1_000)))
+        assertEquals(-250L, later(ali)) // a workshop: below zero = we owe them
+        assertEquals(250L, later(bashir))
+    }
+
+    @Test fun wagesCutFromAdvanceOnlyMoveCash() {
+        // earned 2,000, advance 1,000 already taken off: he is owed 1,000
+        val owed = bashir.copy(wagesEarned = 2_000, advanceGiven = 1_000, balance = 1_000)
+        val d = Postings.wages(WagesDraft("bashir", fromAdvance = 1_000, cash = 1_000), owed).people.getValue("bashir")
+        assertEquals(-1_000L, d.balance)
+        assertEquals(1_000L, d.advanceUsed)
+        assertEquals(2_000L, d.wagesSettled)
+    }
+
+    @Test(expected = UserError::class) fun futureDatesAreRefused() {
+        pay(ali, 10, date = LocalDate.now().plusDays(1))
+    }
+
+    @Test(expected = UserError::class) fun hugeAmountsAreRefused() {
+        pay(ali, 999_999_999)
+    }
+
+    @Test(expected = UserError::class) fun samePhoneTwiceIsRefused() {
+        Postings.checkDuplicate(Person("", "Other name", PersonType.Buyer, "Multan", phone = "0300 111 2222"),
+            listOf(Person("x", "QA Buyer", PersonType.Buyer, "Multan", phone = "03001112222")))
+    }
+
+    @Test(expected = UserError::class) fun sameNameAndCityTwiceIsRefused() {
+        Postings.checkDuplicate(Person("", "qa buyer", PersonType.Buyer, "Multan"), listOf(Person("x", "QA Buyer", PersonType.Buyer, "Multan")))
     }
 }

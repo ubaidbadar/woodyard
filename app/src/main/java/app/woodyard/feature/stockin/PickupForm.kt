@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -112,7 +112,7 @@ private fun FormScope.LabourerPick() {
     val labourers = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Labourer }
     SelectField(
         register<String>("labourerId"), "Labourer", "Labourer",
-        labourers.asChoices { "Collected for you · wage ${it.rateLabel.replaceFirstChar(Char::lowercase)}" },
+        labourers.asChoices { p -> p.rateLabel.ifBlank { "" }.let { if (it.isBlank()) "Collected for you · no wage rate set" else "Collected for you · wage ${it.replaceFirstChar(Char::lowercase)}" } },
     )
 }
 

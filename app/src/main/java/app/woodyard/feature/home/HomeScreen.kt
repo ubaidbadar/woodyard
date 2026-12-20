@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.SkeletonStats
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -168,6 +170,7 @@ private fun StockBanner() {
     val repo = useRepo()
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }
+    if (warehouses.data == null && warehouses.error == null) return SkeletonBanner()
     BannerCard(onClick = { router.reset(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
         val total = list.sumOf { it.stockKg }
@@ -236,10 +239,10 @@ private fun StockBar(parts: List<Double>) {
 private fun MoneyCards() {
     val repo = useRepo()
     val router = LocalRouter.current
-    QueryView(useLive { repo.home() }) { s ->
+    QueryView(useLive { repo.home() }, loading = { SkeletonStats(4) }) { s ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard(tr("Cash in hand"), Fmt.rs(s.cashInHand), Modifier.weight(1f)) { router.push(Route.DayBook) }
+                StatCard(tr("Cash in hand"), Fmt.rsMinus(s.cashInHand), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
                 StatCard(tr("Advance given"), Fmt.rs(s.advanceGiven), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

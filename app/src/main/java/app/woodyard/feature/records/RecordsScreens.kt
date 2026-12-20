@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonTiles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -16,7 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
@@ -112,7 +114,7 @@ fun SlipsScreen() {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
         }
-        QueryView(useLive { repo.slips() }) { all ->
+        QueryView(useLive { repo.slips() }, loading = { SkeletonTiles(9) }) { all ->
             val list = all.filter {
                 (kind == null || it.kind == kind || (kind == SlipKind.Person && it.kind == SlipKind.Cnic)) &&
                     (text.isBlank() || it.title.contains(text, true) || (it.date?.let(Fmt::dayMonth)?.contains(text, true) == true))
@@ -180,6 +182,7 @@ private fun SearchResults(text: String) {
     val entries = useQuery(text) { kotlinx.coroutines.delay(250); repo.search(text) }
     val slips = useLive { repo.slips() }.data.orEmpty().filter { it.title.contains(text, true) }
     if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> PersonRow(p, i == people.lastIndex) } }
+    if (entries.data == null && entries.error == null) SkeletonList(3)
     entries.data?.takeIf { it.isNotEmpty() }?.let { list -> Group("Entries") { list.forEachIndexed { i, e -> EntryRow(e, i == list.lastIndex, showDay = true) } } }
     if (slips.isNotEmpty()) Group("Photos") {
         slips.forEachIndexed { i, s ->

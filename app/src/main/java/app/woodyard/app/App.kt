@@ -82,11 +82,12 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             PortalHost {
                 SystemBackHandler(router.canGoBack, router::back)
                 AnimatedContent(
-                    router.screen,
+                    router.screenVisit,
                     Modifier.fillMaxSize().background(Wy.Page),
                     transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
                     label = "screen",
-                ) { route -> ScreenFor(route) }
+                    contentKey = { it.key },
+                ) { visit -> ScreenFor(visit.route) }
                 router.sheet?.let { SheetFor(it) }
                 ReminderAlarms()
             }

@@ -42,6 +42,7 @@ import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -163,13 +164,7 @@ class FirestoreBusinessRepository(
             cashInHand = doc.getLong("cash") ?: 0,
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { p ->
-                when (p.type) {
-                    PersonType.Buyer -> (-p.balance).coerceAtLeast(0)
-                    PersonType.Workshop -> (-p.balance).coerceAtLeast(0)
-                    else -> p.balance.coerceAtLeast(0)
-                }
-            },
+            toGive = people.sumOf { it.owedByMe },
             hasWarehouse = warehouses.isNotEmpty(),
             hasPeople = people.isNotEmpty(),
             hasEntries = (doc.getLong("entryCount") ?: 0) > 0,
@@ -352,6 +347,8 @@ class FirestoreBusinessRepository(
             ),
         ) + p.payload)
         apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1)
+        // The new average cost is a value, not a running total, so cancelling an entry leaves it (same as the portal).
+        p.average.forEach { (wid, avg) -> batch.update(col("warehouses").document(wid), "avgCostPerMunn", avg) }
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
         batch.putPhotos(p.photos)
         batch.extra()
@@ -437,11 +434,20 @@ class FirestoreBusinessRepository(
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
+        Postings.checkDuplicate(saved, peopleById().values)
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
         if (person.id.isBlank()) {
             val ref = col("people").document()
             batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            if (openingBalance != 0L) {
+                // So the ledger explains the balance from day one.
+                val l = Postings.openingLine(ref.id, openingBalance)
+                batch.set(ref.collection("lines").document("opening"), mapOf(
+                    "entryId" to "", "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
+                    "hasSlip" to false, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
+                ))
+            }
             batch.commit()
             return saved.copy(id = ref.id, balance = openingBalance)
         }
@@ -510,7 +516,9 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun addExpenseType(name: String, urdu: String) {
-        val count = expenseTypes().first().size
+        val all = expenseTypes().first()
+        if (all.any { it.name.trim().equals(name.trim(), true) }) throw UserError("There is already a type with this name.", "name")
+        val count = all.size
         col("expenseTypes").document().set(mapOf("name" to name.trim(), "urdu" to urdu.trim(), "icon" to "receipt", "shown" to true, "order" to count))
     }
 

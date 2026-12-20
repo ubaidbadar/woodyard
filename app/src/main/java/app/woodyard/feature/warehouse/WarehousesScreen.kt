@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonBanner
+import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -13,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
@@ -76,7 +79,7 @@ fun WarehousesScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
     TabScreen(MainTab.Warehouses, header = { WarehousesHeader() }) {
-        QueryView(useLive { repo.warehouses() }) { list ->
+        QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton() }) { list ->
             val total = list.sumOf { it.stockKg }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TotalBanner(list)
@@ -100,7 +103,7 @@ private fun TotalBanner(list: List<Warehouse>) {
                 BigMunn(list.sumOf { it.stockKg }, 34)
             }
             Text(
-                "${list.size} warehouses\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
+                "${Fmt.count(list.size, "warehouse")}\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
                 style = ts(13, 400, Wy.OnBanner),
                 textAlign = TextAlign.End,
             )
@@ -157,7 +160,7 @@ fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
     TabScreen(MainTab.Warehouses, header = { WarehousesHeader() }) {
         CityChips(warehouseId)
-        QueryView(useLive(warehouseId) { repo.warehouses() }) { list ->
+        QueryView(useLive(warehouseId) { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
             val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 DetailBanner(w)
@@ -245,7 +248,7 @@ private fun ActionTile(label: String, icon: WyIconPath, modifier: Modifier, onCl
 private fun MonthCards(warehouseId: String) {
     val repo = useRepo()
     val month = YearMonth.now()
-    val m = useLive(warehouseId, month) { repo.warehouseMonth(warehouseId, month) }.data ?: return
+    val m = useLive(warehouseId, month) { repo.warehouseMonth(warehouseId, month) }.data ?: return SkeletonStats(3, columns = 3)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SmallStat("In this month", Fmt.munn(m.inKg, unit = false), Wy.MoneyIn, Modifier.weight(1f))
         SmallStat("Out this month", Fmt.munn(m.outKg, unit = false), Wy.MoneyOut, Modifier.weight(1f))
@@ -298,4 +301,13 @@ private fun MovementRow(e: Entry, last: Boolean) {
             )
         },
     )
+}
+
+/** Banner, then month numbers (detail) or warehouse cards (list), while the warehouses load. */
+@Composable
+private fun WarehousesSkeleton(stats: Boolean = false) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (stats) 14.dp else 12.dp)) {
+        SkeletonBanner(pills = if (stats) 0 else 2)
+        if (stats) SkeletonStats(3, columns = 3) else SkeletonList(2, circle = 44.dp)
+    }
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -84,15 +85,15 @@ fun DayBookScreen() {
 @Composable
 private fun CashBanner(day: LocalDate) {
     val repo = useRepo()
-    val cash = useLive(day) { repo.cashDay(day) }.data ?: return
+    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonBanner()
     BannerCard(spacing = 0.dp) {
         Row {
             Text("Opening cash", Modifier.weight(1f), style = ts(13, 400, Wy.OnBanner))
             Text("Closing cash", style = ts(13, 400, Wy.OnBanner))
         }
         Row {
-            Text(Fmt.rs(cash.opening), Modifier.weight(1f), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
-            Text(Fmt.rs(cash.closing), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
+            Text(Fmt.rsMinus(cash.opening), Modifier.weight(1f), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
+            Text(Fmt.rsMinus(cash.closing), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
         }
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Glass("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f))

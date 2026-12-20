@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
+import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -133,7 +133,7 @@ internal fun FormScope.PickupsStep() {
     Card(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${pickups.value.map { it.workshopId }.distinct().size} workshops · ${labourerIds.size} labourers",
+                "${Fmt.count(pickups.value.map { it.workshopId }.distinct().size, "workshop")} · ${Fmt.count(labourerIds.size, "labourer")}",
                 Modifier.weight(1f),
                 style = ts(14),
             )
