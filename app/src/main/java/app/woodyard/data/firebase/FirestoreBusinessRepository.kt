@@ -35,6 +35,7 @@ import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Entry
+import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.model.LedgerLine
