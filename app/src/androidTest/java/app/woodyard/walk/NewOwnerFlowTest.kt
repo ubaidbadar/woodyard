@@ -15,6 +15,8 @@ import app.woodyard.navigation.Router
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Before
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +30,14 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class NewOwnerFlowTest {
     @get:Rule val t = createComposeRule()
+
+    /** The app asks for notifications when a reminder is due; a system dialog would cover the app mid-walk. */
+    @Before fun allowNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val i = InstrumentationRegistry.getInstrumentation()
+            i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     @After fun english() { AppLanguage.current = Language.English }
 
