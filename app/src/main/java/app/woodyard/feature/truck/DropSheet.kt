@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.data.model.Person
@@ -53,7 +54,13 @@ fun DropSheet(
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelectField(register<String>("buyerId"), "Buyer", "Buyer", buyers.asChoices(), searchHint = "Search factory or brick kiln")
+                val buyer = register<String>("buyerId")
+                SelectField(buyer, "Buyer", "Buyer", buyers.asChoices(), searchHint = "Search factory or brick kiln")
+                // Choosing a buyer fills their usual rate (Settings · Usual rates), like a workshop on Stock in.
+                LaunchedEffect(buyer.value) {
+                    val usual = buyers.firstOrNull { it.id == buyer.value }?.ratePerMunn
+                    if (usual != null && watch<String>("rate").isBlank()) setValue("rate", usual.toString())
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WeightInput(register("munn"), "Weight", Modifier.weight(1f))
                     MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
