@@ -41,7 +41,7 @@ fun DateField(
     height: Dp = 56.dp,
     centered: Boolean = true,
 ) {
-    LabeledField(label, modifier, field.error) {
+    LabeledField(label, modifier, field.error, required = field.required) {
         Overlay(trigger = { PickButton(Fmt.dayMonth(field.value), it.show, height = height, centered = centered) }) { tools ->
             DateSheet(field.value, field.onChange, tools.hide)
         }
@@ -104,7 +104,7 @@ private fun DayCell(day: LocalDate, on: Boolean, future: Boolean, onClick: () ->
     ) {
         Text(
             day.dayOfMonth.toString(),
-            style = ts(14, 600, when { on -> Color.White; future -> Color(0xFF98A2B3); else -> Wy.Text }),
+            style = ts(14, 600, when { on -> Color.White; future -> Wy.Faint; else -> Wy.Text }),
         )
     }
 }

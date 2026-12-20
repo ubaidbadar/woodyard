@@ -150,7 +150,7 @@ private fun ContactActions(p: Person) {
 private fun Action(label: String, icon: WyIconPath, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.press(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
-            Modifier.size(48.dp).clip(CircleShape).background(Color.White).border(1.dp, Wy.BarBorder, CircleShape),
+            Modifier.size(48.dp).clip(CircleShape).background(Wy.Card).border(1.dp, Wy.BarBorder, CircleShape),
             contentAlignment = Alignment.Center,
         ) { WyIcon(icon, 20.dp, Wy.Primary700) }
         Text(label, style = ts(13, 600, Wy.Label))
@@ -168,9 +168,9 @@ private fun Person.balanceWords(): String = when {
 private fun OwesBanner(p: Person) {
     val theyOwe = if (p.type == PersonType.Buyer) p.balance >= 0 else p.balance < 0
     BannerCard {
-        Text(if (theyOwe) "They owe you" else "You owe them", style = ts(13, 400, Wy.Primary50))
+        Text(if (theyOwe) "They owe you" else "You owe them", style = ts(13, 400, Wy.OnBanner))
         Text(Fmt.rs(p.balance), style = ts(32, 800, Color.White, letterSpacing = (-0.02).em))
-        if (p.lastActivity.isNotBlank()) Text(p.lastActivity.replaceFirstChar(Char::uppercase), style = ts(13, 400, Wy.Primary50))
+        if (p.lastActivity.isNotBlank()) Text(p.lastActivity.replaceFirstChar(Char::uppercase), style = ts(13, 400, Wy.OnBanner))
     }
 }
 

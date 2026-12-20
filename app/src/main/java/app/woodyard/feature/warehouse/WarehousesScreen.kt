@@ -96,12 +96,12 @@ private fun TotalBanner(list: List<Warehouse>) {
     BannerCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("All warehouses", style = ts(13, 400, Wy.Primary50))
+                Text("All warehouses", style = ts(13, 400, Wy.OnBanner))
                 BigMunn(list.sumOf { it.stockKg }, 34)
             }
             Text(
                 "${list.size} warehouses\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
-                style = ts(13, 400, Wy.Primary50),
+                style = ts(13, 400, Wy.OnBanner),
                 textAlign = TextAlign.End,
             )
         }
@@ -130,7 +130,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
                 Text(w.name, style = ts(16, 600))
                 Text("${w.city} · In charge ${w.inCharge ?: "nobody"}", style = WyType.Muted)
             }
-            WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085))
+            WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
         }
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
@@ -193,7 +193,7 @@ private fun DetailBanner(w: Warehouse) {
                 Text(
                     listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · ") + if (maps != null) " · Map" else "",
                     if (maps != null) Modifier.press { runCatching { uri.openUri(maps) } } else Modifier,
-                    style = ts(13, 500, Wy.Primary50),
+                    style = ts(13, 500, Wy.OnBanner),
                 )
                 BigMunn(w.stockKg, 36)
             }
@@ -212,7 +212,7 @@ private fun GlassStat(label: String, value: String, modifier: Modifier) {
         modifier.clip(rounded(14)).background(Color.White.copy(alpha = .2f))
             .border(1.dp, Color.White.copy(alpha = .35f), rounded(14)).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(label, style = ts(13, 400, Wy.Primary50))
+        Text(label, style = ts(13, 400, Wy.OnBanner))
         Text(value, style = ts(16, 700, Color.White))
     }
 }
@@ -231,7 +231,7 @@ private fun WarehouseActions(w: Warehouse) {
 @Composable
 private fun ActionTile(label: String, icon: WyIconPath, modifier: Modifier, onClick: () -> Unit) {
     Column(
-        modifier.softShadow(rounded(20)).background(Color.White, rounded(20)).press(onClick = onClick).padding(vertical = 12.dp),
+        modifier.softShadow(rounded(20)).background(Wy.Card, rounded(20)).press(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -289,7 +289,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         titleStyle = ts(14, 600),
         divider = Color.Transparent,
         onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) },
-        leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, Tone(Color.White, Wy.Label), 40.dp) },
+        leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, Tone(Wy.Card, Wy.Label), 40.dp) },
         trailing = {
             val plus = e.weightKg > 0
             Text(

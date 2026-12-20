@@ -15,6 +15,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +44,13 @@ import app.woodyard.ui.theme.ts
 
 /** Label above a field (`.lbl`). */
 @Composable
-fun FieldLabel(text: String, modifier: Modifier = Modifier) = Text(text, modifier, style = WyType.Label)
+fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false) = Text(
+    if (!required) AnnotatedString(text) else buildAnnotatedString {
+        append(text)
+        withStyle(SpanStyle(color = Wy.MoneyOut, fontWeight = FontWeight.Bold)) { append(" *") }
+    },
+    modifier, style = WyType.Label,
+)
 
 /** Red line under a field with an error. */
 @Composable
@@ -57,10 +68,11 @@ fun LabeledField(
     modifier: Modifier = Modifier,
     error: String? = null,
     hint: String? = null,
+    required: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (label != null) FieldLabel(label)
+        if (label != null) FieldLabel(label, required = required)
         content()
         when {
             error != null -> FieldError(error)
@@ -109,8 +121,9 @@ fun TextInput(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     visual: VisualTransformation = VisualTransformation.None,
+    required: Boolean = false,
 ) {
-    LabeledField(label, modifier, error, hint) {
+    LabeledField(label, modifier, error, hint, required) {
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
         BasicTextField(
@@ -129,14 +142,14 @@ fun TextInput(
                         .fillMaxWidth()
                         .height(height)
                         .fieldBorder(focused, error != null, 14.dp)
-                        .background(Color.White, rounded(14))
+                        .background(Wy.Card, rounded(14))
                         .padding(start = if (leading != null) 12.dp else 14.dp, end = if (trailing != null) 2.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     leading?.invoke()
                     Box(Modifier.weight(1f)) {
-                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Color(0xFF667085)))
+                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Wy.Icon))
                         inner()
                     }
                     trailing?.invoke()
@@ -161,7 +174,7 @@ fun TextInput(
     trailing: (@Composable () -> Unit)? = null,
 ) = TextInput(
     field.value, field.onChange, modifier, label, placeholder, field.error, hint, height, keyboard,
-    textStyle = textStyle, leading = leading, trailing = trailing,
+    textStyle = textStyle, leading = leading, trailing = trailing, required = field.required,
 )
 
 /** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
@@ -169,7 +182,7 @@ fun TextInput(
 fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = 48.dp) =
     TextInput(
         field.value, { v -> field.value = v.filter(Char::isDigit).take(12) }, modifier, label, null, field.error, hint, height,
-        KeyboardType.Number, visual = ThousandsTransformation,
+        KeyboardType.Number, visual = ThousandsTransformation, required = field.required,
         leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
     )
 
@@ -178,7 +191,7 @@ fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifi
 fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, unit: String = "munn", hint: String? = null) =
     TextInput(
         field.value, { v -> field.value = v.filter { it.isDigit() || it == '.' } }, modifier, label, null, field.error, hint,
-        keyboard = KeyboardType.Decimal,
+        keyboard = KeyboardType.Decimal, required = field.required,
         trailing = if (unit.isBlank()) null else ({ Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) }),
     )
 
@@ -211,7 +224,7 @@ fun PasswordInput(
 ) {
     var visible by remember { mutableStateOf(startVisible) }
     TextInput(
-        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible, keyboard = keyboard,
+        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible, keyboard = keyboard, required = field.required,
         trailing = {
             IconButton(
                 if (visible) WyIcons.EyeOff else WyIcons.Eye,
@@ -240,14 +253,14 @@ fun SearchBar(
                 Modifier
                     .height(48.dp)
                     .then(if (bordered) Modifier.border(1.dp, Wy.BarBorder, Pill) else Modifier.softShadow(Pill))
-                    .background(Color.White, Pill)
+                    .background(Wy.Card, Pill)
                     .padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WyIcon(WyIcons.Search, 20.dp, Wy.Muted)
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = ts(15, color = Color(0xFF667085)))
+                    if (value.isEmpty()) Text(placeholder, style = ts(15, color = Wy.Icon))
                     inner()
                 }
             }
@@ -269,7 +282,7 @@ fun PhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp =
     Box(
         modifier
             .height(height)
-            .background(Color.White, rounded(16))
+            .background(Wy.Card, rounded(16))
             .dashedBorder(Wy.Primary, 16.dp)
             .press(onClick = onClick),
         contentAlignment = Alignment.Center,

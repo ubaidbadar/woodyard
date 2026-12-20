@@ -117,7 +117,7 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
         subtitle = step.hint,
         last = last,
         modifier = if (isNext) Modifier.background(Wy.Primary50) else Modifier,
-        titleStyle = if (step.done) ts(15, 700, Color(0xFF667085)).copy(textDecoration = TextDecoration.LineThrough) else ts(15, 700),
+        titleStyle = if (step.done) ts(15, 700, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else ts(15, 700),
         onClick = { router.push(step.route) },
         leading = {
             Box(
@@ -125,7 +125,7 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
                     when {
                         step.done -> Wy.MoneyIn
                         isNext -> Wy.Primary
-                        else -> Color(0xFF667085)
+                        else -> Wy.Icon
                     },
                 ),
                 contentAlignment = Alignment.Center,
@@ -144,7 +144,7 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
 private fun SavedDot() {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(Wy.MoneyIn))
-        Text("All saved", style = ts(13, 600, Color(0xFF166534)))
+        Text("All saved", style = ts(13, 600, Tones.Success.fg))
     }
 }
 
@@ -201,7 +201,7 @@ private fun WarehouseBanner() {
     BannerCard(spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("Sawdust in ${warehouse.name}", style = ts(13, 400, Wy.Primary50))
+                Text("Sawdust in ${warehouse.name}", style = ts(13, 400, Wy.OnBanner))
                 Text(
                     buildAnnotatedString {
                         append(Fmt.munn(warehouse.stockKg, unit = false) + " ")
@@ -228,7 +228,7 @@ private fun GlassBox(label: String, value: String, modifier: Modifier) {
             .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
             .padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Text(label, style = ts(13, 400, Wy.Primary50))
+        Text(label, style = ts(13, 400, Wy.OnBanner))
         Text(value, style = ts(16, 700, Color.White))
     }
 }

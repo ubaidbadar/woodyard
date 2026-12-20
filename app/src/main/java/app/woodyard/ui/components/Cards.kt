@@ -89,12 +89,19 @@ fun Tag(text: String, tone: Tone, modifier: Modifier = Modifier, size: Int = 12)
 }
 
 /** Message box kinds from the States board. */
-enum class NoticeKind(val bg: Color, val border: Color, val fg: Color, val icon: WyIconPath) {
-    Success(Color(0xFFECFDF3), Color(0xFF6CE9A6), Color(0xFF166534), WyIcons.Check),
-    Warning(Color(0xFFFFFAEB), Color(0xFFFEC84B), Color(0xFF93370D), WyIcons.Info),
-    Error(Color(0xFFFEF3F2), Color(0xFFFDA29B), Color(0xFFB42318), WyIcons.Info),
-    Offline(Color(0xFFFFFAEB), Color(0xFFFEC84B), Color(0xFF93370D), WyIcons.Wifi),
-    Info(Wy.Primary50, Wy.Primary300, Wy.Primary900, WyIcons.Info),
+enum class NoticeKind(private val light: LongArray, private val darkC: LongArray, val icon: WyIconPath) {
+    Success(longArrayOf(0xFFECFDF3, 0xFF6CE9A6, 0xFF166534), longArrayOf(0xFF12301D, 0xFF2F7A4C, 0xFF6CE9A6), WyIcons.Check),
+    Warning(longArrayOf(0xFFFFFAEB, 0xFFFEC84B, 0xFF93370D), longArrayOf(0xFF33280E, 0xFF8A6A1C, 0xFFFEC84B), WyIcons.Info),
+    Error(longArrayOf(0xFFFEF3F2, 0xFFFDA29B, 0xFFB42318), longArrayOf(0xFF3A1916, 0xFF8A3A33, 0xFFFDA29B), WyIcons.Info),
+    Offline(longArrayOf(0xFFFFFAEB, 0xFFFEC84B, 0xFF93370D), longArrayOf(0xFF33280E, 0xFF8A6A1C, 0xFFFEC84B), WyIcons.Wifi),
+    Info(LongArray(0), LongArray(0), WyIcons.Info);
+
+    private fun pick(i: Int, info: () -> Color) =
+        if (light.isEmpty()) info() else Color(if (Wy.dark) darkC[i] else light[i])
+
+    val bg: Color get() = pick(0) { Wy.Primary50 }
+    val border: Color get() = pick(1) { Wy.Primary300 }
+    val fg: Color get() = pick(2) { Wy.Primary900 }
 }
 
 /** "Say what happened and what to do, in one or two short lines." */
@@ -298,7 +305,7 @@ fun MenuRow(
     tone: Tone = Tones.Green,
     titleColor: Color = Wy.Text,
     titleSize: Int = 15,
-    trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085)) },
+    trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
 ) {
     ListRow(
         title, subtitle = subtitle, last = last, onClick = onClick,

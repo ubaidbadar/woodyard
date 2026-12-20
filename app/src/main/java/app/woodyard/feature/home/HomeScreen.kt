@@ -173,11 +173,11 @@ private fun StockBanner() {
         val total = list.sumOf { it.stockKg }
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(tr("Total sawdust in stock"), style = ts(13, 500, Wy.Primary50))
+                Text(tr("Total sawdust in stock"), style = ts(13, 500, Wy.OnBanner))
                 Text(
                     buildAnnotatedString {
                         append(Fmt.munn(total, unit = false) + " ")
-                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, color = Wy.Primary50, letterSpacing = 0.em)) { append(tr("munn")) }
+                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, color = Wy.OnBanner, letterSpacing = 0.em)) { append(tr("munn")) }
                     },
                     Modifier.padding(top = 2.dp),
                     style = ts(36, 800, Color.White, letterSpacing = (-0.02).em),
@@ -191,7 +191,7 @@ private fun StockBanner() {
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(barShade(i)))
-                        Text(tr(w.city), style = ts(13, 400, Wy.Primary50), maxLines = 1)
+                        Text(tr(w.city), style = ts(13, 400, Wy.OnBanner), maxLines = 1)
                     }
                     Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = ts(16, 700, Color.White))
                 }
@@ -216,7 +216,7 @@ internal fun GlassPill(text: String) {
             .background(Color.White.copy(alpha = .2f))
             .border(1.dp, Color.White.copy(alpha = .35f), Pill)
             .padding(horizontal = 10.dp, vertical = 6.dp),
-        style = ts(13, 700, Wy.Primary50),
+        style = ts(13, 700, Wy.OnBanner),
     )
 }
 
@@ -269,7 +269,7 @@ internal fun QuickActions(actions: List<QuickAction> = homeActions) {
                 Modifier
                     .weight(1f)
                     .softShadow(rounded(20))
-                    .background(Color.White, rounded(20))
+                    .background(Wy.Card, rounded(20))
                     .press { router.push(a.route) }
                     .padding(vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -56,7 +56,7 @@ fun <T> SegmentedTabs(
     Row(
         modifier
             .softShadow(Pill)
-            .background(Color.White, Pill)
+            .background(Wy.Card, Pill)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -98,7 +98,7 @@ fun Chip(
         modifier
             .height(40.dp)
             .clip(Pill)
-            .background(if (selected) Wy.Primary else Color.White)
+            .background(if (selected) Wy.Primary else Wy.Card)
             .border(1.dp, if (selected) Wy.Primary else Wy.Border, Pill)
             .press(onClick = onClick)
             .semantics { this.selected = selected }
@@ -178,7 +178,7 @@ fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
         modifier
             .size(26.dp)
             .clip(rounded(8))
-            .background(if (checked) Wy.Primary else Color.White)
+            .background(if (checked) Wy.Primary else Wy.Card)
             .border(2.dp, if (checked) Wy.Primary else Wy.Border, rounded(8)),
         contentAlignment = Alignment.Center,
     ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }

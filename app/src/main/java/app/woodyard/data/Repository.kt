@@ -40,7 +40,13 @@ interface AuthRepository {
     suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
     /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
     suspend fun signInWithGoogle(idToken: String): Boolean
-    suspend fun createAccount(name: String, login: String, password: String)
+    /**
+     * Phone is required, email optional. With an email, Firebase signs in with the email (so the
+     * reset link works) and logins/{phone} points the phone to it; nothing is sent either way.
+     */
+    suspend fun createAccount(name: String, phone: String, email: String?, password: String)
+    /** Google accounts add their phone once, on Set up business. */
+    suspend fun setPhone(phone: String)
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
     /** [code] is the one-time code from the reset link (oobCode). */

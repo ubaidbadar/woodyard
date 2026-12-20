@@ -83,7 +83,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
 
     private fun start(id: LoginId, name: String) {
-        _session.value = Session(id.authEmail, name, id.display, email = (id as? LoginId.Email)?.address.orEmpty())
+        _session.value = Session(
+            id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
+        )
     }
 
     override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
@@ -100,14 +102,23 @@ class SampleRepository : AuthRepository, BusinessRepository {
         return false
     }
 
-    override suspend fun createAccount(name: String, login: String, password: String) {
+    override suspend fun createAccount(name: String, phone: String, email: String?, password: String) {
         delay(latency)
-        val id = idOf(login)
-        if (id.authEmail in accounts) throw UserError("An account with this ${if (id is LoginId.Phone) "phone" else "email"} already exists. Log in instead.", "login")
-        accounts[id.authEmail] = password
-        names[id.authEmail] = name.trim()
-        start(id, name.trim())
+        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
+        val e = email?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            LoginId.parse(it) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com, or leave it empty.", "email")
+        }
+        if (p.authEmail in accounts) throw UserError("This phone already has an account. Log in instead.", "phone")
+        if (e != null && e.authEmail in accounts) throw UserError("This email already has an account. Log in instead.", "email")
+        listOfNotNull(p.authEmail, e?.authEmail).forEach { accounts[it] = password; names[it] = name.trim() }
+        _session.value = Session(p.authEmail, name.trim(), p.display, phone = p.display, email = e?.address.orEmpty())
         _businesses.value = emptyList()
+    }
+
+    override suspend fun setPhone(phone: String) {
+        delay(latency)
+        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
+        _session.update { it?.copy(phone = p.display) }
     }
 
     override suspend fun sendResetLink(email: String) {

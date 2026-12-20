@@ -158,7 +158,7 @@ private fun FormScope.PhotoCircle() {
             PhotoThumb(id, Modifier.size(88.dp).press(onClick = open), CircleShape)
         } else {
             Column(
-                Modifier.size(88.dp).clip(CircleShape).background(Color.White)
+                Modifier.size(88.dp).clip(CircleShape).background(Wy.Card)
                     .dashedBorder(Wy.Primary, 44.dp, 2.dp).press(onClick = open),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -180,7 +180,7 @@ private fun FormScope.CnicPhoto() {
             PhotoThumb(id, Modifier.size(48.dp).press(onClick = open), rounded(14), 18.dp)
         } else {
             Column(
-                Modifier.size(48.dp).background(Color.White, rounded(14)).dashedBorder(Wy.Primary, 14.dp).press(onClick = open),
+                Modifier.size(48.dp).background(Wy.Card, rounded(14)).dashedBorder(Wy.Primary, 14.dp).press(onClick = open),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) { WyIcon(WyIcons.Camera, 20.dp, Wy.Primary700) }
@@ -193,7 +193,7 @@ private fun FormScope.CnicPhoto() {
 private fun FormScope.TypeChips() {
     val types = register<Set<PersonType>>("types")
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        FieldLabel("Type (choose one or more)")
+        FieldLabel("Type (choose one or more)", required = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             typeChoices.forEach { t ->
                 val on = t in types.value

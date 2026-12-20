@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.data.LoginId
@@ -28,22 +29,31 @@ import app.woodyard.ui.form.schema
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
+internal val phoneRule = { v: String -> if (LoginId.parse(v) !is LoginId.Phone) "Type a phone number like 0300 1234567." else null }
+
 private val accountSchema = schema {
     required("name", "Type your name.")
-    rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
+    rule("phone") { v -> phoneRule(v.string("phone")) }
+    rule("email", required = false) { v ->
+        val e = v.string("email")
+        if (e.isNotEmpty() && LoginId.parse(e) !is LoginId.Email) "Type an email like name@gmail.com, or leave it empty." else null
+    }
     minLength("password", 6, "At least 6 letters or numbers.")
 }
 
-/** One screen: Google, or name + phone/email + password. Nothing to confirm; goes straight to Set up business. */
+/**
+ * One screen: Google, or name + phone (required) + email (optional) + password.
+ * Nothing to confirm; goes straight to Set up business.
+ */
 @Composable
 fun CreateAccountScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
     Form(
-        defaultValues = mapOf("name" to "", "login" to "", "password" to ""),
+        defaultValues = mapOf("name" to "", "phone" to "", "email" to "", "password" to ""),
         schema = accountSchema,
         onSubmit = {
-            auth.createAccount(data.string("name"), data.string("login"), data.string("password"))
+            auth.createAccount(data.string("name"), data.string("phone"), data.string("email"), data.string("password"))
             router.reset(Route.SetUpBusiness)
         },
     ) {
@@ -52,7 +62,11 @@ fun CreateAccountScreen() {
             OrDivider()
             if (error != null && errors.isEmpty()) Notice("Could not create the account", error, NoticeKind.Error)
             TextInput(register("name"), "Your name")
-            LoginField(this@Form)
+            TextInput(register("phone"), "Phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
+            TextInput(
+                register("email"), "Email (optional)", placeholder = "name@gmail.com", keyboard = KeyboardType.Email,
+                hint = "Add it to reset your password by email. You can log in with phone or email.",
+            )
             PasswordInput(register("password"), "Password", hint = "At least 6 letters or numbers.")
         }
     }

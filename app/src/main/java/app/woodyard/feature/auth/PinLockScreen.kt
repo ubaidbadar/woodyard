@@ -112,7 +112,7 @@ private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onFingerprin
 @Composable
 private fun DigitKey(d: String, onDigit: (String) -> Unit) {
     Box(
-        Modifier.size(76.dp).softShadow(CircleShape).clip(CircleShape).background(Color.White).press { onDigit(d) },
+        Modifier.size(76.dp).softShadow(CircleShape).clip(CircleShape).background(Wy.Card).press { onDigit(d) },
         contentAlignment = Alignment.Center,
     ) { Text(d, style = ts(28, 700)) }
 }

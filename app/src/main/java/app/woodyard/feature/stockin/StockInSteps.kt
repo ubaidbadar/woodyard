@@ -194,7 +194,7 @@ private fun PickupRow(p: Pickup, workshop: Person?, onClick: () -> Unit) {
                 Text("${workshop?.city.orEmpty()} · ${Fmt.munn(p.kg)} · Rs ${p.ratePerMunn}", style = WyType.Muted)
             }
             Text(Fmt.rs(p.bill), style = ts(13, 700))
-            if (p.slipPhotos > 0) WyIcon(WyIcons.Slip, 16.dp, Color(0xFF667085))
+            if (p.slipPhotos > 0) WyIcon(WyIcons.Slip, 16.dp, Wy.Icon)
             else WyIcon(WyIcons.Camera, 16.dp, Wy.Primary700)
         }
     }

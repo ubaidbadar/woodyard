@@ -78,9 +78,9 @@ fun BalancesScreen(start: BalanceTab) {
 @Composable
 private fun Total(label: String, amount: Long, line: String) {
     BannerCard(padding = 16.dp, spacing = 0.dp) {
-        Text(label, style = ts(13, 400, Wy.Primary50))
+        Text(label, style = ts(13, 400, Wy.OnBanner))
         Text(Fmt.rs(amount), style = ts(28, 800, Color.White, letterSpacing = (-0.01).em))
-        Text(line, style = ts(13, 400, Wy.Primary50))
+        Text(line, style = ts(13, 400, Wy.OnBanner))
     }
 }
 

@@ -4,6 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.core.content.edit
+import app.woodyard.ui.theme.AppTheme
+import app.woodyard.ui.theme.ThemeMode
+import app.woodyard.ui.theme.isAppDark
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.woodyard.app.Services
@@ -23,7 +30,19 @@ class MainActivity : ComponentActivity() {
         PhotoFiles.init(applicationContext)
         val services = AppServices.get(applicationContext)
         val start = resetCode(intent)?.let { Route.ResetPassword(it) } ?: startRoute(services)
-        setContent { WoodYardApp(services, start = start) }
+        val prefs = getSharedPreferences("woodyard-device", MODE_PRIVATE)
+        AppTheme.mode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.System
+        setContent {
+            val dark = isAppDark()
+            // Light or dark status/navigation bar icons to match the app.
+            LaunchedEffect(dark) {
+                val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(bars, bars)
+            }
+            // Remember the Settings choice for next time.
+            LaunchedEffect(Unit) { snapshotFlow { AppTheme.mode }.collect { prefs.edit { putString("theme", it.name) } } }
+            WoodYardApp(services, start = start)
+        }
     }
 
     /** The one-time code from a Firebase password reset link, if the app was opened by one. */

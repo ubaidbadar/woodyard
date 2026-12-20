@@ -75,7 +75,7 @@ fun PickButton(
             .fillMaxWidth()
             .height(height)
             .clip(rounded(16))
-            .background(Color.White)
+            .background(Wy.Card)
             .fieldBorder(false, error, 16.dp)
             .press(onClick = onClick)
             .padding(horizontal = 12.dp),
@@ -194,7 +194,7 @@ fun <T> SelectField(
     display: (Choice<T>) -> Pair<String, String?> = { it.title to it.subtitle },
 ) {
     val chosen = choices.firstOrNull { it.value == field.value }
-    LabeledField(label, modifier, field.error, hint) {
+    LabeledField(label, modifier, field.error, hint, field.required) {
         Overlay(
             trigger = { tools ->
                 val (title, sub) = chosen?.let(display) ?: (placeholder to null)

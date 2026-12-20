@@ -71,7 +71,7 @@ fun UnitsScreen() {
     }
 }
 
-private val DefaultTone = Tones.Green.copy(fg = androidx.compose.ui.graphics.Color(0xFF33691E))
+private val DefaultTone get() = Tones.Green.copy(fg = if (Wy.dark) Wy.Primary700 else androidx.compose.ui.graphics.Color(0xFF33691E))
 
 private fun MeasureUnit.rule() = "1 ${name.lowercase()} = ${Fmt.num(kg)} kg"
 

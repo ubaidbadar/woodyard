@@ -162,33 +162,60 @@ fun useShareText(): (String) -> Unit {
 }
 
 /**
- * Returns a function that opens the phone's Google account picker (Credential Manager) and gives
- * back a Google ID token for Firebase Auth, or null if the person closed the picker.
- * The web client id comes from `google-services.json` (string `default_web_client_id`).
+ * Google one tap. The returned function opens Google's account sheet at once and gives back an
+ * ID token for Firebase Auth, or null if the person closed it.
+ *
+ * Order: an account already used here signs in with one tap (auto-select); otherwise every
+ * Google account on the phone is offered; if Google offers none, the full "Sign in with Google"
+ * screen opens. With [silent] it only tries the one-tap account and never shows an error
+ * (used when Log in opens). The web client id comes from `google-services.json`.
  */
 @android.annotation.SuppressLint("DiscouragedApi")
 @Composable
-fun useGoogleIdToken(): suspend () -> String? {
+fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val clientId = androidx.compose.runtime.remember(resources) {
         resources.getIdentifier("default_web_client_id", "string", context.packageName).takeIf { it != 0 }?.let(resources::getString)
     }
-    return androidx.compose.runtime.remember(context, clientId) {
+    return androidx.compose.runtime.remember(context, clientId, silent) {
         suspend {
-            clientId ?: throw IllegalStateException("Google sign-in is not set up yet (add google-services.json).")
-            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build()
-            val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
-            try {
-                val credential = androidx.credentials.CredentialManager.create(context).getCredential(context, request).credential
-                if (credential is androidx.credentials.CustomCredential &&
-                    credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
-                else throw IllegalStateException("Google sign-in did not work. Try again.")
-            } catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) {
-                null
-            } catch (_: androidx.credentials.exceptions.NoCredentialException) {
-                throw IllegalStateException("No Google account on this phone. Add one in the phone's Settings, then try again.")
+            if (clientId == null) {
+                if (silent) null
+                else throw IllegalStateException("Google sign-in is not set up in Firebase yet: turn on Google in Authentication, add the app's SHA-1, then download google-services.json again.")
+            } else {
+                val manager = androidx.credentials.CredentialManager.create(context)
+                suspend fun ask(option: androidx.credentials.CredentialOption): String? {
+                    val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
+                    val credential = manager.getCredential(context, request).credential
+                    return if (credential is androidx.credentials.CustomCredential &&
+                        credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                    ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    else throw IllegalStateException("Google sign-in did not work. Try again.")
+                }
+                fun oneTap(usedBefore: Boolean) = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                    .setServerClientId(clientId)
+                    .setFilterByAuthorizedAccounts(usedBefore)
+                    .setAutoSelectEnabled(usedBefore)
+                    .build()
+                try {
+                    try {
+                        ask(oneTap(usedBefore = true))
+                    } catch (e: androidx.credentials.exceptions.NoCredentialException) {
+                        if (silent) throw e
+                        try {
+                            ask(oneTap(usedBefore = false))
+                        } catch (_: androidx.credentials.exceptions.NoCredentialException) {
+                            ask(com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build())
+                        }
+                    }
+                } catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) {
+                    null
+                } catch (e: androidx.credentials.exceptions.NoCredentialException) {
+                    if (silent) null else throw IllegalStateException("No Google account on this phone. Add one in the phone's Settings, then try again.")
+                } catch (e: androidx.credentials.exceptions.GetCredentialException) {
+                    if (silent) null else throw IllegalStateException("Google sign-in did not open: ${e.message ?: e.type}")
+                }
             }
         }
     }

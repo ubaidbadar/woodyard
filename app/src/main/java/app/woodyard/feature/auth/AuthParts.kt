@@ -31,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -106,6 +107,28 @@ fun OrDivider() {
         Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
         Text("or", style = ts(13, 400, Wy.Muted))
         Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
+    }
+}
+
+/** Shown once per app start: a Google account used here before signs in with one tap. */
+private var oneTapTried = false
+
+/**
+ * Google one tap when Log in or the first screen opens: if this phone signed in with Google
+ * before, Google offers that account straight away. Nothing shows otherwise.
+ */
+@Composable
+fun GoogleOneTap() {
+    val auth = useAuth()
+    val router = LocalRouter.current
+    val getToken = useGoogleIdToken(silent = true)
+    LaunchedEffect(Unit) {
+        if (oneTapTried) return@LaunchedEffect
+        oneTapTried = true
+        val token = runCatching { getToken() }.getOrNull() ?: return@LaunchedEffect
+        runCatching { auth.signInWithGoogle(token) }.onSuccess { isNew ->
+            router.reset(if (isNew) Route.SetUpBusiness else Route.ChooseBusiness)
+        }
     }
 }
 

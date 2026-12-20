@@ -73,7 +73,7 @@ fun PhotoThumb(id: String?, modifier: Modifier = Modifier, shape: Shape = rounde
         if (picture != null) {
             Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         } else {
-            WyIcon(WyIcons.Slip, iconSize, Color(0xFF667085), 1.6f)
+            WyIcon(WyIcons.Slip, iconSize, Wy.Icon, 1.6f)
         }
     }
 }

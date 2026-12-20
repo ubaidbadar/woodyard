@@ -23,12 +23,14 @@ class Field<T>(private val form: FormState, val name: String) {
         get() = form.values[name] as T
         set(v) = form.setValue(name, v)
     val error: String? get() = form.errors[name]
+    /** True when the schema says this field must be filled (its label shows a red *). */
+    val required: Boolean get() = name in form.requiredNames
     val onChange: (T) -> Unit = { value = it }
 }
 
 /** All state of one form. Values live here so a submit can read every field at once. */
 @Stable
-class FormState(private val defaults: Map<String, Any?>) {
+class FormState(private val defaults: Map<String, Any?>, internal val requiredNames: Set<String> = emptySet()) {
     internal val values = mutableStateMapOf<String, Any?>().apply { putAll(defaults) }
     val errors = mutableStateMapOf<String, String>()
     var status by mutableStateOf(FormStatus())
@@ -109,7 +111,7 @@ fun Form(
     onSubmit: suspend SubmitScope.() -> Unit,
     content: @Composable FormScope.() -> Unit,
 ) {
-    val form = remember { FormState(defaultValues) }
+    val form = remember { FormState(defaultValues, schema?.requiredNames.orEmpty()) }
     val scope = rememberCoroutineScope()
 
     val submit: () -> Unit = submit@{

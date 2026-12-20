@@ -80,6 +80,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
             userId = u.uid,
             name = p?.get("name") as? String ?: u.displayName.orEmpty(),
             login = p?.get("login") as? String ?: authId?.display.orEmpty(),
+            phone = p?.get("phone") as? String ?: (authId as? LoginId.Phone)?.display.orEmpty(),
             email = email,
             pendingEmail = (p?.get("pendingEmail") as? String).orEmpty().takeIf { it != email }.orEmpty(),
             google = GoogleAuthProvider.PROVIDER_ID in providers,
@@ -151,15 +152,40 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         isNew
     }
 
-    override suspend fun createAccount(name: String, login: String, password: String) = authCall {
-        val id = parse(login)
-        val u = auth.createUserWithEmailAndPassword(id.authEmail, password).await().user ?: error("No user")
+    override suspend fun createAccount(name: String, phone: String, email: String?, password: String) = authCall {
+        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
+        val e = email?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            LoginId.parse(it) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com, or leave it empty.", "email")
+        }
+        if (Paths.login(p.authEmail).get().await().exists()) throw UserError("This phone already has an account. Log in instead.", "phone")
+        val authEmail = e?.address ?: p.authEmail
+        val u = try {
+            auth.createUserWithEmailAndPassword(authEmail, password).await().user ?: error("No user")
+        } catch (_: FirebaseAuthUserCollisionException) {
+            throw if (e != null) UserError("This email already has an account. Log in instead.", "email")
+            else UserError("This phone already has an account. Log in instead.", "phone")
+        }
         u.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
-        // Offline-safe write; the profile shows at once from the cache.
-        Paths.user(u.uid).set(mapOf(
-            "name" to name.trim(), "login" to id.display,
+        val batch = Fire.db.batch()
+        batch.set(Paths.user(u.uid), mapOf(
+            "name" to name.trim(), "login" to p.display, "phone" to p.display, "email" to e?.address.orEmpty(),
             "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
         ))
+        // The phone's entry: keeps each phone to one account and lets it log in when the email signs in.
+        batch.set(Paths.login(p.authEmail), mapOf("uid" to u.uid, "authEmail" to authEmail))
+        batch.commit().await()
+        Unit
+    }
+
+    override suspend fun setPhone(phone: String) = authCall {
+        val u = auth.currentUser ?: throw UserError("Log in again first.")
+        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
+        val taken = Paths.login(p.authEmail).get().await()
+        if (taken.exists() && taken.getString("uid") != u.uid) throw UserError("This phone already has an account.", "phone")
+        val batch = Fire.db.batch()
+        batch.update(Paths.user(u.uid), "phone", p.display)
+        batch.set(Paths.login(p.authEmail), mapOf("uid" to u.uid, "authEmail" to u.email.orEmpty()))
+        batch.commit().await()
         Unit
     }
 

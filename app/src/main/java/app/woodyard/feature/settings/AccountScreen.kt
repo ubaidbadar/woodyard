@@ -114,7 +114,7 @@ private fun EmailRow() {
     Overlay(trigger = {
         MenuRow(
             WyIcons.Mail, "Email", subtitle, if (canAdd) it.show else null,
-            trailing = if (canAdd) ({ WyIcon(WyIcons.Edit, 18.dp, Color(0xFF667085)) }) else null,
+            trailing = if (canAdd) ({ WyIcon(WyIcons.Edit, 18.dp, Wy.Icon) }) else null,
         )
     }) { tools ->
         Sheet("Add email", tools.hide) {

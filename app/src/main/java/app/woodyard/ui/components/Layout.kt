@@ -73,7 +73,7 @@ fun SaveBar(
     Row(
         modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(Wy.Card)
             .topBorder()
             .navigationBarsPadding()
             .padding(padding),
@@ -89,7 +89,7 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     Column(
         modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(Wy.Card)
             .topBorder()
             .navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),

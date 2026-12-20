@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,7 +93,7 @@ private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .then(if (selected) Modifier else Modifier.softShadow(shape))
-            .background(Color.White, shape)
+            .background(Wy.Card, shape)
             .border(2.dp, if (selected) Wy.Primary else Color.Transparent, shape)
             .press(onClick = onClick)
             .padding(14.dp),
@@ -103,13 +105,13 @@ private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
             Text(b.name, style = ts(16, 700))
             Text(b.detail, style = WyType.Muted)
             val tag = when {
-                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.Green.copy(fg = Color(0xFF33691E))
+                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.Green.copy(fg = if (Wy.dark) Wy.Primary700 else Color(0xFF33691E))
                 b.role != Role.Owner -> "Staff" to Tones.Off
                 else -> null
             }
             if (tag != null) Tag(tag.first, tag.second, Modifier.padding(top = 6.dp))
         }
-        WyIcon(WyIcons.ChevronRight, 20.dp, Color(0xFF667085))
+        WyIcon(WyIcons.ChevronRight, 20.dp, Wy.Icon)
     }
 }
 
@@ -124,15 +126,25 @@ private val setupSchema = schema {
     required("city", "Type the city.")
 }
 
+private val setupWithPhoneSchema = schema {
+    rule("phone") { v -> phoneRule(v.string("phone")) }
+    required("name", "Type the business name.")
+    required("warehouse", "Name your first warehouse.")
+    required("city", "Type the city.")
+}
+
 /** "Set up your business": three quick answers, then the first-time Home. */
 @Composable
 fun SetUpBusinessScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
+    // Google sign-ups have no phone yet; it is required, so it is asked here once.
+    val needsPhone = auth.session.collectAsState().value?.phone.isNullOrBlank()
     Form(
-        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0),
-        schema = setupSchema,
+        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0, "phone" to ""),
+        schema = if (needsPhone) setupWithPhoneSchema else setupSchema,
         onSubmit = {
+            if (needsPhone) auth.setPhone(data.string("phone"))
             auth.createBusiness(data.string("name"), data.string("warehouse"), data.string("city"), data.get("kgPerMunn"))
             router.reset(Route.Home)
         },
@@ -152,6 +164,7 @@ fun SetUpBusinessScreen() {
                 FieldLabel("Language")
                 LanguageTabs(Modifier.fillMaxWidth())
             }
+            if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
             TextInput(register("name"), "Business name")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))

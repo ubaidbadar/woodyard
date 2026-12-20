@@ -175,7 +175,7 @@ private fun WarehouseChips(field: Field<List<String>>) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FieldLabel("Warehouses they can use")
+        FieldLabel("Warehouses they can use", required = true)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             warehouses.forEach { w ->
                 val on = w.id in field.value

@@ -32,9 +32,9 @@ import app.woodyard.ui.theme.ts
 
 private data class EntryTile(val title: String, val hint: String, val icon: WyIconPath, val tone: Tone, val route: Route)
 
-private val grey = Tones.Off.copy(fg = Wy.Label)
+private val grey get() = Tones.Off.copy(fg = Wy.Label)
 
-private val tiles = listOf(
+private val tiles get() = listOf(
     EntryTile("Stock in", "Sawdust bought and brought to warehouse", WyIcons.StockIn, Tones.Green, Route.StockIn()),
     EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Buyer, Route.SendTruck()),
     EntryTile("Money in", "Payment taken from a buyer", WyIcons.Upload, Tones.Success, Route.Payment(moneyIn = true)),
@@ -75,7 +75,7 @@ private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
         modifier
             .heightIn(min = 112.dp)
             .boxShadow(shape, 6.dp, 18.dp, Color(0x121E3A8A))
-            .background(Color.White, shape)
+            .background(Wy.Card, shape)
             .border(1.dp, Wy.BarBorder, shape)
             .press(onClick = onClick)
             .padding(16.dp),

@@ -97,16 +97,16 @@ private fun MonthSummary(month: YearMonth) {
 private fun ProfitBanner(r: MonthReport) {
     BannerCard {
         Column {
-            Text("Profit in ${r.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}", style = ts(13, 400, Wy.Primary50))
+            Text("Profit in ${r.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}", style = ts(13, 400, Wy.OnBanner))
             Text(Fmt.rs(r.profit), style = ts(34, 800, Color.White, letterSpacing = (-0.02).em))
-            Text("After sawdust cost, labour, trucks and expenses", style = ts(13, 400, Wy.Primary50))
+            Text("After sawdust cost, labour, trucks and expenses", style = ts(13, 400, Wy.OnBanner))
         }
         val max = (r.weekly.maxOrNull() ?: 1L).coerceAtLeast(1L)
         Row(Modifier.height(104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             r.weekly.forEachIndexed { i, v ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(Modifier.fillMaxWidth().height((80f * v / max).dp).clip(rounded(8)).background(Color.White.copy(alpha = .2f)))
-                    Text("W${i + 1}", style = ts(13, 400, Wy.Primary50))
+                    Text("W${i + 1}", style = ts(13, 400, Wy.OnBanner))
                 }
             }
         }
@@ -147,7 +147,7 @@ private fun ReportList(report: MonthReport) {
                 ListRow(
                     item.title, last = i == items.lastIndex, titleStyle = ts(14, 600), onClick = onClick,
                     leading = { IconCircle(item.icon, Tones.Green, 38.dp) },
-                    trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Color(0xFF667085)) },
+                    trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
                 )
             }
             if (item.route != null) row { router.push(item.route) }
