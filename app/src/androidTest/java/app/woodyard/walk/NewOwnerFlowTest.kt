@@ -64,7 +64,9 @@ class NewOwnerFlowTest {
                 go(Route.Home); open(Route.PersonForm())
                 type("Name", name); tap(type); type("City", city); extra()
                 shot("person-$name"); tap("Save")
-                ui.saved("person $name") { runBlocking { repo.people().first() }.any { it.name == name } }
+                ui.saved({ "person $name (people now: ${runBlocking { repo.people().first() }.map { "'${it.name}' ${it.type}" }})" }) {
+                    runBlocking { repo.people().first() }.any { it.name == name }
+                }
             }
             addPerson("Ali Workshop", "Workshop", "Kasur") {
                 // Workshops: fixed address and their own price per munn, right on the form.
