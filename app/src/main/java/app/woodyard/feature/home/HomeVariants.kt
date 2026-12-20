@@ -76,13 +76,12 @@ import java.time.LocalDate
 
 private data class SetupStep(val title: String, val hint: String, val done: Boolean, val route: Route)
 
-/** Home for a brand-new business: three steps in any order, then the normal Home appears. */
+/** Home for a brand-new business: two steps, then the normal Home appears. */
 @Composable
 fun EmptyHomeScreen(summary: HomeSummary) {
     val steps = listOf(
         SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.AddWarehouse),
         SetupStep("Add workshops", "Name, phone, photo, city", summary.hasWorkshop, Route.WorkshopForm()),
-        SetupStep("Give advance or add stock", "Your first entry", summary.hasEntries, Route.NewEntry),
     )
     val next = steps.indexOfFirst { !it.done }
     val router = LocalRouter.current
@@ -103,7 +102,7 @@ fun EmptyHomeScreen(summary: HomeSummary) {
         ) {
             Column {
                 Text("Let us get started", style = ts(26, 800))
-                Text("3 small steps. You can do them in any order.", Modifier.padding(top = 4.dp), style = ts(15, 400, Wy.Muted))
+                Text("2 small steps to get your business ready.", Modifier.padding(top = 4.dp), style = ts(15, 400, Wy.Muted))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 steps.forEach { Box(Modifier.weight(1f).height(6.dp).clip(rounded(3)).background(if (it.done) Wy.MoneyIn else Wy.Border)) }

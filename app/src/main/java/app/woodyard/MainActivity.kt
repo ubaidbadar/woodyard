@@ -4,6 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.activity.SystemBarStyle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -29,6 +34,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         PhotoFiles.init(applicationContext)
         val services = AppServices.get(applicationContext)
+        // Firebase account deletion/disablement is not always an immediate AuthState event.
+        // Validate on foreground and periodically while visible; never treat offline as logout.
+        (services.auth as? FirebaseAuthRepository)?.let { auth ->
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        auth.validateSession()
+                        delay(60_000)
+                    }
+                }
+            }
+        }
         val start = resetCode(intent)?.let { Route.ResetPassword(it) } ?: startRoute(services)
         val prefs = getSharedPreferences("woodyard-device", MODE_PRIVATE)
         AppTheme.mode = ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: ThemeMode.System

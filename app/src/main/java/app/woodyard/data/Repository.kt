@@ -124,15 +124,15 @@ data class HomeSummary(
     val advanceGiven: Long,
     val toTake: Long,
     val toGive: Long,
-    /** First-time checklist on Home: which of the 3 setup steps are done. */
+    /** First-time checklist on Home: which of the 2 setup steps are done. */
     val hasWarehouse: Boolean = true,
     val hasPeople: Boolean = true,
     val hasEntries: Boolean = true,
     val hasWorkshop: Boolean = hasPeople,
     val onboardingSkipped: Boolean = false,
 ) {
-    // Businesses already recording entries should never be sent back through setup.
-    val isNew get() = !hasWarehouse || (!hasEntries && !onboardingSkipped)
+    // Step 2 (first workshop) completes setup. Existing businesses with entries stay on Home.
+    val isNew get() = !hasWarehouse || (!hasWorkshop && !hasEntries && !onboardingSkipped)
 }
 
 /** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */

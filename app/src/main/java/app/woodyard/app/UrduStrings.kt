@@ -641,7 +641,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Step 1 of 3" to "مرحلہ 1 از 3",
     "Step 2 of 3" to "مرحلہ 2 از 3",
     "Step 3 of 3" to "مرحلہ 3 از 3",
-    "3 small steps. You can do them in any order." to "3 چھوٹے کام۔ کسی بھی ترتیب سے کریں۔",
+    "2 small steps to get your business ready." to "اپنا کاروبار تیار کرنے کے لیے دو چھوٹے کام۔",
     "Free on truck" to "ٹرک پر باقی",
     "or" to "یا",
     "Default" to "اصل",

@@ -1,6 +1,9 @@
 package app.woodyard.data.firebase
 
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -115,8 +118,24 @@ class FirestoreBusinessRepository(
 
     /** One listener per business + key, kept 5 s after the last screen leaves (no re-read on quick back/forward). */
     @Suppress("UNCHECKED_CAST")
-    private fun <T> shared(key: String, make: () -> Flow<T>): Flow<T> =
-        cache.getOrPut("$bid/$key") { make().shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1) } as Flow<T>
+    private fun <T> shared(key: String, make: () -> Flow<T>): Flow<T> {
+        // shareIn runs in a separate coroutine: downstream catch cannot catch its exceptions.
+        // Deliver failures as values instead, so all live hooks can show an error and retry.
+        val uid = auth.session.value?.userId ?: throw UserError("Log in again first.")
+        val shared = cache.getOrPut("$uid/$bid/$key") {
+            make().map { Result.success(it) }.retryWhen { error, _ ->
+                if (error is CancellationException) throw error
+                auth.validateSession()
+                emit(Result.failure(error))
+                delay(3_000)
+                auth.session.value?.userId == uid
+            }.catch { error ->
+                if (error is CancellationException) throw error
+                emit(Result.failure(error))
+            }.shareIn(scope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), replay = 1)
+        } as Flow<Result<T>>
+        return shared.map { it.getOrThrow() }
+    }
 
     private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
 
@@ -525,6 +544,8 @@ class FirestoreBusinessRepository(
                     "hasSlip" to false, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
                 ))
             }
+            // The first workshop completes onboarding even without a payment.
+            if (saved.type == PersonType.Workshop) batch.update(biz, "onboardingSkipped", true)
             if (advance == null) {
                 batch.commit()
                 return created

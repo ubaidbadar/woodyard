@@ -25,6 +25,9 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,12 +40,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * Firebase Auth with phone or email + password, or Google. Nothing is sent by SMS or email:
@@ -50,26 +56,60 @@ import kotlinx.coroutines.tasks.await
  * The open business is remembered on the phone, so the app reopens straight to Home.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class FirebaseAuthRepository(context: Context) : AuthRepository {
+class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val prefs = context.getSharedPreferences("woodyard", Context.MODE_PRIVATE)
     private val auth get() = Fire.auth
 
     private val user: StateFlow<FirebaseUser?> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser) }
+        val listener = FirebaseAuth.AuthStateListener {
+            if (it.currentUser == null) clearSavedBusiness()
+            trySend(it.currentUser)
+        }
         auth.addAuthStateListener(listener)
         awaitClose { auth.removeAuthStateListener(listener) }
     }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser)
 
-    /** users/{uid}, live (one document; read from the phone's cache when offline). */
-    private val profile = user.flatMapLatest { u -> u?.let { Paths.user(it.uid).live() }?.map { it.data.orEmpty() } ?: flowOf(null) }
-        .stateIn(scope, SharingStarted.Eagerly, null)
+    private data class Profile(val uid: String, val data: Map<String, Any?>, val cached: Boolean)
+    private val validation = Mutex()
+
+    /** A terminated Firestore listener must never escape a background coroutine and kill the app. */
+    private val profile = user.flatMapLatest { u ->
+        if (u == null) flowOf(null) else Paths.user(u.uid).live(metadata = true)
+            .map { Profile(u.uid, it.data.orEmpty(), it.metadata.isFromCache) }
+            .retryWhen { error, _ ->
+                if (error is CancellationException) throw error
+                validateSession()
+                delay(3_000)
+                auth.currentUser?.uid == u.uid
+            }.catch { error -> if (error is CancellationException) throw error }
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    /** Reload detects deleted/disabled accounts. An offline phone must stay signed in. */
+    internal suspend fun validateSession() {
+        if (!validation.tryLock()) return
+        try {
+            val current = auth.currentUser ?: return
+            try {
+                current.reload().await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (isRevokedAccount(e) && auth.currentUser?.uid == current.uid) {
+                    clearSavedBusiness()
+                    auth.signOut()
+                }
+            }
+        } finally {
+            validation.unlock()
+        }
+    }
 
     /** Bumped after changes Firebase does not announce (connecting Google). */
     private val refresh = MutableStateFlow(0)
 
     override val session: StateFlow<Session?> = combine(user, profile, refresh) { u, p, _ ->
-        u?.let { sessionOf(it, p) }
+        u?.let { sessionOf(it, p?.takeIf { profile -> profile.uid == it.uid }?.data) }
     }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser?.let { sessionOf(it, null) })
 
     /** Known at once from Firebase's saved login (profile may still be loading), so the app opens straight to Home. */
@@ -89,34 +129,62 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         )
     }
 
-    private val openId = MutableStateFlow(prefs.getString(KEY_BUSINESS, null))
-    private val _businesses = profile.map { p -> p.businessList() }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+    private val selected = MutableStateFlow(savedBusiness())
+    private val _businesses = combine(user, profile) { u, p ->
+        p?.takeIf { it.uid == u?.uid }?.data.businessList()
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
-    override val business: StateFlow<Business?> = combine(_businesses, openId) { list, id ->
-        list.firstOrNull { it.id == id } ?: savedBusiness()?.takeIf { it.id == id }
-    }.stateIn(scope, SharingStarted.Eagerly, savedBusiness())
+    override val business: StateFlow<Business?> = combine(user, profile, selected) { u, p, b ->
+        if (u == null || b == null || prefs.getString(KEY_BUSINESS_UID, null) != u.uid) null
+        else {
+            val own = p?.takeIf { it.uid == u.uid }
+            own?.data.businessList().firstOrNull { it.id == b.id }
+                ?: b.takeIf { own == null || own.cached }
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, selected.value)
 
-    /** The last opened business, kept on the phone so Home opens before the profile loads (and offline). */
+    /** A remembered workspace belongs to one Firebase account, never the next sign-in. */
     private fun savedBusiness(): Business? {
         val id = prefs.getString(KEY_BUSINESS, null) ?: return null
-        if (auth.currentUser == null) return null
+        val uid = auth.currentUser?.uid ?: return null
+        if (prefs.getString(KEY_BUSINESS_UID, null) != uid) return null
         return Business(
             id, prefs.getString(KEY_BUSINESS_NAME, null).orEmpty(),
             runCatching { Role.valueOf(prefs.getString(KEY_BUSINESS_ROLE, null) ?: "") }.getOrDefault(Role.Assistant), "",
+            kgPerMunn = prefs.getFloat(KEY_BUSINESS_KG, 40f).toDouble(),
         )
+    }
+
+    private fun clearSavedBusiness() {
+        prefs.edit {
+            remove(KEY_BUSINESS); remove(KEY_BUSINESS_UID); remove(KEY_BUSINESS_NAME)
+            remove(KEY_BUSINESS_ROLE); remove(KEY_BUSINESS_KG)
+        }
     }
 
     override fun businesses(): Flow<List<Business>> = _businesses
 
-    override suspend fun openBusiness(id: String) {
-        val b = _businesses.value.firstOrNull { it.id == id }
+    private suspend fun selectBusiness(b: Business, uid: String) {
+        if (auth.currentUser?.uid != uid) throw UserError("Log in again first.")
         prefs.edit {
-            putString(KEY_BUSINESS, id)
-            if (b != null) putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
+            putString(KEY_BUSINESS_UID, uid).putString(KEY_BUSINESS, b.id)
+            putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
+            putFloat(KEY_BUSINESS_KG, b.kgPerMunn.toFloat())
         }
-        openId.value = id
-        // Callers navigate to Home after this returns; its repository needs the new business id.
-        business.first { it?.id == id }
+        selected.value = b
+        // Wait for the matching profile/business to reach the root. If auth expires,
+        // the waiting form is cancelled when the root returns to Login.
+        if (withTimeoutOrNull(15_000) { business.first { it?.id == b.id } } == null) {
+            clearSavedBusiness()
+            selected.value = null
+            throw UserError("Could not open the business. Choose it again.")
+        }
+    }
+
+    override suspend fun openBusiness(id: String) {
+        val u = auth.currentUser ?: throw UserError("Log in again first.")
+        val b = _businesses.value.firstOrNull { it.id == id } ?: throw UserError("Business is unavailable.")
+        selectBusiness(b, u.uid)
     }
 
     // ---- Sign in ----------------------------------------------------------------------------
@@ -135,11 +203,18 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
             auth.signInWithEmailAndPassword(mapped, password).await()
         }
         prefs.edit { putBoolean(KEY_STAY, stayLoggedIn) }
+        awaitSession()
+    }
+
+    private suspend fun awaitSession() {
+        val uid = auth.currentUser?.uid ?: throw UserError("Log in again first.")
+        if (withTimeoutOrNull(15_000) { session.first { it?.userId == uid } } == null)
+            throw UserError("Could not load your account. Try again.")
     }
 
     /** Call when the app is closed; signs out if "Stay logged in" was off. */
     fun onAppClosed() {
-        if (!prefs.getBoolean(KEY_STAY, true)) auth.signOut()
+        if (!prefs.getBoolean(KEY_STAY, true)) { clearSavedBusiness(); auth.signOut() }
     }
 
     override suspend fun signInWithGoogle(idToken: String): Boolean = authCall {
@@ -152,6 +227,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
                 "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
             )).await()
         }
+        awaitSession()
         isNew
     }
 
@@ -177,6 +253,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         // The phone's entry: keeps each phone to one account and lets it log in when the email signs in.
         batch.set(Paths.login(p.authEmail), mapOf("uid" to u.uid, "authEmail" to authEmail))
         batch.commit().await()
+        awaitSession()
         Unit
     }
 
@@ -258,13 +335,13 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         } catch (_: FirebaseAuthRecentLoginRequiredException) {
             throw UserError("For safety, log out and log in again, then delete the account.")
         }
-        prefs.edit { remove(KEY_BUSINESS) }
+        clearSavedBusiness()
         Unit
     }
 
     override suspend fun logout() {
-        prefs.edit { remove(KEY_BUSINESS) }
-        openId.value = null
+        clearSavedBusiness()
+        selected.value = null
         auth.signOut()
     }
 
@@ -272,6 +349,7 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double) {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
+        if (!context.internet().first()) throw UserError("Connect to the internet to create your business.")
         val ref = Fire.db.collection("businesses").document()
         val me = session.value
         val batch = Fire.db.batch()
@@ -295,11 +373,12 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
         }
         batch.set(Paths.user(u.uid), mapOf("businesses" to mapOf(ref.id to mapOf(
             "name" to name.trim(), "role" to Role.Owner.name, "detail" to "Owner · 1 warehouse · ${city.trim()}",
+            "kgPerMunn" to kgPerMunn,
         ))), SetOptions.merge())
-        // Offline-safe: the batch is kept on the phone and sent when online.
-        batch.commit()
-        prefs.edit { putString(KEY_BUSINESS_NAME, name.trim()).putString(KEY_BUSINESS_ROLE, Role.Owner.name) }
-        openBusiness(ref.id)
+        // A new workspace needs server-confirmed membership before its first listeners start.
+        // Normal stock/entry writes remain offline-first.
+        batch.commit().await()
+        selectBusiness(Business(ref.id, name.trim(), Role.Owner, "Owner · 1 warehouse · ${city.trim()}", kgPerMunn = kgPerMunn), u.uid)
     }
 
     /**
@@ -326,9 +405,10 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     private fun parse(login: String) = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, "login")
 
-    @Suppress("UNCHECKED_CAST")
     private fun Map<String, Any?>?.businessList(): List<Business> =
-        (this?.get("businesses") as? Map<String, Map<String, Any?>>).orEmpty().map { (id, b) ->
+        (this?.get("businesses") as? Map<*, *>).orEmpty().mapNotNull { (key, value) ->
+            val id = key as? String ?: return@mapNotNull null
+            val b = value as? Map<*, *> ?: return@mapNotNull null
             Business(
                 id, b["name"] as? String ?: "", runCatching { Role.valueOf(b["role"] as String) }.getOrDefault(Role.Assistant),
                 b["detail"] as? String ?: "", kgPerMunn = (b["kgPerMunn"] as? Number)?.toDouble() ?: 40.0,
@@ -337,11 +417,17 @@ class FirebaseAuthRepository(context: Context) : AuthRepository {
 
     private companion object {
         const val KEY_BUSINESS = "business"
+        const val KEY_BUSINESS_UID = "businessUid"
+        const val KEY_BUSINESS_KG = "businessKg"
         const val KEY_BUSINESS_NAME = "businessName"
         const val KEY_BUSINESS_ROLE = "businessRole"
         const val KEY_STAY = "stay"
     }
 }
+
+internal fun isRevokedAccount(error: Throwable): Boolean =
+    error is FirebaseAuthInvalidUserException || (error is FirebaseAuthException &&
+        error.errorCode in setOf("ERROR_USER_NOT_FOUND", "ERROR_USER_DISABLED", "ERROR_INVALID_USER_TOKEN", "ERROR_USER_TOKEN_EXPIRED"))
 
 /** Turns Firebase errors into short words the person understands, on the right field. */
 internal suspend fun <T> authCall(block: suspend () -> T): T = try {

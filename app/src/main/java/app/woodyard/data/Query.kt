@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.emitAll
 
 /** Result of a fetch: the same `{ loading, error, data }` shape as a React data hook. */
 @Immutable
@@ -59,7 +61,7 @@ fun <T> useLive(vararg keys: Any?, subscribe: () -> Flow<T>): Query<T> {
     var state by remember(*keys) { mutableStateOf(Query<T>()) }
     var tick by remember { mutableIntStateOf(0) }
     LaunchedEffect(*keys, tick) {
-        subscribe()
+        flow { emitAll(subscribe()) }
             .catch { e -> state = Query(loading = false, error = e.message ?: "Could not load", data = state.data) }
             .collect { state = Query(loading = false, data = it) }
     }
