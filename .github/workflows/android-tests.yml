@@ -3,6 +3,16 @@ name: WoodYard phone tests
 # Walks through the app like a real owner on an Android emulator (GitHub's Linux runners have KVM,
 # so it boots in about a minute). Uses the offline sample data, so no Firebase or secrets are needed.
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-tests.yml'
+      - 'qa/emulator_tests.sh'
   pull_request:
     paths:
       - 'app/**'

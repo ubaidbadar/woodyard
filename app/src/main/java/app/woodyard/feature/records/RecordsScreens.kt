@@ -262,12 +262,12 @@ private fun ReminderTick(id: String, done: Boolean) {
 }
 
 @Composable
-private fun AddReminderSheet(onClose: () -> Unit) {
+fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
     val repo = useRepo()
     val people = useLive { repo.people() }.data.orEmpty()
     Sheet("Add reminder", onClose) {
         Form(
-            defaultValues = mapOf("personId" to "", "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to ""),
+            defaultValues = mapOf("personId" to personId, "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to ""),
             schema = schema { required("personId", "Choose who it is") },
             onSubmit = {
                 repo.addReminder(data.string("personId"), data.number("amount").toLong(), data.get("date"), data.string("note"))

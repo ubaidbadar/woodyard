@@ -31,6 +31,7 @@ object WyIcons {
     val Truck = WyIconPath("M2 6h12v10H2zM14 10h4l3 3v3h-7M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
     val Cash = WyIconPath("M4 6h16a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2zM9.5 12.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0")
     val Receipt = WyIconPath("M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6")
+    val MoreVertical = WyIconPath("M12 5h.01M12 12h.01M12 19h.01")
     val Menu = WyIconPath("M4 6h16M4 12h16M4 18h16")
     val Home = WyIconPath("M3 11l9-7 9 7v9H3z")
     val Warehouse = WyIconPath("M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6")

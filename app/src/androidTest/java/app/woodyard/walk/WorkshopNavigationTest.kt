@@ -34,6 +34,41 @@ class WorkshopNavigationTest {
         }
     }
 
+    @Test fun labourerShowsSeparateBalancesAndSharedActions() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val router = Router(Route.Ledger("bashir"))
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "labourer-detail")
+        ui.see("Bashir")
+        ui.see("Wages to pay him")
+        ui.see("Rs 1,410")
+        ui.see("Advance left")
+        ui.see("Rs 2,000")
+        ui.see("Give advance")
+        ui.see("Pay wages")
+        ui.see("Wages earned")
+        ui.shot("labourer")
+        ui.tap("Jobs")
+        ui.see("Wages earned")
+        ui.gone("Advance given · cash")
+        ui.tap("Ledger")
+        t.onNodeWithContentDescription("More actions").performClick()
+        ui.see("Call")
+        ui.see("WhatsApp")
+        ui.see("Share PDF")
+        ui.see("Remind")
+        ui.see("Edit")
+        ui.shot("labourer-actions")
+        ui.tap("Remind")
+        ui.see("Add reminder")
+        t.onNodeWithContentDescription("Close").performClick()
+        ui.gone("Add reminder")
+    }
+
     @Test fun moreDestinationsAndWorkshopDetailUseSharedBottomNavigation() {
         val repo = SampleRepository()
         runBlocking {
@@ -65,6 +100,15 @@ class WorkshopNavigationTest {
         ui.see("Full ledger")
         t.onNodeWithContentDescription("More").assertIsSelected()
         ui.shot("workshop-detail")
+        t.onNodeWithContentDescription("More actions").performClick()
+        ui.see("Call")
+        ui.see("WhatsApp")
+        ui.see("Share PDF")
+        ui.see("Remind")
+        ui.see("Edit")
+        ui.shot("workshop-actions")
+        t.onNodeWithContentDescription("Close").performClick()
+        ui.gone("Share PDF")
         ui.tap("Full ledger")
         ui.see("Ledger")
         t.runOnIdle { router.back() }

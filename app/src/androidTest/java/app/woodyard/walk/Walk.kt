@@ -18,7 +18,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.printToString
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import java.io.File
 
 /**
@@ -53,12 +58,40 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.waitUntil(ms) { done() }
     } catch (e: Throwable) { shot("FAIL-saved"); throw AssertionError("${what()} was not saved. Screen:\n" + dump().take(4000), e) }
 
+    /**
+     * Hide only a visible IME. Espresso.closeSoftKeyboard() waits for a focused root even
+     * when there is no keyboard, which can fail on the headless Compose test activity.
+     * Insets also tell us when the keyboard animation has finished before the next tap.
+     */
+    private fun hideKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val ime = WindowInsetsCompat.Type.ime()
+        var showing = false
+        fun checkIme(hide: Boolean) {
+            instrumentation.runOnMainSync {
+                val activity = ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(Stage.RESUMED).firstOrNull()
+                val view = activity?.window?.decorView
+                showing = view?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(ime) } == true
+                if (hide && showing && activity != null && view != null) {
+                    WindowCompat.getInsetsController(activity.window, view).hide(ime)
+                }
+            }
+        }
+        checkIme(hide = true)
+        if (showing) t.waitUntil(8_000) {
+            checkIme(hide = false)
+            !showing
+        }
+        t.waitForIdle()
+    }
+
     /** Taps the last matching thing (sheets are drawn last, on top). */
     fun tap(text: String) {
         see(text)
         // Let the keyboard finish sliding away first: a button in the bottom bar moves with it,
         // and a tap aimed while it moves can land beside the button (PR 9: Expense Save missed).
-        androidx.test.espresso.Espresso.closeSoftKeyboard(); t.waitForIdle()
+        hideKeyboard()
         var nodes = t.onAllNodes(hasText(text) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
