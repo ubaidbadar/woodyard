@@ -1,6 +1,27 @@
 package app.woodyard.platform
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -32,13 +53,97 @@ val NastaliqUrdu = FontFamily(
 @Composable
 fun SystemBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
 
-/** Returns a function that opens the photo picker; [onPicked] gets the photo's uri as text. */
+/**
+ * Photos are kept as small JPEG files on the phone (`files/photos/<id>.jpg`), so they show at
+ * once and offline. The repository also copies them to the database (see `PhotoThumb`).
+ */
+object PhotoFiles {
+    private var dir: File? = null
+
+    fun init(context: Context) {
+        dir = File(context.filesDir, "photos").apply { mkdirs() }
+    }
+
+    fun read(id: String): ByteArray? = dir?.let { File(it, "$id.jpg") }?.takeIf { it.exists() }?.readBytes()
+    fun write(id: String, bytes: ByteArray) { dir?.let { File(it, "$id.jpg").writeBytes(bytes) } }
+    fun newId() = "ph_" + UUID.randomUUID().toString().replace("-", "").take(20)
+}
+
+/** JPEG bytes to a picture for Compose. */
+fun decodePhoto(bytes: ByteArray): ImageBitmap? =
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+
+/** Longest side 1280 px, JPEG ~70%: a slip stays readable at about 150 KB (Firestore allows 1 MB). */
+private fun shrink(context: Context, uri: Uri): ByteArray? = runCatching {
+    val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+            val (w, h) = info.size.width to info.size.height
+            val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(w, h))
+            decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    } else {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+        context.contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: return null
+    }
+    var quality = 72
+    var out: ByteArray
+    do {
+        out = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
+        quality -= 12
+    } while (out.size > 700_000 && quality > 30)
+    out
+}.getOrNull()
+
+private const val MAX_SIDE = 1280
+
+/** Shrinks the picked photo, saves it on the phone and hands back its id. */
+@Composable
+private fun rememberSavePhoto(onSaved: (String) -> Unit): (Uri) -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val latest by rememberUpdatedState(onSaved)
+    return { uri ->
+        scope.launch {
+            val id = withContext(Dispatchers.IO) {
+                shrink(context, uri)?.let { bytes -> PhotoFiles.newId().also { PhotoFiles.write(it, bytes) } }
+            }
+            if (id != null) latest(id)
+        }
+    }
+}
+
+/** Returns a function that opens the phone's photo picker; [onPicked] gets the saved photo's id. */
 @Composable
 fun usePhotoPicker(onPicked: (String) -> Unit): () -> Unit {
+    val save = rememberSavePhoto(onPicked)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) onPicked(uri.toString())
+        if (uri != null) save(uri)
     }
     return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+}
+
+/** Returns a function that opens the camera; [onTaken] gets the saved photo's id. */
+@Composable
+fun useCamera(onTaken: (String) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val save = rememberSavePhoto(onTaken)
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        pending?.let { if (ok) save(Uri.parse(it)) }
+        pending = null
+    }
+    return {
+        val file = File(context.cacheDir, "camera").apply { mkdirs() }.let { File(it, "shot.jpg") }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
+        pending = uri.toString()
+        launcher.launch(uri)
+    }
 }
 
 /** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */

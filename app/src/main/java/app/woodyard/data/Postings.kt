@@ -99,7 +99,7 @@ object Postings {
         d.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
             val bill = list.sumOf { it.bill }
             deltas[wid] = (deltas[wid] ?: PersonDelta()) + PersonDelta(balance = -bill, advanceUsed = bill)
-            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", "${warehouse.city} warehouse", -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty())
+            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", "${warehouse.city} warehouse", -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
         }
         var wages = 0L
         d.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
@@ -116,11 +116,11 @@ object Postings {
         return Posting(
             EntryKind.StockIn, "Stock in from ${plural(workshops.size, "workshop")}",
             "${Fmt.munn(kg)} to ${warehouse.city} · ${plural(d.labourerIds.size, "labourer")}",
-            -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos,
+            -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg), cash = -costs,
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
-                "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn) },
+                "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
                 "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
                 "labourerIds" to d.labourerIds, "note" to d.note,
             ),
@@ -159,10 +159,10 @@ object Postings {
         return Posting(
             if (d.moneyIn) EntryKind.MoneyIn else if (advance) EntryKind.Advance else EntryKind.MoneyOut,
             (if (d.moneyIn) "Payment from " else if (advance) "Advance to " else "Payment to ") + p.name,
-            how, signed, 0.0, d.date, photos = listOfNotNull(d.photo), refId = d.linkTo,
+            how, signed, 0.0, d.date, photos = d.photos, refId = d.linkTo,
             people = mapOf(p.id to delta),
-            ledger = listOf(LedgerPost(p.id, title, if (d.photo != null) "Receipt photo" else "", delta.balance,
-                if (advance && p.type == PersonType.Workshop) Measure.AdvanceLeft else Measure.Balance, d.photo != null)),
+            ledger = listOf(LedgerPost(p.id, title, if (d.photos.isNotEmpty()) "Receipt photo" else "", delta.balance,
+                if (advance && p.type == PersonType.Workshop) Measure.AdvanceLeft else Measure.Balance, d.photos.isNotEmpty())),
             cash = if (d.method == PayMethod.Cash) signed else 0,
             payload = mapOf("method" to d.method.name),
         )
@@ -186,7 +186,7 @@ object Postings {
         return Posting(
             EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),
             if (d.paidNow) "cash" else "pay later", -d.amount, 0.0, d.date, d.warehouseId,
-            if (d.paidNow) EntryStatus.Paid else EntryStatus.Unpaid, listOfNotNull(d.photo), d.truckId,
+            if (d.paidNow) EntryStatus.Paid else EntryStatus.Unpaid, d.photos, d.truckId,
             // Pay later: we owe them, so it goes on their ledger.
             people = if (!d.paidNow && paidTo != null) mapOf(paidTo.id to PersonDelta(balance = d.amount)) else emptyMap(),
             ledger = if (!d.paidNow && paidTo != null) listOf(LedgerPost(paidTo.id, typeName, "to pay", d.amount)) else emptyList(),
@@ -220,6 +220,6 @@ object Postings {
     fun newTruck(id: String, d: TruckDraft, warehouse: Warehouse) = Truck(
         id, d.number.trim().uppercase(), d.warehouseId, d.ownerId, d.driver.trim(), d.kg, d.drops,
         d.loadingLabour, d.rent, d.rentBy, d.otherCosts, warehouse.avgCostPerMunn, TruckStep.OnRoad, d.date,
-        slipPhotos = d.slipPhotos.size,
+        photos = d.slipPhotos,
     )
 }

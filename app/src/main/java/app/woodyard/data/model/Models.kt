@@ -83,6 +83,7 @@ data class Person(
     val phone2: String = "",
     val whatsapp: Boolean = true,
     val photo: String? = null,
+    val cnicPhoto: String? = null,
 ) {
     val types get() = setOf(type) + extraTypes
 
@@ -131,9 +132,11 @@ data class Pickup(
     val workshopId: String,
     val kg: Double,
     val ratePerMunn: Long,
-    val slipPhotos: Int = 0,
+    /** Photo ids (see PhotoThumb). */
+    val photos: List<String> = emptyList(),
 ) {
     val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val slipPhotos: Int get() = photos.size
 }
 
 @Immutable
@@ -205,8 +208,10 @@ data class Truck(
     val step: TruckStep,
     val date: LocalDate,
     val time: String = "",
-    val slipPhotos: Int = 0,
+    /** Photo ids (weighbridge slips). */
+    val photos: List<String> = emptyList(),
 ) {
+    val slipPhotos: Int get() = photos.size
     val sale get() = drops.sumOf { it.amount }
     val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
     val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }

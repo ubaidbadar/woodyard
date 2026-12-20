@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,7 +38,9 @@ import app.woodyard.data.useQuery
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.PersonRow
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.platform.usePhotoPicker
+import app.woodyard.feature.common.AddPhoto
+import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CheckBox
@@ -88,11 +91,19 @@ private val slipFilters = listOf(
 @Composable
 fun SlipsScreen() {
     val repo = useRepo()
-    val pick = usePhotoPicker { }
+    val scope = rememberCoroutineScope()
     var text by rememberSaveable { mutableStateOf("") }
     var kind by rememberSaveable { mutableStateOf<SlipKind?>(null) }
+    val add: (String) -> Unit = { id ->
+        val k = kind?.takeIf { it != SlipKind.Person && it != SlipKind.Cnic } ?: SlipKind.Receipt
+        scope.launch { repo.addSlip(id, k, text.ifBlank { "Photo" }) }
+    }
     Screen(
-        top = { TopBar("Slips and photos") { IconButton(WyIcons.Camera, "Take photo", pick, iconSize = 20.dp) } },
+        top = {
+            TopBar("Slips and photos") {
+                AddPhoto(add) { open -> IconButton(WyIcons.Camera, "Take photo", open, iconSize = 20.dp) }
+            }
+        },
         contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
@@ -119,10 +130,9 @@ fun SlipsScreen() {
 @Composable
 private fun SlipTile(s: Slip, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(rounded(14)).background(Wy.LineSoft).border(1.dp, Wy.Line, rounded(14)),
-            contentAlignment = Alignment.Center,
-        ) { WyIcon(WyIcons.Slip, 30.dp, Color(0xFF667085), 1.6f) }
+        PhotoViewer(s.uri.orEmpty(), s.title) { open ->
+            PhotoThumb(s.uri, Modifier.fillMaxWidth().aspectRatio(1f).press(onClick = open), rounded(14), 30.dp)
+        }
         Text(s.kind.label, style = ts(13, 600))
         Text(listOfNotNull(s.title, s.date?.let(Fmt::dayMonth)).joinToString(" · "), style = WyType.Muted)
     }

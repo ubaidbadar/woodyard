@@ -30,6 +30,16 @@
                 <data android:scheme="https" android:host="${authHost}" android:pathPrefix="/__/auth/action" />
             </intent-filter>
         </activity>
+        <!-- Camera writes slip photos here before they are shrunk and saved. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
     </application>
 
 </manifest>

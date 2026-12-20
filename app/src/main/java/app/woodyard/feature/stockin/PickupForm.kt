@@ -25,7 +25,6 @@ import app.woodyard.feature.common.weightKg
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.platform.SystemBackHandler
-import app.woodyard.platform.usePhotoPicker
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChipButton
@@ -70,7 +69,7 @@ fun PickupForm(labourerId: String, existing: Pickup?, onSave: (Pickup) -> Unit, 
             "labourerId" to labourerId,
             "workshopId" to (existing?.workshopId ?: ""),
             "rate" to (existing?.ratePerMunn?.toString() ?: ""),
-            "photos" to (existing?.slipPhotos ?: 0),
+            "photos" to (existing?.photos ?: emptyList<String>()),
         ) + weightDefaults(existing?.kg),
         schema = schema {
             required("workshopId", "Choose the workshop")
@@ -162,15 +161,9 @@ private fun Line(label: String, value: String, muted: Boolean = false, bold: Boo
 }
 
 @Composable
-private fun FormScope.SlipPhotoButton() {
-    val photos = register<Int>("photos")
-    val pick = usePhotoPicker { photos.value = photos.value + 1 }
-    DashedButton(
-        if (photos.value == 0) "Add slip photo" else "Slip photo added (${photos.value})",
-        pick, height = 48.dp, icon = WyIcons.Camera, fontSize = 15, weight = 600,
-        background = Color.White, center = false,
-    )
-}
+private fun FormScope.SlipPhotoButton() = app.woodyard.feature.common.SlipPhotoButton(
+    register("photos"), label = "Add slip photo", fontSize = 15,
+)
 
 /** Small sheet: name and amount of one extra cost of the run (rickshaw rent, tea). */
 @Composable

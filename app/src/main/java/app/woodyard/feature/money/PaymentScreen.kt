@@ -75,7 +75,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 PaymentDraft(
                     personId = data.string("personId"), moneyIn = data.bool("moneyIn"), amount = data.number("amount").toLong(),
                     method = data.get("method"), isAdvance = !data.bool("moneyIn") && data.bool("isAdvance"),
-                    linkTo = null, photo = data.get<List<String>>("photos").firstOrNull(), date = LocalDate.now(),
+                    linkTo = null, photos = data.get("photos"), date = LocalDate.now(),
                 ),
             )
             router.back()
