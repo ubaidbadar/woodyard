@@ -1,0 +1,468 @@
+package app.woodyard.data.sample
+
+import app.woodyard.data.AuthRepository
+import app.woodyard.data.BusinessRepository
+import app.woodyard.data.ExpenseDraft
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.LoginId
+import app.woodyard.data.MonthReport
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.StockInDraft
+import app.woodyard.data.SyncStatus
+import app.woodyard.data.TruckDraft
+import app.woodyard.data.WarehouseMonth
+import app.woodyard.data.CashDay
+import app.woodyard.data.UserError
+import app.woodyard.data.WagesDraft
+import app.woodyard.data.model.AppSettings
+import app.woodyard.data.model.BackupInfo
+import app.woodyard.data.model.Business
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.WaitReason
+import app.woodyard.data.model.WaitingEntry
+import app.woodyard.data.model.Change
+import app.woodyard.data.model.ChangeKind
+import app.woodyard.data.model.Entry
+import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.ExpenseType
+import app.woodyard.data.model.LedgerLine
+import app.woodyard.data.model.MeasureUnit
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Reminder
+import app.woodyard.data.model.ReminderKind
+import app.woodyard.data.model.Role
+import app.woodyard.data.model.Session
+import app.woodyard.data.model.StaffMember
+import app.woodyard.data.model.Truck
+import app.woodyard.data.model.TruckStep
+import app.woodyard.data.model.Warehouse
+import app.woodyard.util.Fmt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.UUID
+
+
+/**
+ * In-memory version of the app's data, seeded with the design's sample business.
+ * It behaves like Firestore with offline persistence: writes apply at once and every
+ * screen listening with `useLive` updates. Swap for a Firestore version without touching screens.
+ */
+class SampleRepository : AuthRepository, BusinessRepository {
+    private val latency = 350L
+    private fun id() = UUID.randomUUID().toString().take(8)
+    private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+
+    // ---- Auth ------------------------------------------------------------------------------
+    // Keyed by the email Firebase Auth would see (see LoginId).
+    private val accounts = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "secret123")
+    private val codes = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "KQ7M-2XPD-91TF")
+    private val names = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "Rehan")
+    private val _session = MutableStateFlow<Session?>(null)
+    private val _business = MutableStateFlow<Business?>(null)
+    private val _businesses = MutableStateFlow(SampleData.businesses)
+    override val session: StateFlow<Session?> = _session.asStateFlow()
+    override val business: StateFlow<Business?> = _business.asStateFlow()
+
+    /** The signed-in account's key in [accounts]. */
+    private val me get() = _session.value?.userId
+
+    private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
+
+    private fun start(id: LoginId, name: String) {
+        val phone = (id as? LoginId.Phone)?.display.orEmpty()
+        _session.value = Session(id.authEmail, name, id.display, phone)
+    }
+
+    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
+        delay(latency)
+        val id = idOf(login)
+        if (id.authEmail !in accounts) throw UserError("No account with this phone or email. Check it, or create an account.", "login")
+        if (accounts[id.authEmail] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
+        start(id, names[id.authEmail] ?: id.display)
+    }
+
+    override suspend fun signInWithGoogle(idToken: String) {
+        delay(latency)
+        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", viaGoogle = true)
+    }
+
+    override suspend fun createAccount(name: String, login: String, password: String): String {
+        delay(latency)
+        val id = idOf(login)
+        if (id.authEmail in accounts) throw UserError("An account with this ${if (id is LoginId.Phone) "phone" else "email"} already exists. Log in instead.", "login")
+        accounts[id.authEmail] = password
+        names[id.authEmail] = name.trim()
+        val code = List(3) { (1..4).map { "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".random() }.joinToString("") }.joinToString("-")
+        codes[id.authEmail] = code
+        start(id, name.trim())
+        _businesses.value = emptyList()
+        return code
+    }
+
+    override suspend fun checkRecoveryCode(login: String, code: String) {
+        delay(latency)
+        if (codes[idOf(login).authEmail] != code.trim().uppercase()) throw UserError("This code does not match. Check each letter.", "code")
+    }
+
+    override suspend fun resetPassword(login: String, code: String, newPassword: String) {
+        checkRecoveryCode(login, code)
+        accounts[idOf(login).authEmail] = newPassword
+    }
+
+    override suspend fun sendResetLink(email: String) {
+        delay(latency)
+        if (idOf(email) !is LoginId.Email) throw UserError("Type your email.", "login")
+    }
+
+    override suspend fun changePassword(newPassword: String) {
+        delay(latency)
+        me?.let { accounts[it] = newPassword }
+    }
+
+    override suspend fun updatePhone(phone: String) {
+        delay(latency)
+        val digits = phone.filter(Char::isDigit)
+        if (digits.isNotEmpty() && digits.length !in 10..13) throw UserError("Type the full number, like 0300 1234567.", "phone")
+        _session.update { it?.copy(phone = phone.trim()) }
+    }
+
+    override suspend fun deleteAccount(password: String) {
+        delay(latency)
+        val user = me ?: return
+        if (accounts[user] != password) throw UserError("Wrong password.", "password")
+        accounts.remove(user)
+        logout()
+    }
+
+    override suspend fun newRecoveryCode(): String {
+        delay(latency)
+        return "ZP4N-7HRC-2WQA".also { c -> me?.let { codes[it] = c } }
+    }
+
+    override suspend fun logout() { _business.value = null; _session.value = null }
+    override fun businesses(): Flow<List<Business>> = _businesses
+    override suspend fun openBusiness(id: String) { _business.value = _businesses.value.first { it.id == id } }
+
+    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double) {
+        delay(latency)
+        val b = Business(id(), name.trim(), Role.Owner, "Owner · 1 warehouse · $city", trialDaysLeft = 30, kgPerMunn = kgPerMunn)
+        _businesses.update { it + b }
+        _warehouses.value = listOf(Warehouse(id(), warehouse.trim(), city.trim(), 0.0, inCharge = "You"))
+        _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
+        _business.value = b
+    }
+
+    // ---- Business data ---------------------------------------------------------------------
+    private val _sync = MutableStateFlow(SyncStatus())
+    private val _warehouses = MutableStateFlow(SampleData.warehouses)
+    private val _people = MutableStateFlow(SampleData.people)
+    private val _entries = MutableStateFlow(SampleData.entries)
+    private val _trucks = MutableStateFlow(SampleData.trucks)
+    private val _ledgers = MutableStateFlow(SampleData.ledgers)
+    private val _reminders = MutableStateFlow(SampleData.reminders)
+    private val _types = MutableStateFlow(SampleData.expenseTypes)
+    private val _units = MutableStateFlow(SampleData.units)
+    private val _staff = MutableStateFlow(SampleData.staff)
+    private val _changes = MutableStateFlow(SampleData.changes)
+    private val _settings = MutableStateFlow(AppSettings())
+    private val _waiting = MutableStateFlow(emptyList<WaitingEntry>())
+    private var cash = 184_500L
+
+    override fun sync(): Flow<SyncStatus> = _sync
+
+    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses) { people, entries, warehouses ->
+        HomeSummary(
+            cashInHand = cash,
+            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
+            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
+            toGive = 96_300,
+            hasWarehouse = warehouses.isNotEmpty(),
+            hasPeople = people.isNotEmpty(),
+            hasEntries = entries.isNotEmpty(),
+        )
+    }
+
+    /** For previews and screenshots: the offline, first-time and assistant versions of screens. */
+    fun preview(offline: Boolean = false, waiting: Int = 0, role: Role? = null, fresh: Boolean = false) {
+        _sync.value = SyncStatus(online = !offline, waiting = waiting)
+        _waiting.value = if (waiting > 0) SampleData.waiting.take(waiting) else emptyList()
+        if (role != null) _business.update { it?.copy(role = role) }
+        if (fresh) {
+            _people.value = emptyList(); _entries.value = emptyList()
+            _warehouses.value = SampleData.warehouses.take(1).map { it.copy(stockKg = 0.0) }
+        }
+    }
+
+    override fun warehouses(): Flow<List<Warehouse>> = _warehouses
+    override fun people(): Flow<List<Person>> = _people
+    override fun person(id: String): Flow<Person?> = _people.map { list -> list.firstOrNull { it.id == id } }
+    override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
+    override fun entries(day: LocalDate?): Flow<List<Entry>> =
+        _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
+    override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
+    override fun movements(warehouseId: String): Flow<List<Entry>> =
+        _entries.map { list -> list.filter { it.warehouseId == warehouseId && it.weightKg != 0.0 } }
+    override fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth> =
+        _entries.map { list ->
+            val mine = list.filter { it.warehouseId == warehouseId && java.time.YearMonth.from(it.date) == month }
+            // Lahore shows the design's month; the others add up the sample entries.
+            if (warehouseId == "lahore") WarehouseMonth(1_850 * 40.0, 1_550 * 40.0, 64_200)
+            else WarehouseMonth(
+                mine.filter { it.weightKg > 0 }.sumOf { it.weightKg },
+                -mine.filter { it.weightKg < 0 }.sumOf { it.weightKg },
+                mine.filter { it.kind == EntryKind.Expense }.sumOf { -it.amount },
+            )
+        }
+
+    override fun trucks(): Flow<List<Truck>> = _trucks
+    override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
+    override fun slips() = MutableStateFlow(SampleData.slips)
+    override fun reminders(): Flow<List<Reminder>> = _reminders
+    override fun expenseTypes(): Flow<List<ExpenseType>> = _types
+    override fun units(): Flow<List<MeasureUnit>> = _units
+    override fun staff(): Flow<List<StaffMember>> = _staff
+    override fun changes(): Flow<List<Change>> = _changes
+    override fun settings(): Flow<AppSettings> = _settings
+    override fun waiting(): Flow<List<WaitingEntry>> = _waiting
+    override fun backupInfo(): Flow<BackupInfo> = combine(_entries, _waiting) { entries, waiting ->
+        BackupInfo(entries = 1_270 + entries.size, photos = 612, waiting = waiting.size, lastBackup = "today, 8:10 PM")
+    }
+
+    override fun cashDay(day: LocalDate): Flow<CashDay> = _entries.map { list ->
+        val mine = list.filter { it.date == day && it.kind != EntryKind.StockIn && it.status != EntryStatus.Cancelled }
+        val moneyIn = mine.filter { it.amount > 0 }.sumOf { it.amount }
+        val moneyOut = -mine.filter { it.amount < 0 }.sumOf { it.amount }
+        CashDay(cash - moneyIn + moneyOut, moneyIn, moneyOut)
+    }
+
+    override suspend fun monthReport(month: YearMonth): MonthReport {
+        delay(latency)
+        return MonthReport(
+            month, sales = 1_787_100, profit = 374_350, costs = 153_500, boughtKg = 3_900 * 40.0, soldKg = 3_450 * 40.0, trucks = 11,
+            weekly = listOf(62_000, 101_000, 78_000, 133_350),
+            byCity = listOf("Lahore" to 1_480 * 40.0, "Faisalabad" to 960 * 40.0, "Kasur" to 420 * 40.0, "Multan" to 260 * 40.0),
+            topBuyers = listOf("Al-Madina Bricks" to 593_600, "Ghazi Bricks" to 300_000, "Noor Bricks" to 226_000),
+            costsByType = listOf("Truck rent" to 36_000, "Loading labour" to 14_200, "Warehouse rent" to 52_800, "Tea and food" to 4_100),
+            bought = 1_380_000, expenses = 92_000, wages = 61_500, labourers = 31,
+        )
+    }
+
+    override suspend fun search(text: String): List<Entry> {
+        delay(150)
+        val q = text.trim()
+        if (q.isEmpty()) return emptyList()
+        return _entries.value.filter { it.title.contains(q, true) || it.detail.contains(q, true) }
+    }
+
+    private fun addEntry(e: Entry) = _entries.update { listOf(e) + it }
+    private fun changeStock(warehouseId: String, kg: Double) =
+        _warehouses.update { list -> list.map { if (it.id == warehouseId) it.copy(stockKg = it.stockKg + kg) else it } }
+    private fun changePerson(id: String, f: (Person) -> Person) = _people.update { list -> list.map { if (it.id == id) f(it) else it } }
+    private fun warehouse(id: String) = _warehouses.value.first { it.id == id }
+    private fun findPerson(id: String?) = _people.value.firstOrNull { it.id == id }
+
+    override suspend fun saveStockIn(draft: StockInDraft): Entry {
+        delay(latency)
+        if (draft.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        val kg = draft.pickups.sumOf { it.kg }
+        draft.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
+            val bill = list.sumOf { it.bill }
+            changePerson(wid) { it.copy(advanceUsed = it.advanceUsed + bill, balance = it.balance - bill) }
+        }
+        draft.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
+            val wage = findPerson(lid)?.wageFor(list.sumOf { it.kg }) ?: 0L
+            changePerson(lid) { it.copy(wagesEarned = it.wagesEarned + wage, balance = it.balance + wage) }
+        }
+        changeStock(draft.warehouseId, kg)
+        val workshops = draft.pickups.map { it.workshopId }.distinct().size
+        val total = draft.pickups.sumOf { it.bill } + draft.costs.sumOf { it.amount }
+        val e = Entry(
+            id(), EntryKind.StockIn, "Stock in from $workshops workshop${if (workshops > 1) "s" else ""}",
+            "${Fmt.munn(kg)} to ${warehouse(draft.warehouseId).city} · ${draft.labourerIds.size} labourers",
+            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size,
+        )
+        addEntry(e)
+        return e
+    }
+
+    override suspend fun sendTruck(draft: TruckDraft): Truck {
+        delay(latency)
+        val wh = warehouse(draft.warehouseId)
+        if (draft.kg > wh.stockKg) throw UserError("Only ${Fmt.munn(wh.stockKg)} in ${wh.name}.", "kg")
+        val t = Truck(
+            id(), draft.number.uppercase(), draft.warehouseId, draft.ownerId, draft.driver, draft.kg, draft.drops,
+            draft.loadingLabour, draft.rent, draft.rentBy, draft.otherCosts, wh.avgCostPerMunn, TruckStep.OnRoad,
+            draft.date, now(), draft.slipPhotos.size,
+        )
+        _trucks.update { listOf(t) + it }
+        draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
+        changeStock(draft.warehouseId, -draft.kg)
+        addEntry(Entry(id(), EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${t.drops.size} buyers · on road",
+            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, EntryStatus.OnRoad, t.slipPhotos, refId = t.id))
+        return t
+    }
+
+    override suspend fun markDelivered(truckId: String) {
+        delay(latency)
+        _trucks.update { list -> list.map { if (it.id == truckId) it.copy(step = TruckStep.Delivered) else it } }
+    }
+
+    override suspend fun savePayment(draft: PaymentDraft) {
+        delay(latency)
+        if (draft.amount <= 0) throw UserError("Type how much you are giving.", "amount")
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
+        val signed = if (draft.moneyIn) draft.amount else -draft.amount
+        changePerson(p.id) {
+            when {
+                draft.isAdvance && !draft.moneyIn -> it.copy(advanceGiven = it.advanceGiven + draft.amount, balance = it.balance + draft.amount)
+                it.type == PersonType.Buyer -> it.copy(received = it.received + draft.amount, balance = it.balance - draft.amount)
+                else -> it.copy(balance = it.balance - draft.amount, wagesSettled = it.wagesSettled + if (it.type == PersonType.Labourer) draft.amount else 0)
+            }
+        }
+        if (draft.method.name == "Cash") cash += signed
+        _ledgers.update { m ->
+            val old = m[p.id].orEmpty()
+            val bal = (old.firstOrNull()?.balanceAfter ?: 0) + if (draft.isAdvance || draft.moneyIn.not()) draft.amount else -draft.amount
+            m + (p.id to listOf(LedgerLine(id(), if (draft.isAdvance) "Advance given · ${draft.method.label.lowercase()}" else if (draft.moneyIn) "Payment taken · ${draft.method.label.lowercase()}" else "Payment given · ${draft.method.label.lowercase()}",
+                if (draft.photo != null) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photo != null)) + old)
+        }
+        addEntry(Entry(id(), if (draft.moneyIn) EntryKind.MoneyIn else if (draft.isAdvance) EntryKind.Advance else EntryKind.MoneyOut,
+            (if (draft.moneyIn) "Payment from " else if (draft.isAdvance) "Advance to " else "Payment to ") + p.name,
+            draft.method.label.lowercase(), signed, 0.0, draft.date, now(), "You", photos = if (draft.photo != null) 1 else 0))
+    }
+
+    override suspend fun payWages(draft: WagesDraft) {
+        delay(latency)
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
+        if (draft.fromAdvance > p.advanceLeft) throw UserError("He has only ${Fmt.rs(p.advanceLeft)} advance.", "fromAdvance")
+        val total = draft.fromAdvance + draft.cash
+        changePerson(p.id) {
+            it.copy(advanceUsed = it.advanceUsed + draft.fromAdvance, wagesSettled = it.wagesSettled + total, balance = it.balance - total)
+        }
+        cash -= draft.cash
+        addEntry(Entry(id(), EntryKind.Wages, "Wages paid · ${p.name}", if (draft.fromAdvance > 0) "cut from advance" else "cash",
+            -draft.cash, 0.0, LocalDate.now(), now(), "You"))
+    }
+
+    override suspend fun saveExpense(draft: ExpenseDraft) {
+        delay(latency)
+        if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
+        val type = _types.value.firstOrNull { it.id == draft.typeId }?.name ?: "Expense"
+        val to = findPerson(draft.paidToId)?.name?.substringBefore(' ')
+        if (draft.paidNow) cash -= draft.amount
+        addEntry(Entry(id(), EntryKind.Expense, listOfNotNull(type, to).joinToString(" · "), if (draft.paidNow) "cash" else "pay later",
+            -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid))
+    }
+
+    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
+        delay(latency)
+        if (person.name.isBlank()) throw UserError("Type a name.", "name")
+        val saved = person.copy(
+            id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
+            extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
+        )
+        _people.update { list -> if (list.any { it.id == saved.id }) list.map { if (it.id == saved.id) saved else it } else list + saved }
+        return saved
+    }
+
+    override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
+        delay(latency)
+        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
+        val saved = warehouse.copy(id = warehouse.id.ifBlank { id() }, stockKg = openingKg)
+        _warehouses.update { it + saved }
+        return saved
+    }
+
+    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long) {
+        delay(latency)
+        if (fromId == toId) throw UserError("Choose two different warehouses.", "toId")
+        if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}.", "munn")
+        changeStock(fromId, -kg); changeStock(toId, kg)
+        addEntry(Entry(id(), EntryKind.Move, "Moved to ${warehouse(toId).city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
+            -cost, -kg, LocalDate.now(), now(), "You", fromId))
+    }
+
+    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String) {
+        delay(latency)
+        val diff = countedKg - warehouse(warehouseId).stockKg
+        changeStock(warehouseId, diff)
+        addEntry(Entry(id(), EntryKind.Correction, "Correction: sawdust ${reason.lowercase()}", "after weighing", 0, diff, LocalDate.now(), now(), "You", warehouseId))
+        _changes.update { listOf(Change(id(), "Stock · ${warehouse(warehouseId).name}", ChangeKind.Edited, "You", "today ${now()}", Fmt.munn(countedKg - diff), Fmt.munn(countedKg))) + it }
+    }
+
+    override suspend fun cancelEntry(entryId: String, reason: String) {
+        delay(latency)
+        if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
+        val e = _entries.value.firstOrNull { it.id == entryId }
+        _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
+        e?.warehouseId?.let { changeStock(it, -e.weightKg) }
+        _changes.update { listOf(Change(id(), e?.title ?: "Entry", ChangeKind.Cancelled, "You", "today ${now()}", reason = reason)) + it }
+    }
+
+    override suspend fun setExpenseTypeShown(id: String, shown: Boolean) =
+        _types.update { list -> list.map { if (it.id == id) it.copy(shown = shown) else it } }
+
+    override suspend fun addExpenseType(name: String, urdu: String) {
+        delay(latency)
+        if (name.isBlank()) throw UserError("Type a name.", "name")
+        _types.update { it + ExpenseType(id(), name.trim(), urdu.trim()) }
+    }
+
+    override suspend fun orderExpenseTypes(ids: List<String>) =
+        _types.update { list -> ids.mapNotNull { id -> list.firstOrNull { it.id == id } } }
+
+    override suspend fun saveUnit(id: String?, name: String, kg: Double) {
+        delay(latency)
+        if (_units.value.any { it.id != id && it.name.equals(name.trim(), true) }) throw UserError("You already have this unit.", "name")
+        if (id == null) _units.update { it + MeasureUnit(id(), name.trim(), kg) }
+        else _units.update { list -> list.map { if (it.id == id) it.copy(name = name.trim(), kg = kg) else it } }
+    }
+
+    override suspend fun addStaff(
+        name: String, login: String, password: String, role: Role,
+        warehouseIds: List<String>, permissions: Set<Permission>,
+    ) {
+        delay(latency)
+        val id = idOf(login)
+        val user = id.authEmail
+        if (user in accounts) throw UserError("Someone already uses this phone or email.", "login")
+        val names = _warehouses.value.filter { it.id in warehouseIds }.joinToString { it.name }
+        val where = if (warehouseIds.size == 1) "$names warehouse" else names.ifBlank { "No warehouse" }
+        _staff.update { it + StaffMember(id(), name.trim(), id.display, role, where, warehouseIds = warehouseIds, permissions = permissions) }
+        accounts[user] = password
+    }
+
+    override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) =
+        _staff.update { list -> list.map { if (it.id == staffId) it.copy(permissions = if (on) it.permissions + permission else it.permissions - permission) else it } }
+
+    override suspend fun saveSettings(settings: AppSettings) { _settings.value = settings }
+
+    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String) {
+        val p = findPerson(personId)
+        _reminders.update { it + Reminder(id(), note.ifBlank { "Take payment" }, p?.name.orEmpty(), amount, ReminderKind.ToTake, date, personId) }
+    }
+
+    override suspend fun setReminderDone(id: String, done: Boolean) =
+        _reminders.update { list -> list.map { if (it.id == id) it.copy(done = done) else it } }
+
+    override suspend fun retrySync() {
+        _sync.value = _sync.value.copy(problem = null)
+        delay(800)
+        _sync.value = SyncStatus()
+        _waiting.value = emptyList()
+    }
+
+}

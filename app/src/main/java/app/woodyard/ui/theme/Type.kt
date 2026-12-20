@@ -1,34 +1,45 @@
 package app.woodyard.ui.theme
 
-import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.woodyard.app.AppLanguage
+import app.woodyard.platform.JakartaSans
+import app.woodyard.platform.NastaliqUrdu
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+/**
+ * Shorthand for a text style: `ts(14, 600)` reads like the CSS in the design.
+ * In Urdu it switches to Noto Nastaliq with the extra line height the design asks for.
+ */
+fun ts(
+    size: Int,
+    weight: Int = 400,
+    color: androidx.compose.ui.graphics.Color = Wy.Text,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+) = TextStyle(
+    fontFamily = if (AppLanguage.urdu) NastaliqUrdu else JakartaSans,
+    fontSize = size.sp,
+    fontWeight = FontWeight(weight),
+    color = color,
+    letterSpacing = if (AppLanguage.urdu) TextUnit.Unspecified else letterSpacing,
+    lineHeight = if (AppLanguage.urdu) (size * 2).sp else lineHeight,
 )
+
+/** Type scale from the Design system board, section 03. */
+object WyType {
+    // These read the language each time, so they are getters.
+    val Display get() = ts(36, 800, letterSpacing = (-0.02).em)
+    val Amount get() = ts(40, 800, letterSpacing = (-0.02).em)
+    val TabTitle get() = ts(22, 800)
+    val TopBar get() = ts(20, 700)
+    val Section get() = ts(15, 700)
+    val Body get() = ts(14, 600)
+    val Label get() = ts(13, 600, Wy.Label)
+    val Muted get() = ts(13, 400, Wy.Muted)
+    val Caption get() = ts(12, 400, Wy.Muted)
+    val Button get() = ts(16, 700)
+}
+

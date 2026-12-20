@@ -1,0 +1,225 @@
+package app.woodyard.data
+
+import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.PayMethod
+import app.woodyard.data.model.Truck
+import app.woodyard.data.model.TruckStep
+import app.woodyard.data.model.Warehouse
+import app.woodyard.util.Fmt
+import java.time.LocalDate
+
+/** Changes to one person's running totals. Every field is *added* (Firestore `FieldValue.increment`). */
+data class PersonDelta(
+    val balance: Long = 0,
+    val advanceGiven: Long = 0,
+    val advanceUsed: Long = 0,
+    val wagesEarned: Long = 0,
+    val wagesSettled: Long = 0,
+    val sold: Long = 0,
+    val received: Long = 0,
+) {
+    operator fun plus(o: PersonDelta) = PersonDelta(
+        balance + o.balance, advanceGiven + o.advanceGiven, advanceUsed + o.advanceUsed,
+        wagesEarned + o.wagesEarned, wagesSettled + o.wagesSettled, sold + o.sold, received + o.received,
+    )
+    operator fun unaryMinus() = PersonDelta(-balance, -advanceGiven, -advanceUsed, -wagesEarned, -wagesSettled, -sold, -received)
+
+    /** Only the fields that change, for the write and for undoing it on cancel. */
+    fun asMap(): Map<String, Long> = mapOf(
+        "balance" to balance, "advanceGiven" to advanceGiven, "advanceUsed" to advanceUsed,
+        "wagesEarned" to wagesEarned, "wagesSettled" to wagesSettled, "sold" to sold, "received" to received,
+    ).filterValues { it != 0L }
+
+    companion object {
+        fun from(map: Map<String, Any?>) = PersonDelta(
+            map.long("balance"), map.long("advanceGiven"), map.long("advanceUsed"),
+            map.long("wagesEarned"), map.long("wagesSettled"), map.long("sold"), map.long("received"),
+        )
+        private fun Map<String, Any?>.long(k: String) = (this[k] as? Number)?.toLong() ?: 0L
+    }
+}
+
+/** Which running number a ledger line moves; the ledger shows it after the line. */
+enum class Measure(val label: String) { Balance("Bal"), AdvanceLeft("Advance left"), WagesDue("Wages due") }
+
+/** One line written to `people/{id}/lines`. The running balance is worked out when reading. */
+data class LedgerPost(
+    val personId: String,
+    val title: String,
+    val detail: String,
+    val change: Long,
+    val measure: Measure = Measure.Balance,
+    val hasSlip: Boolean = false,
+)
+
+/**
+ * Everything one save changes, worked out once from a draft. The Firestore repository writes a
+ * posting in one batch (works offline, no transaction needed) and stores its effects on the entry,
+ * so cancelling an entry writes the exact opposite.
+ */
+data class Posting(
+    val kind: EntryKind,
+    val title: String,
+    val detail: String,
+    val amount: Long,
+    val weightKg: Double,
+    val date: LocalDate,
+    val warehouseId: String? = null,
+    val status: EntryStatus = EntryStatus.Done,
+    val photos: List<String> = emptyList(),
+    val refId: String? = null,
+    val people: Map<String, PersonDelta> = emptyMap(),
+    val ledger: List<LedgerPost> = emptyList(),
+    /** Warehouse id → kg added (negative = taken out). */
+    val stock: Map<String, Double> = emptyMap(),
+    /** Cash in hand change. */
+    val cash: Long = 0,
+    /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.Lahore`). */
+    val month: Map<String, Double> = emptyMap(),
+    /** Extra fields kept on the entry document (pick-ups, drops, costs). */
+    val payload: Map<String, Any?> = emptyMap(),
+    /** People this entry is about; Search and ledgers use it. */
+    val personIds: List<String> = people.keys.toList(),
+)
+
+/** The business rules for every save, in one place, with no Firebase code (easy to test). */
+object Postings {
+
+    private fun week(d: LocalDate) = ((d.dayOfMonth - 1) / 7).coerceAtMost(3)
+    private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
+
+    fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
+        if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        val kg = d.pickups.sumOf { it.kg }
+        val deltas = mutableMapOf<String, PersonDelta>()
+        val lines = mutableListOf<LedgerPost>()
+        d.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
+            val bill = list.sumOf { it.bill }
+            deltas[wid] = (deltas[wid] ?: PersonDelta()) + PersonDelta(balance = -bill, advanceUsed = bill)
+            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", "${warehouse.city} warehouse", -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty())
+        }
+        var wages = 0L
+        d.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
+            val wage = people[lid]?.wageFor(list.sumOf { it.kg }, kgPerMunn) ?: 0L
+            wages += wage
+            deltas[lid] = (deltas[lid] ?: PersonDelta()) + PersonDelta(balance = wage, wagesEarned = wage)
+            lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(list.sumOf { it.kg }), wage, Measure.WagesDue)
+        }
+        val bills = d.pickups.sumOf { it.bill }
+        val costs = d.costs.sumOf { it.amount }
+        val workshops = d.pickups.map { it.workshopId }.distinct()
+        val byCity = d.pickups.groupBy { people[it.workshopId]?.city ?: "Other" }
+            .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
+        return Posting(
+            EntryKind.StockIn, "Stock in from ${plural(workshops.size, "workshop")}",
+            "${Fmt.munn(kg)} to ${warehouse.city} · ${plural(d.labourerIds.size, "labourer")}",
+            -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg), cash = -costs,
+            month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
+            payload = mapOf(
+                "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn) },
+                "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
+                "labourerIds" to d.labourerIds, "note" to d.note,
+            ),
+        )
+    }
+
+    fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse): Posting {
+        if (t.kg > warehouse.stockKg) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
+        val deltas = t.drops.associate { it.buyerId to PersonDelta(balance = it.amount, sold = it.amount) }
+        val lines = t.drops.map { LedgerPost(it.buyerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn", it.amount, hasSlip = t.slipPhotos > 0) }
+        val buyers = t.drops.associate { "topBuyers.${people[it.buyerId]?.name ?: it.buyerId}" to it.amount.toDouble() }
+        return Posting(
+            EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · on road",
+            t.sale, -t.kg, t.date, warehouse.id, EntryStatus.OnRoad, refId = t.id,
+            people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg), cash = -t.costs,
+            month = mapOf(
+                "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to 1.0, "profit" to t.profit.toDouble(),
+                "costs" to t.costs.toDouble(), "weekly.${week(t.date)}" to t.profit.toDouble(),
+            ) + buyers,
+        )
+    }
+
+    fun payment(d: PaymentDraft, p: Person): Posting {
+        if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        val advance = d.isAdvance && !d.moneyIn
+        val delta = when {
+            advance -> PersonDelta(balance = d.amount, advanceGiven = d.amount)
+            p.type == PersonType.Buyer -> PersonDelta(balance = -d.amount, received = d.amount)
+            p.type == PersonType.Labourer && !d.moneyIn -> PersonDelta(balance = -d.amount, wagesSettled = d.amount)
+            d.moneyIn -> PersonDelta(balance = d.amount)
+            else -> PersonDelta(balance = -d.amount)
+        }
+        val how = d.method.label.lowercase()
+        val title = when { advance -> "Advance given · $how"; d.moneyIn -> "Payment taken · $how"; else -> "Payment given · $how" }
+        val signed = if (d.moneyIn) d.amount else -d.amount
+        return Posting(
+            if (d.moneyIn) EntryKind.MoneyIn else if (advance) EntryKind.Advance else EntryKind.MoneyOut,
+            (if (d.moneyIn) "Payment from " else if (advance) "Advance to " else "Payment to ") + p.name,
+            how, signed, 0.0, d.date, photos = listOfNotNull(d.photo), refId = d.linkTo,
+            people = mapOf(p.id to delta),
+            ledger = listOf(LedgerPost(p.id, title, if (d.photo != null) "Receipt photo" else "", delta.balance,
+                if (advance && p.type == PersonType.Workshop) Measure.AdvanceLeft else Measure.Balance, d.photo != null)),
+            cash = if (d.method == PayMethod.Cash) signed else 0,
+            payload = mapOf("method" to d.method.name),
+        )
+    }
+
+    fun wages(d: WagesDraft, p: Person): Posting {
+        if (d.fromAdvance > p.advanceLeft) throw UserError("Only ${Fmt.rs(p.advanceLeft)} advance is left.", "fromAdvance")
+        val total = d.fromAdvance + d.cash
+        if (total <= 0) throw UserError("Type the amount.", "cash")
+        return Posting(
+            EntryKind.Wages, "Wages paid · ${p.name}", if (d.fromAdvance > 0) "cut from advance" else "cash",
+            -d.cash, 0.0, LocalDate.now(),
+            people = mapOf(p.id to PersonDelta(balance = -total, advanceUsed = d.fromAdvance, wagesSettled = total)),
+            ledger = listOf(LedgerPost(p.id, "Wages paid", if (d.fromAdvance > 0) "${Fmt.rs(d.fromAdvance)} from advance" else "cash", -total, Measure.WagesDue)),
+            cash = -d.cash,
+        )
+    }
+
+    fun expense(d: ExpenseDraft, typeName: String, paidTo: Person?): Posting {
+        if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        return Posting(
+            EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),
+            if (d.paidNow) "cash" else "pay later", -d.amount, 0.0, d.date, d.warehouseId,
+            if (d.paidNow) EntryStatus.Paid else EntryStatus.Unpaid, listOfNotNull(d.photo), d.truckId,
+            // Pay later: we owe them, so it goes on their ledger.
+            people = if (!d.paidNow && paidTo != null) mapOf(paidTo.id to PersonDelta(balance = d.amount)) else emptyMap(),
+            ledger = if (!d.paidNow && paidTo != null) listOf(LedgerPost(paidTo.id, typeName, "to pay", d.amount)) else emptyList(),
+            cash = if (d.paidNow) -d.amount else 0,
+            month = mapOf("expenses" to d.amount.toDouble(), "costsByType.$typeName" to d.amount.toDouble(), "profit" to -d.amount.toDouble()),
+            payload = mapOf("typeId" to d.typeId),
+        )
+    }
+
+    fun move(from: Warehouse, to: Warehouse, kg: Double, truck: String?, cost: Long): Posting {
+        if (from.id == to.id) throw UserError("Choose two different warehouses.", "toId")
+        if (kg <= 0) throw UserError("Type the weight.", "munn")
+        if (kg > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.name}.", "munn")
+        return Posting(
+            EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
+            -cost, -kg, LocalDate.now(), from.id,
+            stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
+            month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),
+        )
+    }
+
+    fun correction(w: Warehouse, countedKg: Double, reason: String): Posting {
+        val diff = countedKg - w.stockKg
+        return Posting(
+            EntryKind.Correction, "Correction: sawdust ${reason.lowercase()}", "after weighing", 0, diff, LocalDate.now(), w.id,
+            stock = mapOf(w.id to diff), payload = mapOf("countedKg" to countedKg, "reason" to reason),
+        )
+    }
+
+    /** Truck as saved when it leaves: on the road, with the warehouse's average cost. */
+    fun newTruck(id: String, d: TruckDraft, warehouse: Warehouse) = Truck(
+        id, d.number.trim().uppercase(), d.warehouseId, d.ownerId, d.driver.trim(), d.kg, d.drops,
+        d.loadingLabour, d.rent, d.rentBy, d.otherCosts, warehouse.avgCostPerMunn, TruckStep.OnRoad, d.date,
+        slipPhotos = d.slipPhotos.size,
+    )
+}

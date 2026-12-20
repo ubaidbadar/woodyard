@@ -1,0 +1,142 @@
+package app.woodyard.ui.form
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
+
+/** Loading / message / error of the last submit. Mirrors `FormStatus` from the React Form. */
+data class FormStatus(val loading: Boolean = false, val message: String? = null, val error: String? = null)
+
+/** A registered field: what an input needs to show and change one value. Like react-hook-form's `register`. */
+@Stable
+class Field<T>(private val form: FormState, val name: String) {
+    @Suppress("UNCHECKED_CAST")
+    var value: T
+        get() = form.values[name] as T
+        set(v) = form.setValue(name, v)
+    val error: String? get() = form.errors[name]
+    val onChange: (T) -> Unit = { value = it }
+}
+
+/** All state of one form. Values live here so a submit can read every field at once. */
+@Stable
+class FormState(private val defaults: Map<String, Any?>) {
+    internal val values = mutableStateMapOf<String, Any?>().apply { putAll(defaults) }
+    val errors = mutableStateMapOf<String, String>()
+    var status by mutableStateOf(FormStatus())
+        internal set
+    val isDirty: Boolean get() = defaults.any { (k, v) -> values[k] != v }
+
+    fun <T> register(name: String): Field<T> = Field(this, name)
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> watch(name: String): T = values[name] as T
+
+    fun setValue(name: String, value: Any?) {
+        values[name] = value
+        errors.remove(name)
+    }
+
+    fun setError(name: String, message: String) { errors[name] = message }
+
+    fun reset() {
+        values.clear(); values.putAll(defaults); errors.clear(); status = FormStatus()
+    }
+
+    fun snapshot(): FormValues = FormValues(values.toMap())
+}
+
+/** Read-only values handed to `onSubmit`. */
+class FormValues(val map: Map<String, Any?>) {
+    fun string(name: String) = (map[name] as? String).orEmpty().trim()
+    fun number(name: String) = string(name).replace(",", "").toDoubleOrNull() ?: 0.0
+    fun bool(name: String) = map[name] as? Boolean ?: false
+    @Suppress("UNCHECKED_CAST")
+    fun <T> get(name: String) = map[name] as T
+}
+
+/** Tools given to `onSubmit`, same names as the React version. */
+class SubmitScope internal constructor(
+    val data: FormValues,
+    private val form: FormState,
+) {
+    fun onProgress(message: String) { form.status = FormStatus(loading = true, message = message) }
+    fun onSuccess(message: String? = null) { form.status = FormStatus(message = message) }
+    fun onError(error: Throwable) { form.status = FormStatus(error = error.message ?: "Something went wrong") }
+    fun onError(message: String) { form.status = FormStatus(error = message) }
+    fun setError(name: String, message: String) { form.status = FormStatus(); form.setError(name, message) }
+    fun setValue(name: String, value: Any?) = form.setValue(name, value)
+    fun onReset() = form.reset()
+}
+
+/** What the form's content can use. Like the object the React Form passes to `component`. */
+@Stable
+class FormScope internal constructor(val form: FormState, val submit: () -> Unit) {
+    val errors get() = form.errors
+    val loading get() = form.status.loading
+    val message get() = form.status.message
+    val error get() = form.status.error
+    fun <T> register(name: String) = form.register<T>(name)
+    fun <T> watch(name: String) = form.watch<T>(name)
+    fun setValue(name: String, value: Any?) = form.setValue(name, value)
+}
+
+/**
+ * The one form used for every submit in the app.
+ *
+ * ```
+ * Form(
+ *   defaultValues = mapOf("login" to "", "password" to ""),
+ *   schema = schema { required("login", "Type your phone or email") },
+ *   onSubmit = { auth.login(data.string("login"), data.string("password")); onSuccess() },
+ * ) { TextInput(register("login"), "Phone or email"); PrimaryButton("Log in", loading = loading, onClick = submit) }
+ * ```
+ */
+@Composable
+fun Form(
+    defaultValues: Map<String, Any?> = emptyMap(),
+    schema: Schema? = null,
+    onValidationError: ((Map<String, String>) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    onSubmit: suspend SubmitScope.() -> Unit,
+    content: @Composable FormScope.() -> Unit,
+) {
+    val form = remember { FormState(defaultValues) }
+    val scope = rememberCoroutineScope()
+
+    val submit: () -> Unit = submit@{
+        if (form.status.loading) return@submit
+        val values = form.snapshot()
+        val problems = schema?.validate(values).orEmpty()
+        form.errors.clear()
+        if (problems.isNotEmpty()) {
+            form.errors.putAll(problems)
+            form.status = FormStatus(error = "Check the red fields.")
+            onValidationError?.invoke(problems)
+            return@submit
+        }
+        form.status = FormStatus(loading = true)
+        scope.launch {
+            val tools = SubmitScope(values, form)
+            try {
+                tools.onSubmit()
+                if (form.status.loading) form.status = FormStatus()
+            } catch (e: Throwable) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val field = (e as? app.woodyard.data.UserError)?.field
+                if (field != null) tools.setError(field, e.message.orEmpty()) else tools.onError(e)
+            }
+        }
+    }
+    val formScope = remember(form) { FormScope(form, submit) }
+    Column(modifier) { formScope.content() }
+}
+

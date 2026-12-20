@@ -1,0 +1,80 @@
+package app.woodyard.data.firebase
+
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreSettings
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.PersistentCacheSettings
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+/**
+ * The only place that creates Firebase objects. Firestore keeps a copy of everything on the
+ * phone (persistent cache), so screens open instantly, work with no internet, and writes made
+ * offline are sent later by themselves.
+ */
+internal object Fire {
+    val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
+
+    val db: FirebaseFirestore by lazy {
+        FirebaseFirestore.getInstance().apply {
+            firestoreSettings = FirebaseFirestoreSettings.Builder()
+                .setLocalCacheSettings(PersistentCacheSettings.newBuilder().setSizeBytes(CACHE_BYTES).build())
+                .build()
+            // Lets offline queries on the cache use indexes, so big lists stay fast without internet.
+            persistentCacheIndexManager?.enableIndexAutoCreation()
+        }
+    }
+
+    private const val CACHE_BYTES = 200L * 1024 * 1024
+}
+
+/**
+ * Firestore layout. Every business is its own workspace, so a business can later be sold as
+ * a separate SaaS account and security rules only need "is this user in this business".
+ *
+ * ```
+ * users/{uid}                         name, login, phone, businesses{bid: {name, role}}
+ * recovery/{authEmail}                uid, vault (password locked with the recovery code)
+ * businesses/{bid}                    name, ownerUid, kgPerMunn, cash, entryCount, photoCount, settings{}
+ *   staff/{uid}                       name, login, role, warehouseIds[], permissions[]
+ *   people/{id}                       name, type, city ... balance, advanceGiven ... (running totals)
+ *     lines/{id}                      one ledger line: title, change, measure, createdAt
+ *   warehouses/{id}                   name, city, stockKg (running), avgCostPerMunn
+ *   entries/{id}                      day book: kind, day "2026-12-19", month "2026-12", amount, effects{}
+ *   trucks/{id}                       number, drops[], costs, step
+ *   months/{yyyy-MM}                  counters for Reports: sales, profit, byCity{}, topBuyers{}...
+ *   days/{yyyy-MM-dd}                 cash counters for the Day book: moneyIn, moneyOut
+ *   warehouseMonths/{wid}_{yyyy-MM}   inKg, outKg, costs
+ *   reminders/{id}, expenseTypes/{id}, units/{id}, changes/{id}
+ * ```
+ *
+ * Totals are kept with `FieldValue.increment` in the same batch as the entry, so screens read
+ * one small document instead of adding up hundreds of entries (fewer reads, lower cost).
+ */
+internal object Paths {
+    fun user(uid: String) = Fire.db.collection("users").document(uid)
+    fun recovery(authEmail: String) = Fire.db.collection("recovery").document(authEmail)
+    fun business(bid: String) = Fire.db.collection("businesses").document(bid)
+}
+
+/** A live query as a Flow. The listener is removed when nobody collects any more. */
+internal fun Query.live(metadata: Boolean = false): Flow<QuerySnapshot> = callbackFlow {
+    val reg = addSnapshotListener(if (metadata) MetadataChanges.INCLUDE else MetadataChanges.EXCLUDE) { snap, error ->
+        if (error != null) close(error) else if (snap != null) trySend(snap)
+    }
+    awaitClose { reg.remove() }
+}
+
+/** A live document as a Flow. */
+internal fun DocumentReference.live(metadata: Boolean = false): Flow<DocumentSnapshot> = callbackFlow {
+    val reg = addSnapshotListener(if (metadata) MetadataChanges.INCLUDE else MetadataChanges.EXCLUDE) { snap, error ->
+        if (error != null) close(error) else if (snap != null) trySend(snap)
+    }
+    awaitClose { reg.remove() }
+}

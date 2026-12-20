@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// WoodYard: every business is its own workspace. A user can read and write a business only
+// when businesses/{bid}/staff/{uid} exists for them. What staff may do comes from that document.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function staffPath(bid) { return /databases/$(database)/documents/businesses/$(bid)/staff/$(request.auth.uid); }
+    function isMember(bid) { return signedIn() && exists(staffPath(bid)); }
+    function staff(bid) { return get(staffPath(bid)).data; }
+    function isOwner(bid) { return isMember(bid) && staff(bid).role == 'Owner'; }
+    function may(bid, permission) { return isOwner(bid) || (isMember(bid) && permission in staff(bid).permissions); }
+
+    // Private profile: name, login, phone, recovery code, list of businesses.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Password locked with the recovery code (see RecoveryVault). Anyone may read one document
+    // by its exact id (needed before logging in); nobody may list them.
+    match /recovery/{authEmail} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn() && request.auth.token.email == authEmail
+        && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && request.auth.token.email == authEmail;
+    }
+
+    match /businesses/{bid} {
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow read: if isMember(bid);
+      // Counters (cash, entryCount) change with every entry, so every member may update them.
+      allow update: if isMember(bid) && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /staff/{uid} {
+        allow read: if isMember(bid);
+        // The owner's own staff document is written in the same batch as the business.
+        allow create: if isOwner(bid)
+          || (signedIn() && uid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/businesses/$(bid)).data.ownerUid == request.auth.uid);
+        allow update, delete: if isOwner(bid);
+      }
+
+      // Entries are never deleted, only cancelled.
+      match /entries/{id} {
+        allow read: if isMember(bid);
+        allow create: if may(bid, 'AddEntries') || may(bid, 'AddMoney');
+        allow update: if may(bid, 'EditOld') || (isMember(bid) && resource.data.byUid == request.auth.uid);
+        allow delete: if false;
+      }
+
+      match /changes/{id} {
+        allow read: if isMember(bid);
+        allow create: if isMember(bid);
+        allow update, delete: if false;
+      }
+
+      match /{collection}/{doc=**} {
+        allow read, write: if isMember(bid);
+      }
+    }
+  }
+}

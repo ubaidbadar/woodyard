@@ -1,0 +1,86 @@
+package app.woodyard.feature.people
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.woodyard.app.useRepo
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.useLive
+import app.woodyard.feature.common.balanceLabel
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.ui.components.Avatar
+import app.woodyard.ui.components.BalanceText
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.EmptyState
+import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.MainTab
+import app.woodyard.ui.components.QueryView
+import app.woodyard.ui.components.SearchBar
+import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.TabScreen
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Wy
+import app.woodyard.util.Fmt
+
+/** Filter chips on People. null = everyone. */
+private val filters = listOf(null, PersonType.Workshop, PersonType.Buyer, PersonType.Labourer)
+
+/** People tab: search, type chips, one list. The search text and chip live only in [PeopleList]. */
+@Composable
+fun PeopleScreen() {
+    val router = LocalRouter.current
+    TabScreen(
+        MainTab.People,
+        header = { TabHeader("People") { IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text) } },
+    ) { PeopleList() }
+}
+
+@Composable
+private fun PeopleList() {
+    val repo = useRepo()
+    var text by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf<PersonType?>(null) }
+    QueryView(useLive { repo.people() }) { people ->
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SearchBar(text, { text = it }, "Name, phone or city")
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                filters.forEach { f ->
+                    val count = if (f == null) people.size else people.count { f in it.types }
+                    Chip("${f?.plural ?: "All"} $count", type == f, { type = f })
+                }
+            }
+            val shown = people.filter { p ->
+                (type == null || type in p.types) &&
+                    (text.isBlank() || listOf(p.name, p.phone, p.city).any { it.contains(text.trim(), ignoreCase = true) })
+            }
+            if (shown.isEmpty()) EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
+            else Card { shown.forEachIndexed { i, p -> PersonRow(p, i == shown.lastIndex) } }
+        }
+    }
+}
+
+@Composable
+internal fun PersonRow(p: Person, last: Boolean) {
+    val router = LocalRouter.current
+    ListRow(
+        p.name,
+        subtitle = "${p.type.label} · ${p.city}",
+        last = last,
+        onClick = { router.push(Route.Ledger(p.id)) },
+        leading = { Avatar(Fmt.initials(p.name), p.type.tone, 42.dp) },
+        trailing = { p.balanceLabel()?.let { (text, color) -> BalanceText(text, color) } },
+    )
+}

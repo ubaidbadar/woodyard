@@ -1,0 +1,58 @@
+package app.woodyard.feature.common
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.woodyard.data.model.WeightUnit
+import app.woodyard.ui.components.FieldLabel
+import app.woodyard.ui.components.SegmentedTabs
+import app.woodyard.ui.components.WeightInput
+import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.form.FormValues
+import app.woodyard.ui.theme.WyType
+import app.woodyard.util.Fmt
+
+/** Default values for [WeightFields]: `mapOf(...) + weightDefaults()`. */
+fun weightDefaults(kg: Double? = null, unit: WeightUnit = WeightUnit.Munn): Map<String, Any?> = mapOf(
+    "unit" to unit,
+    "munn" to (kg?.let { Fmt.num(it / Fmt.KG_PER_MUNN).replace(",", "") } ?: ""),
+    "kg" to "",
+)
+
+/** The weight typed in [WeightFields], in kg. "120 munn + 30 kg" = 4,830 kg. */
+fun FormValues.weightKg(): Double = when (get<WeightUnit>("unit")) {
+    WeightUnit.Munn -> number("munn") * Fmt.KG_PER_MUNN
+    WeightUnit.Kg -> number("kg")
+    WeightUnit.Mixed -> number("munn") * Fmt.KG_PER_MUNN + number("kg")
+}
+
+/** Error goes under the box the person types in. */
+fun FormValues.weightField() = if (get<WeightUnit>("unit") == WeightUnit.Kg) "kg" else "munn"
+
+/**
+ * Munn | Kg | Munn + Kg tabs, then the boxes for that unit. [extra] sits in the same row
+ * (the rate on Add pick-up). Under it, the total in munn when both boxes are used.
+ */
+@Composable
+fun FormScope.WeightFields(label: String, extra: (@Composable RowScope.() -> Unit)? = null) {
+    val unit = register<WeightUnit>("unit")
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        FieldLabel(label)
+        SegmentedTabs(WeightUnit.entries.map { it to it.label }, unit.value, unit.onChange)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (unit.value != WeightUnit.Kg) WeightInput(register("munn"), "Munn", Modifier.weight(1f), unit = "")
+        if (unit.value != WeightUnit.Munn) WeightInput(register("kg"), "Kg", Modifier.weight(1f), unit = "")
+        if (unit.value != WeightUnit.Mixed) extra?.invoke(this)
+    }
+    if (unit.value == WeightUnit.Mixed) {
+        val kg = form.snapshot().weightKg()
+        if (kg > 0) Text("= ${Fmt.munn(kg)}", style = WyType.Muted)
+        if (extra != null) Row(content = extra)
+    }
+}

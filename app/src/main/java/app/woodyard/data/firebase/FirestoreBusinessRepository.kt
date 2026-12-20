@@ -1,0 +1,500 @@
+package app.woodyard.data.firebase
+
+import android.content.Context
+import app.woodyard.data.BusinessRepository
+import app.woodyard.data.CashDay
+import app.woodyard.data.ExpenseDraft
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.LoginId
+import app.woodyard.data.Measure
+import app.woodyard.data.MonthReport
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.PersonDelta
+import app.woodyard.data.Posting
+import app.woodyard.data.Postings
+import app.woodyard.data.StockInDraft
+import app.woodyard.data.SyncStatus
+import app.woodyard.data.TruckDraft
+import app.woodyard.data.UserError
+import app.woodyard.data.WagesDraft
+import app.woodyard.data.WarehouseMonth
+import app.woodyard.data.model.AppSettings
+import app.woodyard.data.model.BackupInfo
+import app.woodyard.data.model.Change
+import app.woodyard.data.model.ChangeKind
+import app.woodyard.data.model.Entry
+import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.ExpenseType
+import app.woodyard.data.model.LedgerLine
+import app.woodyard.data.model.MeasureUnit
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Reminder
+import app.woodyard.data.model.ReminderKind
+import app.woodyard.data.model.Role
+import app.woodyard.data.model.Slip
+import app.woodyard.data.model.SlipKind
+import app.woodyard.data.model.StaffMember
+import app.woodyard.data.model.Truck
+import app.woodyard.data.model.TruckStep
+import app.woodyard.data.model.WaitReason
+import app.woodyard.data.model.WaitingEntry
+import app.woodyard.data.model.Warehouse
+import app.woodyard.util.Fmt
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Firestore version of [BusinessRepository] for the open business.
+ *
+ * Rules it follows to keep reads low and work offline:
+ * - Every list is ONE snapshot listener, shared by all components that use it ([shared]).
+ *   Ten widgets showing people = one listener, not ten.
+ * - Totals live in counter documents updated with `FieldValue.increment` in the same batch
+ *   as the entry, so Home, Reports and the Day book read 1-2 small documents.
+ * - Writes use batches, never transactions: batches work offline and are sent later;
+ *   transactions need the server.
+ * - Saves do not wait for the server (`commit()` is not awaited) so the app never hangs
+ *   in a warehouse with no signal. The listeners show the change at once from the cache.
+ */
+class FirestoreBusinessRepository(
+    context: Context,
+    private val auth: FirebaseAuthRepository,
+) : BusinessRepository {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val device = context.getSharedPreferences("woodyard-device", Context.MODE_PRIVATE)
+    private val cache = ConcurrentHashMap<String, Flow<*>>()
+
+    private val bid get() = auth.business.value?.id ?: throw UserError("Open a business first.")
+    private val biz get() = Paths.business(bid)
+    private fun col(name: String): CollectionReference = biz.collection(name)
+    private val me get() = auth.session.value
+    private val myName get() = if (me == null) "" else "You"
+
+    /** One listener per business + key, kept 5 s after the last screen leaves (no re-read on quick back/forward). */
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> shared(key: String, make: () -> Flow<T>): Flow<T> =
+        cache.getOrPut("$bid/$key") { make().shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1) } as Flow<T>
+
+    private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+
+    // ---- Reading -----------------------------------------------------------------------------
+
+    private val businessDoc get() = shared("doc") { biz.live(metadata = true) }
+
+    override fun sync(): Flow<SyncStatus> = combine(businessDoc, waiting()) { doc, waiting ->
+        SyncStatus(online = !doc.metadata.isFromCache, waiting = waiting.size)
+    }
+
+    override fun people(): Flow<List<Person>> = shared("people") { col("people").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson() } } }
+    override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
+    override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") { col("warehouses").live().map { s -> s.documents.map { it.toWarehouse() }.sortedBy { it.name } } }
+    override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live().map { s -> s.documents.map { it.toTruck() } } }
+    override fun truck(id: String): Flow<Truck?> = shared("truck/$id") { col("trucks").document(id).live().map { if (it.exists()) it.toTruck() else null } }
+    override fun reminders(): Flow<List<Reminder>> = shared("reminders") { col("reminders").orderBy("day").live().map { s -> s.documents.map { it.toReminder() } } }
+    override fun expenseTypes(): Flow<List<ExpenseType>> = shared("types") { col("expenseTypes").orderBy("order").live().map { s -> s.documents.map { it.toExpenseType() } } }
+    override fun units(): Flow<List<MeasureUnit>> = shared("units") { col("units").live().map { s -> s.documents.map { it.toUnit() }.sortedWith(compareByDescending<MeasureUnit> { it.main }.thenBy { it.kg }) } }
+    override fun staff(): Flow<List<StaffMember>> = shared("staff") { col("staff").live().map { s -> s.documents.map { it.toStaff(me?.userId) }.sortedByDescending { it.role == Role.Owner } } }
+    override fun changes(): Flow<List<Change>> = shared("changes") { col("changes").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live().map { s -> s.documents.map { it.toChange() } } }
+
+    /** Recent entries, newest first. Day book, Home and Search filter this one list. */
+    private fun recent(): Flow<List<DocumentSnapshot>> = shared("entries") {
+        col("entries").orderBy("createdAt", Query.Direction.DESCENDING).limit(RECENT).live(metadata = true).map { it.documents }
+    }
+
+    override fun entries(day: LocalDate?): Flow<List<Entry>> =
+        if (day == null || day >= LocalDate.now().minusDays(7)) recent().map { docs -> docs.map { it.toEntry() }.filter { day == null || it.date == day } }
+        else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
+
+    override fun entry(id: String): Flow<Entry?> = shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) it.toEntry() else null } }
+
+    override fun movements(warehouseId: String): Flow<List<Entry>> = shared("moves/$warehouseId") {
+        col("entries").whereEqualTo("warehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(100)
+            .live().map { s -> s.documents.map { it.toEntry() }.filter { it.weightKg != 0.0 } }
+    }
+
+    override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {
+        combine(person(personId), col("people").document(personId).collection("lines").orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()) { p, s ->
+            // Running balance, newest first: start from the person's totals and step back.
+            val now = mutableMapOf(
+                Measure.Balance to (p?.balance ?: 0), Measure.AdvanceLeft to (p?.advanceLeft ?: 0), Measure.WagesDue to (p?.wagesDue ?: 0),
+            )
+            s.documents.map { d ->
+                val measure = Measure.entries.firstOrNull { it.name == d.getString("measure") } ?: Measure.Balance
+                val change = d.getLong("change") ?: 0
+                val cancelled = d.getBoolean("cancelled") ?: false
+                val after = now.getValue(measure)
+                if (!cancelled) now[measure] = after - change
+                LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), change, after,
+                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label)
+            }
+        }
+    }
+
+    override fun home(): Flow<HomeSummary> = combine(businessDoc, people(), warehouses()) { doc, people, warehouses ->
+        HomeSummary(
+            cashInHand = doc.getLong("cash") ?: 0,
+            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
+            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
+            toGive = people.sumOf { p ->
+                when (p.type) {
+                    PersonType.Buyer -> (-p.balance).coerceAtLeast(0)
+                    PersonType.Workshop -> (-p.balance).coerceAtLeast(0)
+                    else -> p.balance.coerceAtLeast(0)
+                }
+            },
+            hasWarehouse = warehouses.isNotEmpty(),
+            hasPeople = people.isNotEmpty(),
+            hasEntries = (doc.getLong("entryCount") ?: 0) > 0,
+        )
+    }
+
+    override fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth> =
+        shared("wm/$warehouseId/$month") { col("warehouseMonths").document("${warehouseId}_$month").live() }.map {
+            WarehouseMonth(it.getDouble("inKg") ?: 0.0, it.getDouble("outKg") ?: 0.0, it.getLong("costs") ?: 0)
+        }
+
+    /** Opening = cash now − what came in and went out from that day until today (a handful of day documents). */
+    override fun cashDay(day: LocalDate): Flow<CashDay> =
+        combine(businessDoc, shared("days/$day") { col("days").whereGreaterThanOrEqualTo(FieldPath.documentId(), day.toString()).live() }) { doc, days ->
+            val net = days.documents.sumOf { (it.getLong("moneyIn") ?: 0) - (it.getLong("moneyOut") ?: 0) }
+            val that = days.documents.firstOrNull { it.id == day.toString() }
+            val moneyIn = that?.getLong("moneyIn") ?: 0
+            val moneyOut = that?.getLong("moneyOut") ?: 0
+            val closing = (doc.getLong("cash") ?: 0) - net + (moneyIn - moneyOut)
+            CashDay(closing - moneyIn + moneyOut, moneyIn, moneyOut)
+        }
+
+    @Suppress("UNCHECKED_CAST")
+    override suspend fun monthReport(month: YearMonth): MonthReport {
+        val d = col("months").document(month.toString()).get().await()
+        fun n(k: String) = (d.get(k) as? Number)?.toDouble() ?: 0.0
+        fun pairs(k: String) = (d.get(k) as? Map<String, Number>).orEmpty().map { it.key to it.value.toDouble() }.sortedByDescending { it.second }
+        return MonthReport(
+            month, sales = n("sales").toLong(), profit = n("profit").toLong(), costs = n("costs").toLong(),
+            boughtKg = n("boughtKg"), soldKg = n("soldKg"), trucks = n("trucks").toInt(),
+            weekly = (0..3).map { (pairs("weekly").firstOrNull { p -> p.first == "$it" }?.second ?: 0.0).toLong() },
+            byCity = pairs("byCity"), topBuyers = pairs("topBuyers").take(5).map { it.first to it.second.toLong() },
+            costsByType = pairs("costsByType").map { it.first to it.second.toLong() },
+            bought = n("bought").toLong(), expenses = n("expenses").toLong(), wages = n("wages").toLong(),
+        )
+    }
+
+    /** Firestore has no text search; recent entries are already on the phone, so search them there (0 reads). */
+    override suspend fun search(text: String): List<Entry> {
+        val q = text.trim()
+        if (q.isEmpty()) return emptyList()
+        return recent().first().map { it.toEntry() }.filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }
+    }
+
+    override fun slips(): Flow<List<Slip>> = recent().map { docs ->
+        docs.flatMap { d ->
+            val e = d.toEntry()
+            val kind = if (e.kind == app.woodyard.data.model.EntryKind.Truck) SlipKind.Weighbridge else if (e.kind == app.woodyard.data.model.EntryKind.StockIn) SlipKind.StockIn else SlipKind.Receipt
+            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().mapIndexed { i, uri -> Slip("${d.id}_$i", kind, e.title, e.date, uri) }
+        }
+    }
+
+    /** Entries written on this phone that the server has not confirmed yet. */
+    override fun waiting(): Flow<List<WaitingEntry>> = combine(recent(), shared("doc") { biz.live(metadata = true) }) { docs, doc ->
+        val offline = doc.metadata.isFromCache
+        val loggedOut = Fire.auth.currentUser == null
+        docs.filter { it.metadata.hasPendingWrites() }.map {
+            val e = it.toEntry()
+            WaitingEntry(e.id, e.title, "${Fmt.rs(e.amount)} · ${e.time}", e.kind,
+                when { loggedOut -> WaitReason.LoginAgain; offline -> WaitReason.NoInternet; else -> WaitReason.Retrying }, 1)
+        }
+    }
+
+    override fun backupInfo(): Flow<BackupInfo> = combine(businessDoc, waiting()) { doc, waiting ->
+        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit().putString(KEY_LAST_SYNC, "today, ${now()}").apply()
+        BackupInfo((doc.getLong("entryCount") ?: 0).toInt(), (doc.getLong("photoCount") ?: 0).toInt(), waiting.size,
+            device.getString(KEY_LAST_SYNC, null) ?: "not yet")
+    }
+
+    override fun settings(): Flow<AppSettings> = businessDoc.map { doc ->
+        @Suppress("UNCHECKED_CAST") val s = (doc.get("settings") as? Map<String, Any?>).orEmpty()
+        fun b(k: String, d: Boolean) = s[k] as? Boolean ?: d
+        fun l(k: String, d: Long) = (s[k] as? Number)?.toLong() ?: d
+        AppSettings(
+            allowDecimals = b("allowDecimals", true), allowMixedUnits = b("allowMixedUnits", true), autoBackup = b("autoBackup", true),
+            photosOnWifiOnly = device.getBoolean("photosOnWifiOnly", true), pinOn = device.getBoolean("pinOn", false),
+            buyRate = l("buyRate", 300), sellRate = l("sellRate", 380), wageRate = l("wageRate", 15),
+        )
+    }
+
+    override suspend fun saveSettings(settings: AppSettings) {
+        device.edit().putBoolean("photosOnWifiOnly", settings.photosOnWifiOnly).putBoolean("pinOn", settings.pinOn).apply()
+        biz.update(mapOf(
+            "settings.allowDecimals" to settings.allowDecimals, "settings.allowMixedUnits" to settings.allowMixedUnits,
+            "settings.autoBackup" to settings.autoBackup, "settings.buyRate" to settings.buyRate,
+            "settings.sellRate" to settings.sellRate, "settings.wageRate" to settings.wageRate,
+        ))
+    }
+
+    // ---- Writing -----------------------------------------------------------------------------
+
+    private suspend fun peopleById() = people().first().associateBy { it.id }
+    private suspend fun warehouse(id: String) = warehouses().first().firstOrNull { it.id == id } ?: throw UserError("Choose a warehouse.", "warehouseId")
+    private suspend fun findPerson(id: String?) = id?.let { peopleById()[it] }
+
+    /**
+     * Writes a [Posting] in one batch: the entry (with its effects, for cancelling), running
+     * totals of people and warehouses, ledger lines, cash, and the day/month counters.
+     */
+    private fun post(p: Posting, extra: WriteBatch.() -> Unit = {}): Entry {
+        val entryRef = col("entries").document()
+        val month = YearMonth.from(p.date).toString()
+        val time = now()
+        val batch = Fire.db.batch()
+        val linePaths = mutableListOf<String>()
+        p.ledger.forEachIndexed { i, l ->
+            val ref = col("people").document(l.personId).collection("lines").document("${entryRef.id}_$i")
+            linePaths += ref.path
+            batch.set(ref, mapOf(
+                "entryId" to entryRef.id, "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
+                "hasSlip" to l.hasSlip, "day" to p.date.toString(), "createdAt" to FieldValue.serverTimestamp(),
+            ))
+        }
+        batch.set(entryRef, mapOf(
+            "kind" to p.kind.name, "title" to p.title, "detail" to p.detail, "amount" to p.amount, "weightKg" to p.weightKg,
+            "day" to p.date.toString(), "month" to month, "time" to time, "by" to (me?.name ?: ""), "byUid" to me?.userId,
+            "warehouseId" to p.warehouseId, "status" to p.status.name, "photos" to p.photos, "refId" to p.refId,
+            "personIds" to p.personIds, "createdAt" to FieldValue.serverTimestamp(),
+            "effects" to mapOf(
+                "people" to p.people.mapValues { it.value.asMap() }, "stock" to p.stock, "cash" to p.cash,
+                "month" to p.month, "lines" to linePaths,
+            ),
+        ) + p.payload)
+        apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1)
+        batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
+        batch.extra()
+        batch.commit()
+        return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
+    }
+
+    /** Adds ([sign] = 1) or removes (−1, on cancel) the running-total part of a posting. */
+    private fun apply(
+        batch: WriteBatch, people: Map<String, PersonDelta>, stock: Map<String, Double>, cash: Long,
+        month: Map<String, Double>, date: LocalDate, sign: Int,
+    ) {
+        people.forEach { (id, d) ->
+            val m = (if (sign > 0) d else -d).asMap()
+            if (m.isNotEmpty()) batch.update(col("people").document(id), m.mapValues { FieldValue.increment(it.value) })
+        }
+        val ym = YearMonth.from(date)
+        stock.forEach { (wid, kg) ->
+            batch.update(col("warehouses").document(wid), "stockKg", FieldValue.increment(sign * kg))
+            batch.set(col("warehouseMonths").document("${wid}_$ym"),
+                mapOf((if (kg > 0) "inKg" else "outKg") to FieldValue.increment(sign * kotlin.math.abs(kg))), SetOptions.merge())
+        }
+        if (cash != 0L) {
+            batch.update(biz, "cash", FieldValue.increment(sign * cash))
+            batch.set(col("days").document(date.toString()),
+                mapOf((if (cash > 0) "moneyIn" else "moneyOut") to FieldValue.increment(sign * kotlin.math.abs(cash))), SetOptions.merge())
+        }
+        if (month.isNotEmpty()) batch.set(col("months").document(ym.toString()), nested(month.mapValues { FieldValue.increment(sign * it.value) }), SetOptions.merge())
+    }
+
+    /** {"byCity.Lahore": x} → {"byCity": {"Lahore": x}}, so a merge-set adds to nested counters. */
+    private fun nested(flat: Map<String, Any>): Map<String, Any> {
+        val out = mutableMapOf<String, Any>()
+        flat.forEach { (k, v) ->
+            val parts = k.split('.', limit = 2)
+            if (parts.size == 1) {
+                out[k] = v
+            } else {
+                @Suppress("UNCHECKED_CAST")
+                val group = out.getOrPut(parts[0]) { mutableMapOf<String, Any>() } as MutableMap<String, Any>
+                group[parts[1]] = v
+            }
+        }
+        return out
+    }
+
+    override suspend fun saveStockIn(draft: StockInDraft): Entry {
+        val kgPerMunn = auth.business.value?.kgPerMunn ?: 40.0
+        return post(Postings.stockIn(draft, peopleById(), warehouse(draft.warehouseId), kgPerMunn))
+    }
+
+    override suspend fun sendTruck(draft: TruckDraft): Truck {
+        val wh = warehouse(draft.warehouseId)
+        val ref = col("trucks").document()
+        val truck = Postings.newTruck(ref.id, draft, wh).copy(time = now())
+        post(Postings.truck(truck, peopleById(), wh).copy(photos = draft.slipPhotos)) {
+            set(ref, truck.toMap(draft.slipPhotos) + ("createdAt" to FieldValue.serverTimestamp()))
+        }
+        return truck
+    }
+
+    override suspend fun markDelivered(truckId: String) {
+        col("trucks").document(truckId).update("step", TruckStep.Delivered.name)
+        val entries = col("entries").whereEqualTo("refId", truckId).get(Source.CACHE).await()
+        entries.documents.forEach { it.reference.update("status", EntryStatus.Done.name, "detail", (it.getString("detail") ?: "").replace("on road", "delivered")) }
+    }
+
+    override suspend fun savePayment(draft: PaymentDraft) {
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
+        post(Postings.payment(draft, p))
+    }
+
+    override suspend fun payWages(draft: WagesDraft) {
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
+        post(Postings.wages(draft, p))
+    }
+
+    override suspend fun saveExpense(draft: ExpenseDraft) {
+        val type = expenseTypes().first().firstOrNull { it.id == draft.typeId }?.name ?: "Expense"
+        post(Postings.expense(draft, type, findPerson(draft.paidToId)))
+    }
+
+    override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
+        if (person.name.isBlank()) throw UserError("Type a name.", "name")
+        val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
+        if (person.id.isBlank()) {
+            val ref = col("people").document()
+            ref.set(saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            return saved.copy(id = ref.id, balance = openingBalance)
+        }
+        col("people").document(person.id).update(saved.formFields())
+        return saved
+    }
+
+    override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
+        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
+        val ref = if (warehouse.id.isBlank()) col("warehouses").document() else col("warehouses").document(warehouse.id)
+        ref.set(mapOf(
+            "name" to warehouse.name.trim(), "city" to warehouse.city.trim(), "address" to warehouse.address,
+            "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
+        ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L) else emptyMap(), SetOptions.merge())
+        return warehouse.copy(id = ref.id, stockKg = if (warehouse.id.isBlank()) openingKg else warehouse.stockKg)
+    }
+
+    override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long) {
+        post(Postings.move(warehouse(fromId), warehouse(toId), kg, truck, cost))
+    }
+
+    override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String) {
+        val w = warehouse(warehouseId)
+        post(Postings.correction(w, countedKg, reason)) {
+            logChange(this, "Stock · ${w.name}", ChangeKind.Edited, Fmt.munn(w.stockKg), Fmt.munn(countedKg))
+        }
+    }
+
+    /** Entries are never deleted: the effects stored on the entry are taken back and the entry is marked Cancelled. */
+    @Suppress("UNCHECKED_CAST")
+    override suspend fun cancelEntry(entryId: String, reason: String) {
+        if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
+        val ref = col("entries").document(entryId)
+        val doc = ref.get().await()
+        if (doc.getString("status") == EntryStatus.Cancelled.name) return
+        val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
+        val batch = Fire.db.batch()
+        apply(
+            batch,
+            (fx["people"] as? Map<String, Map<String, Any?>>).orEmpty().mapValues { PersonDelta.from(it.value) },
+            (fx["stock"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
+            (fx["cash"] as? Number)?.toLong() ?: 0,
+            (fx["month"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
+            doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,
+        )
+        (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), "cancelled", true) }
+        batch.update(ref, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
+        logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason)
+        batch.commit()
+    }
+
+    private fun logChange(batch: WriteBatch, what: String, kind: ChangeKind, from: String? = null, to: String? = null, reason: String? = null) {
+        batch.set(col("changes").document(), mapOf(
+            "what" to what, "kind" to kind.name, "who" to (me?.name ?: ""), "time" to "today ${now()}",
+            "from" to from, "to" to to, "reason" to reason, "createdAt" to FieldValue.serverTimestamp(),
+        ))
+    }
+
+    override suspend fun setExpenseTypeShown(id: String, shown: Boolean) {
+        col("expenseTypes").document(id).update("shown", shown)
+    }
+
+    override suspend fun addExpenseType(name: String, urdu: String) {
+        val count = expenseTypes().first().size
+        col("expenseTypes").document().set(mapOf("name" to name.trim(), "urdu" to urdu.trim(), "icon" to "receipt", "shown" to true, "order" to count))
+    }
+
+    override suspend fun orderExpenseTypes(ids: List<String>) {
+        val batch = Fire.db.batch()
+        ids.forEachIndexed { i, id -> batch.update(col("expenseTypes").document(id), "order", i) }
+        batch.commit()
+    }
+
+    override suspend fun saveUnit(id: String?, name: String, kg: Double) {
+        if (units().first().any { it.id != id && it.name.equals(name.trim(), true) }) throw UserError("You already have this unit.", "name")
+        val ref = if (id == null) col("units").document() else col("units").document(id)
+        ref.set(mapOf("name" to name.trim(), "kg" to kg), SetOptions.merge())
+    }
+
+    override suspend fun addStaff(
+        name: String, login: String, password: String, role: Role,
+        warehouseIds: List<String>, permissions: Set<Permission>,
+    ) {
+        val id = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, "login")
+        val business = auth.business.value ?: throw UserError("Open a business first.")
+        val uid = auth.createStaffLogin(id, password, name.trim(), business.id, business.name, role)
+        val names = warehouses().first().filter { it.id in warehouseIds }.joinToString { it.city }
+        col("staff").document(uid).set(mapOf(
+            "name" to name.trim(), "login" to id.display, "role" to role.name, "warehouseIds" to warehouseIds,
+            "warehouses" to if (warehouseIds.size == 1) "$names warehouse" else names, "permissions" to permissions.map { it.name },
+        ))
+    }
+
+    override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) {
+        col("staff").document(staffId).update("permissions", if (on) FieldValue.arrayUnion(permission.name) else FieldValue.arrayRemove(permission.name))
+    }
+
+    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String) {
+        val p = findPerson(personId)
+        val kind = when (p?.type) { PersonType.Buyer -> ReminderKind.ToTake; PersonType.Labourer -> ReminderKind.Wages; else -> ReminderKind.ToPay }
+        col("reminders").document().set(mapOf(
+            "title" to note.ifBlank { if (kind == ReminderKind.ToTake) "Take payment" else "Pay" }, "detail" to p?.name.orEmpty(),
+            "amount" to amount, "kind" to kind.name, "day" to date.toString(), "personId" to personId, "done" to false,
+        ))
+    }
+
+    override suspend fun setReminderDone(id: String, done: Boolean) {
+        col("reminders").document(id).update("done", done)
+    }
+
+    /** Firestore retries by itself; this just waits until everything written so far reaches the server. */
+    override suspend fun retrySync() {
+        Fire.db.enableNetwork().await()
+        Fire.db.waitForPendingWrites().await()
+    }
+
+    private companion object {
+        const val RECENT = 300L
+        const val KEY_LAST_SYNC = "lastSync"
+    }
+}

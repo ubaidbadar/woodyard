@@ -1,0 +1,162 @@
+package app.woodyard.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+
+/** Draws a 1 px line on top, like CSS `border-top`. */
+fun Modifier.topBorder(color: Color = Wy.BarBorder) = drawBehind {
+    drawLine(color, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+}
+
+/** Top bar of a sub screen: back arrow, 20 px bold title, optional actions. No white, no shadow. */
+@Composable
+fun TopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val router = LocalRouter.current
+    Row(
+        modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(WyIcons.Back, "Back", onBack ?: router::back, color = Wy.Text)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = WyType.TopBar, maxLines = 1)
+            if (subtitle != null) Text(subtitle, style = WyType.Muted)
+        }
+        actions()
+    }
+}
+
+/** White bar fixed at the bottom with the one main action (`Saved with date and time · Save`). */
+@Composable
+fun SaveBar(
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .topBorder()
+            .navigationBarsPadding()
+            .padding(padding),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** Same white bottom bar, but stacking full-width buttons (sign-in screens). */
+@Composable
+fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .topBorder()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
+}
+
+/**
+ * Sub screen frame: grey page, [top] bar, scrolling body with 16 px sides, and a [bottom] bar.
+ * Each screen passes only its own parts.
+ */
+@Composable
+fun Screen(
+    modifier: Modifier = Modifier,
+    top: @Composable () -> Unit = {},
+    bottom: @Composable () -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    spacing: Dp = 14.dp,
+    scroll: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
+        top()
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content,
+        )
+        bottom()
+    }
+}
+
+/** Step bar of a 3-step form: three bars, the title and "Step 2 of 3". */
+@Composable
+fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifier, barHeight: Dp = 5.dp) {
+    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(total) { i ->
+                Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(title, Modifier.weight(1f), style = ts(17, 700))
+            Text("Step $step of $total", style = WyType.Muted)
+        }
+    }
+}
+
+/** Small green dot + word, e.g. "All saved". */
+@Composable
+fun StatusDot(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 13, dot: Dp = 8.dp) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(dot).clip(androidx.compose.foundation.shape.CircleShape).background(color))
+        Text(text, style = ts(size, 600, color))
+    }
+}
+
+/** A labelled value row inside a card: "Rate · Rs 350 per munn". */
+@Composable
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text, bold: Boolean = false) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+        Text(value, style = ts(14, if (bold) 800 else 600, valueColor))
+    }
+}

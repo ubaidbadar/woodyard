@@ -1,0 +1,341 @@
+package app.woodyard.data.model
+
+import androidx.compose.runtime.Immutable
+import app.woodyard.ui.theme.Tone
+import app.woodyard.ui.theme.Tones
+import java.time.LocalDate
+
+/*
+ * What the app saves (Data model board). Totals are never typed: stock and balances are
+ * worked out from entries, so two phones adding entries offline never overwrite each other.
+ * Money is whole rupees (Long). Weight is kept in kg (Double).
+ */
+
+enum class Role(val label: String) { Owner("Owner"), Manager("Manager"), Assistant("Assistant") }
+
+@Immutable
+data class Session(
+    val userId: String,
+    val name: String,
+    /** Phone or email they log in with, as shown ("0300 1234567"). */
+    val login: String,
+    val phone: String = "",
+    val viaGoogle: Boolean = false,
+)
+
+@Immutable
+data class Business(
+    val id: String,
+    val name: String,
+    val role: Role,
+    val detail: String,
+    val trialDaysLeft: Int? = null,
+    val kgPerMunn: Double = 40.0,
+)
+
+enum class PersonType(val label: String, val plural: String, val tone: Tone) {
+    Workshop("Workshop", "Workshops", Tones.Workshop),
+    Buyer("Buyer", "Buyers", Tones.Buyer),
+    Labourer("Labourer", "Labour", Tones.Labour),
+    TruckOwner("Truck owner", "Truck owners", Tones.Truck),
+    Driver("Driver", "Drivers", Tones.Truck),
+    Staff("Staff", "Staff", Tones.Green),
+    Other("Other", "Others", Tones.Off),
+}
+
+/**
+ * One list for everyone. [balance] is worked out from entries:
+ * workshop + = advance they still hold, buyer + = they owe you, labourer/truck owner + = you owe them.
+ */
+@Immutable
+data class Person(
+    val id: String,
+    val name: String,
+    val type: PersonType,
+    val city: String,
+    val area: String = "",
+    val phone: String = "",
+    val fatherName: String = "",
+    val rate: String? = null,
+    /** Main balance, sign meaning depends on [type] (see class doc). */
+    val balance: Long = 0,
+    /** Advance given and the part already used in bills or cut from wages. */
+    val advanceGiven: Long = 0,
+    val advanceUsed: Long = 0,
+    /** Labourer: wages earned and already settled. */
+    val wagesEarned: Long = 0,
+    val wagesSettled: Long = 0,
+    /** Buyer: total sold and received. */
+    val sold: Long = 0,
+    val received: Long = 0,
+    /** Short line like "paid 7 days ago" or "2 jobs this week". */
+    val lastActivity: String = "",
+    val note: String = "",
+    /** A person can be more than one type (a workshop that also buys). */
+    val extraTypes: Set<PersonType> = emptySet(),
+    val cnic: String = "",
+    val phone2: String = "",
+    val whatsapp: Boolean = true,
+    val photo: String? = null,
+) {
+    val types get() = setOf(type) + extraTypes
+
+    val advanceLeft get() = advanceGiven - advanceUsed
+    val wagesDue get() = wagesEarned - wagesSettled
+    val place get() = if (area.isBlank()) city else "$area, $city"
+
+    /** "Rs 20 per munn" → 20 (labourer wage or workshop sawdust rate). */
+    val ratePerMunn: Long? get() = rate.amountBefore("per munn")
+
+    /** "Rs 1,200 per day" → 1,200 (labourer on daily wage). */
+    val dailyWage: Long? get() = rate.amountBefore("per day")
+
+    /** Short words for the rate: "Rs 20 per munn" or "Daily wage". */
+    val rateLabel: String get() = if (dailyWage != null) "Daily wage" else rate.orEmpty()
+
+    /** What a labourer earns for carrying [kg] in one run. */
+    fun wageFor(kg: Double, kgPerMunn: Double = 40.0): Long =
+        ratePerMunn?.let { Math.round(kg / kgPerMunn * it) } ?: dailyWage ?: 0
+}
+
+private fun String?.amountBefore(unit: String): Long? =
+    this?.let { Regex("""Rs ([\d,]+) $unit""").find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()
+
+@Immutable
+data class Warehouse(
+    val id: String,
+    val name: String,
+    val city: String,
+    val stockKg: Double,
+    val address: String = "",
+    val inCharge: String? = null,
+    val rent: Long = 0,
+    val capacityKg: Double = 0.0,
+    val avgCostPerMunn: Long = 0,
+    val active: Boolean = true,
+)
+
+enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
+
+/** One labourer's pick-up from one workshop, inside a collection run. */
+@Immutable
+data class Pickup(
+    val id: String,
+    val labourerId: String,
+    val workshopId: String,
+    val kg: Double,
+    val ratePerMunn: Long,
+    val slipPhotos: Int = 0,
+) {
+    val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+}
+
+@Immutable
+data class Cost(val label: String, val amount: Long)
+
+enum class EntryKind { StockIn, Truck, MoneyIn, MoneyOut, Advance, Wages, Expense, Move, Correction }
+
+enum class EntryStatus(val label: String, val tone: Tone) {
+    Done("Done", Tones.Success),
+    Paid("Paid", Tones.Success),
+    PartPaid("Part paid", Tones.Warn),
+    Unpaid("Unpaid", Tones.Danger),
+    Cancelled("Cancelled", Tones.Off),
+    OnRoad("On road", Tones.Green),
+}
+
+/** A line in the day book / today list. */
+@Immutable
+data class Entry(
+    val id: String,
+    val kind: EntryKind,
+    val title: String,
+    val detail: String,
+    val amount: Long = 0,
+    val weightKg: Double = 0.0,
+    val date: LocalDate,
+    val time: String = "",
+    val by: String = "",
+    val warehouseId: String? = null,
+    val status: EntryStatus = EntryStatus.Done,
+    val photos: Int = 0,
+    /** The truck (or other record) this entry belongs to. */
+    val refId: String? = null,
+)
+
+enum class TruckStep(val label: String) { Loaded("Loaded"), OnRoad("On road"), Delivered("Delivered") }
+
+@Immutable
+data class TruckDrop(
+    val buyerId: String,
+    val kg: Double,
+    val ratePerMunn: Long,
+    val receivedKg: Double? = null,
+    /** Paid against this drop so far. */
+    val paid: Long = 0,
+) {
+    val amount: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val status: EntryStatus get() = when {
+        paid <= 0 -> EntryStatus.Unpaid
+        paid < amount -> EntryStatus.PartPaid
+        else -> EntryStatus.Paid
+    }
+}
+
+@Immutable
+data class Truck(
+    val id: String,
+    val number: String,
+    val warehouseId: String,
+    val ownerId: String?,
+    val driver: String,
+    val kg: Double,
+    val drops: List<TruckDrop>,
+    val loadingLabour: Long,
+    val rent: Long,
+    val rentBy: RentBy,
+    val otherCosts: List<Cost>,
+    val avgCostPerMunn: Long,
+    val step: TruckStep,
+    val date: LocalDate,
+    val time: String = "",
+    val slipPhotos: Int = 0,
+) {
+    val sale get() = drops.sumOf { it.amount }
+    val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
+    val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }
+    val profit get() = sale - sawdustCost - costs
+}
+
+enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }
+
+/** Part of the truck rent that is my cost: all, none, or half when shared. */
+fun rentShare(rent: Long, by: RentBy): Long = when (by) {
+    RentBy.Me -> rent
+    RentBy.Buyer -> 0
+    RentBy.Shared -> rent / 2
+}
+
+enum class PayMethod(val label: String) { Cash("Cash"), Bank("Bank"), JazzCash("JazzCash"), Easypaisa("Easypaisa"), Cheque("Cheque") }
+
+/** One line in a person's ledger. [change] + / − as shown in the ledger. */
+@Immutable
+data class LedgerLine(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val change: Long,
+    val balanceAfter: Long,
+    val date: LocalDate,
+    val hasSlip: Boolean = false,
+    val cancelled: Boolean = false,
+    /** Words before the running balance: "Bal", "Advance left", "Wages due". */
+    val balanceLabel: String = "Bal",
+)
+
+enum class SlipKind(val label: String) { StockIn("Stock in slip"), Weighbridge("Weighbridge slip"), Receipt("Receipt"), Person("Person"), Cnic("CNIC") }
+
+@Immutable
+data class Slip(val id: String, val kind: SlipKind, val title: String, val date: LocalDate? = null, val uri: String? = null)
+
+enum class ReminderKind(val label: String) { ToTake("To take"), ToPay("To pay"), Wages("Wages") }
+
+@Immutable
+data class Reminder(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val amount: Long,
+    val kind: ReminderKind,
+    val date: LocalDate,
+    val personId: String? = null,
+    val done: Boolean = false,
+)
+
+@Immutable
+data class ExpenseType(val id: String, val name: String, val urdu: String, val icon: String = "receipt", val shown: Boolean = true)
+
+@Immutable
+data class MeasureUnit(val id: String, val name: String, val kg: Double, val main: Boolean = false)
+
+/** What a staff member may do. The owner can do everything. */
+enum class Permission(val label: String) {
+    AddEntries("Add stock in and sales"),
+    AddMoney("Add expenses and payments"),
+    SeeProfit("See profit and margins"),
+    SeeBuyerBalances("See balances of buyers"),
+    EditOld("Edit or cancel old entries"),
+    OtherWarehouses("Use other warehouses"),
+    ;
+
+    companion object {
+        /** What a new assistant gets; a manager also sees profit and balances. */
+        fun defaultsFor(role: Role): Set<Permission> = when (role) {
+            Role.Owner -> entries.toSet()
+            Role.Manager -> setOf(AddEntries, AddMoney, SeeProfit, SeeBuyerBalances)
+            Role.Assistant -> setOf(AddEntries, AddMoney)
+        }
+    }
+}
+
+@Immutable
+data class StaffMember(
+    val id: String,
+    val name: String,
+    /** Phone or email the owner gave them to log in with. */
+    val login: String,
+    val role: Role,
+    val warehouses: String,
+    val isYou: Boolean = false,
+    val warehouseIds: List<String> = emptyList(),
+    val permissions: Set<Permission> = Permission.defaultsFor(role),
+)
+
+/**
+ * Settings of the open business. [allowDecimals], [allowMixedUnits] and [autoBackup] live in the
+ * business document (same for every phone); [photosOnWifiOnly] and [pinOn] are kept on this phone only.
+ */
+@Immutable
+data class AppSettings(
+    val allowDecimals: Boolean = true,
+    val allowMixedUnits: Boolean = true,
+    val autoBackup: Boolean = true,
+    val photosOnWifiOnly: Boolean = true,
+    val pinOn: Boolean = true,
+    /** Usual rates, filled in new entries (Rs per munn; wage Rs per munn picked up). */
+    val buyRate: Long = 300,
+    val sellRate: Long = 380,
+    val wageRate: Long = 15,
+)
+
+/** Numbers on the Backup screen. */
+@Immutable
+data class BackupInfo(val entries: Int, val photos: Int, val waiting: Int, val lastBackup: String)
+
+/** Why a saved entry has not reached the server yet. */
+enum class WaitReason { NoInternet, Retrying, LoginAgain }
+
+/** An entry saved on this phone but not on the server yet (Firestore `hasPendingWrites`). */
+@Immutable
+data class WaitingEntry(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val kind: EntryKind,
+    val reason: WaitReason,
+    val retryInMinutes: Int = 0,
+)
+
+enum class ChangeKind(val label: String) { Edited("Edited"), Cancelled("Cancelled"), Deleted("Deleted") }
+
+@Immutable
+data class Change(
+    val id: String,
+    val what: String,
+    val kind: ChangeKind,
+    val who: String,
+    val time: String,
+    val from: String? = null,
+    val to: String? = null,
+    val reason: String? = null,
+)

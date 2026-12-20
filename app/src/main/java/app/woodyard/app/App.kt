@@ -1,0 +1,149 @@
+package app.woodyard.app
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import app.woodyard.feature.auth.ChooseBusinessScreen
+import app.woodyard.feature.auth.CreateAccountScreen
+import app.woodyard.feature.auth.PinLockScreen
+import app.woodyard.feature.auth.SetUpBusinessScreen
+import app.woodyard.feature.home.HomeScreen
+import app.woodyard.feature.records.CancelEntrySheet
+import app.woodyard.feature.records.DayBookScreen
+import app.woodyard.feature.records.RemindersScreen
+import app.woodyard.feature.records.ReportsScreen
+import app.woodyard.feature.records.SearchScreen
+import app.woodyard.feature.records.SlipsScreen
+import app.woodyard.feature.money.BalancesScreen
+import app.woodyard.feature.money.ExpenseScreen
+import app.woodyard.feature.money.PayWagesScreen
+import app.woodyard.feature.money.PaymentScreen
+import app.woodyard.feature.people.PeopleScreen
+import app.woodyard.feature.people.LedgerScreen
+import app.woodyard.feature.people.PersonFormScreen
+import app.woodyard.feature.warehouse.AddWarehouseScreen
+import app.woodyard.feature.warehouse.MoveStockScreen
+import app.woodyard.feature.warehouse.StockCorrectionScreen
+import app.woodyard.feature.warehouse.WarehouseDetailScreen
+import app.woodyard.feature.warehouse.WarehousesScreen
+import app.woodyard.feature.truck.SendTruckScreen
+import app.woodyard.feature.truck.TruckDetailScreen
+import app.woodyard.feature.stockin.StockInScreen
+import app.woodyard.feature.common.SavedScreen
+import app.woodyard.feature.home.NewEntrySheet
+import app.woodyard.feature.auth.ForgotPasswordScreen
+import app.woodyard.feature.auth.IntroScreen
+import app.woodyard.feature.auth.LoginScreen
+import app.woodyard.feature.auth.RecoveryCodeScreen
+import app.woodyard.feature.settings.AccountScreen
+import app.woodyard.feature.settings.AddStaffScreen
+import app.woodyard.feature.settings.BackupScreen
+import app.woodyard.feature.settings.ChangeLogScreen
+import app.woodyard.feature.settings.ExpenseTypesScreen
+import app.woodyard.feature.settings.SettingsScreen
+import app.woodyard.feature.settings.StaffScreen
+import app.woodyard.feature.settings.SyncProblemScreen
+import app.woodyard.feature.settings.UnitsScreen
+import app.woodyard.feature.auth.ResetPasswordScreen
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
+import app.woodyard.navigation.Router
+import app.woodyard.navigation.rememberRouter
+import app.woodyard.platform.SystemBackHandler
+import app.woodyard.ui.overlay.PortalHost
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WoodYardTheme
+
+/** The whole app: theme, services, router and the portal for sheets. */
+@Composable
+fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router = rememberRouter(start)) {
+    CompositionLocalProvider(LocalServices provides services, LocalRouter provides router) {
+        WoodYardTheme {
+            PortalHost {
+                SystemBackHandler(router.canGoBack, router::back)
+                AnimatedContent(
+                    router.screen,
+                    Modifier.fillMaxSize().background(Wy.Page),
+                    transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
+                    label = "screen",
+                ) { route -> ScreenFor(route) }
+                router.sheet?.let { SheetFor(it) }
+            }
+        }
+    }
+}
+
+/** Where the app opens: welcome, choose a business, or straight to Home. */
+fun startRoute(auth: app.woodyard.data.AuthRepository): Route = when {
+    auth.session.value == null -> Route.Intro
+    auth.business.value == null -> Route.ChooseBusiness
+    else -> Route.Home
+}
+
+/** Route → screen. Each screen loads its own data with `useLive` / `useQuery`. */
+@Composable
+fun ScreenFor(route: Route) {
+    when (route) {
+        Route.Intro -> IntroScreen()
+        Route.Login -> LoginScreen()
+        Route.CreateAccount -> CreateAccountScreen()
+        is Route.RecoveryCode -> RecoveryCodeScreen(route.code, route.afterSignUp)
+        Route.ForgotPassword -> ForgotPasswordScreen()
+        is Route.ResetPassword -> ResetPasswordScreen(route.login, route.code)
+        Route.ChooseBusiness -> ChooseBusinessScreen()
+        Route.SetUpBusiness -> SetUpBusinessScreen()
+        Route.PinLock -> PinLockScreen()
+        Route.Home -> HomeScreen()
+        is Route.StockIn -> StockInScreen(route.draft, route.step)
+        is Route.Saved -> SavedScreen(route)
+        is Route.SendTruck -> SendTruckScreen(route.draft, route.step)
+        is Route.TruckDetail -> TruckDetailScreen(route.truckId)
+        Route.Warehouses -> WarehousesScreen()
+        Route.People -> PeopleScreen()
+        is Route.PersonForm -> PersonFormScreen(route.personId)
+        is Route.Ledger -> LedgerScreen(route.personId)
+        is Route.Balances -> BalancesScreen(route.tab)
+        is Route.Payment -> PaymentScreen(route.personId, route.moneyIn)
+        is Route.GiveAdvance -> PaymentScreen(route.personId, moneyIn = false, advance = true)
+        is Route.PayWages -> PayWagesScreen(route.personId)
+        Route.Expense -> ExpenseScreen()
+        Route.Reports -> ReportsScreen()
+        Route.DayBook -> DayBookScreen()
+        Route.Slips -> SlipsScreen()
+        Route.Search -> SearchScreen()
+        Route.Reminders -> RemindersScreen()
+        is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
+        Route.AddWarehouse -> AddWarehouseScreen()
+        is Route.MoveStock -> MoveStockScreen(route.fromId)
+        is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
+        Route.Settings -> SettingsScreen()
+        Route.Account -> AccountScreen()
+        Route.Units -> UnitsScreen()
+        Route.ExpenseTypes -> ExpenseTypesScreen()
+        Route.Staff -> StaffScreen()
+        Route.AddStaff -> AddStaffScreen()
+        Route.Backup -> BackupScreen()
+        Route.ChangeLog -> ChangeLogScreen()
+        Route.SyncProblem -> SyncProblemScreen()
+        // Sheet routes are drawn by SheetFor over the screen below them.
+        Route.NewEntry, is Route.CancelEntry -> Unit
+    }
+}
+
+/** Routes drawn as a bottom sheet over the current screen. */
+@Composable
+fun SheetFor(route: Route) {
+    when (route) {
+        Route.NewEntry -> NewEntrySheet()
+        is Route.CancelEntry -> CancelEntrySheet(route.entryId)
+        else -> Unit // not a sheet
+    }
+}

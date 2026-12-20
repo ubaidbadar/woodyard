@@ -1,0 +1,197 @@
+package app.woodyard.ui.components
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.woodyard.ui.form.Field
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.ts
+
+/**
+ * 2-3 option tabs on a white track (Money in | Money out, Paid now | Pay later, language).
+ * [labelStyle] lets one option use another font (Urdu).
+ */
+@Composable
+fun <T> SegmentedTabs(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 40.dp,
+    fontSize: Int = 14,
+    labelStyle: (T) -> TextStyle? = { null },
+) {
+    Row(
+        modifier
+            .softShadow(Pill)
+            .background(Color.White, Pill)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(height)
+                    .clip(Pill)
+                    .background(if (on) Wy.Primary else Color.Transparent)
+                    .press { onSelect(value) }
+                    .semantics { role = Role.Tab; this.selected = on }
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val base = ts(fontSize, if (on) 700 else 600, if (on) Color.White else Wy.Label)
+                Text(label, style = labelStyle(value)?.let { base.merge(it) } ?: base, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** [SegmentedTabs] bound to a form field. */
+@Composable
+fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier) =
+    SegmentedTabs(options, field.value, field.onChange, modifier)
+
+/** Pill chip (`.chip`, `.chip.on`). */
+@Composable
+fun Chip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: WyIconPath? = null,
+) {
+    Row(
+        modifier
+            .height(40.dp)
+            .clip(Pill)
+            .background(if (selected) Wy.Primary else Color.White)
+            .border(1.dp, if (selected) Wy.Primary else Wy.Border, Pill)
+            .press(onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) WyIcon(icon, 16.dp, if (selected) Color.White else Wy.Label)
+        Text(text, style = ts(14, 600, if (selected) Color.White else Wy.Label), maxLines = 1)
+    }
+}
+
+/** A row of chips where one is chosen. Scrolls sideways when it does not fit. */
+@Composable
+fun <T> ChipRow(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.forEach { (value, label) -> Chip(label, value == selected, { onSelect(value) }) }
+    }
+}
+
+/** On/off switch, 46 x 28, green when on. */
+@Composable
+fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(150), label = "switch")
+    Box(
+        modifier
+            .size(46.dp, 28.dp)
+            .clip(Pill)
+            .background(if (on) Wy.Primary else Wy.Border)
+            .press { onChange(!on) }
+            .semantics { role = Role.Switch; selected = on },
+    ) {
+        Box(
+            Modifier
+                .offset(x, 3.dp)
+                .size(22.dp)
+                .boxShadow(CircleShape, 1.dp, 2.dp, Color(0x40101828))
+                .background(Color.White, CircleShape),
+        )
+    }
+}
+
+/** A white card row with a label and a switch ("This is advance", "Stay logged in"). */
+@Composable
+fun SwitchRow(
+    label: String,
+    on: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 56.dp,
+    subtitle: String? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = ts(15, 600))
+            if (subtitle != null) Text(subtitle, style = ts(13, 400, Wy.Muted))
+        }
+        Switch(on, onChange)
+    }
+}
+
+/** Square tick box, 26 px, radius 8. */
+@Composable
+fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(26.dp)
+            .clip(rounded(8))
+            .background(if (checked) Wy.Primary else Color.White)
+            .border(2.dp, if (checked) Wy.Primary else Wy.Border, rounded(8)),
+        contentAlignment = Alignment.Center,
+    ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }
+}
+
+/** Round tick used on the right of sheet rows. */
+@Composable
+fun RadioDot(checked: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(if (checked) Wy.Primary else Color.Transparent)
+            .then(if (checked) Modifier else Modifier.border(2.dp, Wy.Border, CircleShape)),
+        contentAlignment = Alignment.Center,
+    ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }
+}
