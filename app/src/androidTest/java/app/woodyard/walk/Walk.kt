@@ -60,11 +60,15 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         see(label)
         val merged = t.onAllNodes(hasSetTextAction() and hasText(label, substring = true))
         if (merged.fetchSemanticsNodes().isNotEmpty()) { merged.onLast().scroll().performTextReplacement(value); t.waitForIdle(); return }
+        // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
+        val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
+        val smallest = labelNodes.fetchSemanticsNodes().withIndex().filter { it.value.boundsInRoot.height > 1f }.minBy { it.value.boundsInRoot.height }.index
+        labelNodes[smallest].scroll(); t.waitForIdle()
+        val lb = labelNodes[smallest].fetchSemanticsNode().boundsInRoot
         val fields = t.onAllNodes(hasSetTextAction())
         val all = fields.fetchSemanticsNodes()
-        val labels = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction()).fetchSemanticsNodes()
-        val lb = labels.minBy { it.boundsInRoot.height }.boundsInRoot
-        val idx = all.indices.filter { all[it].boundsInRoot.top >= lb.bottom - 1 }
+        // Only a field right under the label (never one far away, which once typed the price into "Name").
+        val idx = all.indices.filter { all[it].boundsInRoot.top >= lb.bottom - 1 && all[it].boundsInRoot.top - lb.bottom < 200f }
             .minByOrNull { (all[it].boundsInRoot.top - lb.bottom) * 10 + kotlin.math.abs(all[it].boundsInRoot.left - lb.left) }
             ?: run { shot("FAIL-type"); error("No field under '$label'.\n" + dump().take(5000)) }
         fields[idx].scroll().performTextReplacement(value); t.waitForIdle()
