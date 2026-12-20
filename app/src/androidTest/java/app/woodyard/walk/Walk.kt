@@ -62,9 +62,12 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         if (merged.fetchSemanticsNodes().isNotEmpty()) { merged.onLast().scroll().performTextReplacement(value); t.waitForIdle(); return }
         // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
         val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
-        // While a screen slides in its labels can still be 0 px tall; wait until one has a real size.
+        // A label below the keyboard, or on a screen still sliding in, is 0 px tall: scroll it up and wait.
         try {
-            t.waitUntil(8000) { labelNodes.fetchSemanticsNodes().any { it.boundsInRoot.height > 1f } }
+            t.waitUntil(8000) {
+                val n = labelNodes.fetchSemanticsNodes()
+                n.any { it.boundsInRoot.height > 1f } || run { for (i in n.indices) labelNodes[i].scroll(); false }
+            }
         } catch (_: Throwable) { shot("FAIL-type"); error("No visible label '$label'.\n" + dump().take(5000)) }
         val smallest = labelNodes.fetchSemanticsNodes().withIndex().filter { it.value.boundsInRoot.height > 1f }.minBy { it.value.boundsInRoot.height }.index
         labelNodes[smallest].scroll(); t.waitForIdle()
