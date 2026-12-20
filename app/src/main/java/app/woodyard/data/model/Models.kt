@@ -209,7 +209,15 @@ data class Entry(
     val photos: Int = 0,
     /** The truck (or other record) this entry belongs to. */
     val refId: String? = null,
-)
+    /** Move stock: the warehouse it went to (same field as the web portal), so both warehouses list the move. */
+    val toWarehouseId: String? = null,
+) {
+    /** How this entry looks in [warehouseId]'s stock list: a move arrives there as plus stock. */
+    fun seenFrom(warehouseId: String): Entry =
+        if (kind == EntryKind.Move && toWarehouseId == warehouseId && this.warehouseId != warehouseId)
+            copy(title = "Moved in", weightKg = kotlin.math.abs(weightKg), amount = 0)
+        else this
+}
 
 enum class TruckStep(val label: String) { Loaded("Loaded"), OnRoad("On road"), Delivered("Delivered") }
 

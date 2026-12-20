@@ -70,7 +70,7 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     id = id, kind = enum("kind", EntryKind.Expense), title = str("title"), detail = str("detail"),
     amount = long("amount"), weightKg = dbl("weightKg"), date = day("day"), time = str("time"), by = str("by"),
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
-    photos = (get("photos") as? List<*>)?.size ?: 0, refId = getString("refId"),
+    photos = (get("photos") as? List<*>)?.size ?: 0, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
 )
 
 internal fun DocumentSnapshot.toTruck() = Truck(

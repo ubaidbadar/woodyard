@@ -1,5 +1,9 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.feature.auth.LanguageTabs
+import app.woodyard.app.tr
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import app.woodyard.ui.components.SkeletonForm
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -114,8 +118,8 @@ private fun BusinessCard() {
             WyLogo(56.dp)
             Column(Modifier.weight(1f)) {
                 Text(business?.name ?: "WoodYard", style = ts(17, 800))
-                val count = warehouses?.size?.let { "$it warehouse" + if (it == 1) "" else "s" }
-                Text(listOfNotNull(business?.role?.label, count, "Rs").joinToString(" · "), style = WyType.Muted)
+                val count = warehouses?.size?.let { "$it " + tr(if (it == 1) "warehouse" else "warehouses") }
+                Text(listOfNotNull(business?.role?.label?.let(::tr), count, tr("Rs")).joinToString(" · "), style = WyType.Muted)
             }
             WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
         }
@@ -129,7 +133,7 @@ private fun AccountCard() {
     Card {
         MenuRow(
             WyIcons.Person, "Account",
-            listOfNotNull(session?.name, session?.login, "log out").joinToString(" · "),
+            listOfNotNull(session?.name, session?.login, tr("log out")).joinToString(" · "),
             { router.push(Route.Account) }, last = true, titleSize = 14,
         )
     }
@@ -142,22 +146,7 @@ private fun LanguageCard() {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconCircle(WyIcons.Globe, Tones.Plain, 38.dp)
             Text("Language", Modifier.weight(1f), style = ts(14, 600))
-            Row(
-                Modifier.softShadow(Pill).background(Wy.Card, Pill).padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Language.entries.forEach { lang ->
-                    val on = AppLanguage.current == lang
-                    val style = ts(if (on) 13 else 14, if (on) 700 else 600, if (on) Color.White else Wy.Label)
-                    Box(
-                        Modifier.height(34.dp).background(if (on) Wy.Primary else Color.Transparent, Pill)
-                            .press { AppLanguage.current = lang }.padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(lang.label, style = if (lang == Language.Urdu) style.copy(fontFamily = NastaliqUrdu) else style)
-                    }
-                }
-            }
+            LanguageTabs(Modifier.width(176.dp), height = 36.dp)
         }
     }
 }
@@ -183,7 +172,7 @@ private fun UnitsRow() {
     val router = LocalRouter.current
     val repo = useRepo()
     val units = useLive { repo.units() }.data
-    val line = units?.take(3)?.joinToString(" · ") { if (it.kg == 1.0) it.name else "${it.name} = ${Fmt.num(it.kg)} kg" }
+    val line = units?.take(3)?.joinToString(" · ") { if (it.kg == 1.0) tr(it.name) else "${tr(it.name)} = ${Fmt.num(it.kg)} ${tr("kg")}" }
     Row(WyIcons.Trend, "Units", line) { router.push(Route.Units) }
 }
 
@@ -192,13 +181,13 @@ private fun ExpenseTypesRow() {
     val router = LocalRouter.current
     val repo = useRepo()
     val count = useLive { repo.expenseTypes() }.data?.size
-    Row(WyIcons.Tag, "Expense types", count?.let { "$it types · add your own" }) { router.push(Route.ExpenseTypes) }
+    Row(WyIcons.Tag, "Expense types", count?.let { "$it ${tr("types")} · ${tr("add your own")}" }) { router.push(Route.ExpenseTypes) }
 }
 
 /** People types are fixed; a person can be more than one (a workshop that also buys). */
 @Composable
 private fun PeopleTypesRow() {
-    Overlay(trigger = { Row(WyIcons.People, "People types", PersonType.entries.take(5).joinToString { it.label }, onClick = it.show) }) { tools ->
+    Overlay(trigger = { Row(WyIcons.People, "People types", PersonType.entries.take(5).joinToString(if (AppLanguage.urdu) "، " else ", ") { tr(it.label) }, onClick = it.show) }) { tools ->
         Sheet("People types", tools.hide) {
             Card {
                 PersonType.entries.forEachIndexed { i, t ->
@@ -305,7 +294,7 @@ private fun BackupRow() {
     val router = LocalRouter.current
     val repo = useRepo()
     val last = useLive { repo.backupInfo() }.data?.lastBackup
-    Row(WyIcons.Cloud, "Backup", last?.let { "Last saved online ${it.replace(",", "")}" }) { router.push(Route.Backup) }
+    Row(WyIcons.Cloud, "Backup", last?.let { "${tr("Last saved online")} ${it.replace(",", "")}" }) { router.push(Route.Backup) }
 }
 
 /**

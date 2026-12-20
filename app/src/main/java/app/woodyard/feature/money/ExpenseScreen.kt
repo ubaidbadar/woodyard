@@ -47,6 +47,8 @@ fun ExpenseScreen() {
         schema = schema {
             required("typeId", "Choose what it was for.")
             positive("amount", "Type how much it was.")
+            // Pay later must say who is owed, or the bill would not show in "To give".
+            rule("paidToId", required = false) { v -> "Choose who you will pay later.".takeIf { !v.bool("paidNow") && v.string("paidToId").isBlank() } }
         },
         onSubmit = {
             repo.saveExpense(
@@ -122,5 +124,9 @@ private fun FormScope.WhereFields() {
 private fun FormScope.PaidTo() {
     val repo = useRepo()
     val people = useLive { repo.people() }.data.orEmpty()
-    SelectField(register<String>("paidToId"), "Paid to (optional)", "Paid to", people.asChoices { it.type.label }, placeholder = "Choose a person")
+    val later = !watch<Boolean>("paidNow")
+    SelectField(
+        register<String>("paidToId"), if (later) "Pay to" else "Paid to (optional)", "Paid to",
+        people.asChoices { it.type.label }, placeholder = "Choose a person",
+    )
 }

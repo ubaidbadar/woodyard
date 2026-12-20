@@ -224,6 +224,8 @@ object Postings {
     fun expense(d: ExpenseDraft, typeName: String, paidTo: Person?): Posting {
         if (d.amount <= 0) throw UserError("Type the amount.", "amount")
         sane(d.amount, "amount"); notFuture(d.date)
+        // Pay later with nobody named would save an unpaid bill that no one is owed: the money would vanish.
+        if (!d.paidNow && paidTo == null) throw UserError("Choose who you will pay later.", "paidToId")
         val owe = paidTo?.weOweMore(d.amount) ?: 0
         return Posting(
             EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),
@@ -246,6 +248,7 @@ object Postings {
             EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), from.id,
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
+            payload = mapOf("toWarehouseId" to to.id),
             // The sawdust keeps its cost; the move cost is added to it at the new warehouse.
             average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / 40.0 * from.avgCostPerMunn + cost)),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),

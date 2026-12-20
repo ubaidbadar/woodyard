@@ -2,6 +2,7 @@ package app.woodyard.ui.theme
 
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -26,7 +27,12 @@ fun ts(
     color = color,
     letterSpacing = if (AppLanguage.urdu) TextUnit.Unspecified else letterSpacing,
     lineHeight = if (AppLanguage.urdu) (size * 2).sp else lineHeight,
+    // Nastaliq's tall letters sit low in their line; this keeps text in the middle of tabs and buttons.
+    lineHeightStyle = CenteredLines,
 )
+
+/** Text sits in the middle of its line height, in both languages. */
+val CenteredLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
 /** Type scale from the Design system board, section 03. */
 object WyType {

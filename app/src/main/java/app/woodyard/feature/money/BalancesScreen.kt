@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -89,6 +90,9 @@ private fun Total(label: String, amount: Long, line: String) {
     }
 }
 
+/** What a buyer owes that is not from trucks or payments: the balance before the app, or other entries. */
+private val Person.earlierBalance get() = balance - (sold - received)
+
 private val List<Person>.buyers get() = filter { it.type == PersonType.Buyer && it.balance > 0 }.sortedByDescending { it.balance }
 private val List<Person>.withAdvance get() = filter { it.advanceLeft > 0 && it.type in setOf(PersonType.Workshop, PersonType.Labourer) }
 private val List<Person>.toGive get() = filter { it.owedByMe > 0 }
@@ -96,7 +100,15 @@ private val List<Person>.toGive get() = filter { it.owedByMe > 0 }
 @Composable
 private fun ToTakeTotal(people: List<Person>) {
     val b = people.buyers
-    Total("Total to take from buyers", b.sumOf { it.balance }, "Sold ${Fmt.rs(b.sumOf { it.sold })} · Received ${Fmt.rs(b.sumOf { it.received })}")
+    // The total must add up: sold - received + what they owed before the app (opening balance) and other entries.
+    val earlier = b.sumOf { it.earlierBalance }
+    Total(
+        "Total to take from buyers", b.sumOf { it.balance },
+        listOfNotNull(
+            "${tr("Sold")} ${Fmt.rs(b.sumOf { it.sold })}", "${tr("Received")} ${Fmt.rs(b.sumOf { it.received })}",
+            if (earlier != 0L) "${tr("Earlier balance")} ${Fmt.rsMinus(earlier)}" else null,
+        ).joinToString(" · "),
+    )
 }
 
 @Composable
@@ -125,7 +137,11 @@ private fun ToTakeList(people: List<Person>) {
         ProgressCard(
             p, "${p.city} · ${p.lastActivity.ifBlank { "no payment yet" }}", "To take", p.balance, Wy.MoneyIn,
             part = if (p.sold > 0) p.received.toFloat() / p.sold else 0f, barColor = Wy.MoneyIn,
-            figures = listOf("Sold" to p.sold, "Received" to p.received, "Still to take" to p.balance),
+            figures = listOfNotNull(
+                "Sold" to p.sold, "Received" to p.received,
+                ("Earlier balance" to p.earlierBalance).takeIf { p.earlierBalance != 0L },
+                "Still to take" to p.balance,
+            ),
         )
     }
 }

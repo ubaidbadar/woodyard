@@ -289,9 +289,10 @@ private fun Details(p: Person) {
         InfoRow("Phone", p.phone.ifBlank { "—" })
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
         InfoRow("City", p.place)
+        if (p.area.isNotBlank()) InfoRow(if (p.type == PersonType.Workshop) "Workshop address" else "Address", p.area)
         if (p.fatherName.isNotBlank()) InfoRow("Father's name", p.fatherName)
         if (p.cnic.isNotBlank()) InfoRow("CNIC", p.cnic)
-        if (!p.rate.isNullOrBlank()) InfoRow("Usual rate", p.rateLabel)
+        if (!p.rate.isNullOrBlank()) InfoRow(if (p.type == PersonType.Workshop) "Sawdust price per munn" else "Usual rate", p.rateLabel)
         if (p.note.isNotBlank()) InfoRow("Note", p.note)
     }
 }
@@ -307,16 +308,16 @@ private fun LedgerActions(p: Person) {
                 PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Workshop -> {
-                ChipButton("+ Entry", { router.push(Route.NewEntry) })
+                ChipButton("+ Stock in", { router.push(Route.StockIn()) }) // names the entry it opens (was "+ Entry")
                 PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Buyer -> {
-                ChipButton("+ Entry", { router.push(Route.NewEntry) })
+                ChipButton("+ Truck", { router.push(Route.SendTruck()) })
                 Spacer(Modifier.weight(1f))
                 PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) })
             }
             else -> {
-                ChipButton("+ Entry", { router.push(Route.NewEntry) })
+                ChipButton("+ Expense", { router.push(Route.Expense) })
                 Spacer(Modifier.weight(1f))
                 PrimaryButton("Pay", { router.push(Route.Payment(p.id)) })
             }

@@ -1,0 +1,84 @@
+package app.woodyard.walk
+
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+
+/**
+ * Small "user" helpers for walking through the app like a person: tap a word, type under a label,
+ * wait to see a word. A picture of every step is saved to the phone (CI downloads them).
+ */
+class Ui(val t: ComposeContentTestRule, name: String) {
+    private val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "walk/$name").apply { deleteRecursively(); mkdirs() }
+    private var n = 0
+
+    fun shot(name: String) {
+        t.waitForIdle()
+        val bmp = t.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
+        File(dir, "%02d-%s.png".format(++n, name)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun dump(): String = t.onAllNodes(isRoot()).onFirst().printToString(Int.MAX_VALUE)
+
+    fun see(text: String, ms: Long = 8000) = try {
+        t.waitUntil(ms) { t.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+    } catch (e: Throwable) { shot("FAIL-see"); throw AssertionError("No '$text' on screen.\n" + dump().take(6000), e) }
+
+    fun gone(text: String, ms: Long = 8000) = try {
+        t.waitUntil(ms) { t.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty() }
+    } catch (e: Throwable) { shot("FAIL-gone"); throw AssertionError("'$text' still on screen.\n" + dump().take(6000), e) }
+
+    /** Waits until [done] is true (the data was saved); on failure says what the screen shows instead. */
+    fun saved(what: () -> String, ms: Long = 8000, done: () -> Boolean) = try {
+        t.waitUntil(ms) { done() }
+    } catch (e: Throwable) { shot("FAIL-saved"); throw AssertionError("${what()} was not saved. Screen:\n" + dump().take(4000), e) }
+
+    /** Taps the last matching thing (sheets are drawn last, on top). */
+    fun tap(text: String) {
+        see(text)
+        var nodes = t.onAllNodes(hasText(text) and hasClickAction())
+        if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
+        if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
+        nodes.onLast().scroll().performClick(); t.waitForIdle()
+    }
+
+    /** Types into the field under the label [label]. */
+    fun type(label: String, value: String) {
+        see(label)
+        val merged = t.onAllNodes(hasSetTextAction() and hasText(label, substring = true))
+        if (merged.fetchSemanticsNodes().isNotEmpty()) { merged.onLast().scroll().performTextReplacement(value); t.waitForIdle(); return }
+        // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
+        val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
+        val smallest = labelNodes.fetchSemanticsNodes().withIndex().filter { it.value.boundsInRoot.height > 1f }.minBy { it.value.boundsInRoot.height }.index
+        labelNodes[smallest].scroll(); t.waitForIdle()
+        val lb = labelNodes[smallest].fetchSemanticsNode().boundsInRoot
+        val fields = t.onAllNodes(hasSetTextAction())
+        val all = fields.fetchSemanticsNodes()
+        // Only a field right under the label (never one far away, which once typed the price into "Name").
+        val idx = all.indices.filter { all[it].boundsInRoot.top >= lb.bottom - 1 && all[it].boundsInRoot.top - lb.bottom < 200f }
+            .minByOrNull { (all[it].boundsInRoot.top - lb.bottom) * 10 + kotlin.math.abs(all[it].boundsInRoot.left - lb.left) }
+            ?: run { shot("FAIL-type"); error("No field under '$label'.\n" + dump().take(5000)) }
+        fields[idx].scroll().performTextReplacement(value); t.waitForIdle()
+    }
+
+    /** Types into the first (or last) field on screen, for screens with one big amount box. */
+    fun typeAmount(value: String, last: Boolean = false) {
+        val f = t.onAllNodes(hasSetTextAction())
+        (if (last) f.onLast() else f.onFirst()).performTextReplacement(value); t.waitForIdle()
+    }
+
+    private fun SemanticsNodeInteraction.scroll() = try { performScrollTo() } catch (_: Throwable) { this }
+}

@@ -50,7 +50,7 @@ fun IntroScreen() {
             }
         },
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier.width(124.dp)) }
+        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier.width(184.dp)) }
         GoogleOneTap()
         IntroBanner()
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
