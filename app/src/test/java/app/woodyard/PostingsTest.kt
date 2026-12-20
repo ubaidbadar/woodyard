@@ -135,6 +135,11 @@ class PostingsTest {
         assertEquals(250L, later(bashir))
     }
 
+    /** Developer report P1: pay later with nobody named used to save and then vanish from "To give". */
+    @Test(expected = UserError::class) fun payLaterExpenseNeedsAPerson() {
+        Postings.expense(app.woodyard.data.ExpenseDraft("t", 2_000, null, null, null, false, emptyList(), LocalDate.now()), "Truck rent", null)
+    }
+
     @Test fun wagesCutFromAdvanceOnlyMoveCash() {
         // earned 2,000, advance 1,000 already taken off: he is owed 1,000
         val owed = bashir.copy(wagesEarned = 2_000, advanceGiven = 1_000, balance = 1_000)

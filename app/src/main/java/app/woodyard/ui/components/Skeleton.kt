@@ -120,7 +120,7 @@ private fun SkeletonRows(rows: Int, circle: Dp, padded: Boolean = true) {
 
 /** Small white number cards in a grid ([count] cards, [columns] per row), like [StatCard]. */
 @Composable
-fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2) {
+fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2, lines: Int = 2) {
     SkeletonBlock(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             (0 until count).chunked(columns).forEach { row ->
@@ -129,6 +129,7 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2) {
                         Card(Modifier.weight(1f), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 10.dp) {
                             Bone(Modifier.fillMaxWidth(0.7f).height(10.dp), soft = true)
                             Bone(Modifier.fillMaxWidth(0.5f).height(18.dp))
+                            if (lines > 2) Bone(Modifier.fillMaxWidth(0.8f).height(10.dp), soft = true)
                         }
                     }
                     repeat(columns - row.size) { Box(Modifier.weight(1f)) }
@@ -138,15 +139,28 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2) {
     }
 }
 
-/** The green banner with see-through bars: a label, the big number, and [pills] boxes under it. */
+/**
+ * The green banner with see-through bars: a label, the big number, then either [pills] boxes
+ * (Home, Day book) or a small bar chart of [chartBars] weeks (Reports).
+ */
 @Composable
-fun SkeletonBanner(modifier: Modifier = Modifier, pills: Int = 2) {
+fun SkeletonBanner(modifier: Modifier = Modifier, pills: Int = 2, chartBars: Int = 0) {
     SkeletonBlock(modifier) {
         CompositionLocalProvider(LocalOnBanner provides true) {
             BannerCard(spacing = 10.dp) {
                 Bone(Modifier.fillMaxWidth(0.4f).height(12.dp), soft = true)
                 Bone(Modifier.fillMaxWidth(0.55f).height(28.dp), shape = rounded(8))
-                if (pills > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (chartBars > 0) {
+                    Bone(Modifier.fillMaxWidth(0.75f).height(10.dp), soft = true)
+                    Row(Modifier.height(104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                        repeat(chartBars) { i ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Bone(Modifier.fillMaxWidth().height((36 + 44 * ((i * 37) % 5) / 4).dp), soft = true, shape = rounded(8))
+                                Bone(Modifier.width(20.dp).height(10.dp), soft = true)
+                            }
+                        }
+                    }
+                } else if (pills > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     repeat(pills) { Bone(Modifier.weight(1f).height(52.dp), soft = true, shape = rounded(14)) }
                 }
             }

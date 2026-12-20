@@ -224,6 +224,8 @@ object Postings {
     fun expense(d: ExpenseDraft, typeName: String, paidTo: Person?): Posting {
         if (d.amount <= 0) throw UserError("Type the amount.", "amount")
         sane(d.amount, "amount"); notFuture(d.date)
+        // Pay later with nobody named would save an unpaid bill that no one is owed: the money would vanish.
+        if (!d.paidNow && paidTo == null) throw UserError("Choose who you will pay later.", "paidToId")
         val owe = paidTo?.weOweMore(d.amount) ?: 0
         return Posting(
             EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),

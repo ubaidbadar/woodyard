@@ -1,0 +1,69 @@
+name: WoodYard phone tests
+
+# Walks through the app like a real owner on an Android emulator (GitHub's Linux runners have KVM,
+# so it boots in about a minute). Uses the offline sample data, so no Firebase or secrets are needed.
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: woodyard-phone-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    name: Owner walkthrough on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Turn on KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Unit tests and build the test app
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+
+      - name: Run the walkthrough on Android 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || (adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots; exit 1)
+            adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots || true
+
+      - name: Upload screenshots and test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: phone-walkthrough-${{ github.run_id }}
+          path: |
+            app/build/walk-shots
+            app/build/reports/androidTests
+          if-no-files-found: ignore
+          retention-days: 14

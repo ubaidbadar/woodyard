@@ -1,5 +1,8 @@
 package app.woodyard.feature.people
 
+import androidx.compose.foundation.layout.Box
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.background
@@ -26,7 +29,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.platform.SystemBackHandler
 import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.ui.components.Chip
@@ -134,17 +136,19 @@ fun PersonFormScreen(personId: String?) {
                 }
             },
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                PhotoCircle()
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextInput(register("name"), "Name")
-                    TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
-                }
-            }
+            // Photo on top, centred (rehan), then the fields at full width.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PhotoCircle() }
+            TextInput(register("name"), "Name")
+            TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             TypeChips()
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             TextInput(register("city"), "City")
+            // A workshop stays in one place and sells at its own price, so both are asked here, not hidden.
+            if (PersonType.Workshop in watch<Set<PersonType>>("types")) {
+                TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
+                MoneyInput(register("rate"), "Sawdust price per munn", hint = "Filled in for you on stock in. You can change it any time.")
+            }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }
     }
@@ -207,32 +211,24 @@ private fun FormScope.TypeChips() {
 }
 
 @Composable
-private fun MoreRow(onClick: () -> Unit) {
+private fun FormScope.MoreRow(onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(52.dp).card().press(onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text("More details (optional)", style = ts(14, 600))
-            Text("CNIC, address, rate, balance", style = WyType.Muted)
+            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "CNIC, second phone, balance" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
     }
 }
 
-/** Second page of the same form: nothing here is required. "Done" just goes back. */
+/** "More details" opens as a bottom sheet over the same form: nothing here is required. "Done" closes it. */
 @Composable
 private fun FormScope.MoreDetails(onDone: () -> Unit) {
-    SystemBackHandler(true, onDone)
-    Screen(
-        top = { TopBar("More details", onBack = onDone) },
-        bottom = {
-            SaveBar {
-                Text("All optional", Modifier.weight(1f), style = WyType.Muted)
-                PrimaryButton("Done", onDone)
-            }
-        },
-    ) {
+    val workshop = PersonType.Workshop in watch<Set<PersonType>>("types")
+    Sheet("More details", onDone, gap = 14.dp, maxHeight = 640.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TextInput(register("fatherName"), "Father's name", Modifier.weight(1f))
             TextInput(register("city"), "City", Modifier.weight(1f))
@@ -241,10 +237,13 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")
             CnicPhoto()
         }
-        TextInput(register("address"), "Address")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MoneyInput(register("rate"), "Usual rate", Modifier.weight(1f), hint = "per munn")
-            TextInput(register("phone2"), "Second phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
+        if (workshop) TextInput(register("phone2"), "Second phone", keyboard = KeyboardType.Phone)
+        else {
+            TextInput(register("address"), "Address")
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyInput(register("rate"), "Usual rate", Modifier.weight(1f), hint = "per munn")
+                TextInput(register("phone2"), "Second phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
+            }
         }
         val opening = register<Opening>("opening")
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -253,5 +252,6 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         }
         if (opening.value != Opening.None) MoneyInput(register("openingAmount"), "How much")
         TextInput(register("note"), "Note")
+        PrimaryButton("Done", onDone, Modifier.fillMaxWidth(), ButtonSize.Block)
     }
 }

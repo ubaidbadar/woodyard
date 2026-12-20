@@ -1,5 +1,8 @@
 package app.woodyard.feature.auth
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.LineHeightStyle
+import app.woodyard.platform.JakartaSans
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,16 +45,29 @@ import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-/** English | اردو tabs. Changes the whole app's language right away. */
+/**
+ * English | اردو tabs: the ONE language switch (Intro, Log in, Set up business, Settings).
+ * Each name is drawn in its own script and centred, and every tab is wide enough for "English"
+ * on a small phone (it was cut to "Engli" at 360 dp).
+ */
 @Composable
-fun LanguageTabs(modifier: Modifier = Modifier.width(190.dp)) {
+fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp) {
     SegmentedTabs(
         options = Language.entries.map { it to it.label },
         selected = AppLanguage.current,
         onSelect = { AppLanguage.current = it },
         modifier = modifier,
+        height = height,
         fontSize = 15,
-        labelStyle = { if (it == Language.Urdu) TextStyle(fontFamily = NastaliqUrdu, fontSize = 17.sp) else null },
+        translate = false,
+        labelStyle = {
+            TextStyle(
+                fontFamily = if (it == Language.Urdu) NastaliqUrdu else JakartaSans,
+                fontSize = if (it == Language.Urdu) 16.sp else 15.sp,
+                lineHeight = 22.sp,
+                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+            )
+        },
     )
 }
 

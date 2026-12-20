@@ -1,6 +1,5 @@
 package app.woodyard.feature.records
 
-import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -80,21 +79,25 @@ fun ReportsScreen() {
 @Composable
 private fun MonthSummary(month: YearMonth) {
     val repo = useRepo()
-    QueryView(useQuery(month) { repo.monthReport(month) }, loading = {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SkeletonBanner(); SkeletonStats(2); SkeletonList(4, circle = 38.dp) }
-    }) { r ->
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ProfitBanner(r)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Total("Bought", Fmt.munn(r.boughtKg), Fmt.rs(r.bought), Modifier.weight(1f))
-                Total("Sold", Fmt.munn(r.soldKg), Fmt.rs(r.sales), Modifier.weight(1f))
+    val report = useQuery(month) { repo.monthReport(month) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        // Skeleton = the same banner with week bars and the same four 3-line cards; the list below is real at once.
+        QueryView(report, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SkeletonBanner(chartBars = 4); SkeletonStats(4, lines = 3) }
+        }) { r ->
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                ProfitBanner(r)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Total("Bought", Fmt.munn(r.boughtKg), Fmt.rs(r.bought), Modifier.weight(1f))
+                    Total("Sold", Fmt.munn(r.soldKg), Fmt.rs(r.sales), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Total("Expenses", Fmt.rs(r.expenses), r.costsByType.take(3).joinToString(", ") { it.first.lowercase() }, Modifier.weight(1f))
+                    Total("Wages", Fmt.rs(r.wages), Fmt.count(r.labourers, "labourer"), Modifier.weight(1f))
+                }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Total("Expenses", Fmt.rs(r.expenses), r.costsByType.take(3).joinToString(", ") { it.first.lowercase() }, Modifier.weight(1f))
-                Total("Wages", Fmt.rs(r.wages), Fmt.count(r.labourers, "labourer"), Modifier.weight(1f))
-            }
-            ReportList(r)
         }
+        ReportList(report.data)
     }
 }
 
@@ -129,7 +132,7 @@ private fun Total(label: String, value: String, line: String, modifier: Modifier
 
 /** Each report: opens a screen when there is one, otherwise a sheet with the month's figures. */
 @Composable
-private fun ReportList(report: MonthReport) {
+private fun ReportList(report: MonthReport?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val trucks = useLive { repo.trucks() }.data.orEmpty()
@@ -137,10 +140,10 @@ private fun ReportList(report: MonthReport) {
     val items = listOf(
         Item("Profit by truck", WyIcons.Truck, rows = { trucks.map { it.number to Fmt.rs(it.profit) } }),
         Item("Purchase by workshop", WyIcons.StockIn, route = Route.Balances(BalanceTab.Advance)),
-        Item("Purchase by city", WyIcons.Pin, rows = { report.byCity.map { it.first to Fmt.munn(it.second) } }),
-        Item("Sales by buyer", WyIcons.Upload, rows = { report.topBuyers.map { it.first to Fmt.rs(it.second) } }),
+        Item("Purchase by city", WyIcons.Pin, rows = { report?.byCity.orEmpty().map { it.first to Fmt.munn(it.second) } }),
+        Item("Sales by buyer", WyIcons.Upload, rows = { report?.topBuyers.orEmpty().map { it.first to Fmt.rs(it.second) } }),
         Item("Stock by warehouse", WyIcons.Warehouse, route = Route.Warehouses),
-        Item("Expenses by type", WyIcons.Receipt, rows = { report.costsByType.map { it.first to Fmt.rs(it.second) } }),
+        Item("Expenses by type", WyIcons.Receipt, rows = { report?.costsByType.orEmpty().map { it.first to Fmt.rs(it.second) } }),
         Item("Labour and wages", WyIcons.Person, route = Route.Balances(BalanceTab.ToGive)),
         Item("Advances given (workshops and labour)", WyIcons.Person, route = Route.Balances(BalanceTab.Advance)),
         Item("Day book", WyIcons.Slip, route = Route.DayBook),

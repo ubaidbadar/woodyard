@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -69,13 +71,17 @@ fun Sheet(
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .background(Color(0x73101828))
                 .clickable(remember { MutableInteractionSource() }, null, onClick = onClose),
         )
+        // The panel sits above the keyboard, and its form scrolls when the keyboard leaves little room.
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
+                .imePadding()
+                .statusBarsPadding()
+                .padding(top = 24.dp)
                 .fillMaxWidth()
                 .offset { IntOffset(0, (drag + enter.value * 600f).roundToInt()) }
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Color(0x2E101828))
@@ -103,7 +109,7 @@ fun Sheet(
                 if (closeButton) IconButton(WyIcons.Close, "Close", onClose, color = Wy.Label)
             }
             Column(
-                Modifier.heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 content = content,
             )

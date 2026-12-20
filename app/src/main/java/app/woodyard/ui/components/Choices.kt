@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -52,6 +53,8 @@ fun <T> SegmentedTabs(
     height: Dp = 40.dp,
     fontSize: Int = 14,
     labelStyle: (T) -> TextStyle? = { null },
+    /** false for labels that are already in their own language (English | اردو). */
+    translate: Boolean = true,
 ) {
     Row(
         modifier
@@ -70,11 +73,15 @@ fun <T> SegmentedTabs(
                     .background(if (on) Wy.Primary else Color.Transparent)
                     .press { onSelect(value) }
                     .semantics { role = Role.Tab; this.selected = on }
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 val base = ts(fontSize, if (on) 700 else 600, if (on) Color.White else Wy.Label)
-                Text(label, style = labelStyle(value)?.let { base.merge(it) } ?: base, maxLines = 1)
+                val style = labelStyle(value)?.let { base.merge(it) } ?: base
+                // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
+                val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
+                if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
+                else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
             }
         }
     }

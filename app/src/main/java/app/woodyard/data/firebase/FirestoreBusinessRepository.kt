@@ -86,7 +86,7 @@ import java.util.concurrent.ConcurrentHashMap
  *   in a warehouse with no signal. The listeners show the change at once from the cache.
  */
 class FirestoreBusinessRepository(
-    context: Context,
+    private val context: Context,
     private val auth: FirebaseAuthRepository,
 ) : BusinessRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -110,8 +110,11 @@ class FirestoreBusinessRepository(
 
     private val businessDoc get() = shared("doc") { biz.live(metadata = true) }
 
-    override fun sync(): Flow<SyncStatus> = combine(businessDoc, waiting()) { doc, waiting ->
-        SyncStatus(online = !doc.metadata.isFromCache, waiting = waiting.size)
+    /** Online = the phone has internet (not "the first read came from the cache", which flashed "No internet" on every start). */
+    private val online by lazy { context.internet().shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1) }
+
+    override fun sync(): Flow<SyncStatus> = combine(online, waiting()) { online, waiting ->
+        SyncStatus(online = online, waiting = waiting.size)
     }
 
     override fun people(): Flow<List<Person>> = shared("people") { col("people").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson() } } }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import androidx.compose.foundation.layout.aspectRatio
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -271,15 +272,16 @@ internal fun QuickActions(actions: List<QuickAction> = homeActions) {
             Column(
                 Modifier
                     .weight(1f)
+                    .aspectRatio(1f) // always square, so every tile is the same size on any phone
                     .softShadow(rounded(20))
                     .background(Wy.Card, rounded(20))
                     .press { router.push(a.route) }
-                    .padding(vertical = 12.dp),
+                    .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 WyIcon(a.icon, 22.dp, Wy.Primary700)
-                Text(tr(a.label), style = ts(13, 600), maxLines = 1)
+                Text(tr(a.label), style = ts(13, 600), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
     }
