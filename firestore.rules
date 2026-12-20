@@ -66,6 +66,10 @@ service cloud.firestore {
 
       match /{collection}/{doc=**} {
         allow read, write: if isMember(bid);
+        // First warehouse/units/expense types are written in the same batch that creates
+        // the business and the owner's staff document, before isMember can see it.
+        allow create: if signedIn()
+          && getAfter(/databases/$(database)/documents/businesses/$(bid)).data.ownerUid == request.auth.uid;
       }
     }
   }
