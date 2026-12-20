@@ -58,8 +58,21 @@ import app.woodyard.navigation.Router
 import app.woodyard.navigation.rememberRouter
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.overlay.PortalHost
+import app.woodyard.platform.useReminderAlarms
+import app.woodyard.data.useLive
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WoodYardTheme
+
+/** Keeps 9 AM phone alarms in step with the open business's reminders. */
+@Composable
+private fun ReminderAlarms() {
+    val business by useAuth().business.collectAsState()
+    val repo = useRepo()
+    val reminders = if (business != null) useLive(business?.id) { repo.reminders() }.data else null
+    useReminderAlarms(reminders)
+}
 
 /** The whole app: theme, services, router and the portal for sheets. */
 @Composable
@@ -75,6 +88,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                     label = "screen",
                 ) { route -> ScreenFor(route) }
                 router.sheet?.let { SheetFor(it) }
+                ReminderAlarms()
             }
         }
     }
