@@ -177,6 +177,10 @@ fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
     val resources = androidx.compose.ui.platform.LocalResources.current
     val clientId = androidx.compose.runtime.remember(resources) {
         resources.getIdentifier("default_web_client_id", "string", context.packageName).takeIf { it != 0 }?.let(resources::getString)
+            // The google-services plugin does not always generate default_web_client_id
+            // (CI builds missed it, breaking Google sign-in). The web client id is public
+            // client config, same value as in google-services.json.
+            ?: "279778828871-22cm93s65fufjh22od39tiig2kbq4e6m.apps.googleusercontent.com"
     }
     return androidx.compose.runtime.remember(context, clientId, silent) {
         suspend {
