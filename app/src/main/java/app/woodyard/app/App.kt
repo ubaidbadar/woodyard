@@ -79,7 +79,7 @@ private fun ReminderAlarms() {
 fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router = rememberRouter(start)) {
     CompositionLocalProvider(LocalServices provides services, LocalRouter provides router) {
         WoodYardTheme {
-            PortalHost {
+            PortalHost { ProvideAccess {
                 SystemBackHandler(router.canGoBack, router::back)
                 AnimatedContent(
                     router.screenVisit,
@@ -90,7 +90,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                 ) { visit -> ScreenFor(visit.route) }
                 router.sheet?.let { SheetFor(it) }
                 ReminderAlarms()
-            }
+            } }
         }
     }
 }
@@ -147,6 +147,8 @@ fun ScreenFor(route: Route) {
         Route.ExpenseTypes -> ExpenseTypesScreen()
         Route.Staff -> StaffScreen()
         Route.AddStaff -> AddStaffScreen()
+        is Route.StaffPermissions -> app.woodyard.feature.settings.StaffPermissionsScreen(route.staffId)
+        Route.Cities -> app.woodyard.feature.settings.CitiesScreen()
         Route.Backup -> BackupScreen()
         Route.ChangeLog -> ChangeLogScreen()
         Route.SyncProblem -> SyncProblemScreen()

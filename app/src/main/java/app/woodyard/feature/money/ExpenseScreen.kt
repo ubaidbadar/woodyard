@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.app.LocalAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -123,7 +124,7 @@ private fun FormScope.WhereFields() {
 @Composable
 private fun FormScope.PaidTo() {
     val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty())
     val later = !watch<Boolean>("paidNow")
     SelectField(
         register<String>("paidToId"), if (later) "Pay to" else "Paid to (optional)", "Paid to",

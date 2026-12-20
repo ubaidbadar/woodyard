@@ -58,55 +58,162 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.Alignment
+import app.woodyard.data.model.PermissionGroup
+import app.woodyard.data.sameCity
+import app.woodyard.ui.components.Avatar
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.Switch
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
 
-/** Who can use this business, and what the chosen person may do. */
+/** Who can use this business (design "Staff"). Tap a person to set what they can see and do. */
 @Composable
 fun StaffScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
-    // Shared by the list (which row is picked) and the permissions card, so it lives here.
-    var pickedId by rememberSaveable { mutableStateOf<String?>(null) }
     Screen(top = { TopBar("Staff") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
-        QueryView(useLive { repo.staff() }) { staff ->
-            val picked = staff.firstOrNull { it.id == pickedId } ?: staff.firstOrNull { !it.isYou }
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Card { staff.forEachIndexed { i, m -> StaffRow(m, i == staff.lastIndex) { pickedId = m.id } } }
-                DashedButton("+ Add staff", { router.push(Route.AddStaff) }, height = 52.dp, radius = 999.dp, fontSize = 15)
-                if (picked != null) Permissions(picked)
-                InfoBox(WyIcons.Shield, "Every entry shows who added it. Staff log in with the phone or email and password you give them.")
+        QueryView(useLive { repo.staff() }, loading = { SkeletonList(3) }) { staff ->
+            Card { staff.forEachIndexed { i, m -> StaffRow(m, i == staff.lastIndex) { router.push(Route.StaffPermissions(m.id)) } } }
+        }
+        DashedButton("+ Add staff", { router.push(Route.AddStaff) }, height = 52.dp, radius = 999.dp, fontSize = 15)
+        Notice("Tap a person to set what they can see and do.", "Every entry shows who added it. Staff log in with the phone or email and password you give them.", icon = null)
+    }
+}
+
+/** "Lahore warehouse · Lahore only" or "All warehouses · all cities". */
+private fun whereLine(m: StaffMember) = listOf(
+    if (m.role == Role.Owner) "All warehouses" else m.warehouses.ifBlank { "No warehouse" },
+    when {
+        m.role == Role.Owner || m.cities.isEmpty() -> "all cities"
+        m.cities.size == 1 -> "${m.cities.first()} only"
+        else -> m.cities.joinToString()
+    },
+).joinToString(" · ")
+
+@Composable
+private fun StaffRow(m: StaffMember, last: Boolean, onPick: () -> Unit) {
+    val seesMoney = m.role == Role.Owner || m.permissions.any { it.group == PermissionGroup.Money }
+    ListRow(
+        if (m.isYou) "You (${m.role.label.lowercase()})" else "${m.name} (${m.role.label.lowercase()})",
+        subtitle = whereLine(m), last = last, titleStyle = ts(15, 600), titleLines = 2,
+        onClick = if (m.role == Role.Owner) null else onPick,
+        leading = { Avatar(Fmt.initials(m.name), if (m.role == Role.Owner) Tones.Green else Tones.Labour, 40.dp) },
+        trailing = {
+            when {
+                m.role == Role.Owner -> Tag("Owner", Tones.Green.copy(fg = Wy.Primary900), size = 13)
+                seesMoney -> Tag("Sees money", Tones.Green.copy(fg = Wy.Primary900), size = 12)
+                else -> Tag("Money hidden", Tones.Off, size = 12)
+            }
+        },
+    )
+}
+
+/**
+ * Design "Permissions": a preset (Assistant / Manager / Custom), one switch per permission in the
+ * web's groups and names, then where they work. Each change saves at once.
+ */
+@Composable
+fun StaffPermissionsScreen(staffId: String) {
+    val repo = useRepo()
+    Screen(top = { TopBar("Permissions") }, contentPadding = PaddingValues(16.dp), spacing = 14.dp) {
+        QueryView(useLive { repo.staff() }, loading = { SkeletonList(6) }) { staff ->
+            val m = staff.firstOrNull { it.id == staffId }
+            if (m == null) Notice("This person is no longer on your staff.")
+            else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Avatar(Fmt.initials(m.name), Tones.Labour, 44.dp)
+                    Column {
+                        Text(m.name, style = ts(17, 700))
+                        Text("${m.role.label} · ${m.login}", style = WyType.Muted)
+                    }
+                }
+                PresetTabs(m)
+                PermissionGroup.entries.forEach { g -> PermissionCard(m, g) }
+                WhereCard(m)
             }
         }
     }
 }
 
 @Composable
-private fun StaffRow(m: StaffMember, last: Boolean, onPick: () -> Unit) {
-    ListRow(
-        if (m.isYou) "You (owner)" else "${m.name} (${m.role.label.lowercase()})",
-        subtitle = m.warehouses, last = last, titleStyle = ts(14, 600),
-        onClick = if (m.isYou) null else onPick,
-        leading = { IconCircle(WyIcons.Person, if (m.isYou) Tones.Green else Tones.Labour, 40.dp) },
-        trailing = { if (m.isYou) Tag("Owner", Tones.Green.copy(fg = Wy.Primary900), size = 13) else Text("Edit", style = WyType.Muted) },
-    )
-}
-
-/** One switch per permission; each saves on its own. */
-@Composable
-private fun Permissions(m: StaffMember) {
+private fun PresetTabs(m: StaffMember) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    SectionHeader("What ${m.name} can do")
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
-        Permission.entries.forEachIndexed { i, p ->
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel("Start from")
+        SegmentedTabs(
+            listOf<Pair<Role?, String>>(Role.Assistant to "Assistant", Role.Manager to "Manager", null to "Custom"),
+            Permission.presetOf(m.permissions),
+            { role -> if (role != null) scope.launch { repo.setPermissions(m.id, Permission.defaultsFor(role)) } },
+            height = 44.dp, fontSize = 15,
+        )
+        Text("A preset fills the switches. You can still change each one.", style = WyType.Muted)
+    }
+}
+
+@Composable
+private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
+    val repo = useRepo()
+    val scope = rememberCoroutineScope()
+    val items = Permission.entries.filter { it.group == g }
+    Card(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (g == PermissionGroup.Money) WyIcon(WyIcons.Lock, 16.dp, Wy.Text)
+            Text(g.title, style = ts(16, 700))
+        }
+        g.note?.let { Text(it, style = WyType.Muted) }
+        items.forEachIndexed { i, p ->
+            val on = p in m.permissions
             ListRow(
-                p.label, last = i == Permission.entries.lastIndex, titleStyle = ts(14, 600),
+                p.label, subtitle = p.detail, last = i == items.lastIndex, titleStyle = ts(15, 600), titleLines = 2,
                 padding = PaddingValues(vertical = 12.dp),
-                onClick = { scope.launch { repo.setPermission(m.id, p, p !in m.permissions) } },
-                trailing = {
-                    app.woodyard.ui.components.Switch(p in m.permissions, { on -> scope.launch { repo.setPermission(m.id, p, on) } })
-                },
+                onClick = { scope.launch { repo.setPermission(m.id, p, !on) } },
+                trailing = { Switch(on, { v -> scope.launch { repo.setPermission(m.id, p, v) } }) },
             )
+        }
+    }
+}
+
+/** Warehouses they can use, and the cities whose workshops and people they see. */
+@Composable
+private fun WhereCard(m: StaffMember) {
+    val repo = useRepo()
+    val scope = rememberCoroutineScope()
+    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val cities = useLive { repo.cities() }.data.orEmpty().filter { !it.hidden }
+    Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
+        Text("Where they can work", style = ts(16, 700))
+        FieldLabel("Warehouses")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            warehouses.forEach { w ->
+                val on = w.id in m.warehouseIds
+                Chip(w.city, on, { scope.launch { repo.setStaffScope(m.id, warehouseIds = if (on) m.warehouseIds - w.id else m.warehouseIds + w.id) } })
+            }
+        }
+        FieldLabel("Cities they can see (workshops and people)")
+        val only = m.cities.isNotEmpty()
+        SegmentedTabs(
+            listOf(false to "All cities", true to "Only these"), only,
+            { pick ->
+                if (pick != only) scope.launch {
+                    repo.setStaffScope(m.id, cities = if (pick) listOfNotNull(cities.firstOrNull()?.name) else emptyList())
+                }
+            },
+            height = 44.dp, fontSize = 15,
+        )
+        if (only) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cities.forEach { c ->
+                val on = m.cities.any { sameCity(it, c.name) }
+                Chip(c.name, on, {
+                    val next = if (on) m.cities.filterNot { sameCity(it, c.name) } else m.cities + c.name
+                    // Keep at least one city; none would mean "all cities".
+                    if (next.isNotEmpty()) scope.launch { repo.setStaffScope(m.id, cities = next) }
+                })
+            }
         }
     }
 }
@@ -126,13 +233,12 @@ fun AddStaffScreen() {
     Form(
         defaultValues = mapOf(
             "name" to "", "login" to "", "password" to "",
-            "role" to Role.Assistant, "warehouses" to emptyList<String>(), "seeProfit" to false,
+            "role" to Role.Assistant, "warehouses" to emptyList<String>(),
         ),
         schema = staffSchema,
         onSubmit = {
             val role = data.get<Role>("role")
-            val perms = Permission.defaultsFor(role).let { if (data.get("seeProfit")) it + Permission.SeeProfit else it - Permission.SeeProfit }
-            repo.addStaff(data.string("name"), data.string("login"), data.string("password"), role, data.get("warehouses"), perms)
+            repo.addStaff(data.string("name"), data.string("login"), data.string("password"), role, data.get("warehouses"), Permission.defaultsFor(role))
             router.back()
         },
     ) {
@@ -152,21 +258,17 @@ fun AddStaffScreen() {
             PasswordInput(register("password"), "Password for them", hint = "Tell it to them. They can change it later.", startVisible = true)
             RoleTabs(register("role"))
             WarehouseChips(register("warehouses"))
-            ProfitSwitch()
+            PresetNote()
         }
     }
 }
 
-/** Picking a role also sets the profit switch to that role's usual value. */
+/** Assistant or Manager: fills their switches (same presets as the web). */
 @Composable
-private fun FormScope.RoleTabs(field: Field<Role>) {
+private fun RoleTabs(field: Field<Role>) {
     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        FieldLabel("Role")
-        SegmentedTabs(
-            listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value,
-            { field.onChange(it); setValue("seeProfit", it == Role.Manager) },
-            height = 44.dp, fontSize = 15,
-        )
+        FieldLabel("Start from")
+        SegmentedTabs(listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value, field.onChange, height = 44.dp, fontSize = 15)
     }
 }
 
@@ -186,9 +288,16 @@ private fun WarehouseChips(field: Field<List<String>>) {
     }
 }
 
+/** What the preset means; the switches are on the Permissions page once saved. */
 @Composable
-private fun FormScope.ProfitSwitch() {
-    val on = watch<Boolean>("seeProfit")
+private fun FormScope.PresetNote() {
     val role = watch<Role>("role")
-    SwitchRow("Can see profit", on, { setValue("seeProfit", it) }, subtitle = if (on) "On for ${role.label.lowercase()}" else "Off for ${role.label.lowercase()}")
+    Card(padding = PaddingValues(16.dp), spacing = 2.dp) {
+        Text("Permissions", style = ts(15, 700))
+        Text(
+            if (role == Role.Manager) "Manager preset: sees money, adds and edits. Change after saving."
+            else "Assistant preset: money hidden. Change after saving.",
+            style = WyType.Muted,
+        )
+    }
 }

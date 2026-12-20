@@ -1,5 +1,8 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.app.can
+import app.woodyard.app.money
+import app.woodyard.data.model.Permission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,14 +56,14 @@ fun WorkshopDetailScreen(workshopId: String) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Header(w)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Big("Advance left", Fmt.rs(kotlin.math.abs(w.balance)).let { if (w.balance < 0) "−$it" else it }, "Given ${Fmt.rs(w.advanceGiven)}", Modifier.weight(1f), if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut)
-                    Big("Used in bills", Fmt.rs(w.advanceUsed), "from the advance", Modifier.weight(1f), Wy.Text)
+                    Big("Advance left", money(Permission.SeeAdvance, Fmt.rs(kotlin.math.abs(w.balance)).let { if (w.balance < 0) "−$it" else it }), "Given ${money(Permission.SeeAdvance, Fmt.rs(w.advanceGiven))}", Modifier.weight(1f), if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut)
+                    Big("Used in bills", money(Permission.SeeAdvance, Fmt.rs(w.advanceUsed)), "from the advance", Modifier.weight(1f), Wy.Text)
                 }
                 Actions(w)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Small("Usual rate", w.ratePerMunn?.let { Fmt.rs(it) } ?: "Not set", Modifier.weight(1f))
+                    Small("Usual rate", money(Permission.SeeRates, w.ratePerMunn?.let { Fmt.rs(it) } ?: "Not set"), Modifier.weight(1f))
                     Small("City", w.city, Modifier.weight(1f))
-                    Small(if (w.balance >= 0) "To take back" else "You owe", Fmt.rs(kotlin.math.abs(w.balance)), Modifier.weight(1f))
+                    Small(if (w.balance >= 0) "To take back" else "You owe", money(Permission.SeeAdvance, Fmt.rs(kotlin.math.abs(w.balance))), Modifier.weight(1f))
                 }
                 Recent(w.id)
             }
@@ -103,10 +106,10 @@ private fun Actions(w: Person) {
     val uri = LocalUriHandler.current
     val number = w.phone.filter { it.isDigit() || it == '+' }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tile("Stock in", WyIcons.StockIn, Modifier.weight(1f)) { router.push(Route.StockIn(workshopId = w.id)) }
-        Tile("Advance", WyIcons.Cash, Modifier.weight(1f)) { router.push(Route.GiveAdvance(w.id)) }
+        if (can(Permission.AddStockIn)) Tile("Stock in", WyIcons.StockIn, Modifier.weight(1f)) { router.push(Route.StockIn(workshopId = w.id)) }
+        if (can(Permission.AddMoney)) Tile("Advance", WyIcons.Cash, Modifier.weight(1f)) { router.push(Route.GiveAdvance(w.id)) }
         Tile("Call", WyIcons.Phone, Modifier.weight(1f)) { if (number.isNotEmpty()) runCatching { uri.openUri("tel:$number") } }
-        Tile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.WorkshopForm(w.id)) }
+        if (can(Permission.EditPeople)) Tile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.WorkshopForm(w.id)) }
     }
 }
 
@@ -144,7 +147,7 @@ private fun Recent(workshopId: String) {
                     trailing = {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(Fmt.signedRs(l.change), style = ts(14, 700, if (l.change >= 0) Wy.MoneyIn else Wy.MoneyOut))
-                            Text("left ${Fmt.rs(l.balanceAfter)}", style = WyType.Muted)
+                            Text("left ${money(Permission.SeeAdvance, Fmt.rs(l.balanceAfter))}", style = WyType.Muted)
                         }
                     },
                 )

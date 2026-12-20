@@ -118,7 +118,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
         schema = schema {
             required("name", "Type a name")
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
-            required("city", "Type the city")
+            required("city", "Choose the city")
         },
         onSubmit = {
             val types = data.get<Set<PersonType>>("types")
@@ -159,7 +159,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
             if (!isWorkshop) TypeChips()
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
-            TextInput(register("city"), "City")
+            app.woodyard.feature.common.CityField(register("city"))
             // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
             if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))
@@ -251,7 +251,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
             TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
         } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TextInput(register("fatherName"), "Father's name", Modifier.weight(1f))
-            TextInput(register("city"), "City", Modifier.weight(1f))
+            app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")

@@ -2,6 +2,10 @@ package app.woodyard.data.sample
 
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.BusinessRepository
+import app.woodyard.data.checkNewCity
+import app.woodyard.data.cityList
+import app.woodyard.data.sameCity
+import app.woodyard.data.model.City
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
 import app.woodyard.data.LoginId
@@ -49,6 +53,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
@@ -182,6 +187,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _types = MutableStateFlow(SampleData.expenseTypes)
     private val _units = MutableStateFlow(SampleData.units)
     private val _staff = MutableStateFlow(SampleData.staff)
+    private val _cities = MutableStateFlow<List<City>>(emptyList())
     private val _changes = MutableStateFlow(SampleData.changes)
     private val _settings = MutableStateFlow(AppSettings())
     private val _waiting = MutableStateFlow(emptyList<WaitingEntry>())
@@ -252,6 +258,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun expenseTypes(): Flow<List<ExpenseType>> = _types
     override fun units(): Flow<List<MeasureUnit>> = _units
     override fun staff(): Flow<List<StaffMember>> = _staff
+    override fun cities(): Flow<List<City>> = combine(_cities, _people, _warehouses) { saved, people, warehouses -> cityList(saved, people, warehouses) }
     override fun changes(): Flow<List<Change>> = _changes
     override fun settings(): Flow<AppSettings> = _settings
     override fun waiting(): Flow<List<WaitingEntry>> = _waiting
@@ -499,6 +506,44 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _staff.update { it + StaffMember(id(), name.trim(), id.display, role, where, warehouseIds = warehouseIds, permissions = permissions) }
         accounts[user] = password
     }
+
+    override suspend fun setPermissions(staffId: String, permissions: Set<Permission>) =
+        _staff.update { list -> list.map { if (it.id == staffId) it.copy(permissions = permissions) else it } }
+
+    override suspend fun setStaffScope(staffId: String, warehouseIds: List<String>?, cities: List<String>?) =
+        _staff.update { list ->
+            list.map { m ->
+                if (m.id != staffId) m else {
+                    val ids = warehouseIds ?: m.warehouseIds
+                    val names = _warehouses.value.filter { it.id in ids }.joinToString { it.city }
+                    m.copy(warehouseIds = ids, cities = cities ?: m.cities, warehouses = if (ids.size == 1) "$names warehouse" else names)
+                }
+            }
+        }
+
+    override suspend fun addCity(name: String): String {
+        delay(latency)
+        val same = checkNewCity(name, cities().first())
+        val clean = name.trim()
+        _cities.update { list ->
+            if (same != null) list.filterNot { sameCity(it.name, clean) } + same.copy(id = same.id ?: id(), hidden = false)
+            else list + City(id(), clean)
+        }
+        return same?.name ?: clean
+    }
+
+    override suspend fun renameCity(city: City, name: String) {
+        delay(latency)
+        val clean = name.trim()
+        if (clean.length < 2) throw UserError("Type the city name.", "name")
+        if (cities().first().any { !sameCity(it.name, city.name) && sameCity(it.name, clean) }) throw UserError("You already have this city.", "name")
+        _cities.update { list -> list.filterNot { sameCity(it.name, city.name) } + City(city.id ?: id(), clean, city.hidden) }
+        _people.update { list -> list.map { if (sameCity(it.city, city.name)) it.copy(city = clean) else it } }
+        _warehouses.update { list -> list.map { if (sameCity(it.city, city.name)) it.copy(city = clean) else it } }
+    }
+
+    override suspend fun setCityHidden(city: City, hidden: Boolean) =
+        _cities.update { list -> list.filterNot { sameCity(it.name, city.name) } + City(city.id ?: id(), city.name, hidden) }
 
     override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) =
         _staff.update { list -> list.map { if (it.id == staffId) it.copy(permissions = if (on) it.permissions + permission else it.permissions - permission) else it } }

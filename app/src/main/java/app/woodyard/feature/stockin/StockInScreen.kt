@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.app.can
+import app.woodyard.data.model.Permission
 import androidx.compose.runtime.CompositionLocalProvider
 import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,8 @@ internal object F {
     const val Tried = "pickupsTried"
     /** Which chosen labourer is open on step 2. */
     const val Current = "currentLabourer"
+    /** false for staff without "Prices and rates": the workshop's usual rate is used, no rate box. */
+    const val NeedRate = "needRate"
 }
 
 private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
@@ -74,7 +78,7 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: S
     val people = useLive { repo.people() }.data.orEmpty()
 
     Form(
-        defaultValues = draft.asValues(workshopId),
+        defaultValues = draft.asValues(workshopId) + (F.NeedRate to can(Permission.SeeRates)),
         onSubmit = {
             val d = StockInDraft(
                 warehouseId = data.get(F.Warehouse),
@@ -153,7 +157,7 @@ private fun FormScope.checkStep(step: Int): Boolean {
         2 -> {
             val list = watch<List<Pickup>>(F.Pickups)
             if (list.isEmpty()) form.setError(F.Pickups, "Add at least one pick-up")
-            else if (list.any { !it.isComplete() }) {
+            else if (list.any { !it.isComplete(watch(F.NeedRate)) }) {
                 form.setValue(F.Tried, true)
                 form.setError(F.Pickups, "Fill in the workshop, weight and rate in red below")
             }

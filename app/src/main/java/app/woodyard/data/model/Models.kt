@@ -316,22 +316,51 @@ data class ExpenseType(val id: String, val name: String, val urdu: String, val i
 @Immutable
 data class MeasureUnit(val id: String, val name: String, val kg: Double, val main: Boolean = false)
 
-/** What a staff member may do. The owner can do everything. */
-enum class Permission(val label: String) {
-    AddEntries("Add stock in and sales"),
-    AddMoney("Add expenses and payments"),
-    SeeProfit("See profit and margins"),
-    SeeBuyerBalances("See balances of buyers"),
-    EditOld("Edit or cancel old entries"),
-    OtherWarehouses("Use other warehouses"),
+/** The three groups of switches on a staff member's Permissions page (same as the web). */
+enum class PermissionGroup(val title: String, val note: String?) {
+    Money("Money they can see", "When off, the number is hidden and shows a lock."),
+    Owner("Owner tools", null),
+    Do("What they can do", "When off, the button is not shown."),
+}
+
+/**
+ * What a staff member may see or do. Stored by name in staff/{uid}.permissions, exactly the same
+ * names as the web portal (models.ts), so a switch set on one shows on the other. The owner has all.
+ */
+enum class Permission(val label: String, val detail: String, val group: PermissionGroup) {
+    SeeProfit("Profit and margins", "Home, reports, truck detail", PermissionGroup.Money),
+    SeeBuyerBalances("What buyers owe you", "To take, buyer ledgers", PermissionGroup.Money),
+    SeeAdvance("Advance and what you owe", "Workshop advance, wages, rent", PermissionGroup.Money),
+    SeeMoneyTotals("Money on By city and reports", "Totals in rupees, cash in hand, day book", PermissionGroup.Money),
+    SeeRates("Prices and rates", "Usual rates, rate and bill amount on stock in and sales", PermissionGroup.Money),
+    ManageStaff("Manage staff and permissions", "Settings, units, cities, backup", PermissionGroup.Owner),
+    AddStockIn("Add stock in", "Sawdust bought from workshops", PermissionGroup.Do),
+    SendTrucks("Send trucks and sales", "Trucks, buyers, deliveries", PermissionGroup.Do),
+    AddMoney("Record payments and advance", "Money in and out", PermissionGroup.Do),
+    AddExpenses("Add expenses", "Rent, diesel, bags, tea, repair", PermissionGroup.Do),
+    EditPeople("Add and edit people and workshops", "Names, phones, rates", PermissionGroup.Do),
+    AddCities("Add cities", "Off: pick from the list only", PermissionGroup.Do),
+    EditOld("Edit or cancel old entries", "Changes stay in the change history", PermissionGroup.Do),
+    MoveStock("Move and correct stock", "Between warehouses, after weighing", PermissionGroup.Do),
+    Export("Export and print", "Excel, PDF and print buttons", PermissionGroup.Do),
     ;
 
     companion object {
-        /** What a new assistant gets; a manager also sees profit and balances. */
+        private val assistant = setOf(AddStockIn, SendTrucks, AddMoney, AddExpenses)
+        private val manager = entries.toSet() - ManageStaff
+
+        /** What a new staff member gets (same as the web): an assistant sees no money; a manager sees all. */
         fun defaultsFor(role: Role): Set<Permission> = when (role) {
             Role.Owner -> entries.toSet()
-            Role.Manager -> setOf(AddEntries, AddMoney, SeeProfit, SeeBuyerBalances)
-            Role.Assistant -> setOf(AddEntries, AddMoney)
+            Role.Manager -> manager
+            Role.Assistant -> assistant
+        }
+
+        /** Which preset the switches match: Assistant, Manager, or null (Custom) once changed. */
+        fun presetOf(permissions: Set<Permission>): Role? = when (permissions) {
+            assistant -> Role.Assistant
+            manager -> Role.Manager
+            else -> null
         }
     }
 }
@@ -347,7 +376,27 @@ data class StaffMember(
     val isYou: Boolean = false,
     val warehouseIds: List<String> = emptyList(),
     val permissions: Set<Permission> = Permission.defaultsFor(role),
-)
+    /** Cities whose workshops and people they see; empty = all cities. */
+    val cities: List<String> = emptyList(),
+) {
+    fun can(p: Permission) = role == Role.Owner || p in permissions
+}
+
+/**
+ * One city of Settings › Cities (businesses/{bid}/cities/{id}: name, nameLower, hidden). Cities that
+ * people or warehouses use but that have no document yet are listed too, with [id] null.
+ */
+@Immutable
+data class City(
+    val id: String?,
+    val name: String,
+    val hidden: Boolean = false,
+    val workshops: Int = 0,
+    val people: Int = 0,
+    val warehouses: Int = 0,
+) {
+    val inUse get() = workshops + people + warehouses
+}
 
 /**
  * Settings of the open business. [allowDecimals], [allowMixedUnits] and [autoBackup] live in the

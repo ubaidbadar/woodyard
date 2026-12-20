@@ -149,8 +149,8 @@ internal object SampleData {
 
     val staff = listOf(
         StaffMember("me", "You", "0300 1234567", Role.Owner, "All warehouses · everything", isYou = true),
-        StaffMember("imran", "Imran", "0301 7654321", Role.Assistant, "Lahore warehouse", warehouseIds = listOf("lahore")),
-        StaffMember("tariq", "Tariq", "0333 4455667", Role.Assistant, "Faisalabad warehouse", warehouseIds = listOf("faisalabad")),
+        StaffMember("imran", "Imran", "0301 7654321", Role.Assistant, "Lahore warehouse", warehouseIds = listOf("lahore"), cities = listOf("Lahore")),
+        StaffMember("tariq", "Tariq", "0333 4455667", Role.Manager, "Faisalabad warehouse", warehouseIds = listOf("faisalabad")),
     )
 
     val waiting = listOf(

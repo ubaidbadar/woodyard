@@ -7,6 +7,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.BusinessRepository
+import app.woodyard.data.checkNewCity
+import app.woodyard.data.cityList
+import app.woodyard.data.sameCity
+import app.woodyard.data.model.City
 import app.woodyard.data.CashDay
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
@@ -584,6 +588,62 @@ class FirestoreBusinessRepository(
             "name" to name.trim(), "login" to id.display, "role" to role.name, "warehouseIds" to warehouseIds,
             "warehouses" to if (warehouseIds.size == 1) "$names warehouse" else names, "permissions" to permissions.map { it.name },
         ))
+    }
+
+    override fun cities(): Flow<List<City>> = shared("cities") {
+        combine(col("cities").live().map { s -> s.documents.map { it.toCity() } }, people(), warehouses()) { saved, people, warehouses ->
+            cityList(saved, people, warehouses)
+        }
+    }
+
+    override suspend fun addCity(name: String): String {
+        val same = checkNewCity(name, cities().first())
+        val clean = name.trim()
+        if (same?.id != null) col("cities").document(same.id).update("hidden", false)
+        else col("cities").document().set(mapOf(
+            "name" to (same?.name ?: clean), "nameLower" to (same?.name ?: clean).lowercase(), "hidden" to false, "createdAt" to FieldValue.serverTimestamp(),
+        ))
+        return same?.name ?: clean
+    }
+
+    /** One batch: the list, then every person, workshop and warehouse in that city (same as the web). */
+    override suspend fun renameCity(city: City, name: String) {
+        val clean = name.trim()
+        if (clean.length < 2) throw UserError("Type the city name.", "name")
+        if (cities().first().any { !sameCity(it.name, city.name) && sameCity(it.name, clean) }) throw UserError("You already have this city.", "name")
+        val people = people().first()
+        val warehouses = warehouses().first()
+        val batch = Fire.db.batch()
+        batch.set(
+            if (city.id != null) col("cities").document(city.id) else col("cities").document(),
+            mapOf("name" to clean, "nameLower" to clean.lowercase(), "hidden" to city.hidden), SetOptions.merge(),
+        )
+        people.filter { sameCity(it.city, city.name) }.forEach { batch.update(personDoc(it.id), "city", clean) }
+        warehouses.filter { sameCity(it.city, city.name) }.forEach { batch.update(col("warehouses").document(it.id), "city", clean) }
+        batch.commit()
+    }
+
+    override suspend fun setCityHidden(city: City, hidden: Boolean) {
+        if (city.id != null) col("cities").document(city.id).update("hidden", hidden)
+        else col("cities").document().set(mapOf(
+            "name" to city.name, "nameLower" to city.name.lowercase(), "hidden" to hidden, "createdAt" to FieldValue.serverTimestamp(),
+        ))
+    }
+
+    override suspend fun setPermissions(staffId: String, permissions: Set<Permission>) {
+        col("staff").document(staffId).update("permissions", permissions.map { it.name })
+    }
+
+    override suspend fun setStaffScope(staffId: String, warehouseIds: List<String>?, cities: List<String>?) {
+        val changes = buildMap<String, Any> {
+            if (warehouseIds != null) {
+                val names = warehouses().first().filter { it.id in warehouseIds }.joinToString { it.city }
+                put("warehouseIds", warehouseIds)
+                put("warehouses", if (warehouseIds.size == 1) "$names warehouse" else names)
+            }
+            if (cities != null) put("cities", cities)
+        }
+        if (changes.isNotEmpty()) col("staff").document(staffId).update(changes)
     }
 
     override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) {

@@ -1,6 +1,7 @@
 package app.woodyard.data.firebase
 
 import app.woodyard.data.model.Change
+import app.woodyard.data.model.City
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Entry
@@ -111,8 +112,11 @@ internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assist
         warehouseIds = (get("warehouseIds") as? List<*>).orEmpty().filterIsInstance<String>(),
         permissions = (get("permissions") as? List<*>)?.mapNotNull { p -> Permission.entries.firstOrNull { it.name == p } }?.toSet()
             ?: Permission.defaultsFor(role),
+        cities = (get("cities") as? List<*>).orEmpty().filterIsInstance<String>(),
     )
 }
+
+internal fun DocumentSnapshot.toCity() = City(id, str("name"), getBoolean("hidden") ?: false)
 
 internal fun DocumentSnapshot.toChange() = Change(
     id, str("what"), enum("kind", ChangeKind.Edited), str("who"), str("time"),

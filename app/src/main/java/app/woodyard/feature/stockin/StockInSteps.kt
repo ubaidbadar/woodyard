@@ -1,5 +1,8 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.data.model.Permission
+import app.woodyard.app.money
 import androidx.compose.runtime.key
 import java.util.UUID
 import androidx.compose.foundation.layout.RowScope
@@ -122,7 +125,7 @@ private fun FormScope.LabourerList() {
             if (field.value.isNotEmpty()) Text("${field.value.size} chosen", style = ts(13, 700, Wy.Primary700))
         }
         QueryView(useLive { repo.people() }) { people ->
-            val labourers = people.filter { it.type == PersonType.Labourer }
+            val labourers = LocalAccess.current.visible(people.filter { it.type == PersonType.Labourer })
             Card {
                 labourers.forEachIndexed { i, p ->
                     val on = p.id in field.value
@@ -190,8 +193,8 @@ internal fun FormScope.PickupsStep() {
 }
 
 /** A labourer is done when every pick-up of theirs has a workshop, weight and rate. */
-internal fun labourerDone(id: String, pickups: List<Pickup>) =
-    pickups.filter { it.labourerId == id }.let { it.isNotEmpty() && it.all { p -> p.isComplete() } }
+internal fun FormScope.labourerDone(id: String, pickups: List<Pickup>) =
+    pickups.filter { it.labourerId == id }.let { it.isNotEmpty() && it.all { p -> p.isComplete(watch(F.NeedRate)) } }
 
 /**
  * What the green button on step 2 does: checks the open labourer, then opens the next one that is
@@ -264,11 +267,11 @@ private fun OpenLabourer(
 private fun DoneLabourer(labourer: Person, list: List<Pickup>, wage: Long, onEdit: () -> Unit) {
     Card {
         LabourerRow(
-            labourer, "${Fmt.count(list.size, "pick-up")} · wage ${Fmt.rs(wage)}", last = true, onClick = onEdit,
+            labourer, "${Fmt.count(list.size, "pick-up")} · wage ${money(Permission.SeeRates, Fmt.rs(wage))}", last = true, onClick = onEdit,
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(Fmt.rs(list.sumOf { it.bill }), style = ts(14, 700))
+                        Text(money(Permission.SeeRates, Fmt.rs(list.sumOf { it.bill })), style = ts(14, 700))
                         Text("Edit", style = ts(13, 700, Wy.Primary700))
                     }
                     Box(Modifier.size(26.dp).clip(CircleShape).background(Wy.Primary), contentAlignment = Alignment.Center) {
@@ -340,7 +343,7 @@ internal fun FormScope.CheckStep() {
     Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Total cost of this run", Modifier.weight(1f), style = ts(14))
-            Text(Fmt.rs(pickups.sumOf { it.bill } + wages.values.sum() + costs.value.sumOf { it.amount }), style = ts(18, 700))
+            Text(money(Permission.SeeRates, Fmt.rs(pickups.sumOf { it.bill } + wages.values.sum() + costs.value.sumOf { it.amount })), style = ts(18, 700))
         }
     }
 }
@@ -362,13 +365,13 @@ private fun BillsCard(pickups: List<Pickup>, people: List<Person>) {
                 Avatar(Fmt.initials(w.name), Tones.Workshop, 32.dp, 12)
                 Column(Modifier.weight(1f)) {
                     Text(w.name, style = ts(14, 700))
-                    if (left >= 0) Text("${w.city} · Advance left ${Fmt.rs(left)}", style = WyType.Muted)
+                    if (left >= 0) Text("${w.city} · Advance left ${money(Permission.SeeAdvance, Fmt.rs(left))}", style = WyType.Muted)
                     else Text(
-                        "${w.city} · You owe ${Fmt.rs(-left)}" + if (w.advanceLeft <= 0) " (no advance)" else "",
+                        "${w.city} · You owe ${money(Permission.SeeAdvance, Fmt.rs(-left))}" + if (w.advanceLeft <= 0) " (no advance)" else "",
                         style = ts(13, 400, Wy.MoneyOut),
                     )
                 }
-                Text(Fmt.rs(bill), style = ts(14, 700))
+                Text(money(Permission.SeeRates, Fmt.rs(bill)), style = ts(14, 700))
             }
         }
     }
@@ -378,6 +381,6 @@ private fun BillsCard(pickups: List<Pickup>, people: List<Person>) {
 private fun CostLine(label: String, amount: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = ts(14))
-        Text(Fmt.rs(amount), style = ts(14, 700))
+        Text(money(Permission.SeeRates, Fmt.rs(amount)), style = ts(14, 700))
     }
 }

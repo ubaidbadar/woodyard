@@ -1,5 +1,9 @@
 package app.woodyard.feature.home
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.app.can
+import app.woodyard.app.money
+import app.woodyard.data.model.Permission
 import androidx.compose.foundation.layout.aspectRatio
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
@@ -72,7 +76,9 @@ import java.time.LocalDate
 fun HomeScreen() {
     val auth = useAuth()
     val business = useLive { auth.business }.data
-    if (business?.role == Role.Assistant) return StaffHomeScreen()
+    // Staff who may not see money totals get the simple Home (their warehouse, today, no money).
+    val access = LocalAccess.current
+    if (business != null && business.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
 
     val repo = useRepo()
     val router = LocalRouter.current
@@ -107,7 +113,7 @@ internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions
 @Composable
 private fun HomeActions() {
     val router = LocalRouter.current
-    IconButton(WyIcons.Chart, "Reports", { router.push(Route.Reports) }, color = Wy.Text)
+    if (can(Permission.SeeProfit) || can(Permission.SeeMoneyTotals)) IconButton(WyIcons.Chart, "Reports", { router.push(Route.Reports) }, color = Wy.Text)
     IconButton(WyIcons.Search, "Search", { router.push(Route.Search) }, color = Wy.Text)
     IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
     IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
@@ -244,32 +250,35 @@ private fun MoneyCards() {
     QueryView(useLive { repo.home() }, loading = { SkeletonStats(4) }) { s ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard(tr("Cash in hand"), Fmt.rsMinus(s.cashInHand), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
-                StatCard(tr("Advance given"), Fmt.rs(s.advanceGiven), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
+                StatCard(tr("Cash in hand"), money(Permission.SeeMoneyTotals, Fmt.rsMinus(s.cashInHand)), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
+                StatCard(tr("Advance given"), money(Permission.SeeAdvance, Fmt.rs(s.advanceGiven)), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard(tr("To take (buyers)"), Fmt.rs(s.toTake), Modifier.weight(1f), Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
-                StatCard(tr("To give (wages, rent)"), Fmt.rs(s.toGive), Modifier.weight(1f), Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
+                StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), Modifier.weight(1f), Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
+                StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), Modifier.weight(1f), Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
             }
         }
     }
 }
 
-internal data class QuickAction(val label: String, val icon: WyIconPath, val route: Route)
+internal data class QuickAction(val label: String, val icon: WyIconPath, val route: Route, val needs: Permission)
 
 private val homeActions = listOf(
-    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn()),
-    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck()),
-    QuickAction("Payment", WyIcons.Cash, Route.Payment()),
-    QuickAction("Expense", WyIcons.Receipt, Route.Expense),
+    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn(), Permission.AddStockIn),
+    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck(), Permission.SendTrucks),
+    QuickAction("Payment", WyIcons.Cash, Route.Payment(), Permission.AddMoney),
+    QuickAction("Expense", WyIcons.Receipt, Route.Expense, Permission.AddExpenses),
 )
 
 /** Four white tiles under the money cards. */
 @Composable
 internal fun QuickActions(actions: List<QuickAction> = homeActions) {
     val router = LocalRouter.current
+    val access = LocalAccess.current
+    val allowed = actions.filter { access.can(it.needs) }
+    if (allowed.isEmpty()) return
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.forEach { a ->
+        allowed.forEach { a ->
             Column(
                 Modifier
                     .weight(1f)

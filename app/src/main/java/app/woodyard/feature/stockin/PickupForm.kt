@@ -1,5 +1,9 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.app.can
+import app.woodyard.data.model.Permission
+import app.woodyard.ui.components.Notice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +97,8 @@ internal fun InlinePickup(
     var locked by rememberSaveable(p.id) { mutableStateOf(presetWorkshop.isNotBlank() && p.workshopId == presetWorkshop) }
     val latest by rememberUpdatedState(onChange)
     val tried by rememberUpdatedState(showErrors)
+    // Without "Prices and rates" the workshop's usual rate is used, unseen; they only type the weight.
+    val seeRates = can(Permission.SeeRates)
     Form(
         defaultValues = mapOf(
             "labourerId" to p.labourerId,
@@ -107,13 +113,18 @@ internal fun InlinePickup(
             snapshotFlow { values to tried }.collect { (v, on) ->
                 latest(Pickup(p.id, p.labourerId, v.get("workshopId"), v.kg(), v.rate(), v.get("photos")))
                 errors.clear()
-                if (on) problems(v).forEach { (field, message) -> form.setError(field, message) }
+                if (on) problems(v, seeRates).forEach { (field, message) -> form.setError(field, message) }
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             WorkshopPick(locked) { locked = false }
-            WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
-            BillLine()
+            if (seeRates) {
+                WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
+                BillLine()
+            } else {
+                WeightFields("Weight")
+                Notice("Price is set by the owner.", "You only type the weight.", icon = WyIcons.Lock)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {
                     AddPhoto({ id -> setValue("photos", watch<List<String>>("photos") + id) }) { open ->
@@ -132,12 +143,12 @@ internal fun InlinePickup(
 }
 
 /** What is still missing in one pick-up; empty when it can be saved. */
-internal fun Pickup.isComplete() = workshopId.isNotBlank() && kg > 0 && ratePerMunn > 0
+internal fun Pickup.isComplete(needRate: Boolean = true) = workshopId.isNotBlank() && kg > 0 && (!needRate || ratePerMunn > 0)
 
-private fun problems(v: FormValues): Map<String, String> = buildMap {
+private fun problems(v: FormValues, needRate: Boolean): Map<String, String> = buildMap {
     if (v.get<String>("workshopId").isBlank()) put("workshopId", "Choose the workshop")
     if (v.kg() <= 0) put(v.weightField(), "Type the weight")
-    if (v.rate() <= 0) put("rate", "Type the rate")
+    if (needRate && v.rate() <= 0) put("rate", "Type the rate")
 }
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
@@ -145,7 +156,7 @@ private fun problems(v: FormValues): Map<String, String> = buildMap {
 private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit = {}) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val workshops = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Workshop }
+    val workshops = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Workshop })
     val field = register<String>("workshopId")
     SelectField(
         field, "Picked up from", "Picked up from", workshops.asChoices(),

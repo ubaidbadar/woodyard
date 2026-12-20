@@ -39,15 +39,20 @@ service cloud.firestore {
         allow read: if isMember(bid);
         // The owner's own staff document is written in the same batch as the business.
         allow create: if isOwner(bid)
+          || (may(bid, 'ManageStaff') && request.resource.data.role != 'Owner')
           || (signedIn() && uid == request.auth.uid
               && getAfter(/databases/$(database)/documents/businesses/$(bid)).data.ownerUid == request.auth.uid);
-        allow update, delete: if isOwner(bid);
+        // "Manage staff" may change other staff, never an owner and never make one.
+        allow update: if isOwner(bid)
+          || (may(bid, 'ManageStaff') && resource.data.role != 'Owner' && request.resource.data.role != 'Owner');
+        allow delete: if isOwner(bid);
       }
 
       // Entries are never deleted, only cancelled.
       match /entries/{id} {
         allow read: if isMember(bid);
-        allow create: if may(bid, 'AddEntries') || may(bid, 'AddMoney');
+        allow create: if may(bid, 'AddStockIn') || may(bid, 'SendTrucks') || may(bid, 'AddMoney')
+          || may(bid, 'AddExpenses') || may(bid, 'MoveStock');
         allow update: if may(bid, 'EditOld') || (isMember(bid) && resource.data.byUid == request.auth.uid);
         allow delete: if false;
       }
@@ -59,6 +64,12 @@ service cloud.firestore {
       }
 
       // Shrunk JPEG bytes (about 150 KB, under Firestore's 1 MB). Kept like entries.
+      // Settings › Cities: everyone reads; adding, renaming and hiding need "Add cities".
+      match /cities/{id} {
+        allow read: if isMember(bid);
+        allow write: if may(bid, 'AddCities');
+      }
+
       match /photos/{id} {
         allow read, create: if isMember(bid);
         allow update, delete: if isOwner(bid);

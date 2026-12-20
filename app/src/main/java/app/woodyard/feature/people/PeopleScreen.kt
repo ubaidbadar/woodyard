@@ -1,5 +1,10 @@
 package app.woodyard.feature.people
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.app.can
+import app.woodyard.data.model.Permission
+import app.woodyard.feature.common.balancePermission
+import app.woodyard.ui.components.Notice
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +49,11 @@ fun PeopleScreen() {
     val router = LocalRouter.current
     TabScreen(
         MainTab.People,
-        header = { TabHeader("People") { IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text) } },
+        header = {
+            TabHeader("People") {
+                if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
+            }
+        },
     ) { PeopleList() }
 }
 
@@ -55,7 +64,8 @@ private fun PeopleList() {
     var type by rememberSaveable { mutableStateOf<PersonType?>(null) }
     // Workshops have their own list (Warehouses tab › Workshops).
     QueryView(useLive { repo.people() }) { all ->
-        val people = all.filter { it.type != PersonType.Workshop }
+        val access = LocalAccess.current
+        val people = access.visible(all.filter { it.type != PersonType.Workshop })
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SearchBar(text, { text = it }, "Name, phone or city")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -67,6 +77,9 @@ private fun PeopleList() {
             val shown = people.filter { p ->
                 (type == null || type in p.types) &&
                     (text.isBlank() || listOf(p.name, p.phone, p.city).any { it.contains(text.trim(), ignoreCase = true) })
+            }
+            if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
+                Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)
             }
             if (shown.isEmpty()) EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
             else Card { shown.forEachIndexed { i, p -> PersonRow(p, i == shown.lastIndex) } }
@@ -83,6 +96,6 @@ internal fun PersonRow(p: Person, last: Boolean) {
         last = last,
         onClick = { router.push(Route.Ledger(p.id)) },
         leading = { Avatar(Fmt.initials(p.name), p.type.tone, 42.dp) },
-        trailing = { p.balanceLabel()?.let { (text, color) -> BalanceText(text, color) } },
+        trailing = { if (can(p.balancePermission)) p.balanceLabel()?.let { (text, color) -> BalanceText(text, color) } },
     )
 }

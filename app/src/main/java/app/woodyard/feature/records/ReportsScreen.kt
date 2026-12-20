@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -65,7 +67,9 @@ fun ReportsScreen() {
     val router = LocalRouter.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
     // Opened from the chart button on Home (the bottom bar has Workshops instead).
-    Screen(top = { TopBar("Reports") { IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) } }) {
+    Screen(top = {
+        TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
+    }) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->
                 Chip(m.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH), m == month, { month = m })

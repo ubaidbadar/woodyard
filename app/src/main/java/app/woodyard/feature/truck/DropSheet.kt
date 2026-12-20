@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
+import app.woodyard.app.LocalAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +38,9 @@ fun DropSheet(
     onRemove: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val buyers = people.filter { it.type == PersonType.Buyer }
+    val buyers = LocalAccess.current.visible(people.filter { it.type == PersonType.Buyer })
+    // Without "Prices and rates" the buyer's usual rate is used, unseen; they only type the weight.
+    val seeRates = can(Permission.SeeRates)
     Sheet(if (drop == null) "Add buyer" else "Change buyer", onClose) {
         Form(
             defaultValues = mapOf(
@@ -46,7 +51,7 @@ fun DropSheet(
             schema = schema {
                 required("buyerId", "Choose the buyer")
                 positive("munn", "Type the weight")
-                positive("rate", "Type the rate")
+                if (seeRates) positive("rate", "Type the rate")
             },
             onSubmit = {
                 onSave(TruckDrop(data.get("buyerId"), data.number("munn") * Fmt.KG_PER_MUNN, data.number("rate").toLong(), drop?.receivedKg))
@@ -63,10 +68,12 @@ fun DropSheet(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     WeightInput(register("munn"), "Weight", Modifier.weight(1f))
-                    MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
+                    if (seeRates) MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
                 }
-                val amount = Math.round(form.snapshot().let { it.number("munn") * it.number("rate") })
-                InfoRow("Amount", Fmt.rs(amount), bold = true)
+                if (seeRates) {
+                    val amount = Math.round(form.snapshot().let { it.number("munn") * it.number("rate") })
+                    InfoRow("Amount", Fmt.rs(amount), bold = true)
+                } else app.woodyard.ui.components.Notice("Price is set by the owner.", "You only type the weight.", icon = app.woodyard.ui.icons.WyIcons.Lock)
                 Text("Free on truck: ${Fmt.munn(left)}", style = app.woodyard.ui.theme.WyType.Muted)
                 PrimaryButton(if (drop == null) "Add buyer" else "Save", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
                 if (drop != null) DangerButton("Remove this buyer", { onRemove(); onClose() }, Modifier.fillMaxWidth())
