@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -183,7 +184,17 @@ private fun DetailBanner(w: Warehouse) {
     BannerCard {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text(listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · "), style = ts(13, 500, Wy.Primary50))
+                val uri = LocalUriHandler.current
+                val maps = when {
+                    w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
+                    w.address.isNotBlank() -> "geo:0,0?q=" + java.net.URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
+                    else -> null
+                }
+                Text(
+                    listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · ") + if (maps != null) " · Map" else "",
+                    if (maps != null) Modifier.press { runCatching { uri.openUri(maps) } } else Modifier,
+                    style = ts(13, 500, Wy.Primary50),
+                )
                 BigMunn(w.stockKg, 36)
             }
             GlassPill("= ${Fmt.num(w.stockKg)} kg")

@@ -1,5 +1,6 @@
 package app.woodyard.platform
 
+import androidx.core.content.edit
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -15,7 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -135,7 +138,7 @@ fun useCamera(onTaken: (String) -> Unit): () -> Unit {
     val save = rememberSavePhoto(onTaken)
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        pending?.let { if (ok) save(Uri.parse(it)) }
+        pending?.let { if (ok) save(it.toUri()) }
         pending = null
     }
     return {
@@ -166,12 +169,15 @@ fun useShareText(): (String) -> Unit {
 @android.annotation.SuppressLint("DiscouragedApi")
 @Composable
 fun useGoogleIdToken(): suspend () -> String? {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) {
+    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val clientId = androidx.compose.runtime.remember(resources) {
+        resources.getIdentifier("default_web_client_id", "string", context.packageName).takeIf { it != 0 }?.let(resources::getString)
+    }
+    return androidx.compose.runtime.remember(context, clientId) {
         suspend {
-            val res = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-            if (res == 0) throw IllegalStateException("Google sign-in is not set up yet (add google-services.json).")
-            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(context.getString(res)).build()
+            clientId ?: throw IllegalStateException("Google sign-in is not set up yet (add google-services.json).")
+            val option = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build()
             val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
             try {
                 val credential = androidx.credentials.CredentialManager.create(context).getCredential(context, request).credential
@@ -181,6 +187,8 @@ fun useGoogleIdToken(): suspend () -> String? {
                 else throw IllegalStateException("Google sign-in did not work. Try again.")
             } catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) {
                 null
+            } catch (_: androidx.credentials.exceptions.NoCredentialException) {
+                throw IllegalStateException("No Google account on this phone. Add one in the phone's Settings, then try again.")
             }
         }
     }
@@ -193,11 +201,11 @@ class PrefsDeviceLock(context: Context) : app.woodyard.data.DeviceLock {
 
     override fun setPin(pin: String?) {
         if (pin == null) {
-            prefs.edit().putBoolean("pinOn", false).remove("pinHash").remove("pinSalt").apply()
+            prefs.edit { putBoolean("pinOn", false).remove("pinHash").remove("pinSalt") }
             return
         }
         val salt = UUID.randomUUID().toString()
-        prefs.edit().putBoolean("pinOn", true).putString("pinSalt", salt).putString("pinHash", hash(salt, pin)).apply()
+        prefs.edit { putBoolean("pinOn", true).putString("pinSalt", salt).putString("pinHash", hash(salt, pin)) }
     }
 
     override fun check(pin: String): Boolean {
@@ -310,3 +318,35 @@ fun renderPdf(report: app.woodyard.data.export.Report): ByteArray {
     page?.let(doc::finishPage)
     return ByteArrayOutputStream().also { doc.writeTo(it); doc.close() }.toByteArray()
 }
+
+/**
+ * Returns a function that asks for location permission once, then gives "lat,lng" of where the
+ * phone is now (or null if it could not find it). Used to pin a warehouse on the map.
+ */
+@Composable
+fun useCurrentLocation(onFound: (String?) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val latest by rememberUpdatedState(onFound)
+    fun find() {
+        val lm = context.getSystemService(android.location.LocationManager::class.java)
+        val granted = ContextCompatGranted(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ||
+            ContextCompatGranted(context, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (lm == null || !granted) { latest(null); return }
+        val provider = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+            .firstOrNull { lm.isProviderEnabled(it) } ?: run { latest(null); return }
+        try {
+            androidx.core.location.LocationManagerCompat.getCurrentLocation(
+                lm, provider, null as android.os.CancellationSignal?, ContextCompat.getMainExecutor(context),
+            ) { loc -> latest(loc?.let { "%.6f,%.6f".format(java.util.Locale.US, it.latitude, it.longitude) }) }
+        } catch (_: SecurityException) {
+            latest(null)
+        }
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { find() }
+    return {
+        ask.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+}
+
+private fun ContextCompatGranted(context: Context, permission: String) =
+    ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED

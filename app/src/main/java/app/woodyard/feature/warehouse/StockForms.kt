@@ -12,6 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import app.woodyard.ui.components.rounded
+import androidx.compose.foundation.layout.size
+import app.woodyard.ui.components.OutlineButton
+import app.woodyard.platform.useCurrentLocation
+import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.AddPhoto
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -204,7 +210,7 @@ fun AddWarehouseScreen() {
     val router = LocalRouter.current
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
     Form(
-        defaultValues = mapOf("name" to "", "city" to "", "rent" to "", "inCharge" to "", "opening" to "", "address" to "", "active" to true),
+        defaultValues = mapOf("name" to "", "city" to "", "rent" to "", "inCharge" to "", "opening" to "", "address" to "", "pin" to "", "photo" to null, "active" to true),
         schema = schema {
             required("name", "Type a name")
             required("city", "Type the city")
@@ -213,7 +219,7 @@ fun AddWarehouseScreen() {
             repo.saveWarehouse(
                 Warehouse(
                     id = "", name = data.string("name"), city = data.string("city"), stockKg = 0.0,
-                    address = data.string("address"), inCharge = data.string("inCharge").ifBlank { null },
+                    address = data.string("address"), pin = data.string("pin"), photo = data.get("photo"), inCharge = data.string("inCharge").ifBlank { null },
                     rent = data.number("rent").toLong(), active = data.bool("active"),
                 ),
                 data.number("opening") * Fmt.KG_PER_MUNN,
@@ -243,7 +249,18 @@ fun AddWarehouseScreen() {
 @Composable
 private fun FormScope.AddressRow() {
     var open by remember { mutableStateOf(false) }
-    if (open) TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
+    if (open) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MapPinButton(register("pin"), Modifier.weight(1f))
+            val photo = register<String?>("photo")
+            AddPhoto({ photo.value = it }) { show ->
+                val id = photo.value
+                if (id != null) PhotoThumb(id, Modifier.size(48.dp).press(onClick = show), rounded(14), 18.dp)
+                else OutlineButton("Photo", show, height = 48.dp, leading = { WyIcon(WyIcons.Camera, 18.dp, Wy.Primary700) })
+            }
+        }
+    }
     else Row(
         Modifier.fillMaxWidth().height(52.dp).card().press { open = true }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -251,4 +268,21 @@ private fun FormScope.AddressRow() {
         Text("Address, map pin and photo", Modifier.weight(1f), style = ts(14, 600))
         WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
     }
+}
+
+/** "Pin where I am": saves the phone's location now, so the warehouse opens in Maps later. */
+@Composable
+private fun MapPinButton(pin: app.woodyard.ui.form.Field<String>, modifier: Modifier) {
+    var finding by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val locate = useCurrentLocation { found ->
+        finding = false
+        failed = found == null
+        if (found != null) pin.value = found
+    }
+    OutlineButton(
+        when { finding -> "Finding…"; pin.value.isNotBlank() -> "Pinned"; failed -> "Turn on location"; else -> "Pin where I am" },
+        { finding = true; locate() }, modifier, height = 48.dp,
+        leading = { WyIcon(if (pin.value.isNotBlank()) WyIcons.Check else WyIcons.Pin, 18.dp, Wy.Primary700) },
+    )
 }
