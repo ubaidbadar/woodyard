@@ -55,16 +55,16 @@ fun NewEntrySheet() {
                 row.forEach { t -> Tile(t, Modifier.weight(1f)) { router.replace(t.route) } }
             }
         }
-        OutlineButton(
-            "Add a person",
-            { router.replace(Route.PersonForm()) },
-            Modifier.fillMaxWidth().padding(top = 6.dp),
-            color = Wy.Primary700,
-            icon = WyIcons.PersonAdd,
-            fontSize = 15,
-            weight = 600,
-            shape = rounded(12),
-        )
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineButton(
+                "Add a person", { router.replace(Route.PersonForm()) }, Modifier.weight(1f),
+                color = Wy.Primary700, icon = WyIcons.PersonAdd, fontSize = 15, weight = 600, shape = rounded(12),
+            )
+            OutlineButton(
+                "Add a workshop", { router.replace(Route.WorkshopForm()) }, Modifier.weight(1f),
+                color = Wy.Primary700, icon = WyIcons.Plus, fontSize = 15, weight = 600, shape = rounded(12),
+            )
+        }
     }
 }
 

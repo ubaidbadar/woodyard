@@ -36,7 +36,7 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
 
 /** Filter chips on People. null = everyone. */
-private val filters = listOf(null, PersonType.Workshop, PersonType.Buyer, PersonType.Labourer)
+private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 
 /** People tab: search, type chips, one list. The search text and chip live only in [PeopleList]. */
 @Composable
@@ -53,7 +53,9 @@ private fun PeopleList() {
     val repo = useRepo()
     var text by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf<PersonType?>(null) }
-    QueryView(useLive { repo.people() }) { people ->
+    // Workshops have their own list (Warehouses tab › Workshops).
+    QueryView(useLive { repo.people() }) { all ->
+        val people = all.filter { it.type != PersonType.Workshop }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SearchBar(text, { text = it }, "Name, phone or city")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

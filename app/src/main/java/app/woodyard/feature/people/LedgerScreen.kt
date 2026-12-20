@@ -308,7 +308,7 @@ private fun LedgerActions(p: Person) {
                 PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Workshop -> {
-                ChipButton("+ Stock in", { router.push(Route.StockIn()) }) // names the entry it opens (was "+ Entry")
+                ChipButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }) // this workshop is already chosen on the pick-ups
                 PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Buyer -> {

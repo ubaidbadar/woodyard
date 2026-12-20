@@ -1,6 +1,14 @@
 package app.woodyard.feature.stockin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import app.woodyard.feature.common.weightField
+import app.woodyard.ui.components.press
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,62 +66,53 @@ private fun FormValues.rate() = number("rate").toLong()
 private val FormScope.values get() = form.snapshot()
 
 /**
- * "Add pick-up": one labourer, one workshop, weight and rate. Opens over Stock in step 2
- * and hands the pick-up back with [onSave]; nothing is saved to the database until Stock in is saved.
+ * One pick-up typed right on Stock in step 2: no extra tap to open a form (rehan). Its own small
+ * [Form] for the workshop, weight and rate boxes; every change goes straight back to the run.
+ * [showErrors] turns on once Next was pressed with something missing.
  */
 @Composable
-fun PickupForm(labourerId: String, existing: Pickup?, onSave: (Pickup) -> Unit, onClose: () -> Unit) {
-    SystemBackHandler(true, onClose)
+internal fun InlinePickup(p: Pickup, showErrors: Boolean, onChange: (Pickup) -> Unit, onRemove: (() -> Unit)?) {
+    val latest by rememberUpdatedState(onChange)
+    val tried by rememberUpdatedState(showErrors)
     Form(
         defaultValues = mapOf(
-            "labourerId" to labourerId,
-            "workshopId" to (existing?.workshopId ?: ""),
-            "rate" to (existing?.ratePerMunn?.toString() ?: ""),
-            "photos" to (existing?.photos ?: emptyList<String>()),
-        ) + weightDefaults(existing?.kg),
-        schema = schema {
-            required("workshopId", "Choose the workshop")
-            rule("munn") { v -> "Type the weight".takeIf { v.kg() <= 0 && v.get<WeightUnit>("unit") != WeightUnit.Kg } }
-            rule("kg") { v -> "Type the weight".takeIf { v.kg() <= 0 && v.get<WeightUnit>("unit") == WeightUnit.Kg } }
-            rule("rate") { v -> "Type the rate".takeIf { v.rate() <= 0 } }
-        },
-        onSubmit = {
-            onSave(
-                Pickup(
-                    existing?.id ?: UUID.randomUUID().toString(),
-                    data.get("labourerId"), data.get("workshopId"), data.kg(), data.rate(), data.get("photos"),
-                ),
-            )
-            onClose()
-        },
+            "labourerId" to p.labourerId,
+            "workshopId" to p.workshopId,
+            "rate" to (p.ratePerMunn.takeIf { it > 0 }?.toString() ?: ""),
+            "photos" to p.photos,
+        ) + weightDefaults(p.kg.takeIf { it > 0 }),
+        imeSubmits = false,
+        onSubmit = {},
     ) {
-        Screen(
-            top = { TopBar("Add pick-up", onBack = onClose) },
-            spacing = 12.dp,
-            bottom = {
-                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                    ChipButton("Cancel", onClose)
-                    PrimaryButton("Save pick-up", submit, Modifier.weight(1f), size = ButtonSize.Hero)
-                }
-            },
-        ) {
-            LabourerPick()
+        LaunchedEffect(Unit) {
+            snapshotFlow { values to tried }.collect { (v, on) ->
+                latest(Pickup(p.id, p.labourerId, v.get("workshopId"), v.kg(), v.rate(), v.get("photos")))
+                errors.clear()
+                if (on) problems(v).forEach { (field, message) -> form.setError(field, message) }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             WorkshopPick()
             WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
             BillCard()
-            SlipPhotoButton()
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { SlipPhotoButton() }
+                if (onRemove != null) Text(
+                    "Remove", Modifier.press(onClick = onRemove).padding(horizontal = 6.dp, vertical = 12.dp),
+                    style = ts(13, 700, Wy.MoneyOut),
+                )
+            }
         }
     }
 }
 
-@Composable
-private fun FormScope.LabourerPick() {
-    val repo = useRepo()
-    val labourers = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Labourer }
-    SelectField(
-        register<String>("labourerId"), "Labourer", "Labourer",
-        labourers.asChoices { p -> p.rateLabel.ifBlank { "" }.let { if (it.isBlank()) "Collected for you · no wage rate set" else "Collected for you · wage ${it.replaceFirstChar(Char::lowercase)}" } },
-    )
+/** What is still missing in one pick-up; empty when it can be saved. */
+internal fun Pickup.isComplete() = workshopId.isNotBlank() && kg > 0 && ratePerMunn > 0
+
+private fun problems(v: FormValues): Map<String, String> = buildMap {
+    if (v.get<String>("workshopId").isBlank()) put("workshopId", "Choose the workshop")
+    if (v.kg() <= 0) put(v.weightField(), "Type the weight")
+    if (v.rate() <= 0) put("rate", "Type the rate")
 }
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
@@ -126,9 +125,10 @@ private fun FormScope.WorkshopPick() {
     SelectField(
         field, "Picked up from", "Picked up from", workshops.asChoices(),
         searchHint = "Search workshop or city",
-        addLabel = "New workshop", onAdd = { router.push(Route.PersonForm()) },
+        addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) },
     )
-    LaunchedEffect(field.value) {
+    // Also when the list arrives after the workshop was already chosen (Stock in from its ledger).
+    LaunchedEffect(field.value, workshops) {
         val usual = workshops.firstOrNull { it.id == field.value }?.ratePerMunn
         if (usual != null && watch<String>("rate").isBlank()) setValue("rate", usual.toString())
     }

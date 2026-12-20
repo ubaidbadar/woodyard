@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import androidx.compose.runtime.key
+import java.util.UUID
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,19 +101,9 @@ private fun FormScope.LabourerList() {
             Card {
                 labourers.forEachIndexed { i, p ->
                     val on = p.id in field.value
-                    ListRow(
-                        p.name,
-                        subtitle = p.rateLabel,
-                        last = i == labourers.lastIndex,
-                        padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        onClick = { field.value = if (on) field.value - p.id else field.value + p.id },
-                        leading = {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                CheckBox(on)
-                                Avatar(Fmt.initials(p.name).take(1), Tones.Labour, 38.dp)
-                            }
-                        },
-                    )
+                    LabourerRow(p, p.rateLabel, i == labourers.lastIndex, tick = on) {
+                        field.value = if (on) field.value - p.id else field.value + p.id
+                    }
                 }
             }
         }
@@ -122,18 +114,33 @@ private fun FormScope.LabourerList() {
 
 // ---------- Step 2: pick-ups per labourer ----------
 
+/**
+ * Every chosen labourer already has a pick-up open: workshop, weight and rate are typed right here,
+ * nothing to tap first (rehan). A workshop chosen before (Stock in from its ledger) is filled in.
+ */
 @Composable
 internal fun FormScope.PickupsStep() {
     val repo = useRepo()
     val people = useLive { repo.people() }.data.orEmpty()
     val labourerIds = watch<List<String>>(F.Labourers)
     val pickups = register<List<Pickup>>(F.Pickups)
+    val tried = watch<Boolean>(F.Tried)
     val wages = wagesOf(pickups.value, people)
+    val preset = watch<String>(F.Workshop)
+    fun blank(labourerId: String) = Pickup(
+        UUID.randomUUID().toString(), labourerId, preset, 0.0,
+        people.firstOrNull { it.id == preset }?.ratePerMunn ?: 0,
+    )
+    // One open pick-up for each chosen labourer; drop those of labourers no longer chosen.
+    LaunchedEffect(labourerIds) {
+        val kept = pickups.value.filter { it.labourerId in labourerIds }
+        pickups.value = kept + labourerIds.filter { id -> kept.none { it.labourerId == id } }.map(::blank)
+    }
 
     Card(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "${Fmt.count(pickups.value.map { it.workshopId }.distinct().size, "workshop")} · ${Fmt.count(labourerIds.size, "labourer")}",
+                "${Fmt.count(pickups.value.map { it.workshopId }.filter { it.isNotBlank() }.distinct().size, "workshop")} · ${Fmt.count(labourerIds.size, "labourer")}",
                 Modifier.weight(1f),
                 style = ts(14),
             )
@@ -143,61 +150,63 @@ internal fun FormScope.PickupsStep() {
     pickups.error?.let { FieldError(it) }
     labourerIds.forEach { id ->
         val labourer = people.firstOrNull { it.id == id } ?: return@forEach
-        LabourerCard(labourer, pickups.value.filter { it.labourerId == id }, wages[id] ?: 0, people) { saved, removed ->
-            pickups.value = pickups.value.filterNot { it.id == removed } + listOfNotNull(saved)
-        }
+        val mine = pickups.value.filter { it.labourerId == id }
+        LabourerCard(
+            labourer, mine, wages[id] ?: 0, tried,
+            // Only a real change is written, so the message on top stays until something is typed.
+            onChange = { p -> if (p !in pickups.value) pickups.value = pickups.value.map { if (it.id == p.id) p else it } },
+            onRemove = { p -> pickups.value = pickups.value.filterNot { it.id == p.id } },
+            onAdd = { pickups.value = pickups.value + blank(id) },
+        )
     }
 }
 
-/** One labourer and what they picked up. "+ Pick-up" and each row open the pick-up form. */
+/** One labourer (the same row as on step 1), then their pick-ups, each typed in place. */
 @Composable
 private fun LabourerCard(
     labourer: Person,
     list: List<Pickup>,
     wage: Long,
-    people: List<Person>,
-    onChange: (saved: Pickup?, removedId: String?) -> Unit,
+    tried: Boolean,
+    onChange: (Pickup) -> Unit,
+    onRemove: (Pickup) -> Unit,
+    onAdd: () -> Unit,
 ) {
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-        Row(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(labourer.name.take(1), Tones.Labour, 36.dp)
-            Column(Modifier.weight(1f)) {
-                Text(labourer.name, style = ts(15, 700))
-                Text("${Fmt.munn(list.sumOf { it.kg })} · wage ${Fmt.rs(wage)}", style = WyType.Muted)
-            }
-            Overlay(trigger = { Text("+ Pick-up", Modifier.press(onClick = it.show).padding(vertical = 8.dp), style = ts(13, 700, Wy.Primary700)) }) { tools ->
-                PickupForm(labourer.id, null, onSave = { onChange(it, null) }, onClose = tools.hide)
-            }
-        }
-        list.forEach { p ->
-            Overlay(trigger = { PickupRow(p, people.firstOrNull { it.id == p.workshopId }, it.show) }) { tools ->
-                PickupForm(labourer.id, p, onSave = { onChange(it, p.id) }, onClose = tools.hide)
+    Card {
+        LabourerRow(labourer, "${Fmt.munn(list.sumOf { it.kg })} · wage ${Fmt.rs(wage)}", last = false)
+        list.forEachIndexed { i, p ->
+            key(p.id) {
+                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (list.size > 1) Text("Pick-up ${i + 1}", style = ts(13, 700, Wy.Muted))
+                    InlinePickup(p, tried, onChange, onRemove = if (list.size > 1) ({ onRemove(p) }) else null)
+                }
+                Box(Modifier.fillMaxWidth().size(1.dp).background(Wy.LineSoft))
             }
         }
+        Text(
+            "+ Another workshop",
+            Modifier.fillMaxWidth().press(onClick = onAdd).padding(horizontal = 14.dp, vertical = 14.dp),
+            style = ts(14, 700, Wy.Primary700),
+        )
     }
 }
 
+/** Labourer line used on step 1 (with a tick) and step 2 (without), so both lists look the same. */
 @Composable
-private fun PickupRow(p: Pickup, workshop: Person?, onClick: () -> Unit) {
-    Column {
-        Box(Modifier.fillMaxWidth().size(1.dp).background(Wy.LineSoft))
-        Row(
-            Modifier.fillMaxWidth().press(onClick = onClick).padding(vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(22.dp).clip(rounded(7)).background(Tones.Workshop.bg), contentAlignment = Alignment.Center) {
-                Text(workshop?.name?.take(2)?.uppercase().orEmpty(), style = ts(9, 700, Tones.Workshop.fg))
+private fun LabourerRow(p: Person, subtitle: String, last: Boolean, tick: Boolean? = null, onClick: (() -> Unit)? = null) {
+    ListRow(
+        p.name,
+        subtitle = subtitle,
+        last = last,
+        padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        onClick = onClick,
+        leading = {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (tick != null) CheckBox(tick)
+                Avatar(Fmt.initials(p.name).take(1), Tones.Labour, 38.dp)
             }
-            Column(Modifier.weight(1f)) {
-                Text(workshop?.name.orEmpty(), style = ts(13, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${workshop?.city.orEmpty()} · ${Fmt.munn(p.kg)} · Rs ${p.ratePerMunn}", style = WyType.Muted)
-            }
-            Text(Fmt.rs(p.bill), style = ts(13, 700))
-            if (p.slipPhotos > 0) WyIcon(WyIcons.Slip, 16.dp, Wy.Icon)
-            else WyIcon(WyIcons.Camera, 16.dp, Wy.Primary700)
-        }
-    }
+        },
+    )
 }
 
 // ---------- Step 3: bills, costs, photos, note, total ----------

@@ -1,6 +1,9 @@
 package app.woodyard.data.firebase
 
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.BusinessRepository
@@ -86,6 +89,7 @@ import java.util.concurrent.ConcurrentHashMap
  * - Saves do not wait for the server (`commit()` is not awaited) so the app never hangs
  *   in a warehouse with no signal. The listeners show the change at once from the cache.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class FirestoreBusinessRepository(
     private val context: Context,
     private val auth: FirebaseAuthRepository,
@@ -118,7 +122,23 @@ class FirestoreBusinessRepository(
         SyncStatus(online = online, waiting = waiting.size)
     }
 
-    override fun people(): Flow<List<Person>> = shared("people") { col("people").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson() } } }
+    /**
+     * Workshops live in their own collection (`workshops`, like `warehouses`); everyone else in `people`.
+     * Both are read as [Person] so entries, ledgers and balances work the same. Ids are unique across both.
+     */
+    override fun people(): Flow<List<Person>> = shared("people") {
+        combine(
+            col("people").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson() }.filter { it.type != PersonType.Workshop } },
+            col("workshops").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson().copy(type = PersonType.Workshop, extraTypes = emptySet()) } },
+        ) { people, workshops ->
+            workshopIds = workshops.mapTo(HashSet()) { it.id }
+            (people + workshops).sortedBy { it.name.lowercase() }
+        }
+    }
+
+    /** Filled by [people]; every write path reads people first, so it is up to date when a posting is written. */
+    @Volatile private var workshopIds: Set<String> = emptySet()
+    private fun personDoc(id: String) = col(if (id in workshopIds) "workshops" else "people").document(id)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") { col("warehouses").live().map { s -> s.documents.map { it.toWarehouse() }.sortedBy { it.name } } }
     override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live().map { s -> s.documents.map { it.toTruck() } } }
@@ -154,7 +174,12 @@ class FirestoreBusinessRepository(
     }
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {
-        combine(person(personId), col("people").document(personId).collection("lines").orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()) { p, s ->
+        // Which collection holds the lines is only known once people (and so the workshop ids) are read.
+        val lines = people().map { personId in workshopIds }.distinctUntilChanged().flatMapLatest { workshop ->
+            col(if (workshop) "workshops" else "people").document(personId).collection("lines")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()
+        }
+        combine(person(personId), lines) { p, s ->
             // Running balance, newest first: start from the person's totals and step back.
             val now = mutableMapOf(
                 Measure.Balance to (p?.balance ?: 0), Measure.AdvanceLeft to (p?.advanceLeft ?: 0), Measure.WagesDue to (p?.wagesDue ?: 0),
@@ -341,7 +366,7 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         val linePaths = mutableListOf<String>()
         p.ledger.forEachIndexed { i, l ->
-            val ref = col("people").document(l.personId).collection("lines").document("${entryRef.id}_$i")
+            val ref = personDoc(l.personId).collection("lines").document("${entryRef.id}_$i")
             linePaths += ref.path
             batch.set(ref, mapOf(
                 "entryId" to entryRef.id, "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
@@ -375,7 +400,7 @@ class FirestoreBusinessRepository(
     ) {
         people.forEach { (id, d) ->
             val m = (if (sign > 0) d else -d).asMap()
-            if (m.isNotEmpty()) batch.update(col("people").document(id), m.mapValues { FieldValue.increment(it.value) })
+            if (m.isNotEmpty()) batch.update(personDoc(id), m.mapValues { FieldValue.increment(it.value) })
         }
         val ym = YearMonth.from(date)
         stock.forEach { (wid, kg) ->
@@ -450,7 +475,7 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
         if (person.id.isBlank()) {
-            val ref = col("people").document()
+            val ref = col(if (saved.type == PersonType.Workshop) "workshops" else "people").document()
             batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
             if (openingBalance != 0L) {
                 // So the ledger explains the balance from day one.
@@ -463,7 +488,7 @@ class FirestoreBusinessRepository(
             batch.commit()
             return saved.copy(id = ref.id, balance = openingBalance)
         }
-        batch.update(col("people").document(person.id), saved.formFields())
+        batch.update(personDoc(person.id), saved.formFields())
         batch.commit()
         return saved
     }
@@ -501,6 +526,7 @@ class FirestoreBusinessRepository(
         val doc = ref.get().await()
         if (doc.getString("status") == EntryStatus.Cancelled.name) return
         val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
+        peopleById() // so personDoc knows which ids are workshops
         val batch = Fire.db.batch()
         apply(
             batch,

@@ -1,5 +1,10 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
+import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -133,7 +138,11 @@ fun TextInput(
             textStyle = textStyle,
             cursorBrush = SolidColor(Wy.Primary),
             interactionSource = source,
-            keyboardOptions = KeyboardOptions(keyboardType = if (password && keyboard != KeyboardType.NumberPassword) KeyboardType.Password else keyboard),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (password && keyboard != KeyboardType.NumberPassword) KeyboardType.Password else keyboard,
+                imeAction = ImeAction.Next,
+            ),
+            keyboardActions = imeNext(),
             visualTransformation = if (password) PasswordVisualTransformation() else visual,
             modifier = Modifier.fillMaxWidth(),
             decorationBox = { inner ->
@@ -287,4 +296,20 @@ fun PhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp =
             .press(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { WyIcon(icon, 22.dp, Wy.Primary700) }
+}
+
+/**
+ * Keyboard "Next": jump to the next box; after the last box of the form, submit it (or go to the
+ * next step on Stock in / Send truck). Works for every [TextInput], so no form needs its own code.
+ */
+@Composable
+internal fun imeNext(): KeyboardActions {
+    val focus = LocalFocusManager.current
+    val done = LocalImeDone.current
+    return KeyboardActions(onNext = {
+        if (!focus.moveFocus(FocusDirection.Next)) {
+            focus.clearFocus()
+            done?.invoke()
+        }
+    })
 }

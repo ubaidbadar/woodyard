@@ -60,15 +60,16 @@ class NewOwnerFlowTest {
             type("Business name", "Test Traders"); type("First warehouse", "Main warehouse"); type("City", "Lahore")
             shot("setup"); tap("Start"); see("Let us get started"); shot("home-new")
 
-            fun addPerson(name: String, type: String, city: String, extra: () -> Unit = {}) {
-                go(Route.Home); open(Route.PersonForm())
-                type("Name", name); tap(type); type("City", city); extra()
+            fun addPerson(name: String, type: String?, city: String, extra: () -> Unit = {}) {
+                go(Route.Home); open(if (type == null) Route.WorkshopForm() else Route.PersonForm())
+                type("Name", name); if (type != null) tap(type); type("City", city); extra()
                 shot("person-$name"); tap("Save")
                 ui.saved({ "person $name (people now: ${runBlocking { repo.people().first() }.map { "'${it.name}' ${it.type}" }})" }) {
                     runBlocking { repo.people().first() }.any { it.name == name }
                 }
             }
-            addPerson("Ali Workshop", "Workshop", "Kasur") {
+            // Workshops have their own form (no type to choose).
+            addPerson("Ali Workshop", null, "Kasur") {
                 // Workshops: fixed address and their own price per munn, right on the form.
                 type("Workshop address", "Shahdara"); type("Sawdust price per munn", "400")
             }
@@ -85,8 +86,9 @@ class NewOwnerFlowTest {
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
             go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Step 1")
             tap("Bashir"); tap("Next"); see("Step 2")
-            tap("+ Pick-up"); see("Add pick-up"); tap("Choose"); see("New workshop"); tap("Ali Workshop")
-            type("Munn", "100"); shot("pickup"); tap("Save pick-up"); gone("Add pick-up")
+            // Bashir's pick-up is already open: choose the workshop and type the weight in place.
+            tap("Choose"); see("New workshop"); tap("Ali Workshop")
+            type("Munn", "100"); shot("pickup")
             tap("Next"); see("Step 3"); tap("Save"); see("Saved")
             assertEquals(50_000L - 40_000L, person("Ali Workshop").balance) // advance minus the Rs 40,000 bill
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,8 +60,9 @@ import app.woodyard.ui.theme.ts
 
 private enum class Opening(val label: String) { TheyOwe("They owe me"), IOwe("I owe them"), None("None") }
 
+/** Workshops have their own form ([workshop] = true) and list, so they are not a person type here. */
 private val typeChoices = listOf(
-    PersonType.Workshop, PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
+    PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
 )
 
 private fun Person?.asValues(): Map<String, Any?> = mapOf(
@@ -95,16 +97,21 @@ private fun FormValues.openingBalance(main: PersonType): Long {
     }
 }
 
-/** Add or edit a person: photo, name, phone, type, city. Everything else is under "More details". */
+/**
+ * Add or edit a person: photo, name, phone, type, city. Everything else is under "More details".
+ * With [workshop] it is the workshop form: no type choice, and its address and price are asked up front.
+ */
 @Composable
-fun PersonFormScreen(personId: String?) {
+fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
     val repo = useRepo()
     val router = LocalRouter.current
     val existing = useLive(personId) { repo.person(personId.orEmpty()) }
-    if (personId != null && existing.loading) return SkeletonScreen("Edit person") { SkeletonForm(5) }
+    val isWorkshop = workshop || existing.data?.type == PersonType.Workshop
+    val noun = if (isWorkshop) "workshop" else "person"
+    if (personId != null && existing.loading) return SkeletonScreen("Edit $noun") { SkeletonForm(5) }
 
     Form(
-        defaultValues = existing.data.asValues(),
+        defaultValues = existing.data.asValues() + (if (isWorkshop) mapOf("types" to setOf(PersonType.Workshop)) else emptyMap()),
         schema = schema {
             required("name", "Type a name")
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
@@ -128,7 +135,7 @@ fun PersonFormScreen(personId: String?) {
         },
     ) {
         Screen(
-            top = { TopBar(if (personId == null) "Add person" else "Edit person") },
+            top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
             bottom = {
                 SaveBar {
                     Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
@@ -140,7 +147,7 @@ fun PersonFormScreen(personId: String?) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PhotoCircle() }
             TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
-            TypeChips()
+            if (!isWorkshop) TypeChips()
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             TextInput(register("city"), "City")
@@ -213,7 +220,8 @@ private fun FormScope.TypeChips() {
 @Composable
 private fun FormScope.MoreRow(onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).card().press(onClick = onClick).padding(horizontal = 16.dp),
+        // Same 16 dp inside on every side (rehan: equal spacing vertically and horizontally).
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).card().press(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {

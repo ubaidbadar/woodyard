@@ -1,10 +1,10 @@
 package app.woodyard.feature.warehouse
 
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonBanner
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,20 +25,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.useLive
-import app.woodyard.feature.home.GlassPill
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DashedButton
@@ -68,9 +64,26 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-private fun WarehousesHeader() {
+private fun WarehousesHeader() = PlacesHeader(Route.Warehouses)
+
+/** Warehouses tab header: title, + for the open list, and Warehouses | Workshops tabs (white track). */
+@Composable
+fun PlacesHeader(current: Route) {
     val router = LocalRouter.current
-    TabHeader("Warehouses") { IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text) }
+    val workshops = current == Route.Workshops
+    Column {
+        TabHeader(if (workshops) "Workshops" else "Warehouses") {
+            IconButton(
+                WyIcons.Plus, if (workshops) "Add workshop" else "Add warehouse",
+                { router.push(if (workshops) Route.WorkshopForm() else Route.AddWarehouse) }, color = Wy.Text,
+            )
+        }
+        SegmentedTabs(
+            listOf(false to "Warehouses", true to "Workshops"), workshops,
+            { w -> if (w != workshops) router.replace(if (w) Route.Workshops else Route.Warehouses) },
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+        )
+    }
 }
 
 /** Warehouses tab: total, then one card per warehouse with its share of all stock. */
@@ -82,7 +95,7 @@ fun WarehousesScreen() {
         QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton() }) { list ->
             val total = list.sumOf { it.stockKg }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TotalBanner(list)
+                TotalCards(list)
                 if (list.isEmpty()) EmptyState(WyIcons.Warehouse, "No warehouse yet", "Add the place where you keep sawdust.")
                 list.forEach { w -> WarehouseCard(w, total) { router.push(Route.WarehouseDetail(w.id)) } }
                 DashedButton(
@@ -94,33 +107,13 @@ fun WarehousesScreen() {
     }
 }
 
+/** White stat cards like "Cash in hand" on Home (rehan: no banner here). */
 @Composable
-private fun TotalBanner(list: List<Warehouse>) {
-    BannerCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("All warehouses", style = ts(13, 400, Wy.OnBanner))
-                BigMunn(list.sumOf { it.stockKg }, 34)
-            }
-            Text(
-                "${Fmt.count(list.size, "warehouse")}\n${Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })} value",
-                style = ts(13, 400, Wy.OnBanner),
-                textAlign = TextAlign.End,
-            )
-        }
+private fun TotalCards(list: List<Warehouse>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        StatCard("All stock", Fmt.munn(list.sumOf { it.stockKg }), Modifier.weight(1f))
+        StatCard("Stock value", Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) }), Modifier.weight(1f))
     }
-}
-
-/** "1,200 munn" with a smaller unit, white on green. */
-@Composable
-internal fun BigMunn(kg: Double, size: Int) {
-    Text(
-        buildAnnotatedString {
-            append(Fmt.munn(kg, unit = false) + " ")
-            withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, letterSpacing = 0.em)) { append("munn") }
-        },
-        style = ts(size, 800, Color.White, letterSpacing = (-0.02).em),
-    )
 }
 
 @Composable
@@ -163,7 +156,7 @@ fun WarehouseDetailScreen(warehouseId: String) {
         QueryView(useLive(warehouseId) { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
             val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                DetailBanner(w)
+                DetailCards(w)
                 WarehouseActions(w)
                 MonthCards(w.id)
                 Movements(w.id)
@@ -182,41 +175,29 @@ private fun CityChips(current: String) {
     }
 }
 
+/** Name, address (opens the map), then stock numbers as white cards like "Cash in hand" on Home. */
 @Composable
-private fun DetailBanner(w: Warehouse) {
-    BannerCard {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                val uri = LocalUriHandler.current
-                val maps = when {
-                    w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
-                    w.address.isNotBlank() -> "geo:0,0?q=" + java.net.URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
-                    else -> null
-                }
-                Text(
-                    listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · ") + if (maps != null) " · Map" else "",
-                    if (maps != null) Modifier.press { runCatching { uri.openUri(maps) } } else Modifier,
-                    style = ts(13, 500, Wy.OnBanner),
-                )
-                BigMunn(w.stockKg, 36)
-            }
-            GlassPill("= ${Fmt.num(w.stockKg)} kg")
+private fun DetailCards(w: Warehouse) {
+    val uri = LocalUriHandler.current
+    val maps = when {
+        w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
+        w.address.isNotBlank() -> "geo:0,0?q=" + java.net.URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
+        else -> null
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · ") + if (maps != null) " · Map" else "",
+            if (maps != null) Modifier.press { runCatching { uri.openUri(maps) } } else Modifier,
+            style = ts(14, 500, Wy.Muted),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            StatCard("Stock", Fmt.munn(w.stockKg), Modifier.weight(1f))
+            StatCard("In kg", "${Fmt.num(w.stockKg)} kg", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassStat("Average cost", "Rs ${w.avgCostPerMunn} / munn", Modifier.weight(1f))
-            GlassStat("Stock value", Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn)), Modifier.weight(1f))
+            StatCard("Average cost", "Rs ${w.avgCostPerMunn} / munn", Modifier.weight(1f))
+            StatCard("Stock value", Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn)), Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun GlassStat(label: String, value: String, modifier: Modifier) {
-    Column(
-        modifier.clip(rounded(14)).background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14)).padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
-        Text(value, style = ts(16, 700, Color.White))
     }
 }
 
@@ -303,11 +284,11 @@ private fun MovementRow(e: Entry, last: Boolean) {
     )
 }
 
-/** Banner, then month numbers (detail) or warehouse cards (list), while the warehouses load. */
+/** Stat cards, then month numbers (detail) or warehouse cards (list), while the warehouses load. */
 @Composable
 private fun WarehousesSkeleton(stats: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(if (stats) 14.dp else 12.dp)) {
-        SkeletonBanner(pills = if (stats) 0 else 2)
+        SkeletonStats(if (stats) 4 else 2)
         if (stats) SkeletonStats(3, columns = 3) else SkeletonList(2, circle = 44.dp)
     }
 }

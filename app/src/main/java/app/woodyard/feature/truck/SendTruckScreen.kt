@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -138,10 +140,13 @@ fun SendTruckScreen(draft: TruckDraft? = null, startStep: Int = 1) {
                 }
             },
         ) {
-            when (step) {
-                1 -> TruckStep()
-                2 -> BuyersStep()
-                else -> CostsStep()
+            // Keyboard Next on the last box of a step goes to the next step; on step 3 it saves.
+            CompositionLocalProvider(LocalImeDone provides { if (step < 3) { if (checkStep(step)) step++ } else submit() }) {
+                when (step) {
+                    1 -> TruckStep()
+                    2 -> BuyersStep()
+                    else -> CostsStep()
+                }
             }
         }
     }

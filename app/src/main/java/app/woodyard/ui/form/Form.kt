@@ -1,5 +1,9 @@
 package app.woodyard.ui.form
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -108,6 +112,8 @@ fun Form(
     schema: Schema? = null,
     onValidationError: ((Map<String, String>) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    /** false for a small form inside a bigger one (a pick-up on Stock in): the keyboard keeps going through the big one. */
+    imeSubmits: Boolean = true,
     onSubmit: suspend SubmitScope.() -> Unit,
     content: @Composable FormScope.() -> Unit,
 ) {
@@ -139,6 +145,16 @@ fun Form(
         }
     }
     val formScope = remember(form) { FormScope(form, submit) }
-    Column(modifier) { formScope.content() }
+    if (!imeSubmits) return Column(modifier) { formScope.content() }
+    // The keyboard's Next goes from box to box inside this form; on the last box it submits (rehan:
+    // no tapping each field, no tapping Save). Focus does not leave the form for fields behind a sheet.
+    CompositionLocalProvider(LocalImeDone provides submit) {
+        Column(modifier.focusProperties { onExit = { cancelFocusChange() } }.focusGroup()) { formScope.content() }
+    }
 }
 
+/**
+ * What the keyboard's Next does after the last box: the nearest [Form]'s submit, unless a screen
+ * swaps it (Stock in and Send truck go to their next step instead). See `ImeNext` in Fields.kt.
+ */
+val LocalImeDone = staticCompositionLocalOf<(() -> Unit)?> { null }
