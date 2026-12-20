@@ -261,6 +261,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
         )
     }
 
+    override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
+        _entries.value.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
+
     override suspend fun search(text: String): List<Entry> {
         delay(150)
         val q = text.trim()

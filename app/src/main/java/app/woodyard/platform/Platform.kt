@@ -233,3 +233,81 @@ fun useBiometricUnlock(onSuccess: () -> Unit): (() -> Unit)? {
         )
     }
 }
+
+/**
+ * Returns a function that saves [bytes] as a file and opens the share menu (WhatsApp, Gmail,
+ * Drive, Files...) so the person can send or keep it.
+ */
+@Composable
+fun useShareFile(): (name: String, mime: String, bytes: ByteArray) -> Unit {
+    val context = LocalContext.current
+    return { name, mime, bytes ->
+        val file = File(context.cacheDir, "exports").apply { mkdirs() }.let { File(it, name) }
+        file.writeBytes(bytes)
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime)
+            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(android.content.Intent.createChooser(send, name))
+    }
+}
+
+/** Draws a [app.woodyard.data.export.Report] on A4 pages with the phone's own PDF maker. */
+fun renderPdf(report: app.woodyard.data.export.Report): ByteArray {
+    val doc = android.graphics.pdf.PdfDocument()
+    val w = 595; val h = 842; val margin = 40f
+    val title = android.graphics.Paint().apply { textSize = 16f; isFakeBoldText = true; isAntiAlias = true }
+    val body = android.graphics.Paint().apply { textSize = 9.5f; isAntiAlias = true }
+    val bold = android.graphics.Paint(body).apply { isFakeBoldText = true }
+    val grey = android.graphics.Paint(body).apply { color = 0xFF5B6270.toInt() }
+    val line = android.graphics.Paint().apply { color = 0xFFE4E7EC.toInt(); strokeWidth = 0.8f }
+    // Column x positions: date, entry (wraps), weight, amount (right aligned).
+    val cols = floatArrayOf(margin, margin + 48f, w - margin - 150f, w - margin)
+    var pageNo = 0
+    var page: android.graphics.pdf.PdfDocument.Page? = null
+    var y = 0f
+    fun newPage() {
+        page?.let(doc::finishPage)
+        pageNo++
+        page = doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(w, h, pageNo).create())
+        y = margin
+        page!!.canvas.drawText("WoodYard · page $pageNo", margin, h - 20f, grey)
+    }
+    fun wrap(text: String, paint: android.graphics.Paint, width: Float): List<String> {
+        val out = mutableListOf<String>(); var cur = ""
+        text.split(" ").forEach { word ->
+            val next = if (cur.isEmpty()) word else "$cur $word"
+            if (paint.measureText(next) > width && cur.isNotEmpty()) { out += cur; cur = word } else cur = next
+        }
+        if (cur.isNotEmpty()) out += cur
+        return out.ifEmpty { listOf("") }
+    }
+    newPage()
+    var c = page!!.canvas
+    wrap(report.title, title, w - 2 * margin).forEach { c.drawText(it, margin, y + 16f, title); y += 20f }
+    c.drawText(report.subtitle, margin, y + 10f, grey); y += 24f
+    report.totals.forEach { (k, v) -> c.drawText(k, margin, y + 10f, grey); c.drawText(v, margin + 110f, y + 10f, bold); y += 15f }
+    y += 12f
+    fun header() {
+        c = page!!.canvas
+        report.header.forEachIndexed { i, t ->
+            if (i == report.header.lastIndex) c.drawText(t, cols[3] - bold.measureText(t), y + 10f, bold) else c.drawText(t, cols[i], y + 10f, bold)
+        }
+        y += 16f; c.drawLine(margin, y, w - margin, y, line); y += 4f
+    }
+    header()
+    report.rows.forEach { row ->
+        val lines = wrap(row.getOrElse(1) { "" }, body, cols[2] - cols[1] - 8f)
+        val rowH = 13f * lines.size + 4f
+        if (y + rowH > h - margin) { newPage(); header() }
+        c = page!!.canvas
+        c.drawText(row.getOrElse(0) { "" }, cols[0], y + 10f, body)
+        lines.forEachIndexed { i, t -> c.drawText(t, cols[1], y + 10f + 13f * i, body) }
+        c.drawText(row.getOrElse(2) { "" }, cols[2], y + 10f, body)
+        val amount = row.getOrElse(3) { "" }
+        c.drawText(amount, cols[3] - body.measureText(amount), y + 10f, body)
+        y += rowH; c.drawLine(margin, y, w - margin, y, line); y += 3f
+    }
+    page?.let(doc::finishPage)
+    return ByteArrayOutputStream().also { doc.writeTo(it); doc.close() }.toByteArray()
+}
