@@ -319,6 +319,13 @@ class SampleRepository : AuthRepository, BusinessRepository {
                 else it.copy(stockKg = it.stockKg + kg, avgCostPerMunn = blendAverage(it.stockKg, it.avgCostPerMunn, kg, addCost))
             }
         }
+    private fun applyDelta(id: String, d: app.woodyard.data.PersonDelta) = changePerson(id) {
+        it.copy(
+            balance = it.balance + d.balance, advanceGiven = it.advanceGiven + d.advanceGiven, advanceUsed = it.advanceUsed + d.advanceUsed,
+            wagesEarned = it.wagesEarned + d.wagesEarned, wagesSettled = it.wagesSettled + d.wagesSettled,
+            sold = it.sold + d.sold, received = it.received + d.received,
+        )
+    }
     private fun changePerson(id: String, f: (Person) -> Person) = _people.update { list -> list.map { if (it.id == id) f(it) else it } }
     private fun warehouse(id: String) = _warehouses.value.first { it.id == id }
     private fun findPerson(id: String?) = _people.value.firstOrNull { it.id == id }
@@ -375,19 +382,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
         if (draft.amount <= 0) throw UserError("Type how much you are giving.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
         val signed = if (draft.moneyIn) draft.amount else -draft.amount
-        changePerson(p.id) {
-            when {
-                draft.isAdvance && !draft.moneyIn -> it.copy(advanceGiven = it.advanceGiven + draft.amount, balance = it.balance + draft.amount)
-                it.type == PersonType.Buyer -> it.copy(received = it.received + draft.amount, balance = it.balance - draft.amount)
-                else -> it.copy(balance = it.balance - draft.amount, wagesSettled = it.wagesSettled + if (it.type == PersonType.Labourer) draft.amount else 0)
-            }
-        }
+        // Same business rules as the real app.
+        val post = app.woodyard.data.Postings.payment(draft, p)
+        applyDelta(p.id, post.people.getValue(p.id))
         if (draft.method.name == "Cash") moveCash(draft.date, signed)
+        val line = post.ledger.first()
         _ledgers.update { m ->
             val old = m[p.id].orEmpty()
-            val bal = (old.firstOrNull()?.balanceAfter ?: 0) + if (draft.isAdvance || draft.moneyIn.not()) draft.amount else -draft.amount
-            m + (p.id to listOf(LedgerLine(id(), if (draft.isAdvance) "Advance given · ${draft.method.label.lowercase()}" else if (draft.moneyIn) "Payment taken · ${draft.method.label.lowercase()}" else "Payment given · ${draft.method.label.lowercase()}",
-                if (draft.photos.isNotEmpty()) "Receipt photo" else "", if (draft.isAdvance) draft.amount else -draft.amount, bal, draft.date, draft.photos.isNotEmpty())) + old)
+            val bal = (old.firstOrNull()?.balanceAfter ?: 0) + line.change
+            m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, draft.date, draft.photos.isNotEmpty())) + old)
         }
         addEntry(Entry(id(), if (draft.moneyIn) EntryKind.MoneyIn else if (draft.isAdvance) EntryKind.Advance else EntryKind.MoneyOut,
             (if (draft.moneyIn) "Payment from " else if (draft.isAdvance) "Advance to " else "Payment to ") + p.name,
@@ -398,10 +401,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
         if (draft.fromAdvance > p.advanceLeft) throw UserError("He has only ${Fmt.rs(p.advanceLeft)} advance.", "fromAdvance")
-        val total = draft.fromAdvance + draft.cash
-        changePerson(p.id) {
-            it.copy(advanceUsed = it.advanceUsed + draft.fromAdvance, wagesSettled = it.wagesSettled + total, balance = it.balance - total)
-        }
+        applyDelta(p.id, app.woodyard.data.Postings.wages(draft, p).people.getValue(p.id))
         moveCash(LocalDate.now(), -draft.cash)
         addEntry(Entry(id(), EntryKind.Wages, "Wages paid · ${p.name}", if (draft.fromAdvance > 0) "cut from advance" else "cash",
             -draft.cash, 0.0, LocalDate.now(), now(), "You"))
@@ -414,7 +414,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val to = findPerson(draft.paidToId)?.name?.substringBefore(' ')
         if (draft.paidNow) moveCash(draft.date, -draft.amount)
         // Pay later: we owe them, so it goes on their balance (same rule as the real app).
-        else draft.paidToId?.let { pid -> changePerson(pid) { it.copy(balance = it.balance + draft.amount) } }
+        app.woodyard.data.Postings.expense(draft, type, findPerson(draft.paidToId)).people.forEach { (id, d) -> applyDelta(id, d) }
         addEntry(Entry(id(), EntryKind.Expense, listOfNotNull(type, to).joinToString(" · "), if (draft.paidNow) "cash" else "pay later",
             -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid))
     }
@@ -422,6 +422,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
         delay(latency)
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
+        app.woodyard.data.Postings.checkDuplicate(person, _people.value)
         val saved = person.copy(
             id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
             extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
@@ -471,6 +472,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun addExpenseType(name: String, urdu: String) {
         delay(latency)
         if (name.isBlank()) throw UserError("Type a name.", "name")
+        if (_types.value.any { it.name.equals(name.trim(), true) }) throw UserError("There is already a type with this name.", "name")
         _types.update { it + ExpenseType(id(), name.trim(), urdu.trim()) }
     }
 

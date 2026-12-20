@@ -3,6 +3,7 @@ package app.woodyard.feature.common
 import androidx.compose.ui.graphics.Color
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.PersonType
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -37,7 +38,7 @@ fun Person.balanceLabel(): Pair<String, Color>? {
 /** Grey line under a person's name in pickers: what matters for that field. */
 fun Person.pickerLine(): String = when (type) {
     PersonType.Workshop -> "$city · " + if (advanceLeft > 0) "Advance left ${Fmt.rs(advanceLeft)}" else "No advance"
-    PersonType.Labourer -> "Wages due ${Fmt.rs(wagesDue)} · Advance left ${Fmt.rs(advanceLeft)}"
+    PersonType.Labourer -> "You owe ${Fmt.rs(owedByMe)} · Advance left ${Fmt.rs(advanceLeft)}"
     PersonType.Buyer -> "$city · owes you ${Fmt.rs(balance.coerceAtLeast(0))}"
     else -> "${type.label} · $city"
 }

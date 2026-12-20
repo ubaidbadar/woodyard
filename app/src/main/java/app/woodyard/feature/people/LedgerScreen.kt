@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
@@ -201,13 +202,14 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
 private fun WagesCard(p: Person) {
     Card(padding = PaddingValues(16.dp), spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("Wages to pay him", Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
-            Text(Fmt.rs(p.wagesDue), style = ts(22, 700, Wy.MoneyOut))
+            // His balance: wages and opening balance, less advance and cash paid.
+            Text(if (p.balance >= 0) "You owe him" else "He owes you", Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+            Text(Fmt.rs(p.balance), style = ts(22, 700, if (p.balance >= 0) Wy.MoneyOut else Wy.MoneyIn))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure("Wages earned", Fmt.rs(p.wagesEarned), Wy.Text, Modifier.weight(1f))
             Figure("Already settled", Fmt.rs(p.wagesSettled), Wy.Text, Modifier.weight(1f))
-            Figure("Still due", Fmt.rs(p.wagesDue), Wy.MoneyOut, Modifier.weight(1f))
+            Figure("Advance left", Fmt.rs(p.advanceLeft), Wy.Primary700, Modifier.weight(1f))
         }
     }
 }

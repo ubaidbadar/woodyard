@@ -131,6 +131,16 @@ data class Warehouse(
     val photo: String? = null,
 )
 
+/**
+ * Balance change that means "we owe this person [rs] more". Workshops and buyers keep "they owe us" as plus
+ * (a workshop's advance, a buyer's unpaid sales), everyone else keeps "we owe them" as plus (wages, rent, bills).
+ * Every posting uses this, so a payment, an advance or a pay-later bill moves the balance the right way for any type.
+ */
+fun Person.weOweMore(rs: Long): Long = when (type) {
+    PersonType.Workshop, PersonType.Buyer -> -rs
+    else -> rs
+}
+
 /** What you have to pay this person: workshops/buyers when their balance is below zero, everyone else when above. */
 val Person.owedByMe: Long get() = when (type) {
     PersonType.Workshop, PersonType.Buyer -> (-balance).coerceAtLeast(0)

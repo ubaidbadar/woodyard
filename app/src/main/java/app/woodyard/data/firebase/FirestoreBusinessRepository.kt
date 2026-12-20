@@ -434,11 +434,20 @@ class FirestoreBusinessRepository(
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long): Person {
         if (person.name.isBlank()) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
+        Postings.checkDuplicate(saved, peopleById().values)
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
         if (person.id.isBlank()) {
             val ref = col("people").document()
             batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            if (openingBalance != 0L) {
+                // So the ledger explains the balance from day one.
+                val l = Postings.openingLine(ref.id, openingBalance)
+                batch.set(ref.collection("lines").document("opening"), mapOf(
+                    "entryId" to "", "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
+                    "hasSlip" to false, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
+                ))
+            }
             batch.commit()
             return saved.copy(id = ref.id, balance = openingBalance)
         }
@@ -507,7 +516,9 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun addExpenseType(name: String, urdu: String) {
-        val count = expenseTypes().first().size
+        val all = expenseTypes().first()
+        if (all.any { it.name.trim().equals(name.trim(), true) }) throw UserError("There is already a type with this name.", "name")
+        val count = all.size
         col("expenseTypes").document().set(mapOf("name" to name.trim(), "urdu" to urdu.trim(), "icon" to "receipt", "shown" to true, "order" to count))
     }
 
