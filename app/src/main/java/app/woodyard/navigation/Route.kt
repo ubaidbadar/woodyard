@@ -70,6 +70,8 @@ sealed interface Route {
     data object ExpenseTypes : Route
     data object Staff : Route
     data object AddStaff : Route
+    data class StaffPermissions(val staffId: String) : Route
+    data object Cities : Route
     data object Backup : Route
     data object ChangeLog : Route
     data object SyncProblem : Route

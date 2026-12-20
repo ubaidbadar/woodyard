@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.data.model.Permission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,19 +32,19 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-private data class EntryTile(val title: String, val hint: String, val icon: WyIconPath, val tone: Tone, val route: Route)
+private data class EntryTile(val title: String, val hint: String, val icon: WyIconPath, val tone: Tone, val route: Route, val needs: Permission)
 
 private val grey get() = Tones.Off.copy(fg = Wy.Label)
 
 private val tiles get() = listOf(
-    EntryTile("Stock in", "Sawdust bought and brought to warehouse", WyIcons.StockIn, Tones.Green, Route.StockIn()),
-    EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Buyer, Route.SendTruck()),
-    EntryTile("Money in", "Payment taken from a buyer", WyIcons.Upload, Tones.Success, Route.Payment(moneyIn = true)),
-    EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.StockIn, Tones.Danger, Route.Payment()),
-    EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Labour, Route.Balances(BalanceTab.ToGive)),
-    EntryTile("Expense", "Rent, diesel, bags, tea, repair", WyIcons.Receipt, grey, Route.Expense),
-    EntryTile("Move stock", "From one warehouse to another", WyIcons.Move, grey, Route.MoveStock()),
-    EntryTile("Stock correction", "After weighing, waste, drying", WyIcons.Trend, grey, Route.StockCorrection()),
+    EntryTile("Stock in", "Sawdust bought and brought to warehouse", WyIcons.StockIn, Tones.Green, Route.StockIn(), Permission.AddStockIn),
+    EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Buyer, Route.SendTruck(), Permission.SendTrucks),
+    EntryTile("Money in", "Payment taken from a buyer", WyIcons.Upload, Tones.Success, Route.Payment(moneyIn = true), Permission.AddMoney),
+    EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.StockIn, Tones.Danger, Route.Payment(), Permission.AddMoney),
+    EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Labour, Route.Balances(BalanceTab.ToGive), Permission.AddMoney),
+    EntryTile("Expense", "Rent, diesel, bags, tea, repair", WyIcons.Receipt, grey, Route.Expense, Permission.AddExpenses),
+    EntryTile("Move stock", "From one warehouse to another", WyIcons.Move, grey, Route.MoveStock(), Permission.MoveStock),
+    EntryTile("Stock correction", "After weighing, waste, drying", WyIcons.Trend, grey, Route.StockCorrection(), Permission.MoveStock),
 )
 
 /** "Add new": the raised + opens this. Picking a tile replaces the sheet with that form. */
@@ -50,12 +52,14 @@ private val tiles get() = listOf(
 fun NewEntrySheet() {
     val router = LocalRouter.current
     Sheet("Add new", router::back, background = Wy.Page, titleSize = 22, gap = 10.dp, maxHeight = 740.dp) {
-        tiles.chunked(2).forEach { row ->
+        // Only what their switches allow (Settings › Staff); the owner sees all.
+        val access = LocalAccess.current
+        tiles.filter { access.can(it.needs) }.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { t -> Tile(t, Modifier.weight(1f)) { router.replace(t.route) } }
             }
         }
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (access.can(Permission.EditPeople)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton(
                 "Add a person", { router.replace(Route.PersonForm()) }, Modifier.weight(1f),
                 color = Wy.Primary700, icon = WyIcons.PersonAdd, fontSize = 15, weight = 600, shape = rounded(12),

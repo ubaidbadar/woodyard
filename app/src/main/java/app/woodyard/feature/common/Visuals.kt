@@ -25,6 +25,9 @@ fun EntryKind.visual(): Pair<WyIconPath, Tone> = when (this) {
 }
 
 /** "Words say who owes whom." Text and colour for a person's balance. */
+/** Which switch shows this person's balance: buyers' "What buyers owe you", everyone else's "Advance and what you owe". */
+val Person.balancePermission get() = if (type == PersonType.Buyer) app.woodyard.data.model.Permission.SeeBuyerBalances else app.woodyard.data.model.Permission.SeeAdvance
+
 fun Person.balanceLabel(): Pair<String, Color>? {
     val b = balance
     if (b == 0L) return null

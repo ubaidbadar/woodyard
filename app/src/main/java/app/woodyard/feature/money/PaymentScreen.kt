@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -61,7 +62,9 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
     val repo = useRepo()
     val router = LocalRouter.current
     // Wait for the list once, so the form starts with the right defaults (advance switch, names).
-    val people = useLive { repo.people() }.data ?: return SkeletonScreen(if (advance) "Give advance" else "Payment")
+    val all = useLive { repo.people() }.data ?: return SkeletonScreen(if (advance) "Give advance" else "Payment")
+    // Staff limited to some cities choose from those; a person opened from their page always shows.
+    val people = LocalAccess.current.visible(all).let { v -> v + all.filter { it.id == personId && it !in v } }
     Form(
         defaultValues = mapOf(
             "moneyIn" to moneyIn, "personId" to (personId ?: ""), "amount" to "",

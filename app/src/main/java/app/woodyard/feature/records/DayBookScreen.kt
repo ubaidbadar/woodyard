@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,12 +137,13 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
     val router = LocalRouter.current
     val (icon, tone) = e.kind.visual()
     val cancelled = e.status == EntryStatus.Cancelled
+    val mayEdit = can(Permission.EditOld)
     ListRow(
         e.title,
         subtitle = listOf(if (showDay) Fmt.dayMonth(e.date) else e.time, e.detail.substringAfterLast(" · ")).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
         titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
-        onClick = { if (!cancelled) router.push(Route.CancelEntry(e.id)) },
+        onClick = { if (!cancelled && mayEdit) router.push(Route.CancelEntry(e.id)) },
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {
             if (e.amount != 0L) Text(

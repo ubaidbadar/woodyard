@@ -1,5 +1,9 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.app.LocalAccess
+import app.woodyard.app.can
+import app.woodyard.app.money
+import app.woodyard.data.model.Permission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,14 +72,20 @@ fun WorkshopsScreen() {
     var text by rememberSaveable { mutableStateOf("") }
     var byCity by rememberSaveable { mutableStateOf(false) }
     var city by rememberSaveable { mutableStateOf<String?>(null) }
+    val access = LocalAccess.current
     TabScreen(
         MainTab.Workshops,
-        header = { TabHeader("Workshops") { IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text) } },
+        header = {
+            TabHeader("Workshops") {
+                if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
+            }
+        },
     ) {
         SearchBar(text, { text = it }, "Workshop name, phone or city")
         SegmentedTabs(listOf(false to "List", true to "By city"), byCity, { byCity = it }, Modifier.fillMaxWidth(), height = 48.dp)
         QueryView(useLive { repo.people() }, loading = { WorkshopsSkeleton() }) { people ->
-            val all = people.filter { it.type == PersonType.Workshop }
+            // Staff limited to some cities see only the workshops there.
+            val all = access.visible(people.filter { it.type == PersonType.Workshop })
             val found = all.filter { w ->
                 text.isBlank() || listOf(w.name, w.phone, w.city).any { it.contains(text.trim(), ignoreCase = true) }
             }
@@ -103,8 +113,8 @@ private fun MoneyCards(list: List<Person>) {
     val repo = useRepo()
     val month = useQuery(YearMonth.now()) { repo.monthReport(YearMonth.now()) }.data
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        MoneyCard("Advance left", Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) }), "with ${Fmt.count(list.size, "workshop")}", Modifier.weight(1f), Wy.Primary700)
-        MoneyCard("Bills this month", month?.let { Fmt.rs(it.bought) } ?: "…", "sawdust bought", Modifier.weight(1f), Wy.Text)
+        MoneyCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), "with ${Fmt.count(list.size, "workshop")}", Modifier.weight(1f), Wy.Primary700)
+        MoneyCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), "sawdust bought", Modifier.weight(1f), Wy.Text)
     }
 }
 
@@ -129,7 +139,7 @@ internal fun WorkshopRow(w: Person, last: Boolean, onClick: () -> Unit) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(if (w.balance >= 0) "Advance left" else "You owe", style = ts(13, 400, Wy.Muted))
-                Text(Fmt.rs(kotlin.math.abs(w.balance)), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
+                Text(money(Permission.SeeAdvance, Fmt.rs(kotlin.math.abs(w.balance))), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
             }
         },
     )
@@ -150,7 +160,7 @@ private fun CityList(list: List<Person>, onCity: (String) -> Unit) {
                 },
                 style = ts(24, 800),
             )
-            Text("Advance left ${Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })}", style = WyType.Muted)
+            Text("Advance left ${money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) }))}", style = WyType.Muted)
         }
         if (cities.isEmpty()) EmptyState(WyIcons.Pin, "No cities yet", "Each workshop's city shows here with how many you have there.")
         cities.forEach { (name, inCity) -> CityCard(name, inCity, inCity.size.toFloat() / most) { onCity(name) } }
@@ -170,7 +180,7 @@ private fun CityCard(name: String, list: List<Person>, share: Float, onClick: ()
                 Box(Modifier.fillMaxWidth().height(8.dp).clip(Pill).background(Wy.Line)) {
                     Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(Wy.Primary))
                 }
-                Text("Advance left ${Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })}", style = WyType.Muted)
+                Text("Advance left ${money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) }))}", style = WyType.Muted)
             }
             WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
         }

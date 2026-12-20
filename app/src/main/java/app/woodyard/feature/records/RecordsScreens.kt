@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonTiles
 import androidx.compose.foundation.background
@@ -178,7 +179,7 @@ private fun RecentSearches(onPick: (String) -> Unit) {
 @Composable
 private fun SearchResults(text: String) {
     val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty().filter { it.name.contains(text, true) || it.phone.contains(text) || it.city.contains(text, true) }
+    val people = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty()).filter { it.name.contains(text, true) || it.phone.contains(text) || it.city.contains(text, true) }
     val entries = useQuery(text) { kotlinx.coroutines.delay(250); repo.search(text) }
     val slips = useLive { repo.slips() }.data.orEmpty().filter { it.title.contains(text, true) }
     if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> PersonRow(p, i == people.lastIndex) } }

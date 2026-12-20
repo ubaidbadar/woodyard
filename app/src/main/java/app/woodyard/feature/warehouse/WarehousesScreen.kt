@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.money
+import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
@@ -64,7 +67,9 @@ import java.time.YearMonth
 @Composable
 private fun WarehousesHeader() {
     val router = LocalRouter.current
-    TabHeader("Warehouses") { IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text) }
+    TabHeader("Warehouses") {
+        if (can(Permission.ManageStaff)) IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text)
+    }
 }
 
 /** Warehouses tab: total, then one card per warehouse with its share of all stock. */
@@ -79,7 +84,7 @@ fun WarehousesScreen() {
                 TotalCards(list)
                 if (list.isEmpty()) EmptyState(WyIcons.Warehouse, "No warehouse yet", "Add the place where you keep sawdust.")
                 list.forEach { w -> WarehouseCard(w, total) { router.push(Route.WarehouseDetail(w.id)) } }
-                DashedButton(
+                if (can(Permission.ManageStaff)) DashedButton(
                     "Add warehouse", { router.push(Route.AddWarehouse) }, height = 52.dp, radius = 26.dp,
                     icon = WyIcons.Plus, color = Wy.Text, fontSize = 15, weight = 600,
                 )
@@ -93,7 +98,7 @@ fun WarehousesScreen() {
 private fun TotalCards(list: List<Warehouse>) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NoteCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), "munn", Fmt.count(list.size, "warehouse"), Modifier.weight(1f))
-        NoteCard("Stock value", Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) }), null, "all warehouses", Modifier.weight(1f))
+        NoteCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })), null, "all warehouses", Modifier.weight(1f))
     }
 }
 
@@ -155,7 +160,7 @@ fun WarehouseDetailScreen(warehouseId: String) {
             val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 DetailCards(w)
-                WarehouseActions(w)
+                if (can(Permission.MoveStock) || can(Permission.ManageStaff)) WarehouseActions(w)
                 MonthCards(w.id)
                 Movements(w.id)
             }
@@ -191,7 +196,7 @@ private fun DetailCards(w: Warehouse) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             NoteCard("In stock · ${w.city}", Fmt.munn(w.stockKg, unit = false), "munn", "= ${Fmt.num(w.stockKg)} kg", Modifier.weight(1f))
             NoteCard(
-                "Stock value", Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn)), null,
+                "Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn))), null,
                 "${Fmt.rs(w.avgCostPerMunn)} per munn average", Modifier.weight(1f),
             )
         }
@@ -203,9 +208,11 @@ private fun DetailCards(w: Warehouse) {
 private fun WarehouseActions(w: Warehouse) {
     val router = LocalRouter.current
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ActionTile("Move", WyIcons.Move, Modifier.weight(1f)) { router.push(Route.MoveStock(w.id)) }
-        ActionTile("Correct", WyIcons.Trend, Modifier.weight(1f)) { router.push(Route.StockCorrection(w.id)) }
-        ActionTile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.AddWarehouse) }
+        if (can(Permission.MoveStock)) {
+            ActionTile("Move", WyIcons.Move, Modifier.weight(1f)) { router.push(Route.MoveStock(w.id)) }
+            ActionTile("Correct", WyIcons.Trend, Modifier.weight(1f)) { router.push(Route.StockCorrection(w.id)) }
+        }
+        if (can(Permission.ManageStaff)) ActionTile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.AddWarehouse) }
     }
 }
 

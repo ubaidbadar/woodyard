@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.background
@@ -146,7 +148,7 @@ private fun ContactActions(p: Person) {
     Row {
         Action("Call", WyIcons.Phone, Modifier.weight(1f)) { if (number.isNotEmpty()) uri.openUri("tel:$number") }
         Action("WhatsApp", WyIcons.Message, Modifier.weight(1f)) { if (number.isNotEmpty()) uri.openUri("https://wa.me/$intl") }
-        Action("Share PDF", WyIcons.Share, Modifier.weight(1f), sharePdf)
+        if (can(Permission.Export)) Action("Share PDF", WyIcons.Share, Modifier.weight(1f), sharePdf)
         Action("Remind", WyIcons.Bell, Modifier.weight(1f)) { router.push(Route.Reminders) }
     }
 }

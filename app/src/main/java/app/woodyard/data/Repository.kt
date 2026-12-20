@@ -3,6 +3,7 @@ package app.woodyard.data
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
+import app.woodyard.data.model.City
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
@@ -176,6 +177,8 @@ interface BusinessRepository {
     fun expenseTypes(): Flow<List<ExpenseType>>
     fun units(): Flow<List<MeasureUnit>>
     fun staff(): Flow<List<StaffMember>>
+    /** Settings › Cities plus every city a person, workshop or warehouse uses, A to Z, with counts. */
+    fun cities(): Flow<List<City>>
     fun changes(): Flow<List<Change>>
     fun settings(): Flow<AppSettings>
     fun backupInfo(): Flow<BackupInfo>
@@ -214,6 +217,15 @@ interface BusinessRepository {
         warehouseIds: List<String>, permissions: Set<Permission>,
     )
     suspend fun setPermission(staffId: String, permission: Permission, on: Boolean)
+    /** A preset (Assistant / Manager) sets all switches at once. */
+    suspend fun setPermissions(staffId: String, permissions: Set<Permission>)
+    /** Where a staff member works: warehouses, and the cities whose people they see (empty = all). Null = unchanged. */
+    suspend fun setStaffScope(staffId: String, warehouseIds: List<String>? = null, cities: List<String>? = null)
+    /** Adds a city to Settings › Cities (a hidden one with the same name comes back). Returns its name as saved. */
+    suspend fun addCity(name: String): String
+    /** Renames a city everywhere: the list, people, workshops and warehouses. */
+    suspend fun renameCity(city: City, name: String)
+    suspend fun setCityHidden(city: City, hidden: Boolean)
     suspend fun saveSettings(settings: AppSettings)
     suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String)
     suspend fun setReminderDone(id: String, done: Boolean)

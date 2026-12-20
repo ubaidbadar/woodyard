@@ -26,6 +26,16 @@ firebase deploy --only firestore
 This deploys `firestore.rules` (each business is a private workspace; staff permissions are
 checked on the server) and `firestore.indexes.json` (one index: warehouse movements).
 
+## Staff permissions and cities (same names on the phone and the web)
+
+- `businesses/{bid}/staff/{uid}`: `role` (Owner, Manager, Assistant), `permissions` (list of names),
+  `warehouseIds`, `cities` (city names whose people and workshops they see; empty = all).
+- Permission names: SeeProfit, SeeBuyerBalances, SeeAdvance, SeeMoneyTotals, SeeRates, ManageStaff,
+  AddStockIn, SendTrucks, AddMoney, AddExpenses, EditPeople, AddCities, EditOld, MoveStock, Export.
+  Assistant preset = AddStockIn, SendTrucks, AddMoney, AddExpenses. Manager preset = all but ManageStaff.
+- `businesses/{bid}/cities/{id}`: `name`, `nameLower`, `hidden`. People, workshops and warehouses
+  keep the city name; renaming a city updates them in one batch.
+
 ## How reads are kept low
 
 | Screen | Reads |

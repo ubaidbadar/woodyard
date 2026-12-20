@@ -68,6 +68,8 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
+import app.woodyard.app.can
+import app.woodyard.data.model.Permission
 
 /** Settings: the business, account, language, business setup and safety. Each row reads only what it shows. */
 @Composable
@@ -78,17 +80,24 @@ fun SettingsScreen() {
         AccountCard()
         LanguageCard()
         ThemeCard()
-        Group("Business setup") {
-            UnitsRow()
-            ExpenseTypesRow()
-            PeopleTypesRow()
-            WarehousesRow()
-            UsualRatesRow(last = true)
+        // Owner tools: staff with "Manage staff" see them too (same switch as the web).
+        val owner = can(Permission.ManageStaff)
+        if (owner || can(Permission.SeeRates)) Group("Business setup") {
+            if (owner) {
+                UnitsRow()
+                ExpenseTypesRow()
+                PeopleTypesRow()
+                Row(WyIcons.Pin, "Cities", "The list workshops and people choose from") { router.push(Route.Cities) }
+                WarehousesRow()
+            }
+            if (can(Permission.SeeRates)) UsualRatesRow(last = true)
         }
         Group("Safety") {
             PinRow()
-            Row(WyIcons.Person, "Staff", "Add an assistant for a warehouse") { router.push(Route.Staff) }
-            BackupRow()
+            if (owner) {
+                Row(WyIcons.Person, "Staff", "Who can use this business and what they see") { router.push(Route.Staff) }
+                BackupRow()
+            }
             Row(WyIcons.Slip, "Change history", "See every edit and delete", last = true) { router.push(Route.ChangeLog) }
         }
     }

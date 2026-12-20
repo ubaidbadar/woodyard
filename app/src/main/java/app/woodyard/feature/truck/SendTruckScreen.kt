@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.money
 import androidx.compose.runtime.CompositionLocalProvider
 import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.background
@@ -225,7 +227,7 @@ private fun FormScope.BuyersStep() {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MiniStat("Weight", Fmt.munn(drop.kg), Modifier.weight(1f))
-                    MiniStat("Rate", Fmt.rs(drop.ratePerMunn), Modifier.weight(1f))
+                    MiniStat("Rate", money(Permission.SeeRates, Fmt.rs(drop.ratePerMunn)), Modifier.weight(1f))
                     MiniStat("Amount", Fmt.int(drop.amount), Modifier.weight(1f))
                 }
             }

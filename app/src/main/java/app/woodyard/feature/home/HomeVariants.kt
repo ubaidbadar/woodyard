@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.model.Permission
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -156,10 +157,10 @@ private fun SavedDot() {
 // ---------- Assistant: one warehouse, no money totals ----------
 
 private val staffActions = listOf(
-    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn()),
-    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck()),
-    QuickAction("Expense", WyIcons.Receipt, Route.Expense),
-    QuickAction("Move", WyIcons.Move, Route.MoveStock()),
+    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn(), Permission.AddStockIn),
+    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck(), Permission.SendTrucks),
+    QuickAction("Expense", WyIcons.Receipt, Route.Expense, Permission.AddExpenses),
+    QuickAction("Move", WyIcons.Move, Route.MoveStock(), Permission.MoveStock),
 )
 
 /** Assistant's Home: their warehouse, what came and went today, no profit or balances. */
@@ -168,7 +169,8 @@ fun StaffHomeScreen() {
     val router = LocalRouter.current
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         HomeHeader {
-            Tag("Assistant", Tones.Off.copy(fg = Wy.Nav))
+            val auth = app.woodyard.app.useAuth()
+            Tag(useLive { auth.business }.data?.role?.label ?: "Assistant", Tones.Off.copy(fg = Wy.Nav))
             app.woodyard.ui.components.IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -177,8 +179,8 @@ fun StaffHomeScreen() {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 QuickActions(staffActions)
                 Notice(
-                    "Some things are hidden for your role.",
-                    "Profit, balances and other warehouses are not shown to assistants.",
+                    "Some things are hidden for you.",
+                    "The owner decides who can see money, balances and other warehouses.",
                     NoticeKind.Info,
                 )
                 StaffToday()

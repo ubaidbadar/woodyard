@@ -61,6 +61,18 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         nodes.onLast().scroll().performClick(); t.waitForIdle()
     }
 
+    /** City fields are pickers now: choose [name] from the list, or add it when it is not there yet. */
+    fun pickCity(name: String) {
+        tap("Choose city"); see("Add new city")
+        if (t.onAllNodes(hasText(name) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()) tap(name)
+        else {
+            tap("Add new city"); see("City name")
+            // The sheet is drawn last, so its box is the last text box on screen.
+            t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(name); t.waitForIdle()
+            tap("Add")
+        }
+        gone("Add new city")
+    }
     /** Types into the field under the label [label]. */
     fun type(label: String, value: String) {
         see(label)

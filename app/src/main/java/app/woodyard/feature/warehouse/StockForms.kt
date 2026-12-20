@@ -213,7 +213,7 @@ fun AddWarehouseScreen() {
         defaultValues = mapOf("name" to "", "city" to "", "rent" to "", "inCharge" to "", "opening" to "", "address" to "", "pin" to "", "photo" to null, "active" to true),
         schema = schema {
             required("name", "Type a name")
-            required("city", "Type the city")
+            required("city", "Choose the city")
         },
         onSubmit = {
             repo.saveWarehouse(
@@ -230,7 +230,7 @@ fun AddWarehouseScreen() {
         Screen(top = { TopBar("Add warehouse") }, bottom = { NoteSaveBar("Add as many as you need", "Save") }) {
             TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextInput(register("city"), "City", Modifier.weight(1f))
+                app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
                 MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
             }
             SelectField(
