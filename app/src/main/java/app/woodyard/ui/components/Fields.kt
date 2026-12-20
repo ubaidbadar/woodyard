@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -144,7 +146,9 @@ fun TextInput(
             ),
             keyboardActions = imeNext(),
             visualTransformation = if (password) PasswordVisualTransformation() else visual,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().then(
+                if (label == null) Modifier else Modifier.semantics { contentDescription = app.woodyard.app.tr(label) },
+            ),
             decorationBox = { inner ->
                 Row(
                     Modifier

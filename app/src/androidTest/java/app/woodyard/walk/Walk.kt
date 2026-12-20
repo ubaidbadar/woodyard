@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -122,10 +123,14 @@ class Ui(val t: ComposeContentTestRule, name: String) {
             t.waitForIdle()
         }
         see(label)
+        // Shared input semantics identify the actual editor, including inside a modal whose
+        // clickable container may merge all its labels into one large semantics node.
+        val named = t.onAllNodes(hasSetTextAction() and hasContentDescription(label), useUnmergedTree = true)
+        if (named.fetchSemanticsNodes().isNotEmpty()) { enter(named.onLast()); return }
         val merged = t.onAllNodes(hasSetTextAction() and hasText(label, substring = true))
         if (merged.fetchSemanticsNodes().isNotEmpty()) { enter(merged.onLast()); return }
         // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
-        val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
+        val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction(), useUnmergedTree = true)
         // A label below the keyboard, or on a screen still sliding in, is 0 px tall: scroll it up and wait.
         try {
             t.waitUntil(8000) {
