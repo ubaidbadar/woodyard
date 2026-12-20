@@ -38,7 +38,8 @@ fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: S
                         textStyle = style,
                         singleLine = true,
                         cursorBrush = SolidColor(Wy.Primary),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                        keyboardActions = imeNext(),
                         visualTransformation = ThousandsTransformation,
                         decorationBox = { inner ->
                             if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))

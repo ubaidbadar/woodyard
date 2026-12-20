@@ -72,7 +72,7 @@ private data class SetupStep(val title: String, val hint: String, val done: Bool
 fun EmptyHomeScreen(summary: HomeSummary) {
     val steps = listOf(
         SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.AddWarehouse),
-        SetupStep("Add workshops and labourers", "Name, phone, photo, city", summary.hasPeople, Route.PersonForm()),
+        SetupStep("Add workshops and labourers", "Name, phone, photo, city", summary.hasPeople, Route.WorkshopForm()),
         SetupStep("Give advance or add stock", "Your first entry", summary.hasEntries, Route.NewEntry),
     )
     val next = steps.indexOfFirst { !it.done }

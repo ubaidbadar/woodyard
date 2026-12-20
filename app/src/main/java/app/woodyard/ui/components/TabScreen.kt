@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.icons.WyIcon
@@ -38,12 +39,12 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 
-/** The four main tabs, left to right, with the raised + in the middle. */
+/** The four main tabs (Reports opens from the chart button on Home), left to right, with the raised + in the middle. */
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
     Warehouses("Warehouses", WyIcons.Warehouse, Route.Warehouses),
+    Workshops("Workshops", WyIcons.Factory, Route.Workshops),
     People("People", WyIcons.People, Route.People),
-    Reports("Reports", WyIcons.Chart, Route.Reports),
 }
 
 /** Full-width solid white bottom bar. Active tab = soft light green block. */
@@ -68,8 +69,8 @@ fun NavBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Un
             .topBorder()
             .navigationBarsPadding()
             .height(76.dp)
-            .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -90,7 +91,7 @@ fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: 
     ) {
         val color = if (active) Wy.Primary800 else Wy.Nav
         WyIcon(icon, 24.dp, color, if (active) 2.2f else 2f)
-        Text(label, style = ts(13, if (active) 800 else 600, color), softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
+        Text(label, style = ts(13, if (active) 800 else 600, color).copy(letterSpacing = (-0.3).sp), softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
     }
 }
 

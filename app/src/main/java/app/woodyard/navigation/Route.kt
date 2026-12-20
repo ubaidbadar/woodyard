@@ -19,13 +19,17 @@ sealed interface Route {
     // Main tabs
     data object Home : Route
     data object Warehouses : Route
+    /** Workshops: their own list, next to Warehouses (stored in their own collection). */
+    data object Workshops : Route
+    data class WorkshopForm(val workshopId: String? = null) : Route
+    data class WorkshopDetail(val workshopId: String) : Route
     data object People : Route
     data object Reports : Route
 
     // Home and stock in
     data object NewEntry : Route, SheetRoute
     /** Stock in can start pre-filled (copy of the last run, or a draft) and on any step. */
-    data class StockIn(val draft: app.woodyard.data.StockInDraft? = null, val step: Int = 1) : Route
+    data class StockIn(val draft: app.woodyard.data.StockInDraft? = null, val step: Int = 1, val workshopId: String? = null) : Route
 
     /** Green tick screen after saving, with a short summary and what to do next. */
     data class Saved(

@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
@@ -38,9 +40,18 @@ internal object F {
     const val Costs = "costs"
     const val Photos = "photos"
     const val Note = "note"
+    /** Workshop chosen before Stock in opened (from its ledger); new pick-ups start with it. */
+    const val Workshop = "presetWorkshopId"
+    /** Next was pressed on step 2 with something missing: the pick-ups show what. */
+    const val Tried = "pickupsTried"
+    /** Which chosen labourer is open on step 2. */
+    const val Current = "currentLabourer"
 }
 
-private fun StockInDraft?.asValues(): Map<String, Any?> = mapOf(
+private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
+    F.Workshop to (workshopId ?: ""),
+    F.Tried to false,
+    F.Current to 0,
     F.Warehouse to (this?.warehouseId ?: ""),
     F.Date to (this?.date ?: LocalDate.now()),
     F.Labourers to (this?.labourerIds ?: emptyList<String>()),
@@ -55,7 +66,7 @@ private fun StockInDraft?.asValues(): Map<String, Any?> = mapOf(
  * all bring sawdust to one warehouse. Three short steps, one form, one save.
  */
 @Composable
-fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1) {
+fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: String? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
     var step by rememberSaveable { mutableIntStateOf(startStep) }
@@ -63,7 +74,7 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1) {
     val people = useLive { repo.people() }.data.orEmpty()
 
     Form(
-        defaultValues = draft.asValues(),
+        defaultValues = draft.asValues(workshopId),
         onSubmit = {
             val d = StockInDraft(
                 warehouseId = data.get(F.Warehouse),
@@ -103,16 +114,29 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1) {
                 SaveBar(padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp)) {
                     if (step > 1) ChipButton("Back", { step-- })
                     Spacer(Modifier.weight(1f))
-                    if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
+                    if (step == 2) {
+                        // "Save and add Nadeem" while labourers are left, then "Next".
+                        val next = nextLabourerName()
+                        PrimaryButton(if (next != null) "Save and add $next" else "Next", { if (nextLabourer() && checkStep(2)) step++ })
+                    } else if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
                     else PrimaryButton("Save", submit, loading = loading)
                 }
             },
             spacing = if (step == 1) 14.dp else 10.dp,
         ) {
-            when (step) {
-                1 -> WhoStep()
-                2 -> PickupsStep()
-                else -> CheckStep()
+            // Keyboard Next on the last box of a step goes to the next step; on step 3 it saves.
+            CompositionLocalProvider(LocalImeDone provides {
+                when (step) {
+                    1 -> if (checkStep(1)) step++
+                    2 -> if (nextLabourer() && checkStep(2)) step++
+                    else -> submit()
+                }
+            }) {
+                when (step) {
+                    1 -> WhoStep()
+                    2 -> PickupsStep()
+                    else -> CheckStep()
+                }
             }
         }
     }
@@ -126,7 +150,14 @@ private fun FormScope.checkStep(step: Int): Boolean {
             if (watch<String>(F.Warehouse).isBlank()) form.setError(F.Warehouse, "Choose a warehouse")
             if (watch<List<String>>(F.Labourers).isEmpty()) form.setError(F.Labourers, "Choose at least one labourer")
         }
-        2 -> if (watch<List<Pickup>>(F.Pickups).isEmpty()) form.setError(F.Pickups, "Add at least one pick-up")
+        2 -> {
+            val list = watch<List<Pickup>>(F.Pickups)
+            if (list.isEmpty()) form.setError(F.Pickups, "Add at least one pick-up")
+            else if (list.any { !it.isComplete() }) {
+                form.setValue(F.Tried, true)
+                form.setError(F.Pickups, "Fill in the workshop, weight and rate in red below")
+            }
+        }
     }
     return errors.isEmpty()
 }

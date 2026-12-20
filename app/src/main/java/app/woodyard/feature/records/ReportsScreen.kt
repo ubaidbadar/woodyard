@@ -53,19 +53,19 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.Screen
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Reports tab: month chips, profit with weekly bars, four totals, then the list of reports. */
+/** Reports: month chips, profit with weekly bars, four totals, then the list of reports. */
 @Composable
 fun ReportsScreen() {
     val router = LocalRouter.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
-    TabScreen(
-        MainTab.Reports,
-        header = { TabHeader("Reports") { IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) } },
-    ) {
+    // Opened from the chart button on Home (the bottom bar has Workshops instead).
+    Screen(top = { TopBar("Reports") { IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) } }) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->
                 Chip(m.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH), m == month, { month = m })

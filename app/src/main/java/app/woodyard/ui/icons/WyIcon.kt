@@ -16,6 +16,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.CornerRadius
 import app.woodyard.ui.theme.Wy
@@ -35,13 +37,20 @@ fun WyIcon(
     stroke: Float = 2f,
     modifier: Modifier = Modifier,
 ) {
+    // In Urdu (right to left) back and "open" arrows point the other way, like the rest of the screen.
+    val flip = icon in mirrored && LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / 24f
-        scale(k, pivot = Offset.Zero) {
-            drawPath(icon.path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        scale(if (flip) -1f else 1f, 1f, pivot = center) {
+            scale(k, pivot = Offset.Zero) {
+                drawPath(icon.path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
         }
     }
 }
+
+/** Arrows that mean "back" or "go in"; drawn mirrored when the screen is right to left. */
+private val mirrored = setOf(WyIcons.Back, WyIcons.ChevronRight)
 
 /** The WoodYard tree-ring mark: green rounded square, two white rings and a dot. */
 @Composable

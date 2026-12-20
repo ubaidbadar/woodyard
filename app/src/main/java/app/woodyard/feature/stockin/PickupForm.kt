@@ -1,6 +1,24 @@
 package app.woodyard.feature.stockin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import app.woodyard.feature.common.AddPhoto
+import app.woodyard.ui.components.rounded
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import app.woodyard.feature.common.weightField
+import app.woodyard.ui.components.press
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,67 +76,73 @@ private fun FormValues.rate() = number("rate").toLong()
 private val FormScope.values get() = form.snapshot()
 
 /**
- * "Add pick-up": one labourer, one workshop, weight and rate. Opens over Stock in step 2
- * and hands the pick-up back with [onSave]; nothing is saved to the database until Stock in is saved.
+ * One pick-up typed right on Stock in step 2: no extra tap to open a form (rehan). Its own small
+ * [Form] for the workshop, weight and rate boxes; every change goes straight back to the run.
+ * [showErrors] turns on once Next was pressed with something missing.
  */
 @Composable
-fun PickupForm(labourerId: String, existing: Pickup?, onSave: (Pickup) -> Unit, onClose: () -> Unit) {
-    SystemBackHandler(true, onClose)
+internal fun InlinePickup(
+    p: Pickup,
+    showErrors: Boolean,
+    onChange: (Pickup) -> Unit,
+    onRemove: (() -> Unit)?,
+    /** Set on the workshop's own screen: shown with a lock and "Change". */
+    presetWorkshop: String = "",
+    onAnother: (() -> Unit)? = null,
+) {
+    var locked by rememberSaveable(p.id) { mutableStateOf(presetWorkshop.isNotBlank() && p.workshopId == presetWorkshop) }
+    val latest by rememberUpdatedState(onChange)
+    val tried by rememberUpdatedState(showErrors)
     Form(
         defaultValues = mapOf(
-            "labourerId" to labourerId,
-            "workshopId" to (existing?.workshopId ?: ""),
-            "rate" to (existing?.ratePerMunn?.toString() ?: ""),
-            "photos" to (existing?.photos ?: emptyList<String>()),
-        ) + weightDefaults(existing?.kg),
-        schema = schema {
-            required("workshopId", "Choose the workshop")
-            rule("munn") { v -> "Type the weight".takeIf { v.kg() <= 0 && v.get<WeightUnit>("unit") != WeightUnit.Kg } }
-            rule("kg") { v -> "Type the weight".takeIf { v.kg() <= 0 && v.get<WeightUnit>("unit") == WeightUnit.Kg } }
-            rule("rate") { v -> "Type the rate".takeIf { v.rate() <= 0 } }
-        },
-        onSubmit = {
-            onSave(
-                Pickup(
-                    existing?.id ?: UUID.randomUUID().toString(),
-                    data.get("labourerId"), data.get("workshopId"), data.kg(), data.rate(), data.get("photos"),
-                ),
-            )
-            onClose()
-        },
+            "labourerId" to p.labourerId,
+            "workshopId" to p.workshopId,
+            "rate" to (p.ratePerMunn.takeIf { it > 0 }?.toString() ?: ""),
+            "photos" to p.photos,
+        ) + weightDefaults(p.kg.takeIf { it > 0 }),
+        imeSubmits = false,
+        onSubmit = {},
     ) {
-        Screen(
-            top = { TopBar("Add pick-up", onBack = onClose) },
-            spacing = 12.dp,
-            bottom = {
-                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                    ChipButton("Cancel", onClose)
-                    PrimaryButton("Save pick-up", submit, Modifier.weight(1f), size = ButtonSize.Hero)
-                }
-            },
-        ) {
-            LabourerPick()
-            WorkshopPick()
+        LaunchedEffect(Unit) {
+            snapshotFlow { values to tried }.collect { (v, on) ->
+                latest(Pickup(p.id, p.labourerId, v.get("workshopId"), v.kg(), v.rate(), v.get("photos")))
+                errors.clear()
+                if (on) problems(v).forEach { (field, message) -> form.setError(field, message) }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WorkshopPick(locked) { locked = false }
             WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
-            BillCard()
-            SlipPhotoButton()
+            BillLine()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    AddPhoto({ id -> setValue("photos", watch<List<String>>("photos") + id) }) { open ->
+                        val n = watch<List<String>>("photos").size
+                        DashedButton(if (n > 0) "Slip photo ($n)" else "Slip photo", open, Modifier.fillMaxWidth(), height = 48.dp, radius = 24.dp, icon = WyIcons.Camera)
+                    }
+                }
+                if (onAnother != null) DashedButton("+ Another workshop", onAnother, Modifier.weight(1f), height = 48.dp, radius = 24.dp, border = Wy.Primary, background = Wy.Card)
+            }
+            if (onRemove != null) Text(
+                "Remove this pick-up", Modifier.press(onClick = onRemove).padding(vertical = 6.dp),
+                style = ts(13, 700, Wy.MoneyOut),
+            )
         }
     }
 }
 
-@Composable
-private fun FormScope.LabourerPick() {
-    val repo = useRepo()
-    val labourers = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Labourer }
-    SelectField(
-        register<String>("labourerId"), "Labourer", "Labourer",
-        labourers.asChoices { p -> p.rateLabel.ifBlank { "" }.let { if (it.isBlank()) "Collected for you · no wage rate set" else "Collected for you · wage ${it.replaceFirstChar(Char::lowercase)}" } },
-    )
+/** What is still missing in one pick-up; empty when it can be saved. */
+internal fun Pickup.isComplete() = workshopId.isNotBlank() && kg > 0 && ratePerMunn > 0
+
+private fun problems(v: FormValues): Map<String, String> = buildMap {
+    if (v.get<String>("workshopId").isBlank()) put("workshopId", "Choose the workshop")
+    if (v.kg() <= 0) put(v.weightField(), "Type the weight")
+    if (v.rate() <= 0) put("rate", "Type the rate")
 }
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
 @Composable
-private fun FormScope.WorkshopPick() {
+private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit = {}) {
     val repo = useRepo()
     val router = LocalRouter.current
     val workshops = useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Workshop }
@@ -126,29 +150,41 @@ private fun FormScope.WorkshopPick() {
     SelectField(
         field, "Picked up from", "Picked up from", workshops.asChoices(),
         searchHint = "Search workshop or city",
-        addLabel = "New workshop", onAdd = { router.push(Route.PersonForm()) },
+        addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) }, locked = locked,
     )
-    LaunchedEffect(field.value) {
+    if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Set from the workshop screen. ", style = WyType.Muted)
+        Text("Change", Modifier.press(onClick = onUnlock).padding(vertical = 6.dp), style = ts(13, 700, Wy.Primary700))
+    }
+    // Also when the list arrives after the workshop was already chosen (Stock in from its ledger).
+    LaunchedEffect(field.value, workshops) {
         val usual = workshops.firstOrNull { it.id == field.value }?.ratePerMunn
         if (usual != null && watch<String>("rate").isBlank()) setValue("rate", usual.toString())
     }
 }
 
-/** Bill, how much comes from the advance, and what is left after. */
+/** "Bill Rs 24,588 from advance · Left Rs 12,512" in one soft line, under the weight and rate. */
 @Composable
-private fun FormScope.BillCard() {
+private fun FormScope.BillLine() {
     val repo = useRepo()
     val workshopId = watch<String>("workshopId")
     val workshop = useLive(workshopId) { repo.person(workshopId) }.data
     val bill = values.let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
     if (bill <= 0) return
     val advance = workshop?.advanceLeft?.coerceAtLeast(0) ?: 0
-    val fromAdvance = minOf(bill, advance)
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 6.dp) {
-        Line("Sawdust bill", Fmt.rs(bill), bold = true)
-        Line("Taken from advance", Fmt.rs(fromAdvance), muted = true)
-        if (advance - bill >= 0) Line("Advance left after this", Fmt.rs(advance - bill), muted = true, bold = true, color = Wy.Primary700)
-        else Line("You will owe", Fmt.rs(bill - advance), muted = true, bold = true, color = Wy.MoneyOut)
+    Row(
+        Modifier.fillMaxWidth().background(Wy.Primary50, rounded(12)).padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            buildAnnotatedString {
+                append("Bill "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) }
+                append(if (advance > 0) " from advance" else "")
+            },
+            Modifier.weight(1f), style = ts(14),
+        )
+        if (advance - bill >= 0) Text("Left ${Fmt.rs(advance - bill)}", style = ts(13, 500, Wy.Muted))
+        else Text("You owe ${Fmt.rs(bill - advance)}", style = ts(13, 600, Wy.MoneyOut))
     }
 }
 

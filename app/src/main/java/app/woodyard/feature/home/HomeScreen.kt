@@ -107,6 +107,7 @@ internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions
 @Composable
 private fun HomeActions() {
     val router = LocalRouter.current
+    IconButton(WyIcons.Chart, "Reports", { router.push(Route.Reports) }, color = Wy.Text)
     IconButton(WyIcons.Search, "Search", { router.push(Route.Search) }, color = Wy.Text)
     IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
     IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)

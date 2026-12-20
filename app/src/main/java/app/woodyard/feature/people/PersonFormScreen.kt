@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.model.PayMethod
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -59,8 +62,9 @@ import app.woodyard.ui.theme.ts
 
 private enum class Opening(val label: String) { TheyOwe("They owe me"), IOwe("I owe them"), None("None") }
 
+/** Workshops have their own form ([workshop] = true) and list, so they are not a person type here. */
 private val typeChoices = listOf(
-    PersonType.Workshop, PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
+    PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
 )
 
 private fun Person?.asValues(): Map<String, Any?> = mapOf(
@@ -78,6 +82,7 @@ private fun Person?.asValues(): Map<String, Any?> = mapOf(
     "phone2" to (this?.phone2 ?: ""),
     "opening" to Opening.None,
     "openingAmount" to "",
+    "advanceNow" to "",
     "note" to (this?.note ?: ""),
 )
 
@@ -95,16 +100,21 @@ private fun FormValues.openingBalance(main: PersonType): Long {
     }
 }
 
-/** Add or edit a person: photo, name, phone, type, city. Everything else is under "More details". */
+/**
+ * Add or edit a person: photo, name, phone, type, city. Everything else is under "More details".
+ * With [workshop] it is the workshop form: no type choice, and its address and price are asked up front.
+ */
 @Composable
-fun PersonFormScreen(personId: String?) {
+fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
     val repo = useRepo()
     val router = LocalRouter.current
     val existing = useLive(personId) { repo.person(personId.orEmpty()) }
-    if (personId != null && existing.loading) return SkeletonScreen("Edit person") { SkeletonForm(5) }
+    val isWorkshop = workshop || existing.data?.type == PersonType.Workshop
+    val noun = if (isWorkshop) "workshop" else "person"
+    if (personId != null && existing.loading) return SkeletonScreen("Edit $noun") { SkeletonForm(5) }
 
     Form(
-        defaultValues = existing.data.asValues(),
+        defaultValues = existing.data.asValues() + (if (isWorkshop) mapOf("types" to setOf(PersonType.Workshop)) else emptyMap()),
         schema = schema {
             required("name", "Type a name")
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
@@ -114,7 +124,7 @@ fun PersonFormScreen(personId: String?) {
             val types = data.get<Set<PersonType>>("types")
             val base = existing.data ?: Person("", "", types.first(), "")
             val rate = data.string("rate")
-            repo.savePerson(
+            val saved = repo.savePerson(
                 base.copy(
                     name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
@@ -124,11 +134,17 @@ fun PersonFormScreen(personId: String?) {
                 types,
                 data.openingBalance(types.first()),
             )
+            // Add workshop: "Advance given now" is saved as a normal cash advance right after.
+            val advance = data.number("advanceNow").toLong()
+            if (isWorkshop && personId == null && advance > 0) repo.savePayment(
+                PaymentDraft(saved.id, moneyIn = false, amount = advance, method = PayMethod.Cash, isAdvance = true,
+                    linkTo = null, photos = emptyList(), date = java.time.LocalDate.now()),
+            )
             router.back()
         },
     ) {
         Screen(
-            top = { TopBar(if (personId == null) "Add person" else "Edit person") },
+            top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
             bottom = {
                 SaveBar {
                     Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
@@ -140,14 +156,14 @@ fun PersonFormScreen(personId: String?) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PhotoCircle() }
             TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
-            TypeChips()
+            if (!isWorkshop) TypeChips()
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             TextInput(register("city"), "City")
-            // A workshop stays in one place and sells at its own price, so both are asked here, not hidden.
-            if (PersonType.Workshop in watch<Set<PersonType>>("types")) {
-                TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
-                MoneyInput(register("rate"), "Sawdust price per munn", hint = "Filled in for you on stock in. You can change it any time.")
+            // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
+            if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))
+                if (personId == null) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
             }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }
@@ -213,12 +229,13 @@ private fun FormScope.TypeChips() {
 @Composable
 private fun FormScope.MoreRow(onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).card().press(onClick = onClick).padding(horizontal = 16.dp),
+        // Same 16 dp inside on every side (rehan: equal spacing vertically and horizontally).
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).card().press(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text("More details (optional)", style = ts(14, 600))
-            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "CNIC, second phone, balance" else "CNIC, address, rate, balance", style = WyType.Muted)
+            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
     }
@@ -229,7 +246,10 @@ private fun FormScope.MoreRow(onClick: () -> Unit) {
 private fun FormScope.MoreDetails(onDone: () -> Unit) {
     val workshop = PersonType.Workshop in watch<Set<PersonType>>("types")
     Sheet("More details", onDone, gap = 14.dp, maxHeight = 640.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (workshop) {
+            TextInput(register("fatherName"), "Owner name")
+            TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
+        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             TextInput(register("fatherName"), "Father's name", Modifier.weight(1f))
             TextInput(register("city"), "City", Modifier.weight(1f))
         }
