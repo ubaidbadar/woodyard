@@ -27,6 +27,9 @@ import app.woodyard.data.TruckDraft
 import app.woodyard.data.UserError
 import app.woodyard.data.WagesDraft
 import app.woodyard.data.WarehouseMonth
+import app.woodyard.data.WorkshopPurchase
+import app.woodyard.data.WorkshopPurchaseTotals
+import app.woodyard.data.summarizeWorkshopPurchases
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Change
@@ -200,6 +203,23 @@ class FirestoreBusinessRepository(
             }
         }
     }
+
+    // One workshop-scoped query. Use the individual pickup weights, not the weight of
+    // the entire stock-in entry (which can include multiple workshops). No recent-history limit.
+    override fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals> =
+        col("entries").whereArrayContains("personIds", workshopId).live(metadata = true).map { snap ->
+            val purchases = snap.documents.mapNotNull { doc ->
+                if (doc.getString("kind") != EntryKind.StockIn.name) return@mapNotNull null
+                val date = doc.getString("day")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                    ?: return@mapNotNull null
+                val kg = (doc.get("pickups") as? List<*>).orEmpty().sumOf { pickup ->
+                    val fields = pickup as? Map<*, *>
+                    if (fields?.get("workshopId") == workshopId) (fields?.get("kg") as? Number)?.toDouble() ?: 0.0 else 0.0
+                }
+                WorkshopPurchase(date, kg, doc.getString("status") == EntryStatus.Cancelled.name)
+            }
+            summarizeWorkshopPurchases(purchases, month).copy(fromCache = snap.metadata.isFromCache)
+        }
 
     override fun home(): Flow<HomeSummary> = combine(businessDoc, people(), warehouses()) { doc, people, warehouses ->
         HomeSummary(

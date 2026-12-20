@@ -51,17 +51,19 @@ fun PrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: WyIconPath? = null,
+    shape: androidx.compose.ui.graphics.Shape = Pill,
+    padding: Dp = 24.dp,
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
     val fg = if (enabled) Color.White else Wy.Icon
     Row(
         modifier
             .height(size.height)
-            .clip(Pill)
+            .clip(shape)
             .background(bg)
             .press(enabled && !loading, onClick)
             .semantics { role = Role.Button }
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = padding),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {

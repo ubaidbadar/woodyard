@@ -43,6 +43,7 @@ import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
+import app.woodyard.ui.components.MoreDestinationNav
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.softShadow
@@ -75,7 +76,7 @@ import app.woodyard.data.model.Permission
 @Composable
 fun SettingsScreen() {
     val router = LocalRouter.current
-    Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
+    Screen(top = { TopBar("Settings") }, bottom = { MoreDestinationNav() }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
         BusinessCard()
         AccountCard()
         LanguageCard()
@@ -88,7 +89,6 @@ fun SettingsScreen() {
                 ExpenseTypesRow()
                 PeopleTypesRow()
                 Row(WyIcons.Pin, "Cities", "The list workshops and people choose from") { router.push(Route.Cities) }
-                WarehousesRow()
             }
             if (can(Permission.SeeRates)) UsualRatesRow(last = true)
         }
@@ -206,14 +206,6 @@ private fun PeopleTypesRow() {
             Text("One person can have more than one type, like a workshop that also buys. Choose it in Add person.", style = WyType.Muted)
         }
     }
-}
-
-@Composable
-private fun WarehousesRow() {
-    val router = LocalRouter.current
-    val repo = useRepo()
-    val names = useLive { repo.warehouses() }.data?.joinToString { it.city }
-    Row(WyIcons.Warehouse, "Warehouses", names) { router.push(Route.Warehouses) }
 }
 
 @Composable

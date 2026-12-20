@@ -23,6 +23,7 @@ sealed interface Route {
     data object Workshops : Route
     data class WorkshopForm(val workshopId: String? = null) : Route
     data class WorkshopDetail(val workshopId: String) : Route
+    data object More : Route
     data object People : Route
     data object Reports : Route
 

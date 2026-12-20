@@ -58,6 +58,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Expenses" to "خرچے",
     "Fingerprint" to "انگوٹھا",
     "Given" to "دیا",
+    "Used" to "استعمال",
+    "Cached totals" to "محفوظ شدہ مجموعے",
     "Home" to "ہوم",
     "Jobs" to "کام",
     "Kg" to "کلو",

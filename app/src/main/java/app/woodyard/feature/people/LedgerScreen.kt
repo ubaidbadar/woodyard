@@ -53,6 +53,7 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.ChipButton
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -191,9 +192,7 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
             Text(Fmt.rs(left), style = ts(26, 700, if (left >= 0) Wy.Primary700 else Wy.MoneyOut))
         }
         val share = if (p.advanceGiven > 0) (left.toFloat() / p.advanceGiven).coerceIn(0f, 1f) else 0f
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(Pill).background(Wy.BarBorder)) {
-            Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(Wy.Primary))
-        }
+        ProgressTrack(share)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure("Advance given", Fmt.rs(p.advanceGiven), Wy.Text, Modifier.weight(1f))
             Figure(usedLabel, Fmt.rs(p.advanceUsed), Wy.Text, Modifier.weight(1f))

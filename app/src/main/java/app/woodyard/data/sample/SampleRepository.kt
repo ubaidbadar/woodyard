@@ -15,6 +15,9 @@ import app.woodyard.data.StockInDraft
 import app.woodyard.data.SyncStatus
 import app.woodyard.data.TruckDraft
 import app.woodyard.data.WarehouseMonth
+import app.woodyard.data.WorkshopPurchase
+import app.woodyard.data.WorkshopPurchaseTotals
+import app.woodyard.data.summarizeWorkshopPurchases
 import app.woodyard.data.CashDay
 import app.woodyard.data.UserError
 import app.woodyard.data.WagesDraft
@@ -172,6 +175,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _businesses.update { it + b }
         _warehouses.value = listOf(Warehouse(id(), warehouse.trim(), city.trim(), 0.0, inCharge = "You"))
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
+        _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap()
         cash = 0; cashMoves.clear()
         _business.value = b
     }
@@ -182,6 +186,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _warehouses = MutableStateFlow(SampleData.warehouses)
     private val _people = MutableStateFlow(SampleData.people)
     private val _entries = MutableStateFlow(SampleData.entries)
+    private val _purchaseWeights = MutableStateFlow(SampleData.workshopPickupWeights)
     private val _trucks = MutableStateFlow(SampleData.trucks)
     private val _ledgers = MutableStateFlow(SampleData.ledgers)
     private val _reminders = MutableStateFlow(SampleData.reminders)
@@ -233,6 +238,13 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun people(): Flow<List<Person>> = _people
     override fun person(id: String): Flow<Person?> = _people.map { list -> list.firstOrNull { it.id == id } }
     override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
+
+    override fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals> =
+        combine(_entries, _purchaseWeights) { entries, weights ->
+            summarizeWorkshopPurchases(entries.mapNotNull { e ->
+                weights[e.id]?.get(workshopId)?.let { WorkshopPurchase(e.date, it, e.status == EntryStatus.Cancelled) }
+            }, month)
+        }
     override fun entries(day: LocalDate?): Flow<List<Entry>> =
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
     override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
@@ -365,6 +377,17 @@ class SampleRepository : AuthRepository, BusinessRepository {
             "${Fmt.munn(kg)} to ${warehouse(draft.warehouseId).city} · ${Fmt.count(draft.labourerIds.size, "labourer")}",
             -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size + draft.pickups.sumOf { it.photos.size },
         )
+        _purchaseWeights.update { it + (e.id to draft.pickups.groupBy { pickup -> pickup.workshopId }.mapValues { (_, pickups) -> pickups.sumOf { pickup -> pickup.kg } }) }
+        // Mirror the workshop's cash/stock ledger so the detail screen updates in the sample app too.
+        draft.pickups.groupBy { it.workshopId }.forEach { (wid, pickups) ->
+            val person = findPerson(wid) ?: return@forEach
+            val line = LedgerLine(
+                id(), "Stock in · ${Fmt.munn(pickups.sumOf { it.kg })}", Fmt.count(pickups.map { it.labourerId }.distinct().size, "labourer"),
+                -pickups.sumOf { it.bill }, person.advanceLeft, draft.date,
+                draft.slipPhotos.isNotEmpty() || pickups.any { it.photos.isNotEmpty() }, balanceLabel = "Advance left",
+            )
+            _ledgers.update { it + (wid to (listOf(line) + it[wid].orEmpty())) }
+        }
         addEntry(e)
         return e
     }

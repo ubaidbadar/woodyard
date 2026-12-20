@@ -55,6 +55,7 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
+import app.woodyard.ui.components.MoreDestinationNav
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import java.time.YearMonth
@@ -66,10 +67,10 @@ import java.util.Locale
 fun ReportsScreen() {
     val router = LocalRouter.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
-    // Opened from the chart button on Home (the bottom bar has Workshops instead).
+    // Opened from More; use the same back header as the other menu screens.
     Screen(top = {
         TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
-    }) {
+    }, bottom = { MoreDestinationNav() }) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->
                 Chip(m.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH), m == month, { month = m })

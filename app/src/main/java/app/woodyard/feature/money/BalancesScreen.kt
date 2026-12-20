@@ -34,6 +34,7 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Pill
@@ -189,9 +190,7 @@ private fun ProgressCard(
                 Text(Fmt.rs(amount), style = ts(17, 700, color))
             }
         }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(Pill).background(Wy.BarBorder)) {
-            Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(barColor))
-        }
+        ProgressTrack(part, fillColor = barColor)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             figures.forEachIndexed { i, (k, v) ->
                 Column(Modifier.weight(1f)) {

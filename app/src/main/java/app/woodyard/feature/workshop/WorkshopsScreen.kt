@@ -37,6 +37,7 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -49,7 +50,7 @@ import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
-import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.icons.WyIcon
@@ -74,9 +75,9 @@ fun WorkshopsScreen() {
     var city by rememberSaveable { mutableStateOf<String?>(null) }
     val access = LocalAccess.current
     TabScreen(
-        MainTab.Workshops,
+        MainTab.More,
         header = {
-            TabHeader("Workshops") {
+            TopBar("Workshops") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
             }
         },
@@ -177,9 +178,7 @@ private fun CityCard(name: String, list: List<Person>, share: Float, onClick: ()
                     Text(name, Modifier.weight(1f), style = ts(16, 600))
                     Text("${list.size}", style = ts(20, 800), textAlign = TextAlign.End)
                 }
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(Pill).background(Wy.Line)) {
-                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(Wy.Primary))
-                }
+                ProgressTrack(share, trackColor = Wy.Line)
                 Text("Advance left ${money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) }))}", style = WyType.Muted)
             }
             WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)

@@ -52,15 +52,14 @@ import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.BottomNav
+import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.NavBar
-import app.woodyard.ui.components.NavItem
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
-import app.woodyard.ui.components.PlusButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.Tag
@@ -219,13 +218,7 @@ fun StaffHomeScreen() {
                 StaffToday()
             }
         }
-        NavBar {
-            NavItem(WyIcons.Home, "Home", true) {}
-            NavItem(WyIcons.Warehouse, "Warehouse", false) { router.reset(Route.Warehouses) }
-            PlusButton { router.push(Route.NewEntry) }
-            NavItem(WyIcons.Slip, "Entries", false) { router.push(Route.DayBook) }
-            NavItem(WyIcons.Person, "Account", false) { router.push(Route.Account) }
-        }
+        BottomNav(MainTab.Home)
     }
 }
 

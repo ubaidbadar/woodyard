@@ -16,6 +16,7 @@ class Router(start: Route) {
     private fun visit(route: Route) = Visit(route, nextKey++)
     private val stack = mutableStateListOf(visit(start))
     val current: Route get() = stack.last().route
+    val root: Route get() = stack.first().route
     val canGoBack: Boolean get() = stack.size > 1
 
     /** The full screen to draw (the top visit that is not a sheet), with its key. */

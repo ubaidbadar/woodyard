@@ -170,6 +170,7 @@ interface BusinessRepository {
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
     fun ledger(personId: String): Flow<List<LedgerLine>>
+    fun workshopPurchases(workshopId: String, month: java.time.YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>

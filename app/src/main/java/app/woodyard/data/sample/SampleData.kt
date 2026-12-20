@@ -92,6 +92,9 @@ internal object SampleData {
         Entry("e8", EntryKind.StockIn, "Stock in · Hamid Furniture", "2 labourers", -30_600, 90 * M, daysAgo(5), "", "Imran", "lahore"),
     )
 
+    // Pickup attribution for the known workshop portions of the sample stock-in entries.
+    val workshopPickupWeights = mapOf("e1" to mapOf("ali" to 120.75 * M), "e8" to mapOf("hamid" to 90 * M))
+
     val ledgers = mapOf(
         "madina" to listOf(
             LedgerLine("l1", "Truck LES-4521", "180 munn × Rs 520", 93_600, 303_600, today),

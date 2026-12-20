@@ -37,6 +37,7 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.EmptyState
@@ -47,7 +48,7 @@ import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
-import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
@@ -67,7 +68,7 @@ import java.time.YearMonth
 @Composable
 private fun WarehousesHeader() {
     val router = LocalRouter.current
-    TabHeader("Warehouses") {
+    TopBar("Warehouses") {
         if (can(Permission.ManageStaff)) IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text)
     }
 }
@@ -77,7 +78,7 @@ private fun WarehousesHeader() {
 fun WarehousesScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
-    TabScreen(MainTab.Warehouses, header = { WarehousesHeader() }) {
+    TabScreen(MainTab.More, header = { WarehousesHeader() }) {
         QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton() }) { list ->
             val total = list.sumOf { it.stockKg }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -142,9 +143,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
             )
             Text("${Math.round(share * 100)}% of all stock", style = WyType.Muted)
         }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(Pill).background(Wy.Line)) {
-            Box(Modifier.fillMaxWidth(share.toFloat()).fillMaxHeight().background(Wy.Primary))
-        }
+        ProgressTrack(share.toFloat(), trackColor = Wy.Line)
     }
 }
 
@@ -154,7 +153,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 @Composable
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
-    TabScreen(MainTab.Warehouses, header = { WarehousesHeader() }) {
+    TabScreen(MainTab.More, header = { WarehousesHeader() }) {
         CityChips(warehouseId)
         QueryView(useLive(warehouseId) { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
             val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView

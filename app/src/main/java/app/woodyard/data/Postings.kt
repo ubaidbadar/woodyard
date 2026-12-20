@@ -121,7 +121,7 @@ object Postings {
         d.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
             val bill = list.sumOf { it.bill }
             deltas[wid] = (deltas[wid] ?: PersonDelta()) + PersonDelta(balance = -bill, advanceUsed = bill)
-            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", "${warehouse.city} warehouse", -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
+            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", plural(list.map { it.labourerId }.distinct().size, "labourer"), -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
         }
         var wages = 0L
         d.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->

@@ -80,7 +80,10 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
     CompositionLocalProvider(LocalServices provides services, LocalRouter provides router) {
         WoodYardTheme {
             PortalHost { ProvideAccess {
-                SystemBackHandler(router.canGoBack, router::back)
+                val secondaryTab = router.root == Route.More || router.root == Route.DayBook
+                SystemBackHandler(router.canGoBack || secondaryTab) {
+                    if (router.canGoBack) router.back() else router.reset(Route.Home)
+                }
                 AnimatedContent(
                     router.screenVisit,
                     Modifier.fillMaxSize().background(Wy.Page),
@@ -124,6 +127,7 @@ fun ScreenFor(route: Route) {
         Route.Workshops -> app.woodyard.feature.workshop.WorkshopsScreen()
         is Route.WorkshopDetail -> app.woodyard.feature.workshop.WorkshopDetailScreen(route.workshopId)
         is Route.WorkshopForm -> PersonFormScreen(route.workshopId, workshop = true)
+        Route.More -> app.woodyard.feature.home.MoreScreen()
         Route.People -> PeopleScreen()
         is Route.PersonForm -> PersonFormScreen(route.personId)
         is Route.Ledger -> LedgerScreen(route.personId)

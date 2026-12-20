@@ -1,7 +1,6 @@
 package app.woodyard.feature.home
 
 import app.woodyard.app.LocalAccess
-import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
 import androidx.compose.foundation.layout.aspectRatio
@@ -129,10 +128,8 @@ internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions
 @Composable
 private fun HomeActions() {
     val router = LocalRouter.current
-    if (can(Permission.SeeProfit) || can(Permission.SeeMoneyTotals)) IconButton(WyIcons.Chart, "Reports", { router.push(Route.Reports) }, color = Wy.Text)
     IconButton(WyIcons.Search, "Search", { router.push(Route.Search) }, color = Wy.Text)
     IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
-    IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
 }
 
 /** "Saturday, 19 December" and the sync dot. Listens to sync status only. */
@@ -195,7 +192,7 @@ private fun StockBanner() {
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }
     if (warehouses.data == null && warehouses.error == null) return SkeletonBanner()
-    BannerCard(onClick = { router.reset(Route.Warehouses) }) {
+    BannerCard(onClick = { router.push(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
         val total = list.sumOf { it.stockKg }
         Row(verticalAlignment = Alignment.Top) {

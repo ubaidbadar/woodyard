@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -297,4 +300,35 @@ fun MenuRow(
         leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
         trailing = trailing,
     )
+}
+
+/** Rounded horizontal progress indicator shared by finance and workshop cards. */
+@Composable
+fun ProgressTrack(
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    height: Dp = 8.dp,
+    trackColor: Color = Wy.BarBorder,
+    fillColor: Color = Wy.Primary,
+) {
+    val share = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
+    Box(modifier.fillMaxWidth().height(height).clip(Pill).background(trackColor)) {
+        if (share > 0f) Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(Pill).background(fillColor))
+    }
+}
+
+/** Several compact labelled figures inside one card, with dividers instead of separate cards. */
+@Composable
+fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items.forEachIndexed { index, (label, value) ->
+                if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Wy.LineSoft))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(label, style = WyType.Muted)
+                    Text(value, style = ts(15, 800))
+                }
+            }
+        }
+    }
 }

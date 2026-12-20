@@ -31,11 +31,11 @@ import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SearchBar
-import app.woodyard.ui.components.TabHeader
-import app.woodyard.ui.components.TabScreen
+import app.woodyard.ui.components.MoreDestinationNav
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
@@ -43,14 +43,14 @@ import app.woodyard.util.Fmt
 /** Filter chips on People. null = everyone. */
 private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 
-/** People tab: search, type chips, one list. The search text and chip live only in [PeopleList]. */
+/** People opens from More; the search and filters remain in the existing shared list. */
 @Composable
 fun PeopleScreen() {
     val router = LocalRouter.current
-    TabScreen(
-        MainTab.People,
-        header = {
-            TabHeader("People") {
+    Screen(
+        bottom = { MoreDestinationNav() },
+        top = {
+            TopBar("People") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
             }
         },

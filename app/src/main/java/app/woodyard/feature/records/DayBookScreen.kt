@@ -46,6 +46,9 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.BottomNav
+import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -62,12 +65,17 @@ private val dayTitle = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.EN
 fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
     val uri = LocalUriHandler.current
+    val router = LocalRouter.current
+    val share: () -> Unit = { uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode("Day book ${dayTitle.format(day)}", "UTF-8")) }
     Screen(
         top = {
-            TopBar("Day book") {
-                IconButton(WyIcons.Share, "Share day book", { uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode("Day book ${dayTitle.format(day)}", "UTF-8")) }, iconSize = 20.dp)
+            if (router.root == Route.DayBook) TabHeader("Day book") {
+                IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
+            } else TopBar("Day book") {
+                IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
             }
         },
+        bottom = { BottomNav(MainTab.Entries) },
         contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
