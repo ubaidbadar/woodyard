@@ -62,14 +62,23 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         if (merged.fetchSemanticsNodes().isNotEmpty()) { merged.onLast().scroll().performTextReplacement(value); t.waitForIdle(); return }
         // Bring the label on screen first: with the keyboard up, fields far below are not where they look.
         val labelNodes = t.onAllNodes(hasText(label, substring = true) and !hasSetTextAction())
+        // A label below the keyboard, or on a screen still sliding in, is 0 px tall: scroll it up and wait.
+        try {
+            t.waitUntil(8000) {
+                val n = labelNodes.fetchSemanticsNodes()
+                n.any { it.boundsInRoot.height > 1f } || run { for (i in n.indices) labelNodes[i].scroll(); false }
+            }
+        } catch (_: Throwable) { shot("FAIL-type"); error("No visible label '$label'.\n" + dump().take(5000)) }
         val smallest = labelNodes.fetchSemanticsNodes().withIndex().filter { it.value.boundsInRoot.height > 1f }.minBy { it.value.boundsInRoot.height }.index
         labelNodes[smallest].scroll(); t.waitForIdle()
-        val lb = labelNodes[smallest].fetchSemanticsNode().boundsInRoot
+        // Real (unclipped) positions: a field just under the label may still be cut off by the keyboard.
+        val ln = labelNodes[smallest].fetchSemanticsNode()
+        val lbBottom = ln.positionInRoot.y + ln.size.height; val lbLeft = ln.positionInRoot.x
         val fields = t.onAllNodes(hasSetTextAction())
         val all = fields.fetchSemanticsNodes()
         // Only a field right under the label (never one far away, which once typed the price into "Name").
-        val idx = all.indices.filter { all[it].boundsInRoot.top >= lb.bottom - 1 && all[it].boundsInRoot.top - lb.bottom < 200f }
-            .minByOrNull { (all[it].boundsInRoot.top - lb.bottom) * 10 + kotlin.math.abs(all[it].boundsInRoot.left - lb.left) }
+        val idx = all.indices.filter { val top = all[it].positionInRoot.y; top >= lbBottom - 1 && top - lbBottom < 200f }
+            .minByOrNull { (all[it].positionInRoot.y - lbBottom) * 10 + kotlin.math.abs(all[it].positionInRoot.x - lbLeft) }
             ?: run { shot("FAIL-type"); error("No field under '$label'.\n" + dump().take(5000)) }
         fields[idx].scroll().performTextReplacement(value); t.waitForIdle()
     }
