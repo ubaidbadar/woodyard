@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import app.woodyard.ui.components.rounded
-import androidx.compose.foundation.layout.size
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.platform.useCurrentLocation
-import app.woodyard.feature.common.PhotoThumb
-import app.woodyard.feature.common.AddPhoto
+import app.woodyard.feature.common.PhotoCircle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Role
 import app.woodyard.data.model.Warehouse
@@ -41,6 +39,9 @@ import app.woodyard.feature.common.weightKg
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.EmptyState
+import app.woodyard.ui.components.QueryView
+import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.FieldLabel
@@ -58,6 +59,7 @@ import app.woodyard.ui.components.press
 import app.woodyard.data.UserError
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
@@ -203,41 +205,97 @@ private fun FormScope.Difference(list: List<Warehouse>) {
 
 // ---------- Add warehouse ----------
 
-/** New warehouse: name, city, rent, who is in charge, opening stock. */
+/** The same centered photo form for a new warehouse and an existing one. */
 @Composable
-fun AddWarehouseScreen() {
+fun AddWarehouseScreen(warehouseId: String? = null) {
+    if (warehouseId == null) {
+        WarehouseForm(null)
+        return
+    }
+    val repo = useRepo()
+    val query = useLive(warehouseId) { repo.warehouses() }
+    val warehouse = query.data?.firstOrNull { it.id == warehouseId }
+    if (warehouse != null) {
+        androidx.compose.runtime.key(warehouseId) { WarehouseForm(warehouse) }
+    } else {
+        Screen(top = { TopBar("Edit warehouse") }) {
+            QueryView(query, loading = { SkeletonForm(5) }) {
+                EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.")
+            }
+        }
+    }
+}
+
+@Composable
+private fun WarehouseForm(existing: Warehouse?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
+    val inChargeChoices = (staff.map { Choice(it.name, it.name, it.role.label, tone = Tones.Off) } +
+        listOfNotNull(existing?.inCharge?.takeIf { name -> staff.none { it.name == name } }?.let {
+            Choice(it, it, tone = Tones.Off)
+        }))
+    var preparingPhoto by remember { mutableStateOf(false) }
+    var photoError by remember { mutableStateOf<String?>(null) }
     Form(
-        defaultValues = mapOf("name" to "", "city" to "", "rent" to "", "inCharge" to "", "opening" to "", "address" to "", "pin" to "", "photo" to null, "active" to true),
+        defaultValues = mapOf(
+            "name" to existing?.name.orEmpty(), "city" to existing?.city.orEmpty(),
+            "rent" to (existing?.rent?.takeIf { it > 0 }?.toString().orEmpty()),
+            "inCharge" to existing?.inCharge.orEmpty(), "opening" to "",
+            "address" to existing?.address.orEmpty(), "pin" to existing?.pin.orEmpty(),
+            "photo" to existing?.photo, "active" to (existing?.active ?: true),
+        ),
         schema = schema {
             required("name", "Type a name")
             required("city", "Choose the city")
         },
         onSubmit = {
+            if (preparingPhoto) return@Form
+            val base = existing ?: Warehouse("", "", "", 0.0)
             repo.saveWarehouse(
-                Warehouse(
-                    id = "", name = data.string("name"), city = data.string("city"), stockKg = 0.0,
-                    address = data.string("address"), pin = data.string("pin"), photo = data.get("photo"), inCharge = data.string("inCharge").ifBlank { null },
+                base.copy(
+                    name = data.string("name"), city = data.string("city"),
+                    address = data.string("address"), pin = data.string("pin"), photo = data.get("photo"),
+                    inCharge = data.string("inCharge").ifBlank { null },
                     rent = data.number("rent").toLong(), active = data.bool("active"),
                 ),
-                data.number("opening") * Fmt.KG_PER_MUNN,
+                if (existing == null) data.number("opening") * Fmt.KG_PER_MUNN else 0.0,
             )
             router.back()
         },
     ) {
-        Screen(top = { TopBar("Add warehouse") }, bottom = { NoteSaveBar("Add as many as you need", "Save") }) {
+        Screen(
+            top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
+            bottom = {
+                Column {
+                    FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
+                    SaveBar {
+                        Text(if (existing == null) "Add as many as you need" else "You can edit later",
+                            Modifier.weight(1f), style = WyType.Muted)
+                        PrimaryButton("Save", submit, loading = loading, enabled = !preparingPhoto)
+                    }
+                }
+            },
+        ) {
+            val photo = register<String?>("photo")
+            PhotoCircle(
+                photo.value, photo.onChange, Modifier.testTag("warehouse-photo-picker"),
+                enabled = !loading, busy = preparingPhoto, error = photoError,
+                onSaving = { preparingPhoto = it; if (it) photoError = null },
+                onFailed = { photoError = "Could not read the photo. Choose it again." },
+                onRemove = { photo.value = null; photoError = null },
+            )
             TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
                 MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
             }
             SelectField(
-                register<String>("inCharge"), "In charge (optional)", "In charge", staff.map { Choice(it.name, it.name, it.role.label, tone = Tones.Off) },
+                register<String>("inCharge"), "In charge (optional)", "In charge", inChargeChoices,
                 placeholder = "Choose a person",
             )
-            WeightInput(register("opening"), "Opening stock")
+            // Editing its identity must not recreate the opening stock or overwrite live balances.
+            if (existing == null) WeightInput(register("opening"), "Opening stock")
             AddressRow()
             val active = register<Boolean>("active")
             SwitchRow("Active", active.value, active.onChange, height = 52.dp)
@@ -245,27 +303,19 @@ fun AddWarehouseScreen() {
     }
 }
 
-/** Card that opens address, map pin and photo (kept short so the form fits one screen). */
+/** Address and map pin; the photo now lives in the same top-of-form picker as workshops. */
 @Composable
 private fun FormScope.AddressRow() {
-    var open by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf(watch<String>("address").isNotBlank() || watch<String>("pin").isNotBlank()) }
     if (open) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MapPinButton(register("pin"), Modifier.weight(1f))
-            val photo = register<String?>("photo")
-            AddPhoto({ photo.value = it }) { show ->
-                val id = photo.value
-                if (id != null) PhotoThumb(id, Modifier.size(48.dp).press(onClick = show), rounded(14), 18.dp)
-                else OutlineButton("Photo", show, height = 48.dp, leading = { WyIcon(WyIcons.Camera, 18.dp, Wy.Primary700) })
-            }
-        }
+        MapPinButton(register("pin"), Modifier.fillMaxWidth())
     }
     else Row(
         Modifier.fillMaxWidth().height(52.dp).card().press { open = true }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Address, map pin and photo", Modifier.weight(1f), style = WyType.Body)
+        Text("Address and map pin", Modifier.weight(1f), style = WyType.Body)
         WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
     }
 }

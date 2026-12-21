@@ -481,9 +481,19 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
         delay(latency)
         if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
-        val saved = warehouse.copy(id = warehouse.id.ifBlank { id() }, stockKg = openingKg)
-        _warehouses.update { it + saved }
-        return saved
+        if (warehouse.id.isBlank()) {
+            val saved = warehouse.copy(id = id(), stockKg = openingKg)
+            _warehouses.update { it + saved }
+            return saved
+        }
+        // Match Firestore: edit metadata in place without changing stock or creating a duplicate.
+        if (_warehouses.value.none { it.id == warehouse.id }) throw UserError("Warehouse not found")
+        _warehouses.update { list -> list.map { current ->
+            if (current.id == warehouse.id) warehouse.copy(
+                stockKg = current.stockKg, avgCostPerMunn = current.avgCostPerMunn,
+            ) else current
+        } }
+        return _warehouses.value.first { it.id == warehouse.id }
     }
 
     override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {

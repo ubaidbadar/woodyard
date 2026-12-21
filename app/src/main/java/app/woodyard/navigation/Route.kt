@@ -45,6 +45,7 @@ sealed interface Route {
     // Warehouses
     data class WarehouseDetail(val warehouseId: String) : Route
     data object AddWarehouse : Route
+    data class EditWarehouse(val warehouseId: String) : Route
     data class MoveStock(val fromId: String? = null) : Route
     data class StockCorrection(val warehouseId: String? = null) : Route
 

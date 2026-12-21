@@ -70,7 +70,7 @@ fun AddPhoto(
             MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); camera() })
             MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); gallery() }, last = onRemove == null)
             if (onRemove != null) {
-                MenuRow(WyIcons.Trash, "Remove logo", onClick = { tools.hide(); onRemove() },
+                MenuRow(WyIcons.Trash, if (logo) "Remove logo" else "Remove photo", onClick = { tools.hide(); onRemove() },
                     last = true, tone = Tones.Danger, titleColor = Wy.MoneyOut)
             }
         }
@@ -96,7 +96,11 @@ internal fun PhotoCircle(
         AddPhoto(onPicked, logo, onSaving, onFailed, onRemove.takeIf { id != null }) { open ->
             val action = modifier.size(88.dp)
                 .semantics {
-                    if (logo) contentDescription = tr(if (id == null) "Upload logo" else "Change logo")
+                    contentDescription = tr(if (logo) {
+                        if (id == null) "Upload logo" else "Change logo"
+                    } else {
+                        if (id == null) "Add photo" else "Change photo"
+                    })
                 }
                 .press(enabled = enabled && !busy, onClick = open)
             if (id != null) {
@@ -119,7 +123,7 @@ internal fun PhotoCircle(
                 }
             }
         }
-        if (busy) Text("Preparing logo…", style = WyType.BodyMuted)
+        if (busy) Text(if (logo) "Preparing logo…" else "Preparing photo…", style = WyType.BodyMuted)
         error?.let { FieldError(it) }
     }
 }
