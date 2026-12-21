@@ -222,6 +222,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Remove logo" to "لوگو ہٹائیں",
     "Preparing logo…" to "لوگو تیار ہو رہا ہے…",
     "Could not read the logo. Choose it again." to "لوگو نہیں کھل سکا۔ دوبارہ منتخب کریں۔",
+    "Could not load the business logo. Try again." to "کاروبار کا لوگو لوڈ نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
+    "Choose a business first." to "پہلے کاروبار منتخب کریں۔",
     "Business setup" to "کاروبار کی ترتیب",
     "Buy rate (per munn)" to "خرید ریٹ (فی من)",
     "Buyer pays" to "خریدار دے گا",

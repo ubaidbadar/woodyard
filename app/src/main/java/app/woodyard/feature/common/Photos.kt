@@ -81,7 +81,7 @@ internal fun PhotoImage(
 ) {
     val picture = useQuery(id, cacheKey) {
         if (id == null) null else withContext(Dispatchers.IO) {
-            val bytes = PhotoFiles.read(id) ?: remote(id)?.also { PhotoFiles.write(id, it) }
+            val bytes = PhotoFiles.load(id, remote)
             bytes?.let(::decodePhoto)
         }
     }.data

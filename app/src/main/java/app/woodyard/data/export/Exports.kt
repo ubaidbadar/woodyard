@@ -10,6 +10,7 @@ import java.time.LocalDate
 
 /** A simple printable report: a few totals, then one table. Drawn to PDF on the phone. */
 data class Report(
+    val businessName: String,
     val title: String,
     val subtitle: String,
     val totals: List<Pair<String, String>>,
@@ -51,8 +52,9 @@ object Exports {
         val boughtKg = live.filter { it.kind == EntryKind.StockIn }.sumOf { it.weightKg }
         val soldKg = live.filter { it.kind == EntryKind.Truck }.sumOf { -it.weightKg }
         return Report(
-            title = "$business · ${Fmt.date(from)} to ${Fmt.date(to)}",
-            subtitle = whNames,
+            businessName = business,
+            title = "Business report",
+            subtitle = "${Fmt.date(from)} to ${Fmt.date(to)} · $whNames",
             totals = listOf(
                 "Money in" to Fmt.rs(moneyIn), "Money out" to Fmt.rs(moneyOut), "Bought" to Fmt.munn(boughtKg),
                 "Sold" to Fmt.munn(soldKg), "Entries" to live.size.toString(),
@@ -71,8 +73,9 @@ object Exports {
 
     /** One person's ledger, oldest first, with the balance after each line. */
     fun ledger(business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>) = Report(
+        businessName = business,
         title = "${person.name} · ledger",
-        subtitle = listOf(business, person.city, person.phone).filter { it.isNotBlank() }.joinToString(" · "),
+        subtitle = listOf(person.city, person.phone).filter { it.isNotBlank() }.joinToString(" · "),
         totals = listOf("Now" to balanceWords, "Lines" to lines.size.toString(), "Made on" to Fmt.date(LocalDate.now())),
         header = listOf("Date", "Entry", "Change", "Balance"),
         rows = lines.sortedBy { it.date }.map {
