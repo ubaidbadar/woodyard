@@ -9,6 +9,11 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -141,8 +146,16 @@ class WarehousePhotoTest {
             openPhoto()
             tap("Choose from gallery")
             gone("Preparing photo…")
+            // Wait for the actual replacement image, not just the old "Change photo" action.
+            t.waitUntil(8000) {
+                val bitmap = picker.captureToImage().asAndroidBitmap()
+                val c = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+                Color.blue(c) > 200 && Color.red(c) < 50
+            }
             type("Warehouse name", "Renamed stock yard")
-            tap("Save")
+            // Use the Save button's accessibility click: the IME still animates the footer
+            // position on the headless emulator after text replacement.
+            t.onNodeWithText("Save").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
             gone("Edit warehouse")
             see("Renamed stock yard")
             val updated = runBlocking { repo.warehouses().first().single { it.id == created.id } }
@@ -155,7 +168,7 @@ class WarehousePhotoTest {
             openPhoto()
             tap("Remove photo")
             expectAction("Add photo")
-            tap("Save")
+            t.onNodeWithText("Save").assertIsEnabled().performSemanticsAction(SemanticsActions.OnClick)
             gone("Edit warehouse")
             see("Renamed stock yard")
             assertNull(runBlocking { repo.warehouses().first().single { it.id == created.id }.photo })
