@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,8 +59,8 @@ fun SyncProblemScreen() {
                     SectionHeader("Waiting entries", note = "Last sent 8:10 PM")
                     Card { list.forEachIndexed { i, w -> WaitingRow(w, i == list.lastIndex) } }
                 }
-                Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 6.dp) {
-                    Text("What you can do", style = ts(15, 700))
+                Card(padding = WySize.PagePadding, spacing = 6.dp) {
+                    Text("What you can do", style = WyType.Section)
                     Text(
                         "1. Turn on Wi-Fi or mobile data.\n2. Keep the app open for a minute.\n3. If it says \"Log in again\", log in with your password. Your entries stay.",
                         style = ts(14, 400, Wy.Label, lineHeight = 1.5.em),
@@ -81,12 +83,12 @@ private fun WaitingRow(w: WaitingEntry, last: Boolean) {
     val (icon, _) = w.kind.visual()
     val (text, tone) = w.reasonTag()
     ListRow(
-        w.title, last = last, titleStyle = ts(14, 600),
+        w.title, last = last, titleStyle = WyType.Body,
         // "Log in again" rows open Login; the entry stays on the phone meanwhile.
         onClick = if (w.reason == WaitReason.LoginAgain) ({ router.push(Route.Login) }) else null,
         leading = { IconCircle(icon, Tones.Green, 40.dp) },
         subtitleContent = {
-            Text(w.detail, style = ts(13, 400, Wy.Muted))
+            Text(w.detail, style = WyType.Muted)
             Tag(text, tone, Modifier.padding(top = 6.dp))
         },
     )

@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.data.model.Permission
@@ -74,7 +75,7 @@ private fun PeopleList() {
         }
         val shown = remember(filtered, text) { filtered.matchingPeople(text) }
         RecordList(
-            shown, { it.id }, PaddingValues(horizontal = 16.dp, vertical = 14.dp), 12.dp,
+            shown, { it.id }, WySize.PagePadding, 12.dp,
             header = {
                 SearchBar(text, { text = it }, "Name, phone or city")
                 PeopleFilters(people, type) { type = it }

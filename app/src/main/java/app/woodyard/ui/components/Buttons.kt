@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -120,7 +121,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(onClick = onClick)
             .semantics { role = Role.Button }.padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = ts(16, 700, Color.White), maxLines = 1) }
+    ) { Text(text, style = WyType.BannerValue, maxLines = 1) }
 }
 
 /** White pill with shadow: the quiet "Cancel" button. */

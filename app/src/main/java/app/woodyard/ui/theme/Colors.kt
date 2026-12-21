@@ -59,7 +59,14 @@ object Wy {
     /** Soft text on the green banners. Same in light and dark. */
     val OnBanner get() = Color(0xFFF3F9EC)
 
-    val Scrim get() = c(0x59101828, 0x99000000)
+    val Scrim get() = c(0x73101828, 0x99000000)
+    val PhotoOverlay = Color(0xCC101828)
+    val BannerShadow = Color(0x4D3E6E22)
+    val PanelShadow = Color(0x2E101828)
+    val TileShadow = Color(0x121E3A8A)
+    val ThumbShadow = Color(0x40101828)
+    val ShadowNear = Color(0x0F101828)
+    val ShadowFar = Color(0x14101828)
 
     private val BannerLight = Brush.linearGradient(
         0f to Color(0xFF376621),
@@ -85,11 +92,22 @@ object Tones {
     val Buyer get() = t(0xFFCFFAFE, 0xFF155E75, 0xFF0E3540, 0xFF67E8F9)
     val Labour get() = t(0xFFEDE9FE, 0xFF5B21B6, 0xFF2C2350, 0xFFC4B5FD)
     val Truck get() = t(0xFFE2E8F0, 0xFF334155, 0xFF2A323D, 0xFFCBD5E1)
+    val DefaultBadge get() = Tone(Wy.Primary100, if (Wy.dark) Wy.Primary700 else Color(0xFF33691E))
     val Green get() = Tone(Wy.Primary100, Wy.Primary700)
     val Success get() = t(0xFFDCFAE6, 0xFF166534, 0xFF14351F, 0xFF4ADE80)
     val Danger get() = t(0xFFFEE4E2, 0xFFB42318, 0xFF3D1A17, 0xFFF97066)
-    val Warn get() = t(0xFFFEF3C7, 0xFF92400E, 0xFF3A2C10, 0xFFFCD34D)
+    val Warn get() = Workshop
     val Off get() = t(0xFFF2F4F7, 0xFF475467, 0xFF22272D, 0xFFB0B8C4)
     /** Plain grey icon on white (settings rows). */
     val Plain get() = Tone(Wy.Card, Wy.Label)
+}
+
+/** Background, outline and foreground for notices. */
+data class NoticeColors(val bg: Color, val border: Color, val fg: Color)
+
+object Notices {
+    val Info get() = NoticeColors(Wy.Primary50, Wy.Primary300, Wy.Primary900)
+    val Success get() = NoticeColors(c(0xFFECFDF3, 0xFF12301D), c(0xFF6CE9A6, 0xFF2F7A4C), c(0xFF166534, 0xFF6CE9A6))
+    val Warning get() = NoticeColors(c(0xFFFFFAEB, 0xFF33280E), c(0xFFFEC84B, 0xFF8A6A1C), c(0xFF93370D, 0xFFFEC84B))
+    val Error get() = NoticeColors(c(0xFFFEF3F2, 0xFF3A1916), c(0xFFFDA29B, 0xFF8A3A33), c(0xFFB42318, 0xFFFDA29B))
 }

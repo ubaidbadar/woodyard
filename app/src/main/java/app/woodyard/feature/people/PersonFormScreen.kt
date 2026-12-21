@@ -232,7 +232,7 @@ private fun FormScope.MoreRow(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text("More details (optional)", style = ts(14, 600))
+            Text("More details (optional)", style = WyType.Body)
             Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)

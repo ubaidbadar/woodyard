@@ -133,8 +133,8 @@ private fun FormScope.AfterMove(list: List<Warehouse>) {
     val kg = v.weightKg()
     Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Row {
-            Text("After: ${from.city} / ${to.city}", Modifier.weight(1f), style = ts(14))
-            Text("${Fmt.munn(from.stockKg - kg, unit = false)} / ${Fmt.munn(to.stockKg + kg, unit = false)}", style = ts(14, 700))
+            Text("After: ${from.city} / ${to.city}", Modifier.weight(1f), style = WyType.BodyRegular)
+            Text("${Fmt.munn(from.stockKg - kg, unit = false)} / ${Fmt.munn(to.stockKg + kg, unit = false)}", style = WyType.BodyStrong)
         }
     }
 }
@@ -186,7 +186,7 @@ private fun FormScope.Difference(list: List<Warehouse>) {
     val diff = counted - w.stockKg
     Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Difference", Modifier.weight(1f), style = ts(14))
+            Text("Difference", Modifier.weight(1f), style = WyType.BodyRegular)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     (if (diff >= 0) "+" else "−") + Fmt.munn(kotlin.math.abs(diff)),
@@ -265,7 +265,7 @@ private fun FormScope.AddressRow() {
         Modifier.fillMaxWidth().height(52.dp).card().press { open = true }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Address, map pin and photo", Modifier.weight(1f), style = ts(14, 600))
+        Text("Address, map pin and photo", Modifier.weight(1f), style = WyType.Body)
         WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
     }
 }

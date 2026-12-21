@@ -1,5 +1,7 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -52,7 +54,7 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val SheetShape = RoundedCornerShape(topStart = WySize.SheetRadius, topEnd = WySize.SheetRadius)
 
 /**
  * Bottom sheet from the Dropdowns board: grey scrim, white top-rounded panel, grab handle,
@@ -83,7 +85,7 @@ fun Sheet(
     LaunchedEffect(Unit) {
         focus.clearFocus(force = true)
         keyboard?.hide()
-        enter.animateTo(0f, tween(220))
+        enter.animateTo(0f, tween(WyMotion.Sheet))
     }
     SystemBackHandler(true, close)
 
@@ -91,7 +93,7 @@ fun Sheet(
         Box(
             Modifier
                 .matchParentSize()
-                .drawBehind { drawRect(Color(0x73101828), alpha = 1f - enter.value) }
+                .drawBehind { drawRect(Wy.Scrim, alpha = 1f - enter.value) }
                 .clickable(remember { MutableInteractionSource() }, null, onClick = close),
         )
         // The panel sits above the keyboard, and its form scrolls when the keyboard leaves little room.
@@ -103,7 +105,7 @@ fun Sheet(
                 .padding(top = 24.dp)
                 .fillMaxWidth()
                 .graphicsLayer { translationY = drag + enter.value * size.height }
-                .boxShadow(SheetShape, (-8).dp, 28.dp, Color(0x2E101828))
+                .boxShadow(SheetShape, (-8).dp, 28.dp, Wy.PanelShadow)
                 .clip(SheetShape)
                 .background(background)
                 .focusProperties {

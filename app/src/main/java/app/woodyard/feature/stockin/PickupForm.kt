@@ -167,7 +167,7 @@ private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit
     )
     if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Set from the workshop screen. ", style = WyType.Muted)
-        Text("Change", Modifier.press(onClick = onUnlock).padding(vertical = 6.dp), style = ts(13, 700, Wy.Primary700))
+        Text("Change", Modifier.press(onClick = onUnlock).padding(vertical = 6.dp), style = WyType.Action)
     }
     // Also when the list arrives after the workshop was already chosen (Stock in from its ledger).
     LaunchedEffect(field.value, workshops) {
@@ -193,7 +193,7 @@ private fun FormScope.BillLine() {
                 append("Bill "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) }
                 append(if (advance > 0) " from advance" else "")
             },
-            Modifier.weight(1f), style = ts(14),
+            Modifier.weight(1f), style = WyType.BodyRegular,
         )
         if (advance - bill >= 0) Text("Left ${Fmt.rs(advance - bill)}", style = ts(13, 500, Wy.Muted))
         else Text("You owe ${Fmt.rs(bill - advance)}", style = ts(13, 600, Wy.MoneyOut))
@@ -203,7 +203,7 @@ private fun FormScope.BillLine() {
 @Composable
 private fun Line(label: String, value: String, muted: Boolean = false, bold: Boolean = false, color: Color = Wy.Text) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = if (muted) ts(14, 400, Wy.Muted) else ts(14))
+        Text(label, Modifier.weight(1f), style = if (muted) WyType.BodyMuted else WyType.BodyRegular)
         Text(value, style = ts(14, if (bold) 700 else 400, color))
     }
 }

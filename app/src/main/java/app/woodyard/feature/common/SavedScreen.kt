@@ -1,5 +1,7 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,11 +58,11 @@ fun SavedScreen(route: Route.Saved) {
             Text("Saved", style = ts(28, 800))
             Text(route.body, Modifier.widthIn(max = 280.dp), style = ts(15, 400, Wy.Muted), textAlign = TextAlign.Center)
             if (route.rows.isNotEmpty()) {
-                Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 8.dp) {
+                Card(padding = WySize.PagePadding, spacing = 8.dp) {
                     route.rows.forEach { (k, v) ->
                         Row {
-                            Text(k, Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
-                            Text(v, style = ts(14, 700))
+                            Text(k, Modifier.weight(1f), style = WyType.BodyMuted)
+                            Text(v, style = WyType.BodyStrong)
                         }
                     }
                 }

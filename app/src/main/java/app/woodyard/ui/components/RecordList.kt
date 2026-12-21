@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +37,8 @@ internal fun <T> RecordList(
         }
         if (rows.isEmpty()) item(key = "empty", contentType = "empty") { empty() }
         itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
-            val top = if (index == 0) 20.dp else 0.dp
-            val bottom = if (index == rows.lastIndex) 20.dp else 0.dp
+            val top = if (index == 0) WySize.CardRadius else 0.dp
+            val bottom = if (index == rows.lastIndex) WySize.CardRadius else 0.dp
             val shape = RoundedCornerShape(top, top, bottom, bottom)
             Box(Modifier.fillMaxWidth().clip(shape).background(Wy.Card)) {
                 row(value, index == rows.lastIndex)

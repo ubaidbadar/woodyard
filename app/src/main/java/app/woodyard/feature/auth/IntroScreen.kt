@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +68,7 @@ private fun IntroBanner() {
         Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .boxShadow(shape, 12.dp, 28.dp, Color(0x4D3E6E22))
+            .boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow)
             .clip(shape)
             .background(Wy.Banner)
             .padding(horizontal = 20.dp, vertical = 22.dp),
@@ -91,13 +92,13 @@ private fun MiniCard(label: String, value: String, modifier: Modifier = Modifier
     Column(
         modifier
             .width(200.dp)
-            .boxShadow(shape, 8.dp, 20.dp, Color(0x2E101828))
+            .boxShadow(shape, 8.dp, 20.dp, Wy.PanelShadow)
             .clip(shape)
             .background(Wy.Card)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Text(label, style = ts(12, 600, Wy.Muted))
-        Text(value, style = ts(22, 800))
+        Text(value, style = WyType.TabTitle)
         if (progress != null) {
             Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(6.dp).clip(rounded(3)).background(Wy.BarBorder)) {
                 Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(rounded(3)).background(Wy.Primary))
@@ -113,7 +114,7 @@ private fun Feature(icon: WyIconPath, title: String, body: String) {
             WyIcon(icon, 24.dp, Wy.Primary700)
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = ts(16, 700))
+            Text(title, style = WyType.Button)
             Text(body, style = ts(14, 400, Wy.Muted, lineHeight = 1.4.em))
         }
     }

@@ -124,7 +124,7 @@ private fun EmailRow() {
                 onSubmit = { auth.addEmail(data.string("email").trim()); onSuccess("Sent. Open the link in your email, then log in again.") },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = ts(14, 400, Wy.Label))
+                    Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = WyType.BodyLabel)
                     message?.let { Notice(it, kind = NoticeKind.Success) }
                     FormErrorNotice()
                     TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
@@ -222,7 +222,7 @@ private fun DeleteAccount() {
                 onSubmit = { auth.deleteAccount(data.string("password")); router.reset(Route.Intro) },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("You will not be able to log in again. Your business records stay for your staff.", style = ts(14, 400, Wy.Label))
+                    Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
                     if (hasPassword) PasswordInput(register("password"), "Your password")
                     DangerButton("Delete my account", submit, Modifier.fillMaxWidth(), filled = true)
                 }

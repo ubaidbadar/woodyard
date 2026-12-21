@@ -195,7 +195,7 @@ private fun SearchResults(text: String) {
     if (slips.isNotEmpty()) Group("Photos") {
         slips.forEachIndexed { i, s ->
             ListRow(
-                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = i == slips.lastIndex, titleStyle = ts(14, 600),
+                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = i == slips.lastIndex, titleStyle = WyType.Body,
                 leading = { IconCircle(WyIcons.Slip, Tones.Off.copy(fg = Wy.Label), 40.dp) },
             )
         }
@@ -246,7 +246,7 @@ fun RemindersScreen() {
                                 r.title,
                                 subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
                                 last = i == items.lastIndex,
-                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
+                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Body,
                                 onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
                                 trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },

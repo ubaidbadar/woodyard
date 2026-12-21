@@ -113,7 +113,7 @@ private fun BackupBanner() {
             Column {
                 val waiting = (info?.waiting ?: 0) > 0
                 Text(if (waiting) "Some entries are waiting" else "Everything is saved online", style = ts(18, 800, Color.White))
-                Text("Last backup ${info?.lastBackup ?: "…"}", style = ts(13, 400, Wy.OnBanner))
+                Text("Last backup ${info?.lastBackup ?: "…"}", style = WyType.BannerLabel)
             }
         }
         Row {
@@ -127,8 +127,8 @@ private fun BackupBanner() {
 @Composable
 private fun BannerNumber(label: String, value: Int?, modifier: Modifier) {
     Column(modifier) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
-        Text(value?.let { Fmt.int(it.toLong()) } ?: "…", style = ts(16, 700, Color.White))
+        Text(label, style = WyType.BannerLabel)
+        Text(value?.let { Fmt.int(it.toLong()) } ?: "…", style = WyType.BannerValue)
     }
 }
 
@@ -151,7 +151,7 @@ private fun BackUpNowButton() {
 @Composable
 private fun DataRow(
     icon: app.woodyard.ui.icons.WyIconPath, title: String, subtitle: String, last: Boolean = false, onClick: (() -> Unit)? = null,
-) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, titleStyle = ts(14, 600), leading = { IconCircle(icon, Tones.Green, 40.dp) })
+) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, titleStyle = WyType.Body, leading = { IconCircle(icon, Tones.Green, 40.dp) })
 
 /** Makes one Excel file of everything and opens the share menu. Its own Form gives the row a loading state. */
 @Composable
@@ -208,7 +208,7 @@ private fun DownloadPdfRow() {
                     val period = register<Period>("period")
                     SegmentedTabs(Period.entries.map { it to it.label }, period.value, period.onChange)
                     val chosen = register<Set<String>>("warehouses")
-                    Text("Warehouses", style = ts(14, 600))
+                    Text("Warehouses", style = WyType.Body)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Chip("All", chosen.value.isEmpty(), { chosen.value = emptySet() })
                         warehouses.forEach { w ->
@@ -257,7 +257,7 @@ private fun ChangeItem(c: Change, last: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(c.what, Modifier.weight(1f), style = ts(14, 600))
+                Text(c.what, Modifier.weight(1f), style = WyType.Body)
                 Tag(c.kind.label, c.kind.tone, size = 13)
             }
             Text("${c.who} · ${c.time}", style = WyType.Muted)

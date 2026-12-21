@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.data.model.Permission
 import app.woodyard.app.money
@@ -70,7 +71,7 @@ internal fun wagesOf(pickups: List<Pickup>, people: List<Person>): Map<String, L
 @Composable
 internal fun FormScope.WhoStep() {
     PresetWorkshop()
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Top) {
         WarehousePick(Modifier.weight(1f))
         DateField(register(F.Date), Modifier.width(96.dp), label = "Date")
     }
@@ -89,15 +90,15 @@ private fun FormScope.PresetWorkshop() {
     val w = LocalRunPeople.current.data?.firstOrNull { it.id == id } ?: return
     Row(
         Modifier.fillMaxWidth().background(Wy.Primary50, rounded(16)).border(1.5.dp, Wy.Primary, rounded(16)).padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(Fmt.initials(w.name), Tones.Workshop, 38.dp)
         Column(Modifier.weight(1f)) {
             Text("Picked up from", style = ts(13, 500, Wy.Muted))
-            Text("${w.name} · ${w.city}", style = ts(15, 700))
+            Text("${w.name} · ${w.city}", style = WyType.Section)
         }
-        Text("Set", style = ts(13, 700, Wy.Primary700))
+        Text("Set", style = WyType.Action)
     }
 }
 
@@ -118,7 +119,7 @@ private fun FormScope.LabourerList() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Labourers (choose one or more)", Modifier.weight(1f), style = WyType.Label)
-            if (field.value.isNotEmpty()) Text("${field.value.size} chosen", style = ts(13, 700, Wy.Primary700))
+            if (field.value.isNotEmpty()) Text("${field.value.size} chosen", style = WyType.Action)
         }
         QueryView(LocalRunPeople.current) { people ->
             val labourers = LocalAccess.current.visible(people.filter { it.type == PersonType.Labourer })
@@ -169,10 +170,10 @@ internal fun FormScope.PickupsStep() {
     }
     val done = labourerIds.count { it in completed }
 
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
+    Card(padding = PaddingValues(horizontal = WySize.Gutter, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$done of ${Fmt.count(labourerIds.size, "labourer")} done", Modifier.weight(1f), style = ts(14))
-            Text("${Fmt.munn(pickups.value.sumOf { it.kg })} so far", style = ts(14, 700))
+            Text("$done of ${Fmt.count(labourerIds.size, "labourer")} done", Modifier.weight(1f), style = WyType.BodyRegular)
+            Text("${Fmt.munn(pickups.value.sumOf { it.kg })} so far", style = WyType.BodyStrong)
         }
     }
     pickups.error?.let { FieldError(it) }
@@ -250,7 +251,7 @@ private fun OpenLabourer(
     ) {
         LabourerRow(
             labourer, listOf(labourer.rateLabel, "pick-up ${list.size}").filter { it.isNotBlank() }.joinToString(" · "), last = true,
-            trailing = { Text("Now adding", style = ts(13, 700, Wy.Primary700)) },
+            trailing = { Text("Now adding", style = WyType.Action) },
         )
         list.forEachIndexed { i, p ->
             key(p.id) {
@@ -275,10 +276,10 @@ private fun DoneLabourer(labourer: Person, list: List<Pickup>, wage: Long, onEdi
         LabourerRow(
             labourer, "${Fmt.count(list.size, "pick-up")} · wage ${money(Permission.SeeRates, Fmt.rs(wage))}", last = true, onClick = onEdit,
             trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(money(Permission.SeeRates, Fmt.rs(list.sumOf { it.bill })), style = ts(14, 700))
-                        Text("Edit", style = ts(13, 700, Wy.Primary700))
+                        Text(money(Permission.SeeRates, Fmt.rs(list.sumOf { it.bill })), style = WyType.BodyStrong)
+                        Text("Edit", style = WyType.Action)
                     }
                     Box(Modifier.size(26.dp).clip(CircleShape).background(Wy.Primary), contentAlignment = Alignment.Center) {
                         WyIcon(WyIcons.Check, 16.dp, androidx.compose.ui.graphics.Color.White, 2.6f)
@@ -315,7 +316,7 @@ private fun LabourerRow(
         onClick = onClick,
         trailing = trailing,
         leading = {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
                 if (tick != null) CheckBox(tick)
                 Avatar(Fmt.initials(p.name).take(1), Tones.Labour, 38.dp)
             }
@@ -347,7 +348,7 @@ internal fun FormScope.CheckStep() {
     TextInput(register(F.Note), "Note (optional)", placeholder = "Anything to remember")
     Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Total cost of this run", Modifier.weight(1f), style = ts(14))
+            Text("Total cost of this run", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(money(Permission.SeeRates, Fmt.rs(pickups.sumOf { it.bill } + wages.values.sum() + costs.value.sumOf { it.amount })), style = ts(18, 700))
         }
     }
@@ -358,7 +359,7 @@ internal fun FormScope.CheckStep() {
 private fun BillsCard(pickups: List<Pickup>, people: List<Person>) {
     Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Sawdust bills", Modifier.weight(1f), style = ts(14, 700))
+            Text("Sawdust bills", Modifier.weight(1f), style = WyType.BodyStrong)
             Text("taken from advance", style = WyType.Muted)
         }
         pickups.groupBy { it.workshopId }.forEach { (id, list) ->
@@ -366,17 +367,17 @@ private fun BillsCard(pickups: List<Pickup>, people: List<Person>) {
             val bill = list.sumOf { it.bill }
             val left = w.advanceLeft.coerceAtLeast(0) - bill
             Box(Modifier.fillMaxWidth().size(1.dp).background(Wy.LineSoft))
-            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
                 Avatar(Fmt.initials(w.name), Tones.Workshop, 32.dp, 12)
                 Column(Modifier.weight(1f)) {
-                    Text(w.name, style = ts(14, 700))
+                    Text(w.name, style = WyType.BodyStrong)
                     if (left >= 0) Text("${w.city} · Advance left ${money(Permission.SeeAdvance, Fmt.rs(left))}", style = WyType.Muted)
                     else Text(
                         "${w.city} · You owe ${money(Permission.SeeAdvance, Fmt.rs(-left))}" + if (w.advanceLeft <= 0) " (no advance)" else "",
                         style = ts(13, 400, Wy.MoneyOut),
                     )
                 }
-                Text(money(Permission.SeeRates, Fmt.rs(bill)), style = ts(14, 700))
+                Text(money(Permission.SeeRates, Fmt.rs(bill)), style = WyType.BodyStrong)
             }
         }
     }
@@ -385,7 +386,7 @@ private fun BillsCard(pickups: List<Pickup>, people: List<Person>) {
 @Composable
 private fun CostLine(label: String, amount: Long) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = ts(14))
-        Text(money(Permission.SeeRates, Fmt.rs(amount)), style = ts(14, 700))
+        Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
+        Text(money(Permission.SeeRates, Fmt.rs(amount)), style = WyType.BodyStrong)
     }
 }

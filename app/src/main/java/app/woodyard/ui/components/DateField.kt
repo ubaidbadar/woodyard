@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,8 +61,8 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
         )
         Row(Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", Modifier.press { month = month.minusMonths(1) }.padding(end = 10.dp), style = ts(18, 700))
-            Text(Fmt.monthYear(month), Modifier.weight(1f), style = ts(16, 700))
-            Text("Future days are grey", style = ts(13, 400, Wy.Muted))
+            Text(Fmt.monthYear(month), Modifier.weight(1f), style = WyType.Button)
+            Text("Future days are grey", style = WyType.Muted)
             if (month < YearMonth.from(today)) Text("›", Modifier.press { month = month.plusMonths(1) }.padding(start = 10.dp), style = ts(18, 700))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -38,7 +38,7 @@ fun CancelEntrySheet(entryId: String) {
     val entry = useLive(entryId) { repo.entry(entryId) }.data
     Sheet("Cancel this entry?", router::back, closeButton = false, gap = 14.dp) {
         val what = entry?.let { "${it.title}${if (it.amount != 0L) " · " + Fmt.rs(it.amount) else ""}. " }.orEmpty()
-        Text(what + "The entry stays in the book as Cancelled. Stock and balances go back as before.", style = ts(14, 400, Wy.Label))
+        Text(what + "The entry stays in the book as Cancelled. Stock and balances go back as before.", style = WyType.BodyLabel)
         Form(
             defaultValues = mapOf("reason" to reasons.first(), "note" to ""),
             onSubmit = {

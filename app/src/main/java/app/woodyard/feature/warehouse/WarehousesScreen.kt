@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.app.money
 import app.woodyard.app.can
@@ -105,7 +106,7 @@ private fun TotalCards(list: List<Warehouse>) {
 /** Label, a big number (with a small unit), and a muted line under it. */
 @Composable
 private fun NoteCard(label: String, value: String, unit: String?, note: String, modifier: Modifier) {
-    Card(modifier, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    Card(modifier, padding = WySize.PagePadding) {
         Text(label, style = ts(13, 500, Wy.Label))
         Text(
             buildAnnotatedString {
@@ -113,7 +114,7 @@ private fun NoteCard(label: String, value: String, unit: String?, note: String, 
                 if (unit != null) withStyle(SpanStyle(fontSize = 14.sp, fontWeight = ts(14, 500).fontWeight)) { append(" $unit") }
             },
             Modifier.padding(top = 2.dp),
-            style = ts(22, 800),
+            style = WyType.TabTitle,
         )
         Text(note, style = WyType.Muted)
     }
@@ -135,7 +136,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
             Text(
                 buildAnnotatedString {
                     append(Fmt.munn(w.stockKg, unit = false) + " ")
-                    withStyle(SpanStyle(fontSize = 14.sp, color = Wy.Muted, fontWeight = ts(14, 600).fontWeight)) { append("munn") }
+                    withStyle(SpanStyle(fontSize = 14.sp, color = Wy.Muted, fontWeight = WyType.Body.fontWeight)) { append("munn") }
                 },
                 Modifier.weight(1f),
                 style = ts(24, 800),
@@ -272,7 +273,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         e.title,
         subtitle = "$day · ${e.detail.substringAfterLast(" · ")}",
         last = last,
-        titleStyle = ts(14, 600),
+        titleStyle = WyType.Body,
         divider = Color.Transparent,
         onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) },
         leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, Tone(Wy.Card, Wy.Label), 40.dp) },

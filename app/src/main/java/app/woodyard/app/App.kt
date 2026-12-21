@@ -1,5 +1,6 @@
 package app.woodyard.app
 
+import app.woodyard.ui.theme.WyMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
@@ -155,9 +156,9 @@ private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, modi
         router.screenVisit, modifier,
         transitionSpec = {
             val direction = sign * screenDirection(initialState, targetState)
-            if (direction == 0) fadeIn(tween(180)) togetherWith fadeOut(tween(140))
-            else (slideInHorizontally(tween(240)) { direction * it / 5 } + fadeIn(tween(200))) togetherWith
-                (slideOutHorizontally(tween(200)) { -direction * it / 8 } + fadeOut(tween(150)))
+            if (direction == 0) fadeIn(tween(WyMotion.FadeIn)) togetherWith fadeOut(tween(WyMotion.FadeOut))
+            else (slideInHorizontally(tween(WyMotion.Enter)) { direction * it / 5 } + fadeIn(tween(WyMotion.EnterOpacity))) togetherWith
+                (slideOutHorizontally(tween(WyMotion.Exit)) { -direction * it / 8 } + fadeOut(tween(WyMotion.ExitOpacity)))
         },
         label = "screen",
         contentKey = { it.key },

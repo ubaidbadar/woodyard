@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -101,7 +102,7 @@ fun WorkshopsScreen() {
 @Composable
 private fun WorkshopList(list: List<Person>, city: String?, onClearCity: () -> Unit) {
     val router = LocalRouter.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         MoneyCards(list)
         if (city != null) Chip("${city.ifBlank { tr("No city") }}  ×", true, onClearCity)
         Text(Fmt.count(list.size, "workshop"), style = WyType.Muted)
@@ -115,7 +116,7 @@ private fun WorkshopList(list: List<Person>, city: String?, onClearCity: () -> U
 private fun MoneyCards(list: List<Person>) {
     val repo = useRepo()
     val month = useQuery(YearMonth.now()) { repo.monthReport(YearMonth.now()) }.data
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         MoneyCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), "with ${Fmt.count(list.size, "workshop")}", Modifier.weight(1f).fillMaxHeight(), Wy.Primary700)
         MoneyCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), "sawdust bought", Modifier.weight(1f).fillMaxHeight(), Wy.Text)
     }
@@ -123,7 +124,7 @@ private fun MoneyCards(list: List<Person>) {
 
 @Composable
 private fun MoneyCard(label: String, value: String, note: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color) {
-    Card(modifier, padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    Card(modifier, padding = WySize.PagePadding) {
         Text(label, style = ts(13, 500, Wy.Label))
         Text(value, Modifier.padding(top = 2.dp), style = ts(24, 800, color))
         Text(note, style = WyType.Muted)
@@ -141,7 +142,7 @@ internal fun WorkshopRow(w: Person, last: Boolean, onClick: () -> Unit) {
         leading = { Avatar(Fmt.initials(w.name), Tones.Workshop, 42.dp) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(if (w.balance >= 0) "Advance left" else "You owe", style = ts(13, 400, Wy.Muted))
+                Text(if (w.balance >= 0) "Advance left" else "You owe", style = WyType.Muted)
                 Text(money(Permission.SeeAdvance, Fmt.rs(kotlin.math.abs(w.balance))), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
             }
         },
@@ -154,8 +155,8 @@ private fun CityList(list: List<Person>, searching: Boolean, onCity: (String) ->
     val cities = workshopCitySummaries(list)
     val most = cities.maxOfOrNull { it.count } ?: 1
     val cityCount = cities.count { it.name.isNotBlank() }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             MoneyCard("Workshops", Fmt.int(list.size.toLong()), "${tr("in")} $cityCount ${tr(if (cityCount == 1) "city" else "cities")}",
                 Modifier.weight(1f).fillMaxHeight(), Wy.Text)
             MoneyCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(cities.sumOf { it.advanceLeft })),
@@ -180,7 +181,7 @@ private fun CityRow(city: WorkshopCitySummary, share: Float, last: Boolean, onCl
     }
     ListRow(
         city.name.ifBlank { tr("No city") }, last = last, onClick = onClick,
-        titleStyle = ts(16, 700),
+        titleStyle = WyType.Button,
         leading = { IconCircle(WyIcons.Pin, Tones.Green, 44.dp, 20.dp, shape = rounded(12)) },
         subtitleContent = {
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -201,7 +202,7 @@ private fun CityRow(city: WorkshopCitySummary, share: Float, last: Boolean, onCl
 /** Money cards, then rows, while the list loads. */
 @Composable
 private fun WorkshopsSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         SkeletonStats(2)
         SkeletonList(4, circle = 42.dp)
     }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.theme.WyType
 import app.woodyard.app.LocalAccess
 import app.woodyard.data.model.Permission
 import androidx.compose.foundation.background
@@ -78,7 +79,7 @@ private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
             .heightIn(min = 112.dp)
-            .boxShadow(shape, 6.dp, 18.dp, Color(0x121E3A8A))
+            .boxShadow(shape, 6.dp, 18.dp, Wy.TileShadow)
             .background(Wy.Card, shape)
             .border(1.dp, Wy.BarBorder, shape)
             .press(onClick = onClick)
@@ -86,7 +87,7 @@ private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconCircle(t.icon, t.tone, 42.dp, 22.dp)
-        Text(t.title, style = ts(15, 700))
+        Text(t.title, style = WyType.Section)
         Text(t.hint, style = ts(13, 400, Wy.Muted, lineHeight = 1.4.em))
     }
 }

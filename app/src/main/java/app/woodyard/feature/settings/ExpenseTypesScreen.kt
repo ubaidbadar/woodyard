@@ -112,7 +112,7 @@ private fun DragList(types: List<ExpenseType>) {
                 Modifier
                     .onSizeChanged { rowPx = it.height }
                     .zIndex(if (dragging) 1f else 0f)
-                    .then(if (dragging) Modifier.offset { IntOffset(0, dragY.roundToInt()) }.card(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) else Modifier),
+                    .then(if (dragging) Modifier.offset { IntOffset(0, dragY.roundToInt()) }.card(app.woodyard.ui.components.rounded(12)) else Modifier),
             ) {
                 TypeRow(
                     t, last = i == order.lastIndex || dragging,
@@ -134,7 +134,7 @@ private fun TypeRow(t: ExpenseType, last: Boolean, grip: Modifier) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
     ListRow(
-        t.name, subtitle = null, last = last, titleStyle = ts(14, 600),
+        t.name, subtitle = null, last = last, titleStyle = WyType.Body,
         leading = {
             Box(grip.padding(vertical = 8.dp)) { WyIcon(WyIcons.Grip, 20.dp, Wy.Icon) }
             IconCircle(t.iconPath(), Tones.Off.copy(fg = Wy.Label), 38.dp)

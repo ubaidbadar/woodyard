@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -84,8 +87,8 @@ private fun Segment(
     translate: Boolean,
     onSelect: () -> Unit,
 ) {
-    val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(180), label = "segment background")
-    val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(180), label = "segment label")
+    val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(WyMotion.Segment), label = "segment background")
+    val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(WyMotion.Segment), label = "segment label")
     Box(
         modifier
             .height(height)
@@ -155,7 +158,7 @@ fun <T> ChipRow(
 /** On/off switch, 46 x 28, green when on. */
 @Composable
 fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(150), label = "switch")
+    val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(WyMotion.Toggle), label = "switch")
     Box(
         modifier
             .size(46.dp, 28.dp)
@@ -168,7 +171,7 @@ fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifi
             Modifier
                 .offset { IntOffset(x.roundToPx(), 3.dp.roundToPx()) }
                 .size(22.dp)
-                .boxShadow(CircleShape, 1.dp, 2.dp, Color(0x40101828))
+                .boxShadow(CircleShape, 1.dp, 2.dp, Wy.ThumbShadow)
                 .background(Color.White, CircleShape),
         )
     }
@@ -185,12 +188,12 @@ fun SwitchRow(
     subtitle: String? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = WySize.Gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = ts(15, 600))
-            if (subtitle != null) Text(subtitle, style = ts(13, 400, Wy.Muted))
+            if (subtitle != null) Text(subtitle, style = WyType.Muted)
         }
         Switch(on, onChange)
     }

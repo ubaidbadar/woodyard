@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonBanner
@@ -97,8 +98,8 @@ private fun CashBanner(day: LocalDate) {
     val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonBanner()
     BannerCard(spacing = 0.dp) {
         Row {
-            Text("Opening cash", Modifier.weight(1f), style = ts(13, 400, Wy.OnBanner))
-            Text("Closing cash", style = ts(13, 400, Wy.OnBanner))
+            Text("Opening cash", Modifier.weight(1f), style = WyType.BannerLabel)
+            Text("Closing cash", style = WyType.BannerLabel)
         }
         Row {
             Text(Fmt.rsMinus(cash.opening), Modifier.weight(1f), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))

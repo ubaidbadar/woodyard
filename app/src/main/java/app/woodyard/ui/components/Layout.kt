@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +59,7 @@ fun TopBar(
 ) {
     val router = LocalRouter.current
     Row(
-        modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 12.dp),
+        modifier.fillMaxWidth().height(WySize.Header).padding(start = 4.dp, end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -84,7 +86,7 @@ fun SaveBar(
             .topBorder()
             .navigationBarsPadding()
             .padding(padding),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -100,7 +102,7 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
             .topBorder()
             .navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.FieldGap),
         content = content,
     )
 }
@@ -114,7 +116,7 @@ fun Screen(
     modifier: Modifier = Modifier,
     top: @Composable () -> Unit = {},
     bottom: @Composable () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    contentPadding: PaddingValues = WySize.PagePadding,
     spacing: Dp = 14.dp,
     scroll: Boolean = true,
     step: Int? = null,
@@ -145,7 +147,7 @@ private fun stepMotion(step: Int): Modifier {
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     LaunchedEffect(step) {
         last[0] = step
-        progress.animateTo(1f, tween(190))
+        progress.animateTo(1f, tween(WyMotion.Step))
     }
     return Modifier.graphicsLayer {
         alpha = progress.value
@@ -182,7 +184,7 @@ fun StatusDot(text: String, color: Color, modifier: Modifier = Modifier, size: I
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text, bold: Boolean = false) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+        Text(label, Modifier.weight(1f), style = WyType.BodyMuted)
         Text(value, style = ts(14, if (bold) 800 else 600, valueColor))
     }
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -119,9 +120,9 @@ private fun TruckBanner(t: Truck, people: List<Person>) {
     BannerCard(spacing = 16.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("$from to ${to.joinToString(" and ")}", style = ts(13, 400, Wy.OnBanner))
+                Text("$from to ${to.joinToString(" and ")}", style = WyType.BannerLabel)
                 Text(Fmt.munn(t.kg), style = ts(30, 800, Color.White, letterSpacing = (-0.02).em))
-                Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = ts(13, 400, Wy.OnBanner))
+                Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = WyType.BannerLabel)
             }
             Text(
                 Fmt.dayMonth(t.date),
@@ -163,7 +164,7 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(buyer?.name.orEmpty()), Tones.Buyer, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(buyer?.name.orEmpty(), style = ts(14, 600))
+                Text(buyer?.name.orEmpty(), style = WyType.Body)
                 Text(buyer?.city.orEmpty(), style = WyType.Muted)
             }
             Tag(d.status.label, d.status.tone)
@@ -183,21 +184,21 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
 @Composable
 private fun Box3(label: String, value: String, modifier: Modifier) {
     Column(modifier.background(Wy.Page, rounded(10)).padding(8.dp)) {
-        Text(label, style = ts(13, 400, Wy.Muted))
-        Text(value, style = ts(15, 700), maxLines = 1)
+        Text(label, style = WyType.Muted)
+        Text(value, style = WyType.Section, maxLines = 1)
     }
 }
 
 @Composable
 private fun CostsCard(t: Truck) {
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 8.dp) {
+    Card(padding = WySize.PagePadding, spacing = 8.dp) {
         CostRow("Cost of sawdust", t.sawdustCost)
         CostRow("Loading labour", t.loadingLabour)
         CostRow("Truck rent", rentShare(t.rent, t.rentBy))
         t.otherCosts.forEach { CostRow(it.label, it.amount) }
         Box(Modifier.padding(top = 2.dp).fillMaxWidth().height(1.dp).background(Wy.Line))
         Row(Modifier.padding(top = 2.dp)) {
-            Text(if (t.profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = ts(16, 700))
+            Text(if (t.profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
             Text(Fmt.rs(t.profit), style = ts(16, 700, if (t.profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
         }
     }
@@ -206,8 +207,8 @@ private fun CostsCard(t: Truck) {
 @Composable
 private fun CostRow(label: String, amount: Long) {
     Row {
-        Text(label, Modifier.weight(1f), style = ts(14))
-        Text(Fmt.rs(amount), style = ts(14, 700))
+        Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
+        Text(Fmt.rs(amount), style = WyType.BodyStrong)
     }
 }
 
