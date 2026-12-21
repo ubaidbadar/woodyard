@@ -132,9 +132,10 @@ data class HomeSummary(
     val hasEntries: Boolean = true,
     val hasWorkshop: Boolean = hasPeople,
     val onboardingSkipped: Boolean = false,
+    val hasLabourer: Boolean = false,
 ) {
-    // Step 2 (first workshop) completes setup. Existing businesses with entries stay on Home.
-    val isNew get() = !hasWarehouse || (!hasWorkshop && !hasEntries && !onboardingSkipped)
+    // Step 2 (first labourer) completes setup. Businesses with a workshop or entries stay on Home.
+    val isNew get() = !hasWarehouse || (!hasLabourer && !hasWorkshop && !hasEntries && !onboardingSkipped)
 }
 
 /** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */

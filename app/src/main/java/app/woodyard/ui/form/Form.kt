@@ -179,6 +179,6 @@ fun Form(
 
 /**
  * What the keyboard's Next does after the last box: the nearest [Form]'s submit, unless a screen
- * swaps it (Stock in and Send truck go to their next step instead). See `ImeNext` in Fields.kt.
+ * swaps it (Stock in checks first; Send truck goes to its next step). See `ImeNext` in Fields.kt.
  */
 val LocalImeDone = staticCompositionLocalOf<(() -> Unit)?> { null }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +75,7 @@ fun ExpenseScreen() {
             WhereFields()
             PaidTo()
             val paidNow = register<Boolean>("paidNow")
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                 FieldLabel("Payment")
                 SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange, height = 48.dp, fontSize = 15)
                 Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
@@ -92,7 +93,7 @@ private fun FormScope.TypeChips() {
     val router = LocalRouter.current
     val types = useLive { repo.expenseTypes() }.data.orEmpty().filter { it.shown }
     val field = register<String>("typeId")
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Type", required = field.required)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             types.take(5).forEach { t -> Chip(t.name, field.value == t.id, { field.value = t.id }) }

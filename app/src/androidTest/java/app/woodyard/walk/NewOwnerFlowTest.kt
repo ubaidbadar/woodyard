@@ -90,12 +90,12 @@ class NewOwnerFlowTest {
             tap("Save"); gone("This is advance")
 
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
-            go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Step 1")
-            tap("Bashir"); tap("Next"); see("Step 2")
+            go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Choose labourers")
+            tap("Choose labourers"); tap("Bashir"); tap("Done")
             // Bashir's pick-up is already open: choose the workshop and type the weight in place.
             tap("Choose"); see("New workshop"); tap("Ali Workshop")
             type("Munn", "100"); shot("pickup")
-            tap("Next"); see("Step 3"); tap("Save"); see("Saved")
+            tap("Save"); see("Saved")
             assertEquals(50_000L - 40_000L, person("Ali Workshop").balance) // advance minus the Rs 40,000 bill
 
             // Truck: 60 munn to Madina Bricks at Rs 600

@@ -14,8 +14,10 @@ googleServices = "4.6.0"
 credentials = "1.6.0"
 googleId = "1.2.1"
 coroutinesPlayServices = "1.11.0"
+exifinterface = "1.4.2"
 
 [libraries]
+androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 androidx-biometric-compose = { group = "androidx.biometric", name = "biometric-compose", version.ref = "biometric" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }

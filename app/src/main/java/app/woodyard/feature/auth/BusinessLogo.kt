@@ -1,9 +1,15 @@
 package app.woodyard.feature.auth
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.data.model.Business
@@ -14,17 +20,29 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
-/** The business chooser can load a logo for a workspace other than the one currently open. */
+/** A business's round logo, or its initials. Works for businesses other than the open one. */
 @Composable
-internal fun BusinessAvatar(business: Business) {
+internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
     val id = business.logoPhotoId
     if (id == null) {
-        Avatar(Fmt.initials(business.name), Tones.Green, 48.dp)
+        Avatar(Fmt.initials(business.name), Tones.Green, size)
         return
     }
     val auth = useAuth()
-    PhotoImage(id, Modifier.size(48.dp), contentScale = ContentScale.Fit,
+    PhotoImage(id, Modifier.size(size), CircleShape,
         cacheKey = business.id, remote = { auth.businessLogo(business.id, it) }) {
         Text(Fmt.initials(business.name), style = WyType.BodyStrong)
+    }
+}
+
+/** The open business's logo and name, at the top of Home. */
+@Composable
+internal fun BusinessTitle(modifier: Modifier = Modifier) {
+    val business = useAuth().business.collectAsState().value
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (business != null) {
+            BusinessAvatar(business, 36.dp)
+            Text(business.name, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

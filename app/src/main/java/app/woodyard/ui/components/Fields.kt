@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +45,7 @@ import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 
@@ -68,7 +68,7 @@ fun FieldError(text: String) {
     }
 }
 
-/** Label + field + hint/error, with the design's 5 px gap. */
+/** Label + field + hint/error. */
 @Composable
 fun LabeledField(
     label: String?,
@@ -78,7 +78,7 @@ fun LabeledField(
     required: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         if (label != null) FieldLabel(label, required = required)
         content()
         when {
@@ -88,25 +88,12 @@ fun LabeledField(
     }
 }
 
-/** Border of `.inp` / `.pick`: grey, green with a soft ring when focused, red on error. */
-fun Modifier.fieldBorder(focused: Boolean, error: Boolean, radius: Dp) = this
-    .then(if (focused && !error) Modifier.ring(radius) else Modifier)
-    .border(
-        width = if (error || focused) 1.5.dp else 1.dp,
-        color = when { error -> Wy.MoneyOut; focused -> Wy.Primary; else -> Wy.Border },
-        shape = rounded(radius.value.toInt()),
-    )
-
-/** `box-shadow: 0 0 0 4px #CFE5B8` focus ring. */
-fun Modifier.ring(radius: Dp) = drawBehind {
-    val r = 4.dp.toPx()
-    drawRoundRect(
-        Wy.Primary200,
-        topLeft = androidx.compose.ui.geometry.Offset(-r, -r),
-        size = androidx.compose.ui.geometry.Size(size.width + 2 * r, size.height + 2 * r),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx() + r),
-    )
-}
+/** Border of `.inp` / `.pick`: grey, green when focused, red on error. */
+fun Modifier.fieldBorder(focused: Boolean, error: Boolean, radius: Dp) = border(
+    width = if (error || focused) 1.5.dp else 1.dp,
+    color = when { error -> Wy.MoneyOut; focused -> Wy.Primary; else -> Wy.Border },
+    shape = rounded(radius.value.toInt()),
+)
 
 /**
  * Text input (`.inp`): 48 px, radius 14, 16 px text. Works with a registered form [Field]
@@ -303,8 +290,8 @@ fun PhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp =
 }
 
 /**
- * Keyboard "Next": jump to the next box; after the last box of the form, submit it (or go to the
- * next step on Stock in / Send truck). Works for every [TextInput], so no form needs its own code.
+ * Keyboard "Next": jump to the next box; after the last box of the form, submit it (or do what
+ * the screen set in [LocalImeDone]). Works for every [TextInput], so no form needs its own code.
  */
 @Composable
 internal fun imeNext(): KeyboardActions {

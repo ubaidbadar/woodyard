@@ -188,7 +188,7 @@ private fun FormScope.TruckStep() {
         TextInput(register("driver"), "Driver", Modifier.weight(1f))
     }
     SelectField(register<String>("ownerId"), "Truck owner", "Truck owner", owners.asChoices { "Truck owner · ${it.city}" })
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Weighbridge slip")
         SlipPhotoButton(register("photos"))
         Text("Weigh the truck and type the slip weight below.", style = WyType.Muted)
@@ -272,7 +272,7 @@ private fun FormScope.CostsStep() {
 @Composable
 private fun FormScope.OtherCosts() {
     val costs = register<List<Cost>>("costs")
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Other costs")
         costs.value.forEach { c ->
             Card(Modifier.height(52.dp), padding = PaddingValues(horizontal = WySize.Gutter)) {
@@ -283,7 +283,7 @@ private fun FormScope.OtherCosts() {
             }
         }
         Overlay(trigger = {
-            DashedButton("+ Add cost", it.show, height = 44.dp, color = Wy.Label, border = Wy.Border, weight = 600)
+            DashedButton("+ Add cost", it.show, height = 44.dp, color = Wy.Label, border = Wy.Border, weight = 600, gap = if (costs.value.isEmpty()) 0.dp else WySize.AddGap)
         }) { tools -> AddCostSheet(onAdd = { c -> costs.value = costs.value + c }, onClose = tools.hide) }
     }
 }

@@ -216,6 +216,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             hasPeople = people.isNotEmpty(),
             hasEntries = entries.isNotEmpty(),
             hasWorkshop = people.any { it.type == PersonType.Workshop },
+            hasLabourer = people.any { PersonType.Labourer in it.types },
             onboardingSkipped = opened?.id?.let { it in skipped } == true,
         )
     }
@@ -474,7 +475,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             _ledgers.update { it + (saved.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, openingBalance, LocalDate.now(), false))) }
         }
         if (advance != null) recordPayment(advance, saved)
-        if (person.id.isBlank() && saved.type == PersonType.Workshop) skipOnboarding()
+        if (person.id.isBlank() && (saved.type == PersonType.Workshop || PersonType.Labourer in saved.types)) skipOnboarding()
         return findPerson(saved.id) ?: saved
     }
 

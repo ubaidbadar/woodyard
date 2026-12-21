@@ -13,6 +13,10 @@ object WySize {
     val SheetRadius = 28.dp
     val SectionGap = 12.dp
     val FieldGap = 10.dp
+    /** Between a label and its box. */
+    val LabelGap = 8.dp
+    /** Extra room above a dashed "+ Add" button, so it does not crowd the field over it. */
+    val AddGap = 8.dp
 }
 
 /** Milliseconds. Compose applies the user's animation duration scale. */

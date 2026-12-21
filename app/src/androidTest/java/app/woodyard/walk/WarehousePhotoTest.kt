@@ -116,6 +116,8 @@ class WarehousePhotoTest {
             choice = uri(firstPhoto)
             openPhoto()
             tap("Choose from gallery")
+            see("Use photo")
+            tap("Use photo")
             expectAction("Change photo")
             gone("Could not read the photo. Choose it again.")
             type("Warehouse name", "Multan stock yard")
@@ -145,6 +147,8 @@ class WarehousePhotoTest {
             choice = uri(secondPhoto)
             openPhoto()
             tap("Choose from gallery")
+            see("Use photo")
+            tap("Use photo")
             gone("Preparing photo…")
             // Wait for the actual replacement image, not just the old "Change photo" action.
             t.waitUntil(8000) {

@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -49,7 +50,7 @@ fun CancelEntrySheet(entryId: String) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val reason = register<String>("reason")
-                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                     FieldLabel("Why are you cancelling?")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         reasons.forEach { r -> Chip(r, reason.value == r, { reason.value = r }) }

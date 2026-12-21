@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -29,16 +28,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.FieldError
-import app.woodyard.ui.components.PrimaryButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -57,7 +53,10 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
+import app.woodyard.feature.auth.BusinessTitle
+import app.woodyard.data.model.PersonType
 import app.woodyard.ui.components.IconCircle
+import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
@@ -84,7 +83,7 @@ private data class SetupStep(val title: String, val hint: String, val done: Bool
 fun EmptyHomeScreen(summary: HomeSummary) {
     val steps = listOf(
         SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.AddWarehouse),
-        SetupStep("Add workshops", "Name, phone, photo, city", summary.hasWorkshop, Route.WorkshopForm()),
+        SetupStep("Add labour", "Name, phone, photo, city", summary.hasLabourer, Route.PersonForm(type = PersonType.Labourer)),
     )
     val next = steps.indexOfFirst { !it.done }
     val router = LocalRouter.current
@@ -94,10 +93,25 @@ fun EmptyHomeScreen(summary: HomeSummary) {
     var skipError by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = WySize.Gutter), verticalAlignment = Alignment.CenterVertically) {
-            Text("WoodYard", Modifier.weight(1f), style = ts(20, 800, Wy.Primary700))
-            SavedDot()
-            // Settings (account, language, dark mode, log out) must be reachable before the first entry too.
-            IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
+            BusinessTitle(Modifier.weight(1f))
+            // Settings and Log out are under More once setup is skipped.
+            if (summary.hasWarehouse) {
+                LinkText("Skip", {
+                    skipping = true
+                    skipError = null
+                    scope.launch {
+                        try {
+                            repo.skipOnboarding()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            skipError = e.message ?: "Could not save. Try again."
+                        } finally {
+                            skipping = false
+                        }
+                    }
+                }, size = 16, enabled = !skipping)
+            }
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = WySize.Gutter, vertical = 14.dp),
@@ -113,37 +127,7 @@ fun EmptyHomeScreen(summary: HomeSummary) {
             Card {
                 steps.forEachIndexed { i, step -> SetupRow(i, step, i == next, i == steps.lastIndex) }
             }
-            if (summary.hasWarehouse) {
-                PrimaryButton("Skip for now", {
-                    skipping = true
-                    skipError = null
-                    scope.launch {
-                        try {
-                            repo.skipOnboarding()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            skipError = e.message ?: "Could not save. Try again."
-                        } finally {
-                            skipping = false
-                        }
-                    }
-                }, Modifier.fillMaxWidth(), ButtonSize.Block, loading = skipping)
-                Text("You can add workshops and entries later.", style = WyType.Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                skipError?.let { FieldError(it) }
-            }
-            Card(padding = PaddingValues(18.dp)) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconCircle(WyIcons.Warehouse, Tones.Green, 56.dp, 28.dp)
-                    Text("No stock yet", style = WyType.Button)
-                    Text(
-                        "When you add stock, your warehouses, balances and today's entries will show here.",
-                        Modifier.widthIn(max = 250.dp),
-                        style = WyType.Muted,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            skipError?.let { FieldError(it) }
         }
     }
 }
@@ -177,14 +161,6 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
             if (step.done) Tag("Done", Tones.Success) else WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
         },
     )
-}
-
-@Composable
-private fun SavedDot() {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(Wy.MoneyIn))
-        Text("All saved", style = ts(13, 600, Tones.Success.fg))
-    }
 }
 
 // ---------- Assistant: one warehouse, no money totals ----------

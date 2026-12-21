@@ -4,7 +4,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
 import app.woodyard.app.useAuth
+import androidx.compose.ui.unit.dp
+import app.woodyard.feature.auth.BusinessAvatar
 import app.woodyard.feature.auth.LogoutAction
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.theme.Wy
 import androidx.compose.runtime.Composable
 import app.woodyard.app.can
 import app.woodyard.data.model.Permission
@@ -39,8 +44,15 @@ fun MoreScreen() {
 @Composable
 private fun BusinessLink() {
     val router = LocalRouter.current
-    val current = useAuth().business.collectAsState().value
+    val current = useAuth().business.collectAsState().value ?: return
     Card {
-        MenuRow(WyIcons.Move, "Businesses", current?.name, { router.push(Route.ChooseBusiness) }, last = true)
+        ListRow(
+            current.name,
+            subtitle = "Switch business",
+            last = true,
+            onClick = { router.push(Route.ChooseBusiness) },
+            leading = { BusinessAvatar(current, 38.dp) },
+            trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
+        )
     }
 }

@@ -30,8 +30,8 @@ import app.woodyard.app.tr
 import app.woodyard.data.useQuery
 import app.woodyard.platform.PhotoFiles
 import app.woodyard.platform.decodePhoto
-import app.woodyard.platform.useCamera
-import app.woodyard.platform.usePhotoPicker
+import app.woodyard.platform.PhotoKind
+import app.woodyard.platform.usePhotoCapture
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.Text
@@ -56,25 +56,26 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AddPhoto(
     onAdded: (String) -> Unit,
-    logo: Boolean = false,
+    kind: PhotoKind = PhotoKind.Document,
     onSaving: (Boolean) -> Unit = {},
     onFailed: () -> Unit = {},
     onRemove: (() -> Unit)? = null,
     trigger: @Composable (open: () -> Unit) -> Unit,
 ) {
     // Registered here, not inside the sheet: the sheet closes before the camera answers.
-    val camera = useCamera(logo, onSaving, onFailed, onAdded)
-    val gallery = usePhotoPicker(logo, onSaving, onFailed, onAdded)
+    val capture = usePhotoCapture(kind, onSaving, onFailed, onAdded)
+    val logo = kind == PhotoKind.Logo
     Overlay(trigger = { trigger(it.show) }) { tools ->
         Sheet(if (logo) "Business logo (optional)" else "Add photo", tools.hide) {
-            MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); camera() })
-            MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); gallery() }, last = onRemove == null)
+            MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); capture.camera() })
+            MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); capture.gallery() }, last = onRemove == null)
             if (onRemove != null) {
                 MenuRow(WyIcons.Trash, if (logo) "Remove logo" else "Remove photo", onClick = { tools.hide(); onRemove() },
                     last = true, tone = Tones.Danger, titleColor = Wy.MoneyOut)
             }
         }
     }
+    capture.crop?.let { CropScreen(it) }
 }
 
 /** The centered photo button used by workshops, people and business setup. */
@@ -83,7 +84,7 @@ internal fun PhotoCircle(
     id: String?,
     onPicked: (String) -> Unit,
     modifier: Modifier = Modifier,
-    logo: Boolean = false,
+    kind: PhotoKind = PhotoKind.Portrait,
     enabled: Boolean = true,
     busy: Boolean = false,
     error: String? = null,
@@ -91,9 +92,10 @@ internal fun PhotoCircle(
     onFailed: () -> Unit = {},
     onRemove: (() -> Unit)? = null,
 ) {
+    val logo = kind == PhotoKind.Logo
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        AddPhoto(onPicked, logo, onSaving, onFailed, onRemove.takeIf { id != null }) { open ->
+        AddPhoto(onPicked, kind, onSaving, onFailed, onRemove.takeIf { id != null }) { open ->
             val action = modifier.size(88.dp)
                 .semantics {
                     contentDescription = tr(if (logo) {
@@ -105,8 +107,8 @@ internal fun PhotoCircle(
                 .press(enabled = enabled && !busy, onClick = open)
             if (id != null) {
                 if (logo) {
-                    // The mark is fitted inside the circle, not cropped like a portrait.
-                    PhotoImage(id, action, CircleShape, ContentScale.Fit, imagePadding = 13.dp) {
+                    // Shown from the phone only: no business is open yet during setup.
+                    PhotoImage(id, action, CircleShape) {
                         WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
                     }
                 } else {
@@ -148,7 +150,6 @@ internal fun PhotoImage(
     shape: Shape = rounded(12),
     contentScale: ContentScale = ContentScale.Crop,
     cacheKey: Any? = null,
-    imagePadding: Dp = 0.dp,
     remote: suspend (String) -> ByteArray? = { null },
     fallback: @Composable () -> Unit,
 ) {
@@ -160,7 +161,7 @@ internal fun PhotoImage(
     }.data
     Box(modifier.clip(shape).background(Wy.LineSoft).border(1.dp, Wy.Line, shape), contentAlignment = Alignment.Center) {
         if (picture != null) {
-            Image(picture, null, Modifier.matchParentSize().padding(imagePadding), contentScale = contentScale)
+            Image(picture, null, Modifier.matchParentSize(), contentScale = contentScale)
         } else fallback()
     }
 }
