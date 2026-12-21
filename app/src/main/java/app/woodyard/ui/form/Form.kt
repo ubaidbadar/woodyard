@@ -91,7 +91,7 @@ class SubmitScope internal constructor(
 ) {
     fun onProgress(message: String) { form.status = FormStatus(loading = true, message = message) }
     fun onSuccess(message: String? = null) { form.status = FormStatus(message = message) }
-    fun onError(error: Throwable) { form.status = FormStatus(error = error.message ?: "Something went wrong") }
+    fun onError(error: Throwable) { form.status = FormStatus(error = formErrorMessage(error)) }
     fun onError(message: String) { form.status = FormStatus(error = message) }
     fun setError(name: String, message: String) { form.status = FormStatus(); form.setError(name, message) }
     fun setValue(name: String, value: Any?) = form.setValue(name, value)

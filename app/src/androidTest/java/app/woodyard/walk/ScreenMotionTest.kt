@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import app.woodyard.ui.overlay.LocalSheetOffset
+import app.woodyard.ui.overlay.SheetHost
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -30,6 +33,34 @@ class ScreenMotionTest {
     @get:Rule val t = createComposeRule(effectContext = object : MotionDurationScale {
         override val scaleFactor = 1f
     })
+
+    @Test fun dismissKeepsSheetMountedUntilItSlidesAway() {
+        val visible = mutableStateOf(true)
+        var offset: (() -> Float)? = null
+        t.setContent {
+            SheetHost(if (visible.value) Unit else null) {
+                val read = LocalSheetOffset.current
+                DisposableEffect(read) {
+                    offset = read
+                    onDispose { offset = null }
+                }
+            }
+        }
+        t.runOnIdle { assertEquals(0f, offset!!(), 0.001f) }
+        t.mainClock.autoAdvance = false
+        try {
+            t.runOnIdle { visible.value = false }
+            t.mainClock.advanceTimeBy(112)
+            t.runOnIdle {
+                val progress = offset!!()
+                assertTrue(progress > 0f && progress < 1f)
+            }
+            t.mainClock.advanceTimeBy(400)
+            t.runOnIdle { assertTrue(offset == null) }
+        } finally {
+            t.mainClock.autoAdvance = true
+        }
+    }
 
     @Test fun pushSlidesLeftAndBackSlidesRightWithoutVerticalMovement() {
         val home = Visit(Route.Home, 0, 0)

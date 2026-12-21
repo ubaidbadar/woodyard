@@ -74,6 +74,7 @@ import app.woodyard.navigation.Router
 import app.woodyard.navigation.rememberRouter
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.overlay.PortalHost
+import app.woodyard.ui.overlay.SheetHost
 import app.woodyard.platform.useReminderAlarms
 import app.woodyard.data.useLive
 import app.woodyard.data.Query
@@ -128,7 +129,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                     // and selected-tab animations have the previous state to animate from.
                     NavigationBar(router, homeSummary, currentBusiness?.role, staffHome)
                 }
-                router.sheet?.let { SheetFor(it) }
+                SheetHost(router.sheet) { SheetFor(it) }
                 ReminderAlarms(currentBusiness?.id)
             } }
         }
@@ -154,7 +155,7 @@ internal fun screenDirection(from: Visit, to: Visit): Int = when {
 
 @Composable
 private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, modifier: Modifier) {
-    ScreenTransition(router.screenVisit, modifier) { visit -> ScreenFor(visit.route, summary) }
+    ScreenTransition(router.screenVisit, modifier) { visit -> ScreenFor(visit, summary) }
 }
 
 /** Both visits occupy the same viewport. Only their horizontal positions animate on push/pop. */
@@ -203,15 +204,18 @@ fun startRoute(services: Services): Route = when {
 
 /** Route → screen. Each screen loads its own data with `useLive` / `useQuery`. */
 @Composable
-fun ScreenFor(route: Route, homeSummary: State<Query<HomeSummary>>?) {
+fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
+    val route = visit.route
+    // The outgoing header belongs to its visit even after the stack has popped.
+    val canGoBack = visit.depth > 0
     when (route) {
         Route.Intro -> IntroScreen()
-        Route.Login -> LoginScreen()
+        Route.Login -> LoginScreen(canGoBack)
         Route.CreateAccount -> CreateAccountScreen()
         Route.ForgotPassword -> ForgotPasswordScreen()
         is Route.ResetPassword -> ResetPasswordScreen(route.code)
-        Route.ChooseBusiness -> ChooseBusinessScreen()
-        Route.SetUpBusiness -> SetUpBusinessScreen()
+        Route.ChooseBusiness -> ChooseBusinessScreen(canGoBack)
+        Route.SetUpBusiness -> SetUpBusinessScreen(canGoBack)
         Route.PinLock -> PinLockScreen()
         Route.Home -> HomeScreen(homeSummary)
         is Route.StockIn -> StockInScreen(route.draft, route.step, route.workshopId)

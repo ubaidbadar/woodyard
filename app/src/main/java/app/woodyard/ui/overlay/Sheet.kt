@@ -1,9 +1,6 @@
 package app.woodyard.ui.overlay
 
-import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -72,7 +69,7 @@ fun Sheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
-    val enter = remember { Animatable(1f) }
+    val offset = LocalSheetOffset.current
     val focus = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val close = {
@@ -85,7 +82,6 @@ fun Sheet(
     LaunchedEffect(Unit) {
         focus.clearFocus(force = true)
         keyboard?.hide()
-        enter.animateTo(0f, tween(WyMotion.Sheet))
     }
     SystemBackHandler(true, close)
 
@@ -93,7 +89,7 @@ fun Sheet(
         Box(
             Modifier
                 .matchParentSize()
-                .drawBehind { drawRect(Wy.Scrim, alpha = 1f - enter.value) }
+                .drawBehind { drawRect(Wy.Scrim, alpha = 1f - offset()) }
                 .clickable(remember { MutableInteractionSource() }, null, onClick = close),
         )
         // The panel sits above the keyboard, and its form scrolls when the keyboard leaves little room.
@@ -104,7 +100,7 @@ fun Sheet(
                 .statusBarsPadding()
                 .padding(top = 24.dp)
                 .fillMaxWidth()
-                .graphicsLayer { translationY = drag + enter.value * size.height }
+                .graphicsLayer { translationY = drag + offset() * (size.height - drag).coerceAtLeast(0f) }
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Wy.PanelShadow)
                 .clip(SheetShape)
                 .background(background)

@@ -51,6 +51,7 @@ import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
@@ -64,7 +65,7 @@ import kotlinx.coroutines.CancellationException
 
 /** One login can open several businesses. The chosen card has a green border. */
 @Composable
-fun ChooseBusinessScreen() {
+fun ChooseBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     val scope = rememberCoroutineScope()
@@ -95,7 +96,7 @@ fun ChooseBusinessScreen() {
 
     Screen(
         top = {
-            if (router.canGoBack) TopBar("Choose business")
+            if (canGoBack) TopBar("Choose business")
             else TabHeader("Choose business") { if (!opening) LogoutAction() }
         },
         spacing = 12.dp,
@@ -167,7 +168,7 @@ private val setupWithPhoneSchema = schema {
 
 /** "Set up your business": three quick answers, then the first-time Home. */
 @Composable
-fun SetUpBusinessScreen() {
+fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     // Google sign-ups have no phone yet; it is required, so it is asked here once.
@@ -186,9 +187,10 @@ fun SetUpBusinessScreen() {
             spacing = 16.dp,
             bottom = {
                 Column {
-                    (error ?: errors.values.firstOrNull())?.let {
-                        Column(Modifier.padding(horizontal = 16.dp)) { FieldError(it) }
-                    }
+                    FormErrorNotice(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                        summarizeFields = true,
+                    )
                     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
                         PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
                     }
@@ -196,7 +198,7 @@ fun SetUpBusinessScreen() {
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (router.canGoBack) LinkText("Back", router::back)
+                if (canGoBack) LinkText("Back", router::back)
                 else BrandRow(size = 36, textSize = 20)
                 if (!loading) LogoutAction()
             }
