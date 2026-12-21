@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.KeyboardType
@@ -33,6 +35,7 @@ import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.FieldLabel
+import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
@@ -41,6 +44,9 @@ import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.SkeletonList
+import androidx.compose.ui.platform.testTag
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
@@ -62,10 +68,10 @@ fun ChooseBusinessScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
     val scope = rememberCoroutineScope()
-    val businesses = useLive { auth.businesses() }
+    val uid = auth.session.collectAsState().value?.userId
+    val businesses = useLive(uid) { auth.businesses() }
+    val active = auth.business.collectAsState().value?.id
     var chosen by remember { mutableStateOf<String?>(null) }
-    val list = businesses.data.orEmpty()
-    val selected = chosen ?: list.firstOrNull()?.id
     var opening by remember { mutableStateOf(false) }
     var openError by remember { mutableStateOf<String?>(null) }
     val open: (String) -> Unit = { id ->
@@ -88,28 +94,31 @@ fun ChooseBusinessScreen() {
     }
 
     Screen(
-        top = { TopBar("Choose business") },
-        spacing = 12.dp,
-        bottom = {
-            SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                Text(list.firstOrNull()?.let { "Last used: ${it.name}" }.orEmpty(), Modifier.weight(1f), style = WyType.Muted)
-                PrimaryButton("Open", { selected?.let(open) }, size = ButtonSize.Hero, enabled = selected != null, loading = opening)
-            }
+        top = {
+            if (router.canGoBack) TopBar("Choose business")
+            else TabHeader("Choose business") { if (!opening) LogoutAction() }
         },
+        spacing = 12.dp,
     ) {
         Text("One login can open more than one business. Records of each business stay separate.", style = ts(15, 400, Wy.Muted))
         openError?.let { FieldError(it) }
-        QueryView(businesses) { items ->
+        QueryView(businesses, loading = {
+            SkeletonList(3, Modifier.testTag("business-loading"), circle = 48.dp)
+        }) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items.forEach { b -> BusinessCard(b, b.id == selected) { chosen = b.id; open(b.id) } }
+                items.forEach { b ->
+                    BusinessCard(b, b.id == (chosen ?: active), opening, b.id == chosen && opening) {
+                        if (!opening) { chosen = b.id; open(b.id) }
+                    }
+                }
+                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
             }
         }
-        DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
     }
 }
 
 @Composable
-private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
+private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending: Boolean, onClick: () -> Unit) {
     val shape = rounded(20)
     Row(
         Modifier
@@ -117,7 +126,7 @@ private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
             .then(if (selected) Modifier else Modifier.softShadow(shape))
             .background(Wy.Card, shape)
             .border(2.dp, if (selected) Wy.Primary else Color.Transparent, shape)
-            .press(onClick = onClick)
+            .press(enabled = !busy, onClick = onClick)
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +142,8 @@ private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
             }
             if (tag != null) Tag(tag.first, tag.second, Modifier.padding(top = 6.dp))
         }
-        WyIcon(WyIcons.ChevronRight, 20.dp, Wy.Icon)
+        if (pending) CircularProgressIndicator(Modifier.size(20.dp), color = Wy.Primary, strokeWidth = 2.dp)
+        else WyIcon(WyIcons.ChevronRight, 20.dp, Wy.Icon)
     }
 }
 
@@ -185,7 +195,11 @@ fun SetUpBusinessScreen() {
                 }
             },
         ) {
-            BrandRow()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                if (router.canGoBack) LinkText("Back", router::back)
+                else BrandRow(size = 36, textSize = 20)
+                if (!loading) LogoutAction()
+            }
             PageTitle("Set up your business", "Your account is ready. Three quick answers and you are ready.")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel("Language")

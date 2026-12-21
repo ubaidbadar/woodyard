@@ -1,5 +1,10 @@
 package app.woodyard.feature.home
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import app.woodyard.app.useAuth
+import app.woodyard.feature.auth.LogoutAction
 import androidx.compose.runtime.Composable
 import app.woodyard.app.can
 import app.woodyard.data.model.Permission
@@ -17,6 +22,7 @@ import app.woodyard.ui.theme.Tones
 fun MoreScreen() {
     val router = LocalRouter.current
     TabScreen(header = { TabHeader("More") }) {
+        BusinessLink()
         Card {
             MenuRow(WyIcons.Warehouse, "Warehouses", onClick = { router.push(Route.Warehouses) }, tone = Tones.Plain)
             MenuRow(WyIcons.Factory, "Workshops", onClick = { router.push(Route.Workshops) }, tone = Tones.Plain)
@@ -26,5 +32,15 @@ fun MoreScreen() {
             }
             MenuRow(WyIcons.Settings, "Settings", onClick = { router.push(Route.Settings) }, last = true, tone = Tones.Plain)
         }
+        LogoutAction(Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun BusinessLink() {
+    val router = LocalRouter.current
+    val current = useAuth().business.collectAsState().value
+    Card {
+        MenuRow(WyIcons.Move, "Businesses", current?.name, { router.push(Route.ChooseBusiness) }, last = true)
     }
 }

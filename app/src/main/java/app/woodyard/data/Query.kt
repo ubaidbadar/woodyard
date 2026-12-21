@@ -67,7 +67,7 @@ fun <T> useLive(vararg keys: Any?, subscribe: () -> Flow<T>): Query<T> {
 internal fun <T> useLiveState(vararg keys: Any?, subscribe: () -> Flow<T>): State<Query<T>> {
     var tick by remember { mutableIntStateOf(0) }
     val retry = remember { { tick += 1 } }
-    val state = remember(*keys) { mutableStateOf(Query<T>(refetch = retry)) }
+    val state = remember(*keys, tick) { mutableStateOf(Query<T>(refetch = retry)) }
     LaunchedEffect(*keys, tick) {
         flow { emitAll(subscribe()) }
             .catch { e -> state.value = state.value.copy(loading = false, error = e.message ?: "Could not load") }

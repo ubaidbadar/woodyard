@@ -1,5 +1,10 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
+import app.woodyard.data.AuthRepository
+import app.woodyard.data.model.Business
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,6 +46,58 @@ class OnboardingRegressionTest {
     }
 
     @After fun resetLanguage() { AppLanguage.current = Language.English }
+
+    @Test fun logoutCancelReloginAndDelayedBusinessList() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("03001234567", "secret123", true)
+            repo.openBusiness("b1")
+        }
+        val gate = CompletableDeferred<Unit>()
+        val delayed = object : AuthRepository by repo {
+            override fun businesses(): Flow<List<Business>> = flow {
+                gate.await()
+                emitAll(repo.businesses())
+            }
+        }
+        val router = Router(Route.More)
+        t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
+        with(Ui(t, "session")) {
+            see("Businesses")
+            tap("Businesses")
+            see("Choose business")
+            t.onNodeWithContentDescription("Back").assertIsDisplayed()
+            t.runOnIdle { router.back() }
+            see("Businesses")
+            tap("Log out")
+            see("Log out?")
+            tap("Cancel")
+            gone("Log out?")
+            see("Businesses")
+            tap("Log out")
+            see("Log out?")
+            tap("Log out")
+            see("Phone number")
+            t.onNodeWithContentDescription("Back").assertDoesNotExist()
+            type("Phone number", "03001234567")
+            type("Password", "secret123")
+            tap("Log in")
+            see("Choose business")
+            t.onNodeWithTag("business-loading").assertIsDisplayed()
+            t.onNodeWithContentDescription("Back").assertDoesNotExist()
+            gone("Create a new business")
+            shot("waiting-for-businesses")
+            tap("Log out")
+            see("Log out?")
+            tap("Cancel")
+            gate.complete(Unit)
+            see("WoodYard Traders")
+            t.onNodeWithTag("business-loading").assertDoesNotExist()
+            tap("WoodYard Traders")
+            gone("Choose business")
+            assertEquals("b1", repo.business.value?.id)
+        }
+    }
 
     @Test fun googleSetupWaitsForSummaryAndWorkshopAdvanceIsSaved() {
         val repo = SampleRepository()

@@ -65,7 +65,7 @@ fun LoginScreen() {
             bottom = { LoginActions(this) },
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(WyIcons.Back, "Back", router::back, Modifier.offset(x = (-8).dp), color = Wy.Text)
+                if (router.canGoBack) IconButton(WyIcons.Back, "Back", router::back, Modifier.offset(x = (-8).dp), color = Wy.Text)
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { LanguageTabs() }
             }
             GoogleOneTap()

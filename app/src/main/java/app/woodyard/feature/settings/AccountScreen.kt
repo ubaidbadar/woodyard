@@ -49,7 +49,7 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
-/** Who is logged in, sign-in details, business switch and log out. */
+/** Who is logged in, sign-in details and staff access. */
 @Composable
 fun AccountScreen() {
     Screen(top = { TopBar("Account") }) {
@@ -60,11 +60,7 @@ fun AccountScreen() {
             ChangePasswordRow()
             ConnectedAccountsRow()
         }
-        Card {
-            SwitchBusinessRow()
-            StaffRow()
-        }
-        Card { LogOutRow() }
+        Card { StaffRow() }
         DeleteAccount()
     }
 }
@@ -175,28 +171,9 @@ private fun ConnectedAccountsRow() {
 }
 
 @Composable
-private fun SwitchBusinessRow() {
-    val router = LocalRouter.current
-    val business by useAuth().business.collectAsState()
-    MenuRow(WyIcons.Move, "Switch business", "${business?.name ?: "No business"} is open", { router.push(Route.ChooseBusiness) })
-}
-
-@Composable
 private fun StaffRow() {
     val router = LocalRouter.current
     MenuRow(WyIcons.People, "Staff and permissions", "Add assistants and managers", { router.push(Route.Staff) }, last = true)
-}
-
-@Composable
-private fun LogOutRow() {
-    val auth = useAuth()
-    val router = LocalRouter.current
-    Form(onSubmit = { auth.logout(); router.reset(Route.Login) }) {
-        MenuRow(
-            WyIcons.Upload, "Log out", "You can log in again with your password", submit, last = true,
-            tone = Tones.Danger, titleColor = Wy.MoneyOut,
-        )
-    }
 }
 
 /** Red link; asks for the password in a sheet first. */
