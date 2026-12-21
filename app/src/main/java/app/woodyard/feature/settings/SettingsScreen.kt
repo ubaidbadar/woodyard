@@ -53,10 +53,8 @@ import app.woodyard.ui.components.PasswordInput
 import app.woodyard.ui.components.DangerButton
 import androidx.compose.ui.text.input.KeyboardType
 import app.woodyard.app.useLock
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.AppTheme
@@ -77,7 +75,6 @@ import app.woodyard.data.model.Permission
 fun SettingsScreen() {
     val router = LocalRouter.current
     Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
-        BusinessCard()
         AccountCard()
         LanguageCard()
         ThemeCard()
@@ -117,32 +114,13 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun BusinessCard() {
-    val router = LocalRouter.current
-    val business by useAuth().business.collectAsState()
-    val repo = useRepo()
-    val warehouses = useLive { repo.warehouses() }.data
-    Card(onClick = { router.push(Route.ChooseBusiness) }, padding = PaddingValues(16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            WyLogo(56.dp)
-            Column(Modifier.weight(1f)) {
-                Text(business?.name ?: "WoodYard", style = ts(17, 800))
-                val count = warehouses?.size?.let { "$it " + tr(if (it == 1) "warehouse" else "warehouses") }
-                Text(listOfNotNull(business?.role?.label?.let(::tr), count, tr("Rs")).joinToString(" · "), style = WyType.Muted)
-            }
-            WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
-        }
-    }
-}
-
-@Composable
 private fun AccountCard() {
     val router = LocalRouter.current
     val session by useAuth().session.collectAsState()
     Card {
         MenuRow(
             WyIcons.Person, "Account",
-            listOfNotNull(session?.name, session?.login, tr("log out")).joinToString(" · "),
+            listOfNotNull(session?.name, session?.login).joinToString(" · "),
             { router.push(Route.Account) }, last = true, titleSize = 14,
         )
     }

@@ -3,6 +3,8 @@ package app.woodyard.data.firebase
 import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.AuthRepository
+import app.woodyard.data.businessSnapshot
+import app.woodyard.data.readyBusinesses
 import app.woodyard.data.LoginId
 import app.woodyard.data.UserError
 import app.woodyard.data.model.Business
@@ -130,10 +132,6 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     }
 
     private val selected = MutableStateFlow(savedBusiness())
-    private val _businesses = combine(user, profile) { u, p ->
-        p?.takeIf { it.uid == u?.uid }?.data.businessList()
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
-
     override val business: StateFlow<Business?> = combine(user, profile, selected) { u, p, b ->
         if (u == null || b == null || prefs.getString(KEY_BUSINESS_UID, null) != u.uid) null
         else {
@@ -162,7 +160,12 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         }
     }
 
-    override fun businesses(): Flow<List<Business>> = _businesses
+    override fun businesses(): Flow<List<Business>> {
+        val uid = auth.currentUser?.uid ?: throw UserError("Log in again first.")
+        return profile.map { p ->
+            businessSnapshot(uid, p?.uid, p?.cached == true, p?.data.businessList())
+        }.readyBusinesses()
+    }
 
     private suspend fun selectBusiness(b: Business, uid: String) {
         if (auth.currentUser?.uid != uid) throw UserError("Log in again first.")
@@ -183,7 +186,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
 
     override suspend fun openBusiness(id: String) {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
-        val b = _businesses.value.firstOrNull { it.id == id } ?: throw UserError("Business is unavailable.")
+        val b = profile.value?.takeIf { it.uid == u.uid }?.data.businessList().firstOrNull { it.id == id } ?: throw UserError("Business is unavailable.")
         selectBusiness(b, u.uid)
     }
 
