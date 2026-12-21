@@ -108,14 +108,12 @@ class OnboardingRegressionTest {
         runBlocking {
             repo.signInWithGoogle("sample")
             repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
-            repo.savePerson(app.woodyard.data.model.Person("", "Ali Workshop", PersonType.Workshop, "Lahore"),
-                setOf(PersonType.Workshop), 0L)
         }
         val router = Router(Route.Home)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "skip-onboarding")
         with(ui) {
-            see("Give advance or add stock")
+            see("Add workshops")
             tap("Skip for now")
             see("Total sawdust in stock")
             gone("Let us get started")
@@ -129,4 +127,42 @@ class OnboardingRegressionTest {
         assertEquals(0, runBlocking { repo.entries().first().size })
         assertEquals(0.0, runBlocking { repo.warehouses().first().single().stockKg }, 0.0)
     }
+
+    @Test fun workshopWithoutAdvanceCompletesSetup() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("sample")
+            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+            repo.savePerson(app.woodyard.data.model.Person("", "Ali Workshop", PersonType.Workshop, "Lahore"),
+                setOf(PersonType.Workshop), 0L)
+        }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        with(Ui(t, "workshop-completes-setup")) {
+            see("Total sawdust in stock")
+            gone("Let us get started")
+        }
+        assertFalse(runBlocking { repo.home().first().isNew })
+        assertEquals(0, runBlocking { repo.entries().first().size })
+    }
+
+    @Test fun signOutWhileOnProtectedScreenReturnsToLogin() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("sample")
+            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+        }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        with(Ui(t, "revoked-session")) {
+            see("Let us get started")
+            t.runOnIdle { router.push(Route.Settings) }
+            see("Dark mode")
+            runBlocking { repo.logout() }
+            see("Log in")
+            gone("Dark mode")
+        }
+        assertEquals(Route.Login, router.root)
+    }
+
 }

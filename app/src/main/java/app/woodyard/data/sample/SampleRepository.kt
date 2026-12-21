@@ -472,6 +472,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             _ledgers.update { it + (saved.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, openingBalance, LocalDate.now(), false))) }
         }
         if (advance != null) recordPayment(advance, saved)
+        if (person.id.isBlank() && saved.type == PersonType.Workshop) skipOnboarding()
         return findPerson(saved.id) ?: saved
     }
 

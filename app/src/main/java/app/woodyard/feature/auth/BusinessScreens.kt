@@ -54,6 +54,7 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 
 /** One login can open several businesses. The chosen card has a green border. */
 @Composable
@@ -65,7 +66,26 @@ fun ChooseBusinessScreen() {
     var chosen by remember { mutableStateOf<String?>(null) }
     val list = businesses.data.orEmpty()
     val selected = chosen ?: list.firstOrNull()?.id
-    val open: (String) -> Unit = { id -> scope.launch { auth.openBusiness(id); router.reset(Route.Home) } }
+    var opening by remember { mutableStateOf(false) }
+    var openError by remember { mutableStateOf<String?>(null) }
+    val open: (String) -> Unit = { id ->
+        if (!opening) {
+            opening = true
+            openError = null
+            scope.launch {
+                try {
+                    auth.openBusiness(id)
+                    router.reset(Route.Home)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    openError = e.message ?: "Could not open the business."
+                } finally {
+                    opening = false
+                }
+            }
+        }
+    }
 
     Screen(
         top = { TopBar("Choose business") },
@@ -73,11 +93,12 @@ fun ChooseBusinessScreen() {
         bottom = {
             SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
                 Text(list.firstOrNull()?.let { "Last used: ${it.name}" }.orEmpty(), Modifier.weight(1f), style = WyType.Muted)
-                PrimaryButton("Open", { selected?.let(open) }, size = ButtonSize.Hero, enabled = selected != null)
+                PrimaryButton("Open", { selected?.let(open) }, size = ButtonSize.Hero, enabled = selected != null, loading = opening)
             }
         },
     ) {
         Text("One login can open more than one business. Records of each business stay separate.", style = ts(15, 400, Wy.Muted))
+        openError?.let { FieldError(it) }
         QueryView(businesses) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items.forEach { b -> BusinessCard(b, b.id == selected) { chosen = b.id; open(b.id) } }

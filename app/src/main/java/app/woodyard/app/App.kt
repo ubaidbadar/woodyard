@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import app.woodyard.feature.auth.ChooseBusinessScreen
 import app.woodyard.feature.auth.CreateAccountScreen
@@ -86,20 +87,27 @@ private fun ReminderAlarms() {
 fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router = rememberRouter(start)) {
     CompositionLocalProvider(LocalServices provides services, LocalRouter provides router) {
         WoodYardTheme {
-            PortalHost { ProvideAccess {
+            val session by services.auth.session.collectAsState()
+            val activeBusiness by services.auth.business.collectAsState()
+            val redirect = sessionRedirect(router.root, session != null, activeBusiness != null)
+            LaunchedEffect(redirect) { redirect?.let(router::reset) }
+            // Dispose the protected screen and any open sheet immediately on loss of access.
+            // Do not animate stale data out against a signed-out account.
+            if (redirect != null) {
+                Column(Modifier.fillMaxSize().background(Wy.Page)) {}
+            } else PortalHost { ProvideAccess {
                 val secondaryTab = router.root == Route.More || router.root == Route.DayBook
                 SystemBackHandler(router.canGoBack || secondaryTab) {
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
                 }
                 // Keep the Home snapshot for the open business across tab visits. Neither the
                 // dashboard nor the bar flashes while a new owner is still loading onboarding.
-                val business by useAuth().business.collectAsState()
                 val repo = useRepo()
                 val access = LocalAccess.current
-                val currentBusiness = business
+                val currentBusiness = activeBusiness
                 val staffHome = currentBusiness != null && currentBusiness.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)
-                val homeSummary = if (currentBusiness != null && !staffHome) {
-                    useLive(currentBusiness.id) { repo.home() }
+                val homeSummary = if (currentBusiness != null && !staffHome && router.root !in listOf(Route.ChooseBusiness, Route.SetUpBusiness)) {
+                    useLive(session?.userId, currentBusiness.id) { repo.home() }
                 } else Query<HomeSummary>()
                 val homeReady = currentBusiness != null && (staffHome || homeSummary.data?.let {
                     currentBusiness.role != Role.Owner || !it.isNew
@@ -122,6 +130,15 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             } }
         }
     }
+}
+
+/** Routes that can render without an authenticated Firebase session or a selected workspace. */
+internal fun sessionRedirect(root: Route, signedIn: Boolean, hasBusiness: Boolean): Route? {
+    if (root == Route.Intro || root == Route.Login || root == Route.CreateAccount ||
+        root == Route.ForgotPassword || root is Route.ResetPassword) return null
+    if (!signedIn) return Route.Login
+    if (!hasBusiness && root != Route.ChooseBusiness && root != Route.SetUpBusiness) return Route.ChooseBusiness
+    return null
 }
 
 /** Where the app opens: welcome, choose a business, or straight to Home. */

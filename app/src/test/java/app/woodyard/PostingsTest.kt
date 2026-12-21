@@ -63,6 +63,7 @@ class PostingsTest {
         assertTrue(setup.isNew)
         assertFalse(setup.copy(onboardingSkipped = true).isNew)
         assertFalse(setup.copy(hasEntries = true).isNew)
+        assertFalse(setup.copy(hasWorkshop = true).isNew)
         assertTrue(setup.copy(hasWarehouse = false, onboardingSkipped = true).isNew)
     }
 
