@@ -1,6 +1,5 @@
 package app.woodyard.ui.components
 
-import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -117,13 +116,14 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, text: String 
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false, loading: Boolean = false) {
     if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
+    val foreground = Wy.OnDanger
     Box(
         modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(enabled = !loading, onClick = onClick)
             .semantics { role = Role.Button }.padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.5.dp)
-        else Text(text, style = WyType.BannerValue, maxLines = 1)
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = foreground, strokeWidth = 2.5.dp)
+        else Text(text, style = ts(16, 700, foreground), maxLines = 1)
     }
 }
 
@@ -212,9 +212,20 @@ fun IconButton(
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */
 @Composable
-fun LinkText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 14, weight: Int = 700, color: Color = Wy.Primary700) {
-    Box(modifier.height(44.dp).press(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(text, style = ts(size, weight, color))
+fun LinkText(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Int = 14,
+    weight: Int = 700,
+    color: Color = Wy.Primary700,
+    enabled: Boolean = true,
+) {
+    Box(
+        modifier.height(44.dp).press(enabled = enabled, onClick = onClick).semantics { role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = ts(size, weight, if (enabled) color else Wy.Icon))
     }
 }
 

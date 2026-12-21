@@ -3,7 +3,6 @@ package app.woodyard.ui.form
 import app.woodyard.data.UserError
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.FirebaseFirestoreException.Code
 
 private const val RETRY = "Something went wrong. Try again."
 private const val CONNECTION = "Check your internet connection and try again."
@@ -12,17 +11,17 @@ private const val CONNECTION = "Check your internet connection and try again."
 internal fun formErrorMessage(error: Throwable): String = when (error) {
     is UserError -> error.message ?: RETRY
     is FirebaseNetworkException -> CONNECTION
-    is FirebaseFirestoreException -> firestoreFormError(error.code)
+    is FirebaseFirestoreException -> firestoreFormError(error.code.name)
     else -> RETRY
 }
 
-internal fun firestoreFormError(code: Code): String = when (code) {
-    Code.NOT_FOUND -> "Some information is missing. Try again."
-    Code.PERMISSION_DENIED -> "You do not have permission to do this."
-    Code.UNAUTHENTICATED -> "Your session has expired. Log in again."
-    Code.UNAVAILABLE, Code.DEADLINE_EXCEEDED -> CONNECTION
-    Code.ALREADY_EXISTS -> "This record already exists."
-    Code.RESOURCE_EXHAUSTED -> "The service is busy. Try again in a moment."
-    Code.ABORTED -> "The information changed. Try again."
+internal fun firestoreFormError(code: String): String = when (code) {
+    "NOT_FOUND" -> "Some information is missing. Try again."
+    "PERMISSION_DENIED" -> "You do not have permission to do this."
+    "UNAUTHENTICATED" -> "Your session has expired. Log in again."
+    "UNAVAILABLE", "DEADLINE_EXCEEDED" -> CONNECTION
+    "ALREADY_EXISTS" -> "This record already exists."
+    "RESOURCE_EXHAUSTED" -> "The service is busy. Try again in a moment."
+    "ABORTED" -> "The information changed. Try again."
     else -> RETRY
 }

@@ -52,6 +52,7 @@ object Wy {
 
     val MoneyIn get() = c(0xFF15803D, 0xFF4ADE80)
     val MoneyOut get() = c(0xFFB42318, 0xFFF97066)
+    val OnDanger get() = c(0xFFFFFFFF, 0xFF0F1215)
     val Warning get() = c(0xFF92400E, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
     val ToGive get() = c(0xFFA8261B, 0xFFF97066)

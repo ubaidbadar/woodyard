@@ -79,6 +79,7 @@ class OnboardingRegressionTest {
             val cancel = t.onAllNodesWithText("Cancel").fetchSemanticsNodes().last()
             val confirm = t.onAllNodesWithText("Log out").fetchSemanticsNodes().last()
             assertTrue(cancel.positionInRoot.y < confirm.positionInRoot.y)
+            shot("logout-confirmation")
             tap("Cancel")
             gone("Log out?")
             see("Businesses")
