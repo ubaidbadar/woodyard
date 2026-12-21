@@ -63,18 +63,32 @@ fun AddPhoto(onAdded: (String) -> Unit, trigger: @Composable (open: () -> Unit) 
 @Composable
 fun PhotoThumb(id: String?, modifier: Modifier = Modifier, shape: Shape = rounded(12), iconSize: Dp = 26.dp) {
     val repo = useRepo()
-    val picture = useQuery(id) {
+    PhotoImage(id, modifier, shape, remote = { repo.photo(it) }) {
+        WyIcon(WyIcons.Slip, iconSize, Wy.Icon, 1.6f)
+    }
+}
+
+/** Shared image cache and renderer; callers choose the correct workspace or local-only preview. */
+@Composable
+internal fun PhotoImage(
+    id: String?,
+    modifier: Modifier = Modifier,
+    shape: Shape = rounded(12),
+    contentScale: ContentScale = ContentScale.Crop,
+    cacheKey: Any? = null,
+    remote: suspend (String) -> ByteArray? = { null },
+    fallback: @Composable () -> Unit,
+) {
+    val picture = useQuery(id, cacheKey) {
         if (id == null) null else withContext(Dispatchers.IO) {
-            val bytes = PhotoFiles.read(id) ?: runCatching { repo.photo(id) }.getOrNull()?.also { PhotoFiles.write(id, it) }
+            val bytes = PhotoFiles.read(id) ?: remote(id)?.also { PhotoFiles.write(id, it) }
             bytes?.let(::decodePhoto)
         }
     }.data
     Box(modifier.clip(shape).background(Wy.LineSoft).border(1.dp, Wy.Line, shape), contentAlignment = Alignment.Center) {
         if (picture != null) {
-            Image(picture, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        } else {
-            WyIcon(WyIcons.Slip, iconSize, Wy.Icon, 1.6f)
-        }
+            Image(picture, null, Modifier.matchParentSize(), contentScale = contentScale)
+        } else fallback()
     }
 }
 

@@ -62,7 +62,9 @@ interface AuthRepository {
     suspend fun logout()
     fun businesses(): Flow<List<Business>>
     suspend fun openBusiness(id: String)
-    suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double)
+    suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String? = null)
+    /** A logo may be read before the workspace is selected. Membership rules still apply. */
+    suspend fun businessLogo(businessId: String, photoId: String): ByteArray?
 }
 
 /** Sync state shown at the top of Home ("All saved", "Sending 3 entries", "Offline, 3 waiting"). */

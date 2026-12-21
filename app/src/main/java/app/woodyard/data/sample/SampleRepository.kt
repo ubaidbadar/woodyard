@@ -169,9 +169,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun businesses(): Flow<List<Business>> = _businesses
     override suspend fun openBusiness(id: String) { _business.value = _businesses.value.first { it.id == id } }
 
-    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double) {
+    override suspend fun businessLogo(businessId: String, photoId: String): ByteArray? = null
+
+    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String?) {
         delay(latency)
-        val b = Business(id(), name.trim(), Role.Owner, "Owner · 1 warehouse · $city", trialDaysLeft = 30, kgPerMunn = kgPerMunn)
+        val b = Business(id(), name.trim(), Role.Owner, "Owner · 1 warehouse · $city", trialDaysLeft = 30, kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId)
         _businesses.update { it + b }
         _warehouses.value = listOf(Warehouse(id(), warehouse.trim(), city.trim(), 0.0, inCharge = "You"))
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()

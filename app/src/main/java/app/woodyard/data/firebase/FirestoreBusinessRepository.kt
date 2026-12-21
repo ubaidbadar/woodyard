@@ -73,7 +73,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
-import com.google.firebase.firestore.Blob
 import app.woodyard.platform.PhotoFiles
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -362,7 +361,7 @@ class FirestoreBusinessRepository(
 
     /** One read, then kept on the phone as a file, so each photo is downloaded once. */
     override suspend fun photo(id: String): ByteArray? =
-        col("photos").document(id).get().await().getBlob("data")?.toBytes()
+        readBusinessPhoto(biz, id)
 
     /**
      * Copies photos saved on this phone into photos/{id} (Firestore keeps them offline and sends
@@ -370,7 +369,7 @@ class FirestoreBusinessRepository(
      */
     private fun WriteBatch.putPhotos(ids: List<String>) = ids.forEach { id ->
         val bytes = PhotoFiles.read(id) ?: return@forEach
-        set(col("photos").document(id), mapOf("data" to Blob.fromBytes(bytes), "createdAt" to FieldValue.serverTimestamp()))
+        putBusinessPhoto(biz, id, bytes)
     }
 
     /** Entries written on this phone that the server has not confirmed yet. */

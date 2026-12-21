@@ -57,7 +57,7 @@ val NastaliqUrdu = FontFamily(
 fun SystemBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
 
 /**
- * Photos are kept as small JPEG files on the phone (`files/photos/<id>.jpg`), so they show at
+ * Photos are kept as small encoded images on the phone (`files/photos/<id>.jpg`), so they show at
  * once and offline. The repository also copies them to the database (see `PhotoThumb`).
  */
 object PhotoFiles {
@@ -72,16 +72,17 @@ object PhotoFiles {
     fun newId() = "ph_" + UUID.randomUUID().toString().replace("-", "").take(20)
 }
 
-/** JPEG bytes to a picture for Compose. */
+/** JPEG or PNG bytes to a picture for Compose. */
 fun decodePhoto(bytes: ByteArray): ImageBitmap? =
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
 
 /** Longest side 1280 px, JPEG ~70%: a slip stays readable at about 150 KB (Firestore allows 1 MB). */
-private fun shrink(context: Context, uri: Uri): ByteArray? = runCatching {
+private fun shrink(context: Context, uri: Uri, logo: Boolean = false): ByteArray? = runCatching {
+    val maxSide = if (logo) LOGO_SIDE else MAX_SIDE
     val bitmap = if (Build.VERSION.SDK_INT >= 28) {
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             val (w, h) = info.size.width to info.size.height
-            val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(w, h))
+            val scale = minOf(1f, maxSide.toFloat() / maxOf(w, h))
             decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
@@ -89,11 +90,12 @@ private fun shrink(context: Context, uri: Uri): ByteArray? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         context.contentResolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: return null
     }
+    if (logo) return@runCatching encodeBusinessLogo(bitmap)
     var quality = 72
     var out: ByteArray
     do {
@@ -104,27 +106,65 @@ private fun shrink(context: Context, uri: Uri): ByteArray? = runCatching {
 }.getOrNull()
 
 private const val MAX_SIDE = 1280
+private const val LOGO_SIDE = 384
+
+/** Keep logo proportions, edges and transparency. At 384px PNG stays below Firestore's limit. */
+internal fun encodeBusinessLogo(bitmap: Bitmap): ByteArray? {
+    val scale = minOf(1f, LOGO_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height))
+    val resized = if (scale == 1f) bitmap else Bitmap.createScaledBitmap(
+        bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1),
+        (bitmap.height * scale).toInt().coerceAtLeast(1), true,
+    )
+    return ByteArrayOutputStream().use { output ->
+        if (resized.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+            output.toByteArray().takeIf { it.isNotEmpty() && it.size <= 700_000 }
+        } else null
+    }
+}
 
 /** Shrinks the picked photo, saves it on the phone and hands back its id. */
 @Composable
-private fun rememberSavePhoto(onSaved: (String) -> Unit): (Uri) -> Unit {
+private fun rememberSavePhoto(
+    logo: Boolean = false,
+    onSaving: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onSaved: (String) -> Unit,
+): (Uri) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(onSaved)
+    val saving by rememberUpdatedState(onSaving)
+    val failed by rememberUpdatedState(onFailed)
     return { uri ->
+        saving(true)
         scope.launch {
-            val id = withContext(Dispatchers.IO) {
-                shrink(context, uri)?.let { bytes -> PhotoFiles.newId().also { PhotoFiles.write(it, bytes) } }
+            try {
+                val id = withContext(Dispatchers.IO) {
+                    runCatching {
+                        shrink(context, uri, logo)?.let { bytes ->
+                            val id = PhotoFiles.newId()
+                            PhotoFiles.write(id, bytes)
+                            id.takeIf { !logo || PhotoFiles.read(id)?.isNotEmpty() == true }
+                        }
+                    }.getOrNull()
+                }
+                if (id != null) latest(id) else failed()
+            } finally {
+                saving(false)
             }
-            if (id != null) latest(id)
         }
     }
 }
 
 /** Returns a function that opens the phone's photo picker; [onPicked] gets the saved photo's id. */
 @Composable
-fun usePhotoPicker(onPicked: (String) -> Unit): () -> Unit {
-    val save = rememberSavePhoto(onPicked)
+fun usePhotoPicker(
+    logo: Boolean = false,
+    onSaving: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onPicked: (String) -> Unit,
+): () -> Unit {
+    val save = rememberSavePhoto(logo, onSaving, onFailed, onPicked)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) save(uri)
     }
@@ -135,7 +175,7 @@ fun usePhotoPicker(onPicked: (String) -> Unit): () -> Unit {
 @Composable
 fun useCamera(onTaken: (String) -> Unit): () -> Unit {
     val context = LocalContext.current
-    val save = rememberSavePhoto(onTaken)
+    val save = rememberSavePhoto(onSaved = onTaken)
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         pending?.let { if (ok) save(it.toUri()) }

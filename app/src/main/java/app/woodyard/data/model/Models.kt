@@ -39,6 +39,7 @@ data class Business(
     val detail: String,
     val trialDaysLeft: Int? = null,
     val kgPerMunn: Double = 40.0,
+    val logoPhotoId: String? = null,
 )
 
 enum class PersonType(val label: String, val plural: String, private val toneOf: () -> Tone) {

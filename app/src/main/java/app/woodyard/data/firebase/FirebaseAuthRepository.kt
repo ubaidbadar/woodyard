@@ -7,6 +7,8 @@ import app.woodyard.data.businessSnapshot
 import app.woodyard.data.readyBusinesses
 import app.woodyard.data.LoginId
 import app.woodyard.data.UserError
+import app.woodyard.platform.PhotoFiles
+import kotlinx.coroutines.withContext
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Role
 import app.woodyard.data.model.Session
@@ -150,13 +152,14 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             id, prefs.getString(KEY_BUSINESS_NAME, null).orEmpty(),
             runCatching { Role.valueOf(prefs.getString(KEY_BUSINESS_ROLE, null) ?: "") }.getOrDefault(Role.Assistant), "",
             kgPerMunn = prefs.getFloat(KEY_BUSINESS_KG, 40f).toDouble(),
+            logoPhotoId = prefs.getString(KEY_BUSINESS_LOGO, null),
         )
     }
 
     private fun clearSavedBusiness() {
         prefs.edit {
             remove(KEY_BUSINESS); remove(KEY_BUSINESS_UID); remove(KEY_BUSINESS_NAME)
-            remove(KEY_BUSINESS_ROLE); remove(KEY_BUSINESS_KG)
+            remove(KEY_BUSINESS_ROLE); remove(KEY_BUSINESS_KG); remove(KEY_BUSINESS_LOGO)
         }
     }
 
@@ -173,6 +176,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             putString(KEY_BUSINESS_UID, uid).putString(KEY_BUSINESS, b.id)
             putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
             putFloat(KEY_BUSINESS_KG, b.kgPerMunn.toFloat())
+            putString(KEY_BUSINESS_LOGO, b.logoPhotoId)
         }
         selected.value = b
         // Wait for the matching profile/business to reach the root. If auth expires,
@@ -350,17 +354,27 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
 
     // ---- Businesses -------------------------------------------------------------------------
 
-    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double) {
+    override suspend fun businessLogo(businessId: String, photoId: String): ByteArray? =
+        readBusinessPhoto(Paths.business(businessId), photoId)
+
+    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String?) {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
         if (!context.internet().first()) throw UserError("Connect to the internet to create your business.")
+        val logo = logoPhotoId?.let { id ->
+            withContext(Dispatchers.IO) { PhotoFiles.read(id) }
+                ?.takeIf { it.isNotEmpty() && it.size <= 700_000 }
+                ?: throw UserError("Could not read the logo. Choose it again.")
+        }
         val ref = Fire.db.collection("businesses").document()
         val me = session.value
         val batch = Fire.db.batch()
         batch.set(ref, mapOf(
             "name" to name.trim(), "ownerUid" to u.uid, "kgPerMunn" to kgPerMunn,
-            "cash" to 0L, "entryCount" to 0L, "photoCount" to 0L, "settings" to emptyMap<String, Any>(),
+            "cash" to 0L, "entryCount" to 0L, "photoCount" to (if (logo == null) 0L else 1L), "settings" to emptyMap<String, Any>(),
+            "logoPhotoId" to logoPhotoId,
             "createdAt" to FieldValue.serverTimestamp(),
         ))
+        if (logo != null && logoPhotoId != null) batch.putBusinessPhoto(ref, logoPhotoId, logo)
         batch.set(ref.collection("staff").document(u.uid), mapOf(
             "name" to (me?.name ?: ""), "login" to (me?.login ?: ""), "role" to Role.Owner.name,
             "warehouseIds" to emptyList<String>(), "permissions" to emptyList<String>(),
@@ -376,12 +390,12 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         }
         batch.set(Paths.user(u.uid), mapOf("businesses" to mapOf(ref.id to mapOf(
             "name" to name.trim(), "role" to Role.Owner.name, "detail" to "Owner · 1 warehouse · ${city.trim()}",
-            "kgPerMunn" to kgPerMunn,
+            "kgPerMunn" to kgPerMunn, "logoPhotoId" to logoPhotoId,
         ))), SetOptions.merge())
         // A new workspace needs server-confirmed membership before its first listeners start.
         // Normal stock/entry writes remain offline-first.
         batch.commit().await()
-        selectBusiness(Business(ref.id, name.trim(), Role.Owner, "Owner · 1 warehouse · ${city.trim()}", kgPerMunn = kgPerMunn), u.uid)
+        selectBusiness(Business(ref.id, name.trim(), Role.Owner, "Owner · 1 warehouse · ${city.trim()}", kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId), u.uid)
     }
 
     /**
@@ -396,7 +410,8 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             val u = staffAuth.createUserWithEmailAndPassword(id.authEmail, password).await().user ?: error("No user")
             FirebaseFirestore.getInstance(second).collection("users").document(u.uid).set(mapOf(
                 "name" to name, "login" to id.display,
-                "businesses" to mapOf(businessId to mapOf("name" to businessName, "role" to role.name, "detail" to "Staff · ${role.label}")),
+                "businesses" to mapOf(businessId to mapOf("name" to businessName, "role" to role.name, "detail" to "Staff · ${role.label}",
+                    "logoPhotoId" to business.value?.takeIf { it.id == businessId }?.logoPhotoId)),
                 "createdAt" to FieldValue.serverTimestamp(),
             )).await()
             staffAuth.signOut()
@@ -415,6 +430,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             Business(
                 id, b["name"] as? String ?: "", runCatching { Role.valueOf(b["role"] as String) }.getOrDefault(Role.Assistant),
                 b["detail"] as? String ?: "", kgPerMunn = (b["kgPerMunn"] as? Number)?.toDouble() ?: 40.0,
+                logoPhotoId = b["logoPhotoId"] as? String,
             )
         }.sortedBy { it.name }
 
@@ -423,6 +439,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         const val KEY_BUSINESS_UID = "businessUid"
         const val KEY_BUSINESS_KG = "businessKg"
         const val KEY_BUSINESS_NAME = "businessName"
+        const val KEY_BUSINESS_LOGO = "businessLogo"
         const val KEY_BUSINESS_ROLE = "businessRole"
         const val KEY_STAY = "stay"
     }

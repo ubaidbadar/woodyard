@@ -28,8 +28,8 @@ import app.woodyard.data.model.Business
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
+import app.woodyard.platform.usePhotoPicker
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
@@ -59,7 +59,6 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
-import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
@@ -132,7 +131,7 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Avatar(Fmt.initials(b.name), Tones.Green, 48.dp)
+        BusinessAvatar(b)
         Column(Modifier.weight(1f)) {
             Text(b.name, style = WyType.Button)
             Text(b.detail, style = WyType.Muted)
@@ -173,15 +172,23 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
     val router = LocalRouter.current
     // Google sign-ups have no phone yet; it is required, so it is asked here once.
     val needsPhone = auth.session.collectAsState().value?.phone.isNullOrBlank()
+    var preparingLogo by remember { mutableStateOf(false) }
+    var logoError by remember { mutableStateOf<String?>(null) }
     Form(
-        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0, "phone" to ""),
+        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0, "phone" to "", "logo" to null),
         schema = if (needsPhone) setupWithPhoneSchema else setupSchema,
         onSubmit = {
+            if (preparingLogo) return@Form
             if (needsPhone) auth.setPhone(data.string("phone"))
-            auth.createBusiness(data.string("name"), data.string("warehouse"), data.string("city"), data.get("kgPerMunn"))
+            auth.createBusiness(data.string("name"), data.string("warehouse"), data.string("city"), data.get("kgPerMunn"), data.get("logo"))
             router.reset(Route.Home)
         },
     ) {
+        val logo = register<String?>("logo")
+        val pickLogo = usePhotoPicker(logo = true,
+            onSaving = { preparingLogo = it; if (it) logoError = null },
+            onFailed = { logoError = "Could not read the logo. Choose it again." },
+        ) { id -> logo.value = id }
         Screen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
             spacing = 16.dp,
@@ -192,7 +199,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                         summarizeFields = true,
                     )
                     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                        PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
+                        PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, enabled = !preparingLogo, loading = loading)
                     }
                 }
             },
@@ -202,13 +209,17 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                 else BrandRow(size = 36, textSize = 20)
                 if (!loading) LogoutAction()
             }
-            PageTitle("Set up your business", "Your account is ready. Three quick answers and you are ready.")
+            PageTitle("Set up your business", "Add your business details to get started.")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel("Language")
                 LanguageTabs(Modifier.fillMaxWidth())
             }
             if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
             TextInput(register("name"), "Business name")
+            BusinessLogoField(logo.value, preparingLogo, !loading, logoError, pickLogo) {
+                logo.value = null
+                logoError = null
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))
                 TextInput(register("city"), "City", Modifier.weight(1f))

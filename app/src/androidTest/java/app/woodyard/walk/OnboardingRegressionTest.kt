@@ -1,5 +1,17 @@
 package app.woodyard.walk
 
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.content.FileProvider
+import app.woodyard.platform.PhotoFiles
+import java.io.File
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
@@ -144,6 +156,76 @@ class OnboardingRegressionTest {
             assertEquals("Test Yard", repo.business.value?.name)
             assertEquals("Main warehouse", runBlocking { repo.warehouses().first().single().name })
         }
+    }
+
+    @Test fun optionalBusinessLogoCanBeReplacedRemovedAndSaved() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        PhotoFiles.init(context)
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val image = File(dir, "business-logo.png")
+        val source = Bitmap.createBitmap(768, 384, Bitmap.Config.ARGB_8888)
+        source.eraseColor(Color.TRANSPARENT)
+        source.setPixel(384, 192, Color.BLUE)
+        image.outputStream().use { source.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        source.recycle()
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", image)
+        val badUri = FileProvider.getUriForFile(context, "${context.packageName}.photos", File(dir, "missing-logo.png"))
+        var choice = badUri
+        val owner = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?,
+                ) {
+                    check(contract is ActivityResultContracts.PickVisualMedia)
+                    dispatchResult(requestCode, choice)
+                }
+            }
+        }
+        val repo = SampleRepository()
+        runBlocking { repo.signInWithGoogle("sample") }
+        val router = Router(Route.SetUpBusiness)
+        t.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                WoodYardApp(Services(repo, repo), router = router)
+            }
+        }
+        with(Ui(t, "business-logo")) {
+            type("Your phone number", "0301 7654321")
+            type("Business name", "Logo Yard")
+            see("Business logo (optional)")
+            tap("Upload logo")
+            see("Could not read the logo. Choose it again.")
+            choice = uri
+            tap("Upload logo")
+            see("Change logo")
+            gone("Could not read the logo. Choose it again.")
+            tap("Remove logo")
+            see("Upload logo")
+            gone("Remove logo")
+            tap("Upload logo")
+            see("Change logo")
+            tap("Change logo")
+            see("Remove logo")
+            shot("selected-logo")
+            type("First warehouse", "Main warehouse")
+            type("City", "Lahore")
+            tap("Start")
+            gone("Set up your business")
+            see("Let us get started")
+            val business = checkNotNull(repo.business.value)
+            val id = checkNotNull(business.logoPhotoId)
+            val bytes = checkNotNull(PhotoFiles.read(id))
+            val restored = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            assertEquals(384, restored.width)
+            assertEquals(192, restored.height)
+            assertEquals(0, Color.alpha(restored.getPixel(0, 0)))
+            restored.recycle()
+            assertEquals(id, runBlocking { repo.businesses().first().single { it.id == business.id }.logoPhotoId })
+            t.runOnIdle { router.push(Route.ChooseBusiness) }
+            see("Logo Yard")
+            shot("logo-in-business-chooser")
+        }
+        image.delete()
     }
 
     @Test fun googleSetupWaitsForSummaryAndWorkshopAdvanceIsSaved() {
