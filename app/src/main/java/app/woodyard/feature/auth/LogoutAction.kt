@@ -7,7 +7,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.ui.components.LinkText
-import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.DangerButton
+import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.components.QuietButton
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.form.Form
@@ -20,13 +21,13 @@ import app.woodyard.ui.theme.WyType
 @Composable
 internal fun LogoutAction(modifier: Modifier = Modifier) {
     val auth = useAuth()
-    Overlay(trigger = { LinkText("Log out", it.show, modifier.padding(horizontal = 8.dp)) }) { tools ->
+    Overlay(trigger = { LinkText("Log out", it.show, modifier.padding(horizontal = 8.dp), color = Wy.MoneyOut) }) { tools ->
         Sheet("Log out?", tools.hide) {
             Text("You will need to log in again to open your businesses.", style = WyType.BodyLabel)
             Form(onSubmit = { auth.logout() }) {
                 FormErrorNotice()
-                PrimaryButton("Log out", submit, Modifier.fillMaxWidth(), loading = loading)
                 QuietButton("Cancel", { if (!loading) tools.hide() }, Modifier.fillMaxWidth())
+                DangerButton("Log out", submit, Modifier.padding(top = 8.dp).fillMaxWidth(), filled = true, loading = loading)
             }
         }
     }

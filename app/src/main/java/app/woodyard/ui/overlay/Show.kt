@@ -37,5 +37,5 @@ fun Overlay(
 ) {
     val tools = useShow()
     trigger(tools)
-    if (tools.state) Portal { panel(tools) }
+    SheetHost(tools.takeIf { it.state }, portal = true) { panel(it) }
 }

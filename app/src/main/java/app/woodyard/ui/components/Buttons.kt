@@ -115,13 +115,16 @@ fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, text: String 
 
 /** Red outlined button for "Cancel entry" and other undo-able destructive actions. */
 @Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false) {
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false, loading: Boolean = false) {
     if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
     Box(
-        modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(onClick = onClick)
+        modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(enabled = !loading, onClick = onClick)
             .semantics { role = Role.Button }.padding(horizontal = 20.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = WyType.BannerValue, maxLines = 1) }
+    ) {
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.5.dp)
+        else Text(text, style = WyType.BannerValue, maxLines = 1)
+    }
 }
 
 /** White pill with shadow: the quiet "Cancel" button. */
@@ -209,9 +212,9 @@ fun IconButton(
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */
 @Composable
-fun LinkText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 14, weight: Int = 700) {
+fun LinkText(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Int = 14, weight: Int = 700, color: Color = Wy.Primary700) {
     Box(modifier.height(44.dp).press(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(text, style = ts(size, weight, Wy.Primary700))
+        Text(text, style = ts(size, weight, color))
     }
 }
 

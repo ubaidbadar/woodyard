@@ -30,7 +30,7 @@ import app.woodyard.ui.components.card
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
-import app.woodyard.ui.overlay.Portal
+import app.woodyard.ui.overlay.SheetHost
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.overlay.useShow
 import app.woodyard.util.Fmt
@@ -108,7 +108,7 @@ fun PersonActionsMenu(person: Person) {
             error?.let { Notice(it, kind = NoticeKind.Error) }
         }
     }
-    if (reminder.state) Portal { AddReminderSheet(reminder.hide, person.id) }
+    SheetHost(reminder.takeIf { it.state }, portal = true) { AddReminderSheet(it.hide, person.id) }
 }
 
 internal fun Person.balanceWords(): String = when {

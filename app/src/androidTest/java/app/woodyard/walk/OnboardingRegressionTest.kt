@@ -1,5 +1,6 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
@@ -71,6 +73,9 @@ class OnboardingRegressionTest {
             see("Businesses")
             tap("Log out")
             see("Log out?")
+            val cancel = t.onAllNodesWithText("Cancel").fetchSemanticsNodes().last()
+            val confirm = t.onAllNodesWithText("Log out").fetchSemanticsNodes().last()
+            assertTrue(cancel.positionInRoot.y < confirm.positionInRoot.y)
             tap("Cancel")
             gone("Log out?")
             see("Businesses")

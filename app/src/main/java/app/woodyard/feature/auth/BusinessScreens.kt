@@ -64,7 +64,7 @@ import kotlinx.coroutines.CancellationException
 
 /** One login can open several businesses. The chosen card has a green border. */
 @Composable
-fun ChooseBusinessScreen() {
+fun ChooseBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     val scope = rememberCoroutineScope()
@@ -95,7 +95,7 @@ fun ChooseBusinessScreen() {
 
     Screen(
         top = {
-            if (router.canGoBack) TopBar("Choose business")
+            if (canGoBack) TopBar("Choose business")
             else TabHeader("Choose business") { if (!opening) LogoutAction() }
         },
         spacing = 12.dp,
@@ -167,7 +167,7 @@ private val setupWithPhoneSchema = schema {
 
 /** "Set up your business": three quick answers, then the first-time Home. */
 @Composable
-fun SetUpBusinessScreen() {
+fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     // Google sign-ups have no phone yet; it is required, so it is asked here once.
@@ -196,7 +196,7 @@ fun SetUpBusinessScreen() {
             },
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (router.canGoBack) LinkText("Back", router::back)
+                if (canGoBack) LinkText("Back", router::back)
                 else BrandRow(size = 36, textSize = 20)
                 if (!loading) LogoutAction()
             }

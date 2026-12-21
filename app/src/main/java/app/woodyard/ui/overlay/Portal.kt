@@ -27,7 +27,7 @@ fun PortalHost(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPortal provides portal) {
         Box(Modifier.fillMaxSize()) {
             content()
-            portal.slots.forEach { slot -> slot.content.value() }
+            portal.slots.forEach { slot -> androidx.compose.runtime.key(slot) { slot.content.value() } }
         }
     }
 }
