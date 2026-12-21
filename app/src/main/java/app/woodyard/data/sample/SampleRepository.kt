@@ -1,10 +1,14 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.hasOwnBusiness
+import app.woodyard.data.ONE_BUSINESS
+import app.woodyard.data.NewBusiness
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.BusinessRepository
 import app.woodyard.data.checkNewCity
 import app.woodyard.data.cityList
 import app.woodyard.data.sameCity
+import app.woodyard.data.model.kgShare
 import app.woodyard.data.model.City
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
@@ -109,7 +113,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun signInWithGoogle(idToken: String): Boolean {
         delay(latency)
         _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false)
-        return false
+        // Tests pass "new" for a Google login that has no business yet.
+        val isNew = idToken == "new"
+        if (isNew) _businesses.value = emptyList()
+        return isNew
     }
 
     override suspend fun createAccount(name: String, phone: String, email: String?, password: String) {
@@ -171,11 +178,14 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override suspend fun businessLogo(businessId: String, photoId: String): ByteArray? = null
 
-    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String?) {
+    override suspend fun createBusiness(details: NewBusiness) {
         delay(latency)
-        val b = Business(id(), name.trim(), Role.Owner, "Owner · 1 warehouse · $city", trialDaysLeft = 30, kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId)
+        if (_businesses.value.hasOwnBusiness()) throw UserError(ONE_BUSINESS)
+        val city = details.city.trim()
+        val b = Business(id(), details.name.trim(), Role.Owner, "Owner · $city", trialDaysLeft = 30, kgPerMunn = details.kgPerMunn, logoPhotoId = details.logoPhotoId)
         _businesses.update { it + b }
-        _warehouses.value = listOf(Warehouse(id(), warehouse.trim(), city.trim(), 0.0, inCharge = "You"))
+        _warehouses.value = emptyList()
+        _cities.value = listOf(City(id(), city))
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
         _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap()
         cash = 0; cashMoves.clear()
@@ -363,13 +373,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
         if (draft.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        if (draft.labourerIds.isEmpty()) throw UserError("Choose at least one labourer")
         val kg = draft.pickups.sumOf { it.kg }
         draft.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
             val bill = list.sumOf { it.bill }
             changePerson(wid) { it.copy(advanceUsed = it.advanceUsed + bill, balance = it.balance - bill) }
         }
-        draft.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
-            val wage = findPerson(lid)?.wageFor(list.sumOf { it.kg }) ?: 0L
+        val share = draft.pickups.kgShare(draft.labourerIds.size)
+        draft.labourerIds.forEach { lid ->
+            val wage = findPerson(lid)?.wageFor(share) ?: 0L
             changePerson(lid) { it.copy(wagesEarned = it.wagesEarned + wage, balance = it.balance + wage) }
         }
         changeStock(draft.warehouseId, kg, draft.pickups.sumOf { it.bill }.toDouble())
@@ -385,7 +397,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         draft.pickups.groupBy { it.workshopId }.forEach { (wid, pickups) ->
             val person = findPerson(wid) ?: return@forEach
             val line = LedgerLine(
-                id(), "Stock in · ${Fmt.munn(pickups.sumOf { it.kg })}", Fmt.count(pickups.map { it.labourerId }.distinct().size, "labourer"),
+                id(), "Stock in · ${Fmt.munn(pickups.sumOf { it.kg })}", Fmt.count(draft.labourerIds.size, "labourer"),
                 -pickups.sumOf { it.bill }, person.advanceLeft, draft.date,
                 draft.slipPhotos.isNotEmpty() || pickups.any { it.photos.isNotEmpty() }, balanceLabel = "Advance left",
             )

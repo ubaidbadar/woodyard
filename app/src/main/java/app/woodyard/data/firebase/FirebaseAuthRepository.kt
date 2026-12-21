@@ -1,5 +1,9 @@
 package app.woodyard.data.firebase
 
+import com.google.firebase.firestore.Source
+import app.woodyard.data.hasOwnBusiness
+import app.woodyard.data.ONE_BUSINESS
+import app.woodyard.data.NewBusiness
 import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.AuthRepository
@@ -357,9 +361,17 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     override suspend fun businessLogo(businessId: String, photoId: String): ByteArray? =
         readBusinessPhoto(Paths.business(businessId), photoId)
 
-    override suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String?) {
+    override suspend fun createBusiness(details: NewBusiness) {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
         if (!context.internet().first()) throw UserError("Connect to the internet to create your business.")
+        // Asked from the server: an old cache must not allow a second business.
+        val profileData = Paths.user(u.uid).get(Source.SERVER).await().data
+        if (profileData.businessList().hasOwnBusiness()) throw UserError(ONE_BUSINESS)
+        val name = details.name.trim()
+        val city = details.city.trim()
+        val kgPerMunn = details.kgPerMunn
+        val logoPhotoId = details.logoPhotoId
+        val detail = "Owner · $city"
         val logo = logoPhotoId?.let { id ->
             withContext(Dispatchers.IO) { PhotoFiles.read(id) }
                 ?.takeIf { it.isNotEmpty() && it.size <= 700_000 }
@@ -369,7 +381,8 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val me = session.value
         val batch = Fire.db.batch()
         batch.set(ref, mapOf(
-            "name" to name.trim(), "ownerUid" to u.uid, "kgPerMunn" to kgPerMunn,
+            "name" to name, "ownerUid" to u.uid, "kgPerMunn" to kgPerMunn,
+            "city" to city, "officeAddress" to details.officeAddress.trim(),
             "cash" to 0L, "entryCount" to 0L, "photoCount" to (if (logo == null) 0L else 1L), "settings" to emptyMap<String, Any>(),
             "logoPhotoId" to logoPhotoId,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -379,9 +392,10 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             "name" to (me?.name ?: ""), "login" to (me?.login ?: ""), "role" to Role.Owner.name,
             "warehouseIds" to emptyList<String>(), "permissions" to emptyList<String>(),
         ))
-        batch.set(ref.collection("warehouses").document(), mapOf(
-            "name" to "${city.trim()} warehouse", "city" to city.trim(), "stockKg" to 0.0, "active" to true, "inCharge" to "You",
-        ).let { if (warehouse.isNotBlank()) it + ("name" to warehouse.trim()) else it })
+        // The office city is ready to pick when the first warehouse is added next.
+        batch.set(ref.collection("cities").document(), mapOf(
+            "name" to city, "nameLower" to city.lowercase(), "hidden" to false, "createdAt" to FieldValue.serverTimestamp(),
+        ))
         Defaults.expenseTypes.forEachIndexed { i, (key, en, ur) ->
             batch.set(ref.collection("expenseTypes").document(key), mapOf("name" to en, "urdu" to ur, "icon" to key, "shown" to true, "order" to i))
         }
@@ -389,13 +403,13 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             batch.set(ref.collection("units").document(key), mapOf("name" to unitName, "kg" to kg, "main" to (key == "munn")))
         }
         batch.set(Paths.user(u.uid), mapOf("businesses" to mapOf(ref.id to mapOf(
-            "name" to name.trim(), "role" to Role.Owner.name, "detail" to "Owner · 1 warehouse · ${city.trim()}",
+            "name" to name, "role" to Role.Owner.name, "detail" to detail,
             "kgPerMunn" to kgPerMunn, "logoPhotoId" to logoPhotoId,
         ))), SetOptions.merge())
         // A new workspace needs server-confirmed membership before its first listeners start.
         // Normal stock/entry writes remain offline-first.
         batch.commit().await()
-        selectBusiness(Business(ref.id, name.trim(), Role.Owner, "Owner · 1 warehouse · ${city.trim()}", kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId), u.uid)
+        selectBusiness(Business(ref.id, name, Role.Owner, detail, kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId), u.uid)
     }
 
     /**

@@ -26,6 +26,7 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.kgShare
 import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
@@ -34,13 +35,17 @@ import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.DateField
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MultiSelectField
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
@@ -50,11 +55,19 @@ import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.util.UUID
 
-/** Wage of each labourer for the pick-ups they carried. */
-internal fun wagesOf(pickups: List<Pickup>, people: List<Person>): Map<String, Long> =
-    pickups.groupBy { it.labourerId }.mapValues { (id, list) ->
-        people.firstOrNull { it.id == id }?.wageFor(list.sumOf { it.kg }) ?: 0
+/** Wage of each labourer: their rate on an equal share of what was collected together. */
+internal fun wagesOf(pickups: List<Pickup>, labourerIds: List<String>, people: List<Person>): Map<String, Long> =
+    labourerIds.associateWith { id ->
+        people.firstOrNull { it.id == id }?.wageFor(pickups.kgShare(labourerIds.size)) ?: 0
     }
+
+/** Workshops this person may pick up from. */
+@Composable
+internal fun runWorkshops(): List<Person> {
+    val access = LocalAccess.current
+    val people = LocalRunPeople.current.data
+    return remember(people, access) { access.visible(people.orEmpty().filter { it.type == PersonType.Workshop }) }
+}
 
 // ---------- Warehouse, date, who is collecting ----------
 
@@ -109,85 +122,122 @@ private fun FormScope.WarehousePick(list: List<Warehouse>, modifier: Modifier) {
     SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier)
 }
 
-// ---------- What each labourer picked up ----------
+// ---------- What was picked up ----------
 
-/** One card for each chosen labourer with their pick-ups already open (rehan). */
+/** Who is collecting, then a card for each workshop they collected from. Only one card is open. */
 @Composable
-internal fun FormScope.LabourerPickups() {
+internal fun FormScope.Pickups() {
     val people = LocalRunPeople.current.data.orEmpty()
     val labourerIds = watch<List<String>>(F.Labourers)
     val pickups = register<List<Pickup>>(F.Pickups)
     val tried = watch<Boolean>(F.Tried)
     val preset = watch<String>(F.Workshop)
-    val grouped = remember(pickups.value) { pickups.value.groupBy { it.labourerId } }
-    val takenBefore = remember(grouped, labourerIds) { billsBefore(labourerIds.flatMap { grouped[it].orEmpty() }) }
-    fun blank(labourerId: String) = Pickup(
-        UUID.randomUUID().toString(), labourerId, preset, 0.0,
-        people.firstOrNull { it.id == preset }?.ratePerMunn ?: 0,
+    val needRate = watch<Boolean>(F.NeedRate)
+    val workshops = runWorkshops()
+    fun blank(workshopId: String) = Pickup(
+        UUID.randomUUID().toString(), workshopId, 0.0,
+        people.firstOrNull { it.id == workshopId }?.ratePerMunn ?: 0,
     )
-    // One open pick-up for each chosen labourer; drop those of labourers no longer chosen.
-    LaunchedEffect(labourerIds) {
-        val kept = pickups.value.filter { it.labourerId in labourerIds }
-        pickups.value = kept + labourerIds.filter { id -> kept.none { it.labourerId == id } }.map(::blank)
+    // The first pick-up opens as soon as someone is chosen; with nobody chosen there is none.
+    LaunchedEffect(labourerIds.isEmpty()) {
+        if (labourerIds.isEmpty()) pickups.value = emptyList()
+        else if (pickups.value.isEmpty()) pickups.value = listOf(blank(preset))
     }
-    labourerIds.forEach { id ->
-        val labourer = people.firstOrNull { it.id == id } ?: return@forEach
-        key(id) {
-            LabourerCard(
-                labourer, grouped[id].orEmpty(), takenBefore, tried, preset,
-                onChange = { p -> if (p !in pickups.value) pickups.value = pickups.value.map { if (it.id == p.id) p else it } },
-                onRemove = { p -> pickups.value = pickups.value.filterNot { it.id == p.id } },
-                onAdd = { pickups.value = pickups.value + blank(id) },
-            )
+    val collectors = labourerIds.mapNotNull { id -> people.firstOrNull { it.id == id } }
+    if (collectors.isEmpty()) return
+    val list = pickups.value
+    val wages = wagesOf(list, labourerIds, people)
+    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 10.dp) {
+        collectors.forEach { Collector(it, wages[it.id] ?: 0) }
+        if (collectors.size > 1) Text("Weight is shared equally between them.", style = WyType.Muted)
+    }
+    val chosen = watch<String>(F.Open)
+    val open = list.firstOrNull { it.id == chosen }?.id ?: list.lastOrNull()?.id
+    list.forEachIndexed { i, p ->
+        key(p.id) {
+            val several = list.size > 1
+            val isOpen = !several || p.id == open
+            Card {
+                if (several) PickupHeader(
+                    number = i + 1,
+                    pickup = p,
+                    workshop = people.firstOrNull { it.id == p.workshopId }?.name,
+                    open = isOpen,
+                    missing = tried && !p.isComplete(needRate),
+                    onOpen = { setValue(F.Open, p.id) },
+                    onRemove = { pickups.value = pickups.value.filterNot { it.id == p.id } },
+                )
+                InlinePickup(
+                    p, isOpen, tried,
+                    onChange = { new -> if (new !in pickups.value) pickups.value = pickups.value.map { if (it.id == new.id) new else it } },
+                    presetWorkshop = preset,
+                    takenWorkshops = list.filter { it.id != p.id }.map { it.workshopId }.toSet(),
+                )
+            }
         }
+    }
+    // Each workshop only once, and the next one only after the last is chosen.
+    if (list.isNotEmpty() && list.size < workshops.size && list.all { it.workshopId.isNotBlank() }) {
+        DashedButton(
+            "+ Another workshop",
+            {
+                val next = blank("")
+                pickups.value = pickups.value + next
+                setValue(F.Open, next.id)
+            },
+            Modifier.fillMaxWidth(), height = 48.dp, radius = 24.dp, border = Wy.Primary, background = Wy.Card,
+        )
     }
 }
 
-/** For each pick-up, the bills of the earlier ones from the same workshop. */
-internal fun billsBefore(pickups: List<Pickup>): Map<String, Long> {
-    val used = mutableMapOf<String, Long>()
-    return pickups.associate { p ->
-        val before = used[p.workshopId] ?: 0L
-        used[p.workshopId] = before + p.bill
-        p.id to before
+/** Top of a pick-up card when there are several: what it holds, open it, remove it. */
+@Composable
+private fun PickupHeader(
+    number: Int,
+    pickup: Pickup,
+    workshop: String?,
+    open: Boolean,
+    missing: Boolean,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().press(onClick = onOpen).padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(number.toString(), Tones.Workshop, 32.dp)
+        Column(Modifier.weight(1f)) {
+            Text(workshop ?: "Pick-up $number", style = WyType.Section)
+            when {
+                missing -> Text("Not complete yet", style = ts(13, 600, Wy.MoneyOut))
+                open -> Unit
+                pickup.kg <= 0 -> Text("Not complete yet", style = WyType.Muted)
+                else -> Text(
+                    listOfNotNull(
+                        Fmt.munn(pickup.kg),
+                        if (pickup.bill > 0) money(Permission.SeeRates, Fmt.rs(pickup.bill)) else null,
+                    ).joinToString(" · "),
+                    style = WyType.Muted,
+                )
+            }
+        }
+        if (!open) WyIcon(WyIcons.ChevronDown, 20.dp, Wy.Muted)
+        IconButton(WyIcons.Trash, "Remove this pick-up", onRemove, color = Wy.MoneyOut, iconSize = 20.dp)
     }
 }
 
 @Composable
-private fun LabourerCard(
-    labourer: Person,
-    list: List<Pickup>,
-    takenBefore: Map<String, Long>,
-    tried: Boolean,
-    preset: String,
-    onChange: (Pickup) -> Unit,
-    onRemove: (Pickup) -> Unit,
-    onAdd: () -> Unit,
-) {
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 10.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(Fmt.initials(labourer.name).take(1), Tones.Labour, 38.dp)
-            Column(Modifier.weight(1f)) {
-                Text(labourer.name, style = WyType.Section)
-                val wage = labourer.wageFor(list.sumOf { it.kg })
-                val line = listOfNotNull(
-                    labourer.rateLabel.ifBlank { null },
-                    if (wage > 0) "wage ${money(Permission.SeeRates, Fmt.rs(wage))}" else null,
-                ).joinToString(" · ")
-                if (line.isNotEmpty()) Text(line, style = WyType.Muted)
-            }
-        }
-        list.forEachIndexed { i, p ->
-            key(p.id) {
-                if (list.size > 1) Text("Pick-up ${i + 1}", style = ts(13, 700, Wy.Muted))
-                InlinePickup(
-                    p, tried, onChange,
-                    onRemove = if (list.size > 1) ({ onRemove(p) }) else null,
-                    presetWorkshop = preset,
-                    takenBefore = takenBefore[p.id] ?: 0,
-                    onAnother = if (i == list.lastIndex) onAdd else null,
-                )
-            }
+private fun Collector(labourer: Person, wage: Long) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
+        Avatar(Fmt.initials(labourer.name).take(1), Tones.Labour, 38.dp)
+        Column(Modifier.weight(1f)) {
+            Text(labourer.name, style = WyType.Section)
+            val line = listOfNotNull(
+                labourer.rateLabel.ifBlank { null },
+                if (wage > 0) "wage ${money(Permission.SeeRates, Fmt.rs(wage))}" else null,
+            ).joinToString(" · ")
+            if (line.isNotEmpty()) Text(line, style = WyType.Muted)
         }
     }
 }
@@ -199,7 +249,7 @@ internal fun FormScope.RunTotals() {
     val people = LocalRunPeople.current.data.orEmpty()
     val pickups = watch<List<Pickup>>(F.Pickups)
     val costs = register<List<Cost>>(F.Costs)
-    val wages = wagesOf(pickups, people)
+    val wages = wagesOf(pickups, watch<List<String>>(F.Labourers), people)
     val bills = pickups.sumOf { it.bill }
 
     SlipPhotoButton(register(F.Photos), label = "Slip photos")

@@ -62,10 +62,20 @@ interface AuthRepository {
     suspend fun logout()
     fun businesses(): Flow<List<Business>>
     suspend fun openBusiness(id: String)
-    suspend fun createBusiness(name: String, warehouse: String, city: String, kgPerMunn: Double, logoPhotoId: String? = null)
+    /** The first warehouse is its own step after this. Refused when this login already owns a business. */
+    suspend fun createBusiness(details: NewBusiness)
     /** A logo may be read before the workspace is selected. Membership rules still apply. */
     suspend fun businessLogo(businessId: String, photoId: String): ByteArray?
 }
+
+/** What the owner types to set up the business. */
+data class NewBusiness(
+    val name: String,
+    val city: String,
+    val officeAddress: String,
+    val kgPerMunn: Double = 40.0,
+    val logoPhotoId: String? = null,
+)
 
 /** Sync state shown at the top of Home ("All saved", "Sending 3 entries", "Offline, 3 waiting"). */
 data class SyncStatus(val online: Boolean = true, val waiting: Int = 0, val problem: String? = null)

@@ -1,5 +1,6 @@
 package app.woodyard.walk
 
+import app.woodyard.data.NewBusiness
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -74,9 +75,10 @@ class OnboardingRegressionTest {
             repo.openBusiness("b1")
         }
         val gate = CompletableDeferred<Unit>()
+        var slow = false
         val delayed = object : AuthRepository by repo {
             override fun businesses(): Flow<List<Business>> = flow {
-                gate.await()
+                if (slow) gate.await()
                 emitAll(repo.businesses())
             }
         }
@@ -100,6 +102,7 @@ class OnboardingRegressionTest {
             see("Switch business")
             tap("Log out")
             see("Log out?")
+            slow = true
             tap("Log out")
             see("Phone number")
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
@@ -166,7 +169,7 @@ class OnboardingRegressionTest {
         }
     }
 
-    @Test fun additionalBusinessUsesBackArrowWithoutLogout() {
+    @Test fun ownerSwitchesToStaffBusinessButCannotCreateAnother() {
         val repo = SampleRepository()
         runBlocking {
             repo.login("03001234567", "secret123", true)
@@ -174,33 +177,38 @@ class OnboardingRegressionTest {
         }
         val router = Router(Route.More)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
-        with(Ui(t, "additional-business")) {
+        with(Ui(t, "one-business")) {
             tap("Switch business")
             see("Choose business")
-            tap("Create a new business")
-            see("Business name")
-            gone("Choose business")
-            t.waitForIdle()
-            val arrow = t.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
-            val title = t.onNodeWithText("Create a new business").fetchSemanticsNode().boundsInRoot
-            assertTrue(arrow.right <= title.left)
-            assertTrue(arrow.top < title.bottom && arrow.bottom > title.top)
-            t.onNodeWithText("Back", substring = false).assertDoesNotExist()
+            see("Rehan and Sons Wood")
+            gone("Create a new business")
             gone("Log out")
-            shot("additional-business-header")
-            t.onNodeWithContentDescription("Back").performClick()
-            see("Choose business")
-            gone("Business name")
-            assertEquals("b1", repo.business.value?.id)
+            shot("owner-picker")
             t.onNodeWithContentDescription("Back").performClick()
             see("Switch business")
+            assertEquals("b1", repo.business.value?.id)
             assertEquals(Route.More, router.root)
+        }
+    }
+
+    @Test fun onlyBusinessOpensWithoutAPicker() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.newYard()
+        }
+        val router = Router(Route.ChooseBusiness)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        with(Ui(t, "single-business")) {
+            see("Let us get started")
+            t.runOnIdle { router.reset(Route.More) }
+            see("Test Yard")
+            gone("Switch business")
         }
     }
 
     @Test fun setupFailureUsesFriendlyNoticeWithRoomAboveStartAndCanRetry() {
         val repo = SampleRepository()
-        runBlocking { repo.signInWithGoogle("sample") }
+        runBlocking { repo.signInWithGoogle("new") }
         var attempt = 0
         val failing = object : AuthRepository by repo {
             override suspend fun setPhone(phone: String) {
@@ -215,21 +223,20 @@ class OnboardingRegressionTest {
         with(Ui(t, "setup-error-retry")) {
             type("Your phone number", "0301 7654321")
             type("Business name", "Test Yard")
-            type("First warehouse", "Main warehouse")
-            type("City", "Lahore")
-            tap("Start")
+            officeDetails()
+            tap("Next")
             see("Could not save")
             see("Some information is missing. Try again.")
             gone("NOT_FOUND")
             gone("projects/example")
             val messageBottom = t.onNodeWithText("Some information is missing. Try again.")
                 .fetchSemanticsNode().boundsInRoot.bottom
-            val buttonTop = t.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot.top
+            val buttonTop = t.onNodeWithText("Next").fetchSemanticsNode().boundsInRoot.top
             assertTrue(buttonTop - messageBottom >= with(t.density) { 12.dp.toPx() })
             assertEquals(null, repo.business.value)
             shot("friendly-error")
-            tap("Start")
-            gone("Set up your business")
+            tap("Next")
+            firstWarehouse()
             see("Let us get started")
             assertEquals("Test Yard", repo.business.value?.name)
             assertEquals("Main warehouse", runBlocking { repo.warehouses().first().single().name })
@@ -260,7 +267,7 @@ class OnboardingRegressionTest {
             }
         }
         val repo = SampleRepository()
-        runBlocking { repo.signInWithGoogle("sample") }
+        runBlocking { repo.signInWithGoogle("new") }
         val router = Router(Route.SetUpBusiness)
         t.setContent {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
@@ -326,9 +333,9 @@ class OnboardingRegressionTest {
             assertTrue("Phone comes after the business name", nameTop < phoneTop)
             type("Business name", "Logo Yard")
             type("Your phone number", "0301 7654321")
-            type("First warehouse", "Main warehouse")
-            type("City", "Lahore")
-            tap("Start")
+            officeDetails()
+            tap("Next")
+            firstWarehouse()
             gone("Set up your business")
             see("Let us get started")
             val business = checkNotNull(repo.business.value)
@@ -352,7 +359,7 @@ class OnboardingRegressionTest {
 
     @Test fun googleSetupWaitsForSummaryAndWorkshopAdvanceIsSaved() {
         val repo = SampleRepository()
-        runBlocking { repo.signInWithGoogle("sample") }
+        runBlocking { repo.signInWithGoogle("new") }
         val gate = CompletableDeferred<Unit>()
         val delayed = object : BusinessRepository by repo {
             override fun home(): Flow<HomeSummary> = flow {
@@ -366,9 +373,9 @@ class OnboardingRegressionTest {
         with(ui) {
             type("Your phone number", "0301 7654321")
             type("Business name", "Test Yard")
-            type("First warehouse", "Main warehouse")
-            type("City", "Lahore")
-            tap("Start")
+            officeDetails()
+            tap("Next")
+            firstWarehouse()
             gone("Set up your business")
             // A slow first Home snapshot must never render dashboard content.
             gone("Total sawdust in stock")
@@ -423,8 +430,7 @@ class OnboardingRegressionTest {
     @Test fun skipRemainingSetupWithoutRecordingMoneyOrStock() {
         val repo = SampleRepository()
         runBlocking {
-            repo.signInWithGoogle("sample")
-            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+            repo.newYard()
         }
         val router = Router(Route.Home)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
@@ -450,8 +456,7 @@ class OnboardingRegressionTest {
     @Test fun workshopWithoutAdvanceCompletesSetup() {
         val repo = SampleRepository()
         runBlocking {
-            repo.signInWithGoogle("sample")
-            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+            repo.newYard()
             repo.savePerson(app.woodyard.data.model.Person("", "Ali Workshop", PersonType.Workshop, "Lahore"),
                 setOf(PersonType.Workshop), 0L)
         }
@@ -468,8 +473,7 @@ class OnboardingRegressionTest {
     @Test fun signOutWhileOnProtectedScreenReturnsToLogin() {
         val repo = SampleRepository()
         runBlocking {
-            repo.signInWithGoogle("sample")
-            repo.createBusiness("Test Yard", "Main warehouse", "Lahore", 40.0)
+            repo.newYard()
         }
         val router = Router(Route.Home)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
@@ -484,4 +488,24 @@ class OnboardingRegressionTest {
         assertEquals(Route.Login, router.root)
     }
 
+
+    /** A new owner with a business and one warehouse, as after setup step 2. */
+    private suspend fun SampleRepository.newYard() {
+        signInWithGoogle("new")
+        createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+        saveWarehouse(app.woodyard.data.model.Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
+    }
+
+    private fun Ui.officeDetails() {
+        type("City", "Lahore")
+        type("Office address", "12 Timber Market")
+    }
+
+    private fun Ui.firstWarehouse() {
+        see("Your first warehouse")
+        type("Warehouse name", "Main warehouse")
+        pickCity("Lahore")
+        tap("Save")
+        gone("Your first warehouse")
+    }
 }

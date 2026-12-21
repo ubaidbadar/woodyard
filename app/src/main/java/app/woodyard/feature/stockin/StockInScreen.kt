@@ -43,6 +43,8 @@ internal object F {
     const val Workshop = "presetWorkshopId"
     /** Save was pressed with something missing: the pick-ups show what. */
     const val Tried = "pickupsTried"
+    /** The one pick-up shown in full; the others are a line each. */
+    const val Open = "openPickupId"
     /** false for staff without "Prices and rates": the workshop's usual rate is used, no rate box. */
     const val NeedRate = "needRate"
 }
@@ -52,6 +54,7 @@ internal val LocalRunPeople = compositionLocalOf<Query<List<Person>>> { error("O
 private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
     F.Workshop to (workshopId ?: ""),
     F.Tried to false,
+    F.Open to "",
     F.Warehouse to (this?.warehouseId ?: ""),
     F.Date to (this?.date ?: LocalDate.now()),
     F.Labourers to (this?.labourerIds ?: emptyList<String>()),
@@ -62,8 +65,8 @@ private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = map
 )
 
 /**
- * Stock in = one collection run: several labourers, each picks up from one or more workshops,
- * all bring sawdust to one warehouse. One page, one form, one save.
+ * Stock in = one collection run: the chosen labourers collect together from one or more
+ * workshops and bring the sawdust to one warehouse. One page, one form, one save.
  */
 @Composable
 fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
@@ -85,7 +88,7 @@ fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
                 note = data.string(F.Note),
             )
             val entry = repo.saveStockIn(d)
-            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, people.data.orEmpty()).values.sum()
+            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, d.labourerIds, people.data.orEmpty()).values.sum()
             val city = warehouses.firstOrNull { it.id == d.warehouseId }?.city.orEmpty()
             router.replace(
                 Route.Saved(
@@ -124,7 +127,7 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>) {
         // Keyboard Next on the last box saves, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {
             RunFields(warehouses)
-            LabourerPickups()
+            Pickups()
             RunTotals()
         }
     }
@@ -140,6 +143,7 @@ private fun FormScope.checkRun(): Boolean {
     } else if (pickups.isEmpty() || pickups.any { !it.isComplete(watch(F.NeedRate)) }) {
         form.setValue(F.Tried, true)
         form.setError(F.Pickups, "Fill in the workshop, weight and rate in red")
+        pickups.firstOrNull { !it.isComplete(watch(F.NeedRate)) }?.let { form.setValue(F.Open, it.id) }
     }
     return errors.isEmpty()
 }

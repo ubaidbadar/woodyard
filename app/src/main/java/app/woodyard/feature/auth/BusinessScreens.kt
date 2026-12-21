@@ -1,5 +1,8 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.StepHeader
+import app.woodyard.data.hasOwnBusiness
+import app.woodyard.data.NewBusiness
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +67,10 @@ import app.woodyard.ui.theme.ts
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
-/** One login can open several businesses. The chosen card has a green border. */
+/**
+ * Only reached with something to choose: a login owns one business but can also be staff in others.
+ * With just one, it opens straight away. The chosen card has a green border.
+ */
 @Composable
 fun ChooseBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
@@ -104,6 +110,17 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         }
     }
 
+    val only = businesses.data?.singleOrNull()?.takeIf { !canGoBack }
+    var openedOnly by remember(uid) { mutableStateOf(false) }
+    LaunchedEffect(only?.id) {
+        // Once: if it fails, the card and the error stay here to try again.
+        if (only != null && !openedOnly && router.screen == Route.ChooseBusiness) {
+            openedOnly = true
+            chosen = only.id
+            open(only.id)
+        }
+    }
+
     Screen(
         top = {
             if (canGoBack) TopBar("Choose business")
@@ -111,7 +128,7 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         },
         spacing = 12.dp,
     ) {
-        Text("One login can open more than one business. Records of each business stay separate.", style = ts(15, 400, Wy.Muted))
+        Text("Choose the business to open.", style = ts(15, 400, Wy.Muted))
         openError?.let { FieldError(it) }
         QueryView(if (needsFirstBusiness) businesses.copy(data = null, loading = true) else businesses, loading = {
             SkeletonList(3, Modifier.testTag("business-loading"), circle = 48.dp)
@@ -122,7 +139,8 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
                         if (!opening) { chosen = b.id; open(b.id) }
                     }
                 }
-                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
+                // Staff of another yard may still set up their own, once.
+                if (!opening && !items.hasOwnBusiness()) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
             }
         }
     }
@@ -167,11 +185,11 @@ private val munnChoices = listOf(
 private fun setupSchema(askPhone: Boolean) = schema {
     required("name", "Type the business name.")
     if (askPhone) rule("phone") { v -> phoneRule(v.string("phone")) }
-    required("warehouse", "Name your first warehouse.")
     required("city", "Type the city.")
+    required("address", "Type the office address.")
 }
 
-/** First business is a root screen; additional businesses are opened from the business picker. */
+/** Setup step 1. A new owner lands here; staff without a business of their own come from the picker. */
 @Composable
 fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
@@ -181,20 +199,27 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
     var preparingLogo by remember { mutableStateOf(false) }
     var logoError by remember { mutableStateOf<String?>(null) }
     Form(
-        defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0, "phone" to "", "logo" to null),
+        defaultValues = mapOf("name" to "", "city" to "", "address" to "", "kgPerMunn" to 40.0, "phone" to "", "logo" to null),
         schema = remember(needsPhone) { setupSchema(needsPhone) },
         onSubmit = {
             if (preparingLogo) return@Form
             if (needsPhone) auth.setPhone(data.string("phone"))
-            auth.createBusiness(data.string("name"), data.string("warehouse"), data.string("city"), data.get("kgPerMunn"), data.get("logo"))
+            auth.createBusiness(
+                NewBusiness(data.string("name"), data.string("city"), data.string("address"), data.get("kgPerMunn"), data.get("logo")),
+            )
+            // Step 2 opens on top of Home, so going back shows the setup list.
             router.reset(Route.Home)
+            router.push(Route.SetUpWarehouse)
         },
     ) {
         val logo = register<String?>("logo")
         Screen(
             top = {
-                if (canGoBack) TopBar("Create a new business")
-                else TabHeader("Set up your business") { if (!loading) LogoutAction() }
+                Column {
+                    if (canGoBack) TopBar("Create a new business")
+                    else TabHeader("Set up your business") { if (!loading) LogoutAction() }
+                    StepHeader(1, 3, "Business details")
+                }
             },
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             spacing = 16.dp,
@@ -205,12 +230,11 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                         summarizeFields = true,
                     )
                     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                        PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, enabled = !preparingLogo, loading = loading)
+                        PrimaryButton("Next", submit, Modifier.weight(1f), ButtonSize.Hero, enabled = !preparingLogo, loading = loading)
                     }
                 }
             },
         ) {
-            if (!canGoBack) Text("Add your business details to get started.", style = WyType.Muted)
             Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                 FieldLabel("Language")
                 LanguageTabs(Modifier.fillMaxWidth())
@@ -224,10 +248,8 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             )
             TextInput(register("name"), "Business name")
             if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))
-                TextInput(register("city"), "City", Modifier.weight(1f))
-            }
+            TextInput(register("city"), "City")
+            TextInput(register("address"), "Office address", placeholder = "Shop, street, area")
             SelectField(
                 register<Double>("kgPerMunn"), "1 munn is", "How heavy is 1 munn?", munnChoices,
                 showPicture = false,

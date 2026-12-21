@@ -166,7 +166,6 @@ enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn +
 @Immutable
 data class Pickup(
     val id: String,
-    val labourerId: String,
     val workshopId: String,
     val kg: Double,
     val ratePerMunn: Long,
@@ -176,6 +175,9 @@ data class Pickup(
     val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
     val slipPhotos: Int get() = photos.size
 }
+
+/** Labourers of one stock in collect together: each is paid for an equal share of the weight. */
+fun List<Pickup>.kgShare(labourers: Int): Double = sumOf { it.kg } / labourers.coerceAtLeast(1)
 
 @Immutable
 data class Cost(val label: String, val amount: Long)

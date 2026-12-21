@@ -93,7 +93,9 @@ class WarehousePhotoTest {
             }
         }
         with(Ui(t, "warehouse-photo")) {
-            tap("Add warehouse")
+            // Warehouses exist, so only the top-bar plus adds one.
+            t.onNodeWithText("Add warehouse").assertDoesNotExist()
+            t.onNodeWithContentDescription("Add warehouse").performClick()
             see("Warehouse name")
             val picker = t.onNodeWithTag("warehouse-photo-picker")
             val circle = picker.fetchSemanticsNode()
@@ -109,6 +111,11 @@ class WarehousePhotoTest {
             }
             fun expectAction(action: String) {
                 t.waitUntil(8000) { t.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty() }
+            }
+            fun editWarehouse() {
+                t.onNodeWithContentDescription("More actions").performClick()
+                tap("Edit warehouse")
+                expectAction("Change photo")
             }
             openPhoto()
             tap("Choose from gallery")
@@ -140,8 +147,7 @@ class WarehousePhotoTest {
             shot("specific-warehouse-photo")
             detail.performClick()
             t.onNodeWithContentDescription("Close").performClick()
-            tap("Edit")
-            see("Edit warehouse")
+            editWarehouse()
             expectAction("Change photo")
             t.onNodeWithText("Opening stock").assertDoesNotExist()
             choice = uri(secondPhoto)
@@ -167,8 +173,7 @@ class WarehousePhotoTest {
             assertEquals(created.stockKg, updated.stockKg, 0.01)
             assertEquals(before.size + 1, runBlocking { repo.warehouses().first().size })
             detail.assertIsDisplayed()
-            tap("Edit")
-            see("Edit warehouse")
+            editWarehouse()
             openPhoto()
             tap("Remove photo")
             expectAction("Add photo")

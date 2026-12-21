@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.kgShare
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Person
@@ -114,6 +115,7 @@ object Postings {
 
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        if (d.labourerIds.isEmpty()) throw UserError("Choose at least one labourer")
         notFuture(d.date)
         val kg = d.pickups.sumOf { it.kg }
         val deltas = mutableMapOf<String, PersonDelta>()
@@ -121,14 +123,15 @@ object Postings {
         d.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
             val bill = list.sumOf { it.bill }
             deltas[wid] = (deltas[wid] ?: PersonDelta()) + PersonDelta(balance = -bill, advanceUsed = bill)
-            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", plural(list.map { it.labourerId }.distinct().size, "labourer"), -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
+            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", plural(d.labourerIds.size, "labourer"), -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
         }
         var wages = 0L
-        d.pickups.groupBy { it.labourerId }.forEach { (lid, list) ->
-            val wage = people[lid]?.wageFor(list.sumOf { it.kg }, kgPerMunn) ?: 0L
+        val share = d.pickups.kgShare(d.labourerIds.size)
+        d.labourerIds.forEach { lid ->
+            val wage = people[lid]?.wageFor(share, kgPerMunn) ?: 0L
             wages += wage
             deltas[lid] = (deltas[lid] ?: PersonDelta()) + PersonDelta(balance = wage, wagesEarned = wage)
-            lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(list.sumOf { it.kg }), wage, Measure.Balance)
+            lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(share), wage, Measure.Balance)
         }
         val bills = d.pickups.sumOf { it.bill }
         val costs = d.costs.sumOf { it.amount }
@@ -144,7 +147,7 @@ object Postings {
             average = mapOf(warehouse.id to blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills.toDouble())), cash = -costs,
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
-                "pickups" to d.pickups.map { mapOf("labourerId" to it.labourerId, "workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
+                "pickups" to d.pickups.map { mapOf("workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
                 "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
                 "labourerIds" to d.labourerIds, "note" to d.note,
             ),

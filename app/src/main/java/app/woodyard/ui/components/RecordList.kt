@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,5 +46,6 @@ internal fun <T> RecordList(
                 row(value, index == rows.lastIndex)
             }
         }
+        item(key = "bar-space", contentType = "bar-space") { Spacer(Modifier.height(LocalBottomBarSpace.current)) }
     }
 }
