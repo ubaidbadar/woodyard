@@ -75,8 +75,8 @@ class PdfExportTest {
         var remoteReads = 0
         val auth = object : AuthRepository by SampleRepository() {
             override suspend fun businessLogo(businessId: String, photoId: String): ByteArray {
-                assertEquals(business.id, businessId)
-                assertEquals(business.logoPhotoId, photoId)
+                assertEquals(this@PdfExportTest.business.id, businessId)
+                assertEquals(this@PdfExportTest.business.logoPhotoId, photoId)
                 remoteReads++
                 return sampleLogo()
             }

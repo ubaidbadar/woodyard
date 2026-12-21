@@ -217,6 +217,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Balance before using the app" to "ایپ سے پہلے کا حساب",
     "Business name" to "کاروبار کا نام",
     "Business logo (optional)" to "کاروبار کا لوگو (اختیاری)",
+    "Logo" to "لوگو",
     "Upload logo" to "لوگو اپ لوڈ کریں",
     "Change logo" to "لوگو بدلیں",
     "Remove logo" to "لوگو ہٹائیں",

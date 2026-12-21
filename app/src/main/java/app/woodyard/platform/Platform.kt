@@ -180,9 +180,14 @@ fun usePhotoPicker(
 
 /** Returns a function that opens the camera; [onTaken] gets the saved photo's id. */
 @Composable
-fun useCamera(onTaken: (String) -> Unit): () -> Unit {
+fun useCamera(
+    logo: Boolean = false,
+    onSaving: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onTaken: (String) -> Unit,
+): () -> Unit {
     val context = LocalContext.current
-    val save = rememberSavePhoto(onSaved = onTaken)
+    val save = rememberSavePhoto(logo, onSaving, onFailed, onTaken)
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         pending?.let { if (ok) save(it.toUri()) }

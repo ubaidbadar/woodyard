@@ -16,12 +16,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -32,6 +30,7 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.FieldLabel
@@ -151,7 +150,8 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
             },
         ) {
             // Photo on top, centred (rehan), then the fields at full width.
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PhotoCircle() }
+            val photo = register<String?>("photo")
+            PhotoCircle(photo.value, photo.onChange)
             TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             if (!isWorkshop) TypeChips()
@@ -164,28 +164,6 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
                 if (personId == null) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
             }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
-        }
-    }
-}
-
-/** Round dashed photo button; shows the photo once one is chosen (tap again to change it). */
-@Composable
-private fun FormScope.PhotoCircle() {
-    val photo = register<String?>("photo")
-    AddPhoto({ photo.value = it }) { open ->
-        val id = photo.value
-        if (id != null) {
-            PhotoThumb(id, Modifier.size(88.dp).press(onClick = open), CircleShape)
-        } else {
-            Column(
-                Modifier.size(88.dp).clip(CircleShape).background(Wy.Card)
-                    .dashedBorder(Wy.Primary, 44.dp, 2.dp).press(onClick = open),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            ) {
-                WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
-                Text("Photo", style = ts(13, 600, Wy.Primary700))
-            }
         }
     }
 }
