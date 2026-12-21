@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.horizontalScroll
@@ -115,7 +116,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
 @Composable
 private fun FormScope.MethodChips() {
     val method = register<PayMethod>("method")
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Paid by")
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PayMethod.entries.forEach { m -> Chip(m.label, method.value == m, { method.value = m }) }

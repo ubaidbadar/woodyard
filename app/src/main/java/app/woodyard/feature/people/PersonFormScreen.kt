@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
@@ -100,18 +101,27 @@ private fun FormValues.openingBalance(main: PersonType): Long {
 /**
  * Add or edit a person: photo, name, phone, type, city. Everything else is under "More details".
  * With [workshop] it is the workshop form: no type choice, and its address and price are asked up front.
+ * [preset] is the type already ticked for a new person (setup asks for labour).
  */
 @Composable
-fun PersonFormScreen(personId: String?, workshop: Boolean = false) {
+fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: PersonType? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
     val existing = useLive(personId) { repo.person(personId.orEmpty()) }
     val isWorkshop = workshop || existing.data?.type == PersonType.Workshop
-    val noun = if (isWorkshop) "workshop" else "person"
+    val noun = when {
+        isWorkshop -> "workshop"
+        preset == PersonType.Labourer -> "labourer"
+        else -> "person"
+    }
     if (personId != null && existing.loading) return SkeletonScreen("Edit $noun") { SkeletonForm(5) }
 
     Form(
-        defaultValues = existing.data.asValues() + (if (isWorkshop) mapOf("types" to setOf(PersonType.Workshop)) else emptyMap()),
+        defaultValues = existing.data.asValues() + when {
+            isWorkshop -> mapOf("types" to setOf(PersonType.Workshop))
+            personId == null && preset != null -> mapOf("types" to setOf(preset))
+            else -> emptyMap()
+        },
         schema = schema {
             required("name", "Type a name")
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
@@ -190,7 +200,7 @@ private fun FormScope.CnicPhoto() {
 @Composable
 private fun FormScope.TypeChips() {
     val types = register<Set<PersonType>>("types")
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Type (choose one or more)", required = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             typeChoices.forEach { t ->
@@ -242,7 +252,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
             }
         }
         val opening = register<Opening>("opening")
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             FieldLabel("Balance before using the app")
             SegmentedTabs(Opening.entries.map { it to it.label }, opening.value, opening.onChange)
         }

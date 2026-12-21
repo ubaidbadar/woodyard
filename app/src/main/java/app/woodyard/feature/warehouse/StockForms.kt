@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,7 +168,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
             WarehouseField("warehouseId", "Warehouse", warehouses, warehouseId, prefix = "App says")
             WeightFields("You counted")
             Difference(warehouses)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                 FieldLabel("Reason")
                 val reason = register<String>("reason")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

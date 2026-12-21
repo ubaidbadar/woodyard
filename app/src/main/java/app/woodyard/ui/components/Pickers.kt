@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,7 @@ fun PickButton(
 
 /** One big row in a sheet. Chosen = green tint, green border, tick. */
 @Composable
-fun SheetRow(choice: Choice<*>, selected: Boolean, onClick: () -> Unit) {
+fun SheetRow(choice: Choice<*>, selected: Boolean, multiple: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -117,7 +118,7 @@ fun SheetRow(choice: Choice<*>, selected: Boolean, onClick: () -> Unit) {
             Text(choice.title, style = ts(15, if (selected) 700 else 600))
             if (choice.subtitle != null) Text(choice.subtitle, style = WyType.Muted)
         }
-        RadioDot(selected)
+        if (multiple) CheckBox(selected) else RadioDot(selected)
     }
 }
 
@@ -126,6 +127,7 @@ fun SheetRow(choice: Choice<*>, selected: Boolean, onClick: () -> Unit) {
 fun SheetAddRow(text: String, onClick: () -> Unit) {
     Row(
         Modifier
+            .padding(top = WySize.AddGap)
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .dashedBorder(Wy.Primary, 14.dp)
@@ -156,22 +158,65 @@ fun <T> ChoiceSheet(
     onAdd: () -> Unit = {},
     footer: String? = null,
 ) {
+    Sheet(title, onClose) {
+        ChoiceRows(choices, searchHint) { c -> SheetRow(c, c.value == selected) { onPick(c.value); onClose() } }
+        if (addLabel != null) SheetAddRow(addLabel) { onClose(); onAdd() }
+        if (footer != null) Text(footer, style = WyType.Muted)
+    }
+}
+
+/** The rows of a sheet; a long list gets a search box and city chips above it. */
+@Composable
+private fun <T> ChoiceRows(choices: List<Choice<T>>, searchHint: String, row: @Composable (Choice<T>) -> Unit) {
     var query by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
     val groups = remember(choices) { choices.mapNotNull { it.group }.distinct() }
     val long = choices.size > 6 || groups.size > 1
 
-    Sheet(title, onClose) {
-        if (long) SheetSearch(query, { query = it }, searchHint)
-        if (long && groups.size > 1) {
-            ChipRow(listOf<Pair<String?, String>>(null to "All cities") + groups.map { it to it }, group, { group = it })
+    if (long) SheetSearch(query, { query = it }, searchHint)
+    if (long && groups.size > 1) {
+        ChipRow(listOf<Pair<String?, String>>(null to "All cities") + groups.map { it to it }, group, { group = it })
+    }
+    choices
+        .filter { group == null || it.group == group }
+        .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.orEmpty().contains(query, true) }
+        .forEach { row(it) }
+}
+
+/** Like [SelectField] for more than one: the sheet stays open while ticking, "Done" closes it. */
+@Composable
+fun <T> MultiSelectField(
+    field: Field<List<T>>,
+    label: String,
+    sheetTitle: String,
+    choices: List<Choice<T>>,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Choose",
+    addLabel: String? = null,
+    onAdd: () -> Unit = {},
+    searchHint: String = "Search name or phone",
+) {
+    val chosen = choices.filter { it.value in field.value }
+    LabeledField(label, modifier, field.error, null, field.required) {
+        Overlay(
+            trigger = { tools ->
+                PickButton(
+                    if (chosen.isEmpty()) placeholder else chosen.joinToString { it.title }, tools.show,
+                    subtitle = if (chosen.size > 1) "${chosen.size} chosen" else chosen.firstOrNull()?.subtitle,
+                    error = field.error != null, placeholder = chosen.isEmpty(),
+                )
+            },
+        ) { tools ->
+            Sheet(sheetTitle, tools.hide) {
+                ChoiceRows(choices, searchHint) { c ->
+                    SheetRow(c, c.value in field.value, multiple = true) {
+                        field.value = if (c.value in field.value) field.value - c.value else field.value + c.value
+                    }
+                }
+                if (addLabel != null) SheetAddRow(addLabel) { tools.hide(); onAdd() }
+                PrimaryButton("Done", tools.hide, Modifier.fillMaxWidth(), size = ButtonSize.Block)
+            }
         }
-        choices
-            .filter { group == null || it.group == group }
-            .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.orEmpty().contains(query, true) }
-            .forEach { c -> SheetRow(c, c.value == selected) { onPick(c.value); onClose() } }
-        if (addLabel != null) SheetAddRow(addLabel) { onClose(); onAdd() }
-        if (footer != null) Text(footer, style = WyType.Muted)
     }
 }
 

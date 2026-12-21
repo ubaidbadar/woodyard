@@ -2,32 +2,22 @@ package app.woodyard.platform
 
 import androidx.core.content.edit
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
-import android.net.Uri
-import android.os.Build
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.Font
@@ -36,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.woodyard.R
 
 /*
- * The only file that touches Android APIs. Everything else in the app is plain Compose,
+ * Android APIs stay in this `platform` package. Everything else in the app is plain Compose,
  * so the screens can also be previewed and tested on a desktop JVM.
  */
 
@@ -59,6 +49,7 @@ fun SystemBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enable
 /**
  * Photos are kept as small encoded images on the phone (`files/photos/<id>.jpg`), so they show at
  * once and offline. The repository also copies them to the database (see `PhotoThumb`).
+ * The file name stays `.jpg` for old photos; the bytes can be JPEG, PNG or WebP.
  */
 object PhotoFiles {
     private var dir: File? = null
@@ -79,127 +70,9 @@ object PhotoFiles {
     fun newId() = "ph_" + UUID.randomUUID().toString().replace("-", "").take(20)
 }
 
-/** JPEG or PNG bytes to a picture for Compose. */
+/** JPEG, PNG or WebP bytes to a picture for Compose. */
 fun decodePhoto(bytes: ByteArray): ImageBitmap? =
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-
-/** Longest side 1280 px, JPEG ~70%: a slip stays readable at about 150 KB (Firestore allows 1 MB). */
-private fun shrink(context: Context, uri: Uri, logo: Boolean = false): ByteArray? = runCatching {
-    val maxSide = if (logo) LOGO_SIDE else MAX_SIDE
-    val bitmap = if (Build.VERSION.SDK_INT >= 28) {
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-            val (w, h) = info.size.width to info.size.height
-            val scale = minOf(1f, maxSide.toFloat() / maxOf(w, h))
-            decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-    } else {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: return null
-    }
-    if (logo) return@runCatching encodeBusinessLogo(bitmap)
-    var quality = 72
-    var out: ByteArray
-    do {
-        out = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
-        quality -= 12
-    } while (out.size > 700_000 && quality > 30)
-    out
-}.getOrNull()
-
-private const val MAX_SIDE = 1280
-private const val LOGO_SIDE = 384
-
-/** Keep logo proportions, edges and transparency. At 384px PNG stays below Firestore's limit. */
-internal fun encodeBusinessLogo(bitmap: Bitmap): ByteArray? {
-    val scale = minOf(1f, LOGO_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height))
-    val resized = if (scale == 1f) bitmap else Bitmap.createScaledBitmap(
-        bitmap, (bitmap.width * scale).toInt().coerceAtLeast(1),
-        (bitmap.height * scale).toInt().coerceAtLeast(1), true,
-    )
-    return ByteArrayOutputStream().use { output ->
-        if (resized.compress(Bitmap.CompressFormat.PNG, 100, output)) {
-            output.toByteArray().takeIf { it.isNotEmpty() && it.size <= 700_000 }
-        } else null
-    }
-}
-
-/** Shrinks the picked photo, saves it on the phone and hands back its id. */
-@Composable
-private fun rememberSavePhoto(
-    logo: Boolean = false,
-    onSaving: (Boolean) -> Unit = {},
-    onFailed: () -> Unit = {},
-    onSaved: (String) -> Unit,
-): (Uri) -> Unit {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val latest by rememberUpdatedState(onSaved)
-    val saving by rememberUpdatedState(onSaving)
-    val failed by rememberUpdatedState(onFailed)
-    return { uri ->
-        saving(true)
-        scope.launch {
-            try {
-                val id = withContext(Dispatchers.IO) {
-                    runCatching {
-                        shrink(context, uri, logo)?.let { bytes ->
-                            val id = PhotoFiles.newId()
-                            PhotoFiles.write(id, bytes)
-                            id.takeIf { !logo || PhotoFiles.read(id)?.isNotEmpty() == true }
-                        }
-                    }.getOrNull()
-                }
-                if (id != null) latest(id) else failed()
-            } finally {
-                saving(false)
-            }
-        }
-    }
-}
-
-/** Returns a function that opens the phone's photo picker; [onPicked] gets the saved photo's id. */
-@Composable
-fun usePhotoPicker(
-    logo: Boolean = false,
-    onSaving: (Boolean) -> Unit = {},
-    onFailed: () -> Unit = {},
-    onPicked: (String) -> Unit,
-): () -> Unit {
-    val save = rememberSavePhoto(logo, onSaving, onFailed, onPicked)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
-        if (uri != null) save(uri)
-    }
-    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-}
-
-/** Returns a function that opens the camera; [onTaken] gets the saved photo's id. */
-@Composable
-fun useCamera(
-    logo: Boolean = false,
-    onSaving: (Boolean) -> Unit = {},
-    onFailed: () -> Unit = {},
-    onTaken: (String) -> Unit,
-): () -> Unit {
-    val context = LocalContext.current
-    val save = rememberSavePhoto(logo, onSaving, onFailed, onTaken)
-    var pending by rememberSaveable { mutableStateOf<String?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        pending?.let { if (ok) save(it.toUri()) }
-        pending = null
-    }
-    return {
-        val file = File(context.cacheDir, "camera").apply { mkdirs() }.let { File(it, "shot.jpg") }
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
-        pending = uri.toString()
-        launcher.launch(uri)
-    }
-}
 
 /** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */
 @Composable

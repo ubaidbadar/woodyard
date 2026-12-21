@@ -47,6 +47,7 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
+import app.woodyard.feature.auth.BusinessTitle
 import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -69,7 +70,6 @@ import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -126,10 +126,7 @@ internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions
         Modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            WyLogo(34.dp)
-            Text(tr("WoodYard"), style = WyType.TopBar)
-        }
+        BusinessTitle(Modifier.weight(1f))
         actions()
     }
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +42,7 @@ fun FormValues.weightField() = if (get<WeightUnit>("unit") == WeightUnit.Kg) "kg
 @Composable
 fun FormScope.WeightFields(label: String, extra: (@Composable RowScope.() -> Unit)? = null) {
     val unit = register<WeightUnit>("unit")
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel(label, required = register<String>("munn").required || register<String>("kg").required)
         SegmentedTabs(WeightUnit.entries.map { it to it.label }, unit.value, unit.onChange)
     }

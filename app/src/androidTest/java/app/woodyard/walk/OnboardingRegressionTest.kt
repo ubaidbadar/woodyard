@@ -83,12 +83,12 @@ class OnboardingRegressionTest {
         val router = Router(Route.More)
         t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
         with(Ui(t, "session")) {
-            see("Businesses")
-            tap("Businesses")
+            see("Switch business")
+            tap("Switch business")
             see("Choose business")
             t.onNodeWithContentDescription("Back").assertIsDisplayed()
             t.runOnIdle { router.back() }
-            see("Businesses")
+            see("Switch business")
             tap("Log out")
             see("Log out?")
             val cancel = t.onAllNodesWithText("Cancel").fetchSemanticsNodes().last()
@@ -97,7 +97,7 @@ class OnboardingRegressionTest {
             shot("logout-confirmation")
             tap("Cancel")
             gone("Log out?")
-            see("Businesses")
+            see("Switch business")
             tap("Log out")
             see("Log out?")
             tap("Log out")
@@ -175,7 +175,7 @@ class OnboardingRegressionTest {
         val router = Router(Route.More)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         with(Ui(t, "additional-business")) {
-            tap("Businesses")
+            tap("Switch business")
             see("Choose business")
             tap("Create a new business")
             see("Business name")
@@ -193,7 +193,7 @@ class OnboardingRegressionTest {
             gone("Business name")
             assertEquals("b1", repo.business.value?.id)
             t.onNodeWithContentDescription("Back").performClick()
-            see("Businesses")
+            see("Switch business")
             assertEquals(Route.More, router.root)
         }
     }
@@ -292,6 +292,19 @@ class OnboardingRegressionTest {
             choice = uri
             openLogo()
             tap("Choose from gallery")
+            see("Use photo")
+            shot("crop-logo")
+            tap("Cancel")
+            gone("Use photo")
+            expectLogoAction("Upload logo")
+            fun usePhoto() {
+                see("Use photo")
+                tap("Use photo")
+                gone("Use photo")
+            }
+            openLogo()
+            tap("Choose from gallery")
+            usePhoto()
             expectLogoAction("Change logo")
             gone("Could not read the logo. Choose it again.")
             openLogo()
@@ -300,15 +313,19 @@ class OnboardingRegressionTest {
             gone("Remove logo")
             openLogo()
             tap("Choose from gallery")
+            usePhoto()
             expectLogoAction("Change logo")
             openLogo()
             see("Remove logo")
             tap("Choose from gallery")
-            t.waitForIdle()
+            usePhoto()
             expectLogoAction("Change logo")
             shot("selected-logo")
-            type("Your phone number", "0301 7654321")
+            val nameTop = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            val phoneTop = t.onNodeWithContentDescription("Your phone number", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
+            assertTrue("Phone comes after the business name", nameTop < phoneTop)
             type("Business name", "Logo Yard")
+            type("Your phone number", "0301 7654321")
             type("First warehouse", "Main warehouse")
             type("City", "Lahore")
             tap("Start")
@@ -318,8 +335,11 @@ class OnboardingRegressionTest {
             val id = checkNotNull(business.logoPhotoId)
             val bytes = checkNotNull(PhotoFiles.read(id))
             val restored = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            assertEquals(384, restored.width)
-            assertEquals(192, restored.height)
+            // 768 x 384 picture: the middle square (384) is shrunk to 300.
+            assertEquals(300, restored.width)
+            assertEquals(300, restored.height)
+            val header = String(bytes, 0, 16, Charsets.ISO_8859_1)
+            if (android.os.Build.VERSION.SDK_INT >= 30) assertTrue("Saved as WebP", "WEBP" in header)
             assertEquals(0, Color.alpha(restored.getPixel(0, 0)))
             restored.recycle()
             assertEquals(id, runBlocking { repo.businesses().first().single { it.id == business.id }.logoPhotoId })
@@ -355,9 +375,18 @@ class OnboardingRegressionTest {
             gone("Let us get started")
             gate.complete(Unit)
             see("Let us get started")
-            see("Add workshops")
-            gone("Add workshops and labourers")
-            tap("Add workshops")
+            see("Add labour")
+            gone("Add workshops")
+            gone("All saved")
+            gone("No stock yet")
+            tap("Add labour")
+            type("Name", "Bashir", touch = true)
+            pickCity("Lahore")
+            tap("Save")
+            gone("You can edit later")
+            see("Total sawdust in stock")
+            // A workshop with an advance still records the money.
+            t.runOnIdle { router.push(Route.WorkshopForm()) }
             type("Name", "Ali Workshop", touch = true)
             tap("Choose city")
             tap("Add new city")
@@ -376,8 +405,8 @@ class OnboardingRegressionTest {
             gone("Advance given now")
             see("Total sawdust in stock")
         }
-        val saved = runBlocking { repo.people().first().single() }
-        assertEquals(PersonType.Workshop, saved.type)
+        val saved = runBlocking { repo.people().first().single { it.type == PersonType.Workshop } }
+        assertTrue(runBlocking { repo.people().first().any { PersonType.Labourer in it.types } })
         assertEquals("Kasur", saved.city)
         assertEquals("Ali", saved.fatherName)
         assertEquals("Main road", saved.area)
@@ -401,8 +430,10 @@ class OnboardingRegressionTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "skip-onboarding")
         with(ui) {
-            see("Add workshops")
-            tap("Skip for now")
+            see("Add labour")
+            see("Test Yard")
+            gone("All saved")
+            tap("Skip")
             see("Total sawdust in stock")
             gone("Let us get started")
             t.runOnIdle { router.push(Route.Settings) }

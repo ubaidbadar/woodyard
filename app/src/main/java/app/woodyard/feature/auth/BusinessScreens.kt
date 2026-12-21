@@ -31,6 +31,7 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.navigation.Route
+import app.woodyard.platform.PhotoKind
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
@@ -57,6 +58,7 @@ import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import kotlinx.coroutines.launch
@@ -161,15 +163,10 @@ private val munnChoices = listOf(
     Choice(37.32, "37.32 kg", "Old munn", icon = WyIcons.Trend, tone = Tones.Green),
 )
 
-private val setupSchema = schema {
+/** Rules in the same order as the boxes. Google sign-ups are also asked for a phone. */
+private fun setupSchema(askPhone: Boolean) = schema {
     required("name", "Type the business name.")
-    required("warehouse", "Name your first warehouse.")
-    required("city", "Type the city.")
-}
-
-private val setupWithPhoneSchema = schema {
-    rule("phone") { v -> phoneRule(v.string("phone")) }
-    required("name", "Type the business name.")
+    if (askPhone) rule("phone") { v -> phoneRule(v.string("phone")) }
     required("warehouse", "Name your first warehouse.")
     required("city", "Type the city.")
 }
@@ -185,7 +182,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
     var logoError by remember { mutableStateOf<String?>(null) }
     Form(
         defaultValues = mapOf("name" to "", "warehouse" to "", "city" to "", "kgPerMunn" to 40.0, "phone" to "", "logo" to null),
-        schema = if (needsPhone) setupWithPhoneSchema else setupSchema,
+        schema = remember(needsPhone) { setupSchema(needsPhone) },
         onSubmit = {
             if (preparingLogo) return@Form
             if (needsPhone) auth.setPhone(data.string("phone"))
@@ -214,19 +211,19 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             },
         ) {
             if (!canGoBack) Text("Add your business details to get started.", style = WyType.Muted)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                 FieldLabel("Language")
                 LanguageTabs(Modifier.fillMaxWidth())
             }
-            if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
             PhotoCircle(
                 logo.value, logo.onChange, Modifier.testTag("business-logo-preview"),
-                logo = true, enabled = !loading, busy = preparingLogo, error = logoError,
+                kind = PhotoKind.Logo, enabled = !loading, busy = preparingLogo, error = logoError,
                 onSaving = { preparingLogo = it; if (it) logoError = null },
                 onFailed = { logoError = "Could not read the logo. Choose it again." },
                 onRemove = { logo.value = null; logoError = null },
             )
             TextInput(register("name"), "Business name")
+            if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))
                 TextInput(register("city"), "City", Modifier.weight(1f))

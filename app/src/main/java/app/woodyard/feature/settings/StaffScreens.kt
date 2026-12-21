@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -143,7 +144,7 @@ fun StaffPermissionsScreen(staffId: String) {
 private fun PresetTabs(m: StaffMember) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Start from")
         SegmentedTabs(
             listOf<Pair<Role?, String>>(Role.Assistant to "Assistant", Role.Manager to "Manager", null to "Custom"),
@@ -266,7 +267,7 @@ fun AddStaffScreen() {
 /** Assistant or Manager: fills their switches (same presets as the web). */
 @Composable
 private fun RoleTabs(field: Field<Role>) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Start from")
         SegmentedTabs(listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value, field.onChange, height = 44.dp, fontSize = 15)
     }
@@ -276,7 +277,7 @@ private fun RoleTabs(field: Field<Role>) {
 private fun WarehouseChips(field: Field<List<String>>) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Warehouses they can use", required = true)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             warehouses.forEach { w ->

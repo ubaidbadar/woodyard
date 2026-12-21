@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -158,9 +159,12 @@ fun DashedButton(
     background: Color = Color.Transparent,
     center: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    /** 0 only when the button sits right under its own label. */
+    gap: Dp = WySize.AddGap,
 ) {
     Row(
         modifier
+            .padding(top = gap)
             .fillMaxWidth()
             .height(height)
             .background(background, androidx.compose.foundation.shape.RoundedCornerShape(radius))
