@@ -19,6 +19,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.DetailIdentity
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -33,16 +34,16 @@ import app.woodyard.util.Fmt
 /** Common detail identity, with the existing avatar/photo and typography. */
 @Composable
 fun PersonDetailHeader(person: Person, showType: Boolean = true) {
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        val photo = person.photo
-        if (photo != null) PhotoThumb(photo, Modifier.size(56.dp), CircleShape)
-        else Avatar(Fmt.initials(person.name), person.type.tone, 56.dp, 20)
-        Column(Modifier.weight(1f)) {
-            Text(person.name, style = ts(20, 800))
-            Text(listOf(if (showType) person.types.joinToString(", ") { tr(it.label) } else "", person.city, person.phone)
-                .filter { it.isNotBlank() }.joinToString(" · "), style = WyType.Muted)
-        }
-    }
+    DetailIdentity(
+        name = person.name,
+        subtitle = listOf(if (showType) person.types.joinToString(", ") { tr(it.label) } else "", person.city, person.phone)
+            .filter { it.isNotBlank() }.joinToString(" · "),
+        leading = {
+            val photo = person.photo
+            if (photo != null) PhotoThumb(photo, Modifier.size(56.dp), CircleShape)
+            else Avatar(Fmt.initials(person.name), person.type.tone, 56.dp, 20)
+        },
+    )
 }
 
 internal fun LedgerLine.isWagesEarned() =

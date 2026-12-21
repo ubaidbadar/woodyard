@@ -242,6 +242,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Reminders -> RemindersScreen()
         is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
         Route.AddWarehouse -> AddWarehouseScreen()
+        is Route.EditWarehouse -> AddWarehouseScreen(route.warehouseId)
         is Route.MoveStock -> MoveStockScreen(route.fromId)
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
         Route.Settings -> SettingsScreen()

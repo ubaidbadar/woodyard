@@ -17,10 +17,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +39,9 @@ import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.useLive
+import app.woodyard.feature.common.DetailIdentity
+import app.woodyard.feature.common.PhotoThumb
+import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
@@ -66,9 +73,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-private fun WarehousesHeader() {
+private fun WarehousesHeader(title: String = "Warehouses") {
     val router = LocalRouter.current
-    TopBar("Warehouses") {
+    TopBar(title) {
         if (can(Permission.ManageStaff)) IconButton(WyIcons.Plus, "Add warehouse", { router.push(Route.AddWarehouse) }, color = Wy.Text)
     }
 }
@@ -125,7 +132,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
     val share = if (total > 0) w.stockKg / total else 0.0
     Card(onClick = onClick, padding = PaddingValues(16.dp), spacing = 12.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconCircle(WyIcons.Warehouse, Tones.Green, 44.dp, 22.dp)
+            WarehousePhoto(w, 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(w.name, style = ts(16, 600))
                 Text("${w.city} · In charge ${w.inCharge ?: "nobody"}", style = WyType.Muted)
@@ -153,10 +160,14 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 @Composable
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
-    TabScreen(header = { WarehousesHeader() }) {
-        CityChips(warehouseId)
-        QueryView(useLive(warehouseId) { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
-            val w = list.firstOrNull { it.id == warehouseId } ?: return@QueryView
+    TabScreen(header = { WarehousesHeader("Warehouse") }) {
+        QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton(stats = true) }) { list ->
+            val w = list.firstOrNull { it.id == warehouseId }
+            if (w == null) {
+                EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.")
+                return@QueryView
+            }
+            CityChips(list, warehouseId)
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 DetailCards(w)
                 if (can(Permission.MoveStock) || can(Permission.ManageStaff)) WarehouseActions(w)
@@ -168,13 +179,27 @@ fun WarehouseDetailScreen(warehouseId: String) {
 }
 
 @Composable
-private fun CityChips(current: String) {
-    val repo = useRepo()
+private fun CityChips(list: List<Warehouse>, current: String) {
     val router = LocalRouter.current
-    val list = useLive { repo.warehouses() }.data.orEmpty()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         list.forEach { w -> Chip(w.city, w.id == current, { if (w.id != current) router.replace(Route.WarehouseDetail(w.id)) }) }
     }
+}
+
+/** Keep the warehouse icon for old records and use the existing round photo thumbnail when available. */
+@Composable
+private fun WarehousePhoto(w: Warehouse, size: Dp, detail: Boolean = false) {
+    val photo = w.photo
+    if (photo == null) {
+        IconCircle(WyIcons.Warehouse, Tones.Green, size, size / 2)
+        return
+    }
+    val modifier = Modifier.size(size).testTag(if (detail) "warehouse-detail-photo-${w.id}" else "warehouse-list-photo-${w.id}")
+    if (detail) {
+        PhotoViewer(photo, w.name) { open ->
+            PhotoThumb(photo, modifier.press(onClick = open), CircleShape)
+        }
+    } else PhotoThumb(photo, modifier, CircleShape)
 }
 
 /** Name, address (opens the map), then stock numbers as white cards like "Cash in hand" on Home. */
@@ -187,10 +212,12 @@ private fun DetailCards(w: Warehouse) {
         else -> null
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            listOf(w.name, w.address).filter { it.isNotBlank() }.joinToString(" · ") + if (maps != null) " · Map" else "",
-            if (maps != null) Modifier.press { runCatching { uri.openUri(maps) } } else Modifier,
-            style = ts(14, 500, Wy.Muted),
+        DetailIdentity(
+            name = w.name,
+            subtitle = listOf(w.city, w.address).filter { it.isNotBlank() }.distinct().joinToString(" · ") +
+                if (maps != null) " · Map" else "",
+            leading = { WarehousePhoto(w, 56.dp, detail = true) },
+            onSubtitleClick = maps?.let { link -> { runCatching { uri.openUri(link) }; Unit } },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             NoteCard("In stock · ${w.city}", Fmt.munn(w.stockKg, unit = false), "munn", "= ${Fmt.num(w.stockKg)} kg", Modifier.weight(1f))
@@ -211,7 +238,7 @@ private fun WarehouseActions(w: Warehouse) {
             ActionTile("Move", WyIcons.Move, Modifier.weight(1f)) { router.push(Route.MoveStock(w.id)) }
             ActionTile("Correct", WyIcons.Trend, Modifier.weight(1f)) { router.push(Route.StockCorrection(w.id)) }
         }
-        if (can(Permission.ManageStaff)) ActionTile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.AddWarehouse) }
+        if (can(Permission.ManageStaff)) ActionTile("Edit", WyIcons.Edit, Modifier.weight(1f)) { router.push(Route.EditWarehouse(w.id)) }
     }
 }
 
