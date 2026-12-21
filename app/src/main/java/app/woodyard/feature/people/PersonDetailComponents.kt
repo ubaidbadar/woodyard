@@ -1,6 +1,7 @@
 package app.woodyard.feature.people
 
-import androidx.compose.foundation.layout.Arrangement
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.TopBar
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -19,7 +20,6 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.feature.common.PhotoThumb
-import app.woodyard.feature.common.DetailIdentity
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -31,19 +31,20 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
-/** Common detail identity, with the existing avatar/photo and typography. */
+/** Header of a person's page: back, photo, name and where they are, then the ⋮ actions. */
 @Composable
-fun PersonDetailHeader(person: Person, showType: Boolean = true) {
-    DetailIdentity(
-        name = person.name,
+fun PersonTopBar(person: Person?, showType: Boolean = true) {
+    if (person == null) return TopBar("")
+    TopBar(
+        person.name,
         subtitle = listOf(if (showType) person.types.joinToString(", ") { tr(it.label) } else "", person.city, person.phone)
             .filter { it.isNotBlank() }.joinToString(" · "),
         leading = {
             val photo = person.photo
-            if (photo != null) PhotoThumb(photo, Modifier.size(56.dp), CircleShape)
-            else Avatar(Fmt.initials(person.name), person.type.tone, 56.dp, 20)
+            if (photo != null) PhotoThumb(photo, Modifier.size(WySize.HeaderPhoto), CircleShape)
+            else Avatar(Fmt.initials(person.name), person.type.tone, WySize.HeaderPhoto, 15)
         },
-    )
+    ) { PersonActionsMenu(person) }
 }
 
 internal fun LedgerLine.isWagesEarned() =

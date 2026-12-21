@@ -9,6 +9,8 @@ object WySize {
     val PagePadding = PaddingValues(horizontal = Gutter, vertical = 14.dp)
     val CardRadius = 20.dp
     val Header = 60.dp
+    /** Photo beside the name in a detail page's header. */
+    val HeaderPhoto = 40.dp
     val Navigation = 64.dp
     val SheetRadius = 28.dp
     val SectionGap = 12.dp

@@ -57,7 +57,7 @@ import app.woodyard.ui.theme.WyType
 /** Main navigation. Warehouses, workshops and other destinations are grouped under More. */
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
-    Entries("Entries", WyIcons.Slip, Route.DayBook),
+    People("People", WyIcons.People, Route.People),
     More("More", WyIcons.Menu, Route.More),
 }
 
@@ -207,9 +207,11 @@ private fun PlusButton(onClick: () -> Unit) {
 /** The root app owns the one persistent bar; forms and onboarding never render one. */
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
-    Route.DayBook -> MainTab.Entries
+    Route.People -> MainTab.People
     Route.More, Route.Warehouses, Route.Workshops, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
-    Route.People, Route.Reports, Route.Settings -> MainTab.More.takeIf { root == Route.More }
+    Route.Reports, Route.Settings -> MainTab.More.takeIf { root == Route.More }
+    // The day book opens from More or from Home; the bar keeps showing where it came from.
+    Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }
     else -> null
 }
 
@@ -217,7 +219,7 @@ fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = 
 @Composable
 fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 8.dp),
+        modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f), style = WyType.TabTitle)

@@ -113,7 +113,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
             } else PortalHost { ProvideAccess(activeBusiness) {
-                val secondaryTab = router.root == Route.More || router.root == Route.DayBook
+                val secondaryTab = router.root == Route.More || router.root == Route.People
                 SystemBackHandler(router.canGoBack || secondaryTab) {
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
                 }

@@ -28,7 +28,9 @@ class WorkshopPurchasesTest {
     @Test fun navigationBelongsToTheAppFrameAndIsHiddenDuringSetupAndForms() {
         assertEquals(null, mainTabForRoute(Route.Home, Route.Home, false))
         assertEquals(MainTab.Home, mainTabForRoute(Route.Home, Route.Home, true))
-        assertEquals(MainTab.Entries, mainTabForRoute(Route.DayBook, Route.Home, true))
+        assertEquals(MainTab.People, mainTabForRoute(Route.People, Route.People, true))
+        assertEquals(MainTab.More, mainTabForRoute(Route.DayBook, Route.More, true))
+        assertEquals(MainTab.Home, mainTabForRoute(Route.DayBook, Route.Home, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.WorkshopDetail("ali"), Route.More, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.Settings, Route.More, true))
         assertEquals(null, mainTabForRoute(Route.Settings, Route.Home, false))
@@ -37,6 +39,6 @@ class WorkshopPurchasesTest {
     }
 
     @Test fun mainNavigationHasOnlyTheChosenTabs() {
-        assertEquals(listOf("Home", "Entries", "More"), MainTab.entries.map { it.label })
+        assertEquals(listOf("Home", "People", "More"), MainTab.entries.map { it.label })
     }
 }
