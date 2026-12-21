@@ -43,6 +43,8 @@ class ExportsTest {
             Entry("3", EntryKind.MoneyIn, "Wrong", "", 9999, date = d, status = EntryStatus.Cancelled),
         )
         val r = Exports.report("Test", d, d, entries, emptyList(), emptySet())
+        assertEquals("Test", r.businessName)
+        assertTrue(r.subtitle.contains("1 Dec 2026"))
         assertEquals("Rs 5,000", r.totals.first { it.first == "Money in" }.second)
         assertEquals(3, r.rows.size)
     }

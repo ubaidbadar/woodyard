@@ -49,8 +49,9 @@ import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.app.useAuth
+import app.woodyard.data.UserError
 import app.woodyard.data.export.Exports
-import app.woodyard.platform.renderPdf
+import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.PrimaryButton
@@ -196,10 +197,12 @@ private fun DownloadPdfRow() {
                         Period.LastMonth -> month.minusMonths(1).let { it.atDay(1) to it.atEndOfMonth() }
                         Period.ThreeMonths -> month.minusMonths(2).atDay(1) to LocalDate.now()
                     }
-                    val name = auth.business.value?.name ?: "WoodYard"
-                    val bytes = withContext(Dispatchers.Default) {
-                        renderPdf(Exports.report(name, from, to, repo.entriesBetween(from, to), warehouses, data.get("warehouses")))
+                    val business = auth.business.value ?: throw UserError("Choose a business first.")
+                    val name = business.name
+                    val report = withContext(Dispatchers.Default) {
+                        Exports.report(name, from, to, repo.entriesBetween(from, to), warehouses, data.get("warehouses"))
                     }
+                    val bytes = renderBusinessPdf(auth, business, report)
                     share("${fileName(name)}-$from-to-$to.pdf", Exports.PDF, bytes)
                     tools.hide()
                 },

@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import app.woodyard.app.can
 import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
+import app.woodyard.data.UserError
 import app.woodyard.data.export.Exports
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
@@ -18,7 +19,7 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.feature.records.AddReminderSheet
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.platform.renderPdf
+import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
@@ -35,10 +36,8 @@ import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.overlay.useShow
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** The same contact and ledger actions on every person's detail screen. */
 @Composable
@@ -80,9 +79,9 @@ fun PersonActionsMenu(person: Person) {
                     error = null
                     scope.launch {
                         try {
+                            val business = auth.business.value ?: throw UserError("Choose a business first.")
                             val lines = repo.ledger(person.id).first()
-                            val business = auth.business.value?.name ?: "WoodYard"
-                            val bytes = withContext(Dispatchers.Default) { renderPdf(Exports.ledger(business, person, person.balanceWords(), lines)) }
+                            val bytes = renderBusinessPdf(auth, business, Exports.ledger(business.name, person, person.balanceWords(), lines))
                             share("${person.name.replace(Regex("[^A-Za-z0-9]+"), "-")}-ledger.pdf", Exports.PDF, bytes)
                             tools.hide()
                         } catch (e: CancellationException) {

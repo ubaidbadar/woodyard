@@ -29,7 +29,7 @@ import app.woodyard.data.model.Business
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.platform.usePhotoPicker
+import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
@@ -194,10 +194,6 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
         },
     ) {
         val logo = register<String?>("logo")
-        val pickLogo = usePhotoPicker(logo = true,
-            onSaving = { preparingLogo = it; if (it) logoError = null },
-            onFailed = { logoError = "Could not read the logo. Choose it again." },
-        ) { id -> logo.value = id }
         Screen(
             top = {
                 if (canGoBack) TopBar("Create a new business")
@@ -223,11 +219,14 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                 LanguageTabs(Modifier.fillMaxWidth())
             }
             if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
+            PhotoCircle(
+                logo.value, logo.onChange, Modifier.testTag("business-logo-preview"),
+                logo = true, enabled = !loading, busy = preparingLogo, error = logoError,
+                onSaving = { preparingLogo = it; if (it) logoError = null },
+                onFailed = { logoError = "Could not read the logo. Choose it again." },
+                onRemove = { logo.value = null; logoError = null },
+            )
             TextInput(register("name"), "Business name")
-            BusinessLogoField(logo.value, preparingLogo, !loading, logoError, pickLogo) {
-                logo.value = null
-                logoError = null
-            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextInput(register("warehouse"), "First warehouse", Modifier.weight(1f))
                 TextInput(register("city"), "City", Modifier.weight(1f))

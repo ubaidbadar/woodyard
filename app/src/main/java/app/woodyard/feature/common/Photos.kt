@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,21 +21,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
+import app.woodyard.app.tr
 import app.woodyard.data.useQuery
 import app.woodyard.platform.PhotoFiles
 import app.woodyard.platform.decodePhoto
 import app.woodyard.platform.useCamera
 import app.woodyard.platform.usePhotoPicker
 import app.woodyard.ui.components.MenuRow
+import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.components.Text
+import app.woodyard.ui.components.dashedBorder
 import app.woodyard.ui.components.press
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.theme.ts
 import app.woodyard.ui.components.rounded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,15 +54,73 @@ import kotlinx.coroutines.withContext
  * opens the sheet; [onAdded] gets the saved photo's id. Camera and picker state live here.
  */
 @Composable
-fun AddPhoto(onAdded: (String) -> Unit, trigger: @Composable (open: () -> Unit) -> Unit) {
+fun AddPhoto(
+    onAdded: (String) -> Unit,
+    logo: Boolean = false,
+    onSaving: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onRemove: (() -> Unit)? = null,
+    trigger: @Composable (open: () -> Unit) -> Unit,
+) {
     // Registered here, not inside the sheet: the sheet closes before the camera answers.
-    val camera = useCamera { onAdded(it) }
-    val gallery = usePhotoPicker { onAdded(it) }
+    val camera = useCamera(logo, onSaving, onFailed, onAdded)
+    val gallery = usePhotoPicker(logo, onSaving, onFailed, onAdded)
     Overlay(trigger = { trigger(it.show) }) { tools ->
-        Sheet("Add photo", tools.hide) {
+        Sheet(if (logo) "Business logo (optional)" else "Add photo", tools.hide) {
             MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); camera() })
-            MenuRow(WyIcons.Slip, "Choose from gallery", "A photo already on the phone", { tools.hide(); gallery() }, last = true)
+            MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); gallery() }, last = onRemove == null)
+            if (onRemove != null) {
+                MenuRow(WyIcons.Trash, "Remove logo", onClick = { tools.hide(); onRemove() },
+                    last = true, tone = Tones.Danger, titleColor = Wy.MoneyOut)
+            }
         }
+    }
+}
+
+/** The centered photo button used by workshops, people and business setup. */
+@Composable
+internal fun PhotoCircle(
+    id: String?,
+    onPicked: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    logo: Boolean = false,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    error: String? = null,
+    onSaving: (Boolean) -> Unit = {},
+    onFailed: () -> Unit = {},
+    onRemove: (() -> Unit)? = null,
+) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        AddPhoto(onPicked, logo, onSaving, onFailed, onRemove.takeIf { id != null }) { open ->
+            val action = modifier.size(88.dp)
+                .semantics {
+                    if (logo) contentDescription = tr(if (id == null) "Upload logo" else "Change logo")
+                }
+                .press(enabled = enabled && !busy, onClick = open)
+            if (id != null) {
+                if (logo) {
+                    // The mark is fitted inside the circle, not cropped like a portrait.
+                    PhotoImage(id, action, CircleShape, ContentScale.Fit, imagePadding = 13.dp) {
+                        WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
+                    }
+                } else {
+                    PhotoThumb(id, action, CircleShape)
+                }
+            } else {
+                Column(
+                    action.clip(CircleShape).background(Wy.Card).dashedBorder(Wy.Primary, 44.dp, 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                ) {
+                    WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
+                    Text(if (logo) "Logo" else "Photo", style = ts(13, 600, Wy.Primary700))
+                }
+            }
+        }
+        if (busy) Text("Preparing logo…", style = WyType.BodyMuted)
+        error?.let { FieldError(it) }
     }
 }
 
@@ -76,18 +144,19 @@ internal fun PhotoImage(
     shape: Shape = rounded(12),
     contentScale: ContentScale = ContentScale.Crop,
     cacheKey: Any? = null,
+    imagePadding: Dp = 0.dp,
     remote: suspend (String) -> ByteArray? = { null },
     fallback: @Composable () -> Unit,
 ) {
     val picture = useQuery(id, cacheKey) {
         if (id == null) null else withContext(Dispatchers.IO) {
-            val bytes = PhotoFiles.read(id) ?: remote(id)?.also { PhotoFiles.write(id, it) }
+            val bytes = PhotoFiles.load(id, remote)
             bytes?.let(::decodePhoto)
         }
     }.data
     Box(modifier.clip(shape).background(Wy.LineSoft).border(1.dp, Wy.Line, shape), contentAlignment = Alignment.Center) {
         if (picture != null) {
-            Image(picture, null, Modifier.matchParentSize(), contentScale = contentScale)
+            Image(picture, null, Modifier.matchParentSize().padding(imagePadding), contentScale = contentScale)
         } else fallback()
     }
 }

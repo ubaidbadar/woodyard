@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import app.woodyard.data.AuthRepository
@@ -266,23 +268,47 @@ class OnboardingRegressionTest {
             }
         }
         with(Ui(t, "business-logo")) {
-            type("Your phone number", "0301 7654321")
-            type("Business name", "Logo Yard")
-            see("Business logo (optional)")
-            tap("Upload logo")
+            see("Logo")
+            val logoNode = t.onNodeWithTag("business-logo-preview")
+            logoNode.assertIsDisplayed()
+            val circle = logoNode.fetchSemanticsNode()
+            val name = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode()
+            assertTrue("Logo is before the business name", circle.positionInRoot.y + circle.size.height <= name.positionInRoot.y)
+            assertTrue("Logo is centered on the form", kotlin.math.abs(circle.positionInRoot.x + circle.size.width / 2f -
+                name.positionInRoot.x - name.size.width / 2f) < 3f)
+            shot("centered-logo")
+            fun openLogo() {
+                logoNode.performScrollTo().performClick()
+                see("Business logo (optional)")
+                see("Take photo")
+                see("Choose from gallery")
+            }
+            fun expectLogoAction(action: String) {
+                t.waitUntil(8000) { t.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty() }
+            }
+            openLogo()
+            tap("Choose from gallery")
             see("Could not read the logo. Choose it again.")
             choice = uri
-            tap("Upload logo")
-            see("Change logo")
+            openLogo()
+            tap("Choose from gallery")
+            expectLogoAction("Change logo")
             gone("Could not read the logo. Choose it again.")
+            openLogo()
             tap("Remove logo")
-            see("Upload logo")
+            expectLogoAction("Upload logo")
             gone("Remove logo")
-            tap("Upload logo")
-            see("Change logo")
-            tap("Change logo")
+            openLogo()
+            tap("Choose from gallery")
+            expectLogoAction("Change logo")
+            openLogo()
             see("Remove logo")
+            tap("Choose from gallery")
+            t.waitForIdle()
+            expectLogoAction("Change logo")
             shot("selected-logo")
+            type("Your phone number", "0301 7654321")
+            type("Business name", "Logo Yard")
             type("First warehouse", "Main warehouse")
             type("City", "Lahore")
             tap("Start")
