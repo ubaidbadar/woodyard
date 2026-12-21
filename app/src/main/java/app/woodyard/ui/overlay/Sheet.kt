@@ -25,7 +25,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.boxShadow
@@ -51,7 +51,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
-import kotlin.math.roundToInt
 
 private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
@@ -92,7 +91,7 @@ fun Sheet(
         Box(
             Modifier
                 .matchParentSize()
-                .background(Color(0x73101828))
+                .drawBehind { drawRect(Color(0x73101828), alpha = 1f - enter.value) }
                 .clickable(remember { MutableInteractionSource() }, null, onClick = close),
         )
         // The panel sits above the keyboard, and its form scrolls when the keyboard leaves little room.
@@ -103,7 +102,7 @@ fun Sheet(
                 .statusBarsPadding()
                 .padding(top = 24.dp)
                 .fillMaxWidth()
-                .offset { IntOffset(0, (drag + enter.value * 600f).roundToInt()) }
+                .graphicsLayer { translationY = drag + enter.value * size.height }
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Color(0x2E101828))
                 .clip(SheetShape)
                 .background(background)
@@ -128,7 +127,8 @@ fun Sheet(
                     .background(Wy.Border)
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(
-                            onDragEnd = { if (drag > 120f) close() else drag = 0f },
+                            onDragCancel = { drag = 0f },
+                            onDragEnd = { if (drag > 48.dp.toPx()) close() else drag = 0f },
                         ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
                     },
             )

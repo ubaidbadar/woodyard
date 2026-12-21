@@ -227,7 +227,6 @@ private fun StaffOverview() {
         )
         StaffToday(warehouses?.firstOrNull(), entries)
     }
-
 }
 
 /** Banner for the assistant's own warehouse, with today's in and out. */

@@ -7,12 +7,11 @@ import app.woodyard.feature.common.balancePermission
 import app.woodyard.ui.components.Notice
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.PaddingValues
 import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +28,7 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.BalanceText
-import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -50,6 +49,8 @@ private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 fun PeopleScreen() {
     val router = LocalRouter.current
     Screen(
+        scroll = false,
+        contentPadding = PaddingValues(0.dp),
         top = {
             TopBar("People") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
@@ -67,20 +68,22 @@ private fun PeopleList() {
     QueryView(useLive { repo.people() }) { all ->
         val access = LocalAccess.current
         val people = remember(all, access) { access.visible(all.filter { it.type != PersonType.Workshop }) }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SearchBar(text, { text = it }, "Name, phone or city")
-            PeopleFilters(people, type) { type = it }
-            val selected = type
-            val filtered = remember(people, selected) {
-                if (selected == null) people else people.filter { selected in it.types }
-            }
-            val shown = remember(filtered, text) { filtered.matchingPeople(text) }
-            if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
-                Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)
-            }
-            if (shown.isEmpty()) EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
-            else Card { shown.forEachIndexed { i, p -> key(p.id) { PersonRow(p, i == shown.lastIndex) } } }
+        val selected = type
+        val filtered = remember(people, selected) {
+            if (selected == null) people else people.filter { selected in it.types }
         }
+        val shown = remember(filtered, text) { filtered.matchingPeople(text) }
+        RecordList(
+            shown, { it.id }, PaddingValues(horizontal = 16.dp, vertical = 14.dp), 12.dp,
+            header = {
+                SearchBar(text, { text = it }, "Name, phone or city")
+                PeopleFilters(people, type) { type = it }
+                if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
+                    Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)
+                }
+            },
+            empty = { EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.") },
+        ) { person, last -> PersonRow(person, last) }
     }
 }
 

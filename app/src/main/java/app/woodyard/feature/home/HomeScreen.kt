@@ -100,7 +100,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
     TabScreen(header = { HomeHeader() }) {
         DateAndSync(showNotice = true)
         StockBanner()
-        MoneyCards(summary.value)
+        MoneyCards(summary)
         QuickActions()
         SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
         TodayList()
@@ -257,9 +257,9 @@ private fun StockBar(parts: List<Double>) {
 
 /** 2 x 2 money cards. Each opens the list behind its number. */
 @Composable
-private fun MoneyCards(summary: Query<HomeSummary>) {
+private fun MoneyCards(summary: State<Query<HomeSummary>>) {
     val router = LocalRouter.current
-    QueryView(summary, loading = { SkeletonStats(4) }) { s ->
+    QueryView(summary.value, loading = { SkeletonStats(4) }) { s ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard(tr("Cash in hand"), money(Permission.SeeMoneyTotals, Fmt.rsMinus(s.cashInHand)), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }

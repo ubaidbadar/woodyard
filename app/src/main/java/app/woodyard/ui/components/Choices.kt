@@ -65,28 +65,43 @@ fun <T> SegmentedTabs(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { (value, label) ->
-            val on = value == selected
-            val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(180), label = "segment background")
-            val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(180), label = "segment label")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(height)
-                    .clip(Pill)
-                    .background(background)
-                    .press { onSelect(value) }
-                    .semantics { role = Role.Tab; this.selected = on }
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val base = ts(fontSize, if (on) 700 else 600, textColor)
-                val style = labelStyle(value)?.let { base.merge(it) } ?: base
-                // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
-                val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
-                if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-                else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-            }
+            Segment(
+                label, value == selected, Modifier.weight(1f), height, fontSize, labelStyle(value), translate,
+            ) { onSelect(value) }
         }
+    }
+}
+
+/** Animated colors invalidate only the two segments changing selection. */
+@Composable
+private fun Segment(
+    label: String,
+    on: Boolean,
+    modifier: Modifier,
+    height: Dp,
+    fontSize: Int,
+    overrideStyle: TextStyle?,
+    translate: Boolean,
+    onSelect: () -> Unit,
+) {
+    val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(180), label = "segment background")
+    val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(180), label = "segment label")
+    Box(
+        modifier
+            .height(height)
+            .clip(Pill)
+            .background(background)
+            .press { onSelect() }
+            .semantics { role = Role.Tab; this.selected = on }
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val base = ts(fontSize, if (on) 700 else 600, textColor)
+        val style = overrideStyle?.let { base.merge(it) } ?: base
+        // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
+        val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
+        if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 

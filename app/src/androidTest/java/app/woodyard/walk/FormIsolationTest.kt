@@ -1,6 +1,14 @@
 package app.woodyard.walk
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.unit.dp
+import app.woodyard.ui.components.RecordList
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.woodyard.ui.form.Field
@@ -27,6 +35,21 @@ class FormIsolationTest {
             assertTrue(amounts > before.first)
             assertEquals(before.second, notes)
         }
+    }
+
+    @Test fun longListDefersOffscreenRowsUntilScroll() {
+        val rows = (1..300).toList()
+        val composed = mutableSetOf<Int>()
+        rule.setContent {
+            RecordList(rows, { it.toString() }, PaddingValues(0.dp), 8.dp, header = {}, empty = {}) { value, _ ->
+                SideEffect { composed.add(value) }
+                Spacer(Modifier.height(56.dp))
+            }
+        }
+        rule.runOnIdle { assertTrue(1 in composed && 300 !in composed) }
+        // The header occupies index 0.
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(300)
+        rule.runOnIdle { assertTrue(300 in composed) }
     }
 
     @Composable

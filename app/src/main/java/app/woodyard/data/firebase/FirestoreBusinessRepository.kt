@@ -72,6 +72,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import com.google.firebase.firestore.Blob
 import app.woodyard.platform.PhotoFiles
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -177,14 +178,22 @@ class FirestoreBusinessRepository(
     override fun staff(): Flow<List<StaffMember>> = shared("staff") { col("staff").live().map { s -> s.documents.map { it.toStaff(me?.userId) }.sortedByDescending { it.role == Role.Owner } } }
     override fun changes(): Flow<List<Change>> = shared("changes") { col("changes").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live().map { s -> s.documents.map { it.toChange() } } }
 
-    /** Recent entries, newest first. Day book, Home and Search filter this one list. */
-    private fun recent(): Flow<List<DocumentSnapshot>> = shared("entries") {
-        col("entries").orderBy("createdAt", Query.Direction.DESCENDING).limit(RECENT).live(metadata = true).map { it.documents }
+    /** Keep conversion scoped to this exact snapshot. Sync can inspect metadata without decoding every row. */
+    private class RecentRow(val document: DocumentSnapshot) {
+        val entry by lazy { document.toEntry() }
+    }
+
+    private fun recent(): Flow<List<RecentRow>> = shared("entries") {
+        col("entries").orderBy("createdAt", Query.Direction.DESCENDING).limit(RECENT).live(metadata = true)
+            .map { snapshot -> snapshot.documents.map(::RecentRow) }
     }
 
     override fun entries(day: LocalDate?): Flow<List<Entry>> =
-        if (day == null || day >= LocalDate.now().minusDays(7)) recent().map { docs -> docs.map { it.toEntry() }.filter { day == null || it.date == day } }
-        else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
+        if (day == null || day >= LocalDate.now().minusDays(7)) {
+            recent().map { rows ->
+                rows.mapNotNull { row -> row.entry.takeIf { day == null || it.date == day } }
+            }.flowOn(Dispatchers.Default)
+        } else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
 
     override fun entry(id: String): Flow<Entry?> = shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) it.toEntry() else null } }
 
@@ -294,7 +303,7 @@ class FirestoreBusinessRepository(
     override suspend fun search(text: String): List<Entry> {
         val q = text.trim()
         if (q.isEmpty()) return emptyList()
-        return recent().first().map { it.toEntry() }.filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }
+        return recent().first().asSequence().map { it.entry }.filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }.toList()
     }
 
     /**
@@ -306,8 +315,9 @@ class FirestoreBusinessRepository(
             .get().await().documents.map { it.toEntry() }
 
     override fun slips(): Flow<List<Slip>> = combine(recent(), people(), looseSlips()) { docs, people, loose ->
-        val fromEntries = docs.flatMap { d ->
-            val e = d.toEntry()
+        val fromEntries = docs.flatMap { row ->
+            val d = row.document
+            val e = row.entry
             val kind = when (e.kind) {
                 app.woodyard.data.model.EntryKind.Truck -> SlipKind.Weighbridge
                 app.woodyard.data.model.EntryKind.StockIn -> SlipKind.StockIn
@@ -367,8 +377,8 @@ class FirestoreBusinessRepository(
     override fun waiting(): Flow<List<WaitingEntry>> = combine(recent(), shared("doc") { biz.live(metadata = true) }) { docs, doc ->
         val offline = doc.metadata.isFromCache
         val loggedOut = Fire.auth.currentUser == null
-        docs.filter { it.metadata.hasPendingWrites() }.map {
-            val e = it.toEntry()
+        docs.filter { it.document.metadata.hasPendingWrites() }.map {
+            val e = it.entry
             WaitingEntry(e.id, e.title, "${Fmt.rs(e.amount)} · ${e.time}", e.kind,
                 when { loggedOut -> WaitReason.LoginAgain; offline -> WaitReason.NoInternet; else -> WaitReason.Retrying }, 1)
         }

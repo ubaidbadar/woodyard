@@ -4,6 +4,7 @@ import app.woodyard.app.LocalAccess
 import app.woodyard.data.model.Permission
 import app.woodyard.app.money
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import java.util.UUID
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
@@ -149,7 +150,12 @@ internal fun FormScope.PickupsStep() {
     val pickups = register<List<Pickup>>(F.Pickups)
     val current = register<Int>(F.Current)
     val tried = watch<Boolean>(F.Tried)
-    val wages = wagesOf(pickups.value, people)
+    val grouped = remember(pickups.value) { pickups.value.groupBy { it.labourerId } }
+    val labourers = remember(people) { people.asReversed().associateBy { it.id } }
+    val needRate = watch<Boolean>(F.NeedRate)
+    val completed = remember(grouped, needRate) {
+        grouped.filterValues { rows -> rows.all { it.isComplete(needRate) } }.keys
+    }
     val preset = watch<String>(F.Workshop)
     fun blank(labourerId: String) = Pickup(
         UUID.randomUUID().toString(), labourerId, preset, 0.0,
@@ -161,7 +167,7 @@ internal fun FormScope.PickupsStep() {
         pickups.value = kept + labourerIds.filter { id -> kept.none { it.labourerId == id } }.map(::blank)
         if (current.value > labourerIds.lastIndex) current.value = 0
     }
-    val done = labourerIds.count { id -> labourerDone(id, pickups.value) }
+    val done = labourerIds.count { it in completed }
 
     Card(padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,8 +177,8 @@ internal fun FormScope.PickupsStep() {
     }
     pickups.error?.let { FieldError(it) }
     labourerIds.forEachIndexed { index, id ->
-        val labourer = people.firstOrNull { it.id == id } ?: return@forEachIndexed
-        val mine = pickups.value.filter { it.labourerId == id }
+        val labourer = labourers[id] ?: return@forEachIndexed
+        val mine = grouped[id].orEmpty()
         when {
             index == current.value -> OpenLabourer(
                 labourer, mine, tried, preset,
@@ -180,15 +186,22 @@ internal fun FormScope.PickupsStep() {
                 onRemove = { p -> pickups.value = pickups.value.filterNot { it.id == p.id } },
                 onAdd = { pickups.value = pickups.value + blank(id) },
             )
-            labourerDone(id, pickups.value) -> DoneLabourer(labourer, mine, wages[id] ?: 0) { current.value = index }
+            id in completed -> DoneLabourer(labourer, mine, labourer.wageFor(mine.sumOf { it.kg })) { current.value = index }
             else -> WaitingLabourer(labourer) { current.value = index }
         }
     }
 }
 
 /** A labourer is done when every pick-up of theirs has a workshop, weight and rate. */
-internal fun FormScope.labourerDone(id: String, pickups: List<Pickup>) =
-    pickups.filter { it.labourerId == id }.let { it.isNotEmpty() && it.all { p -> p.isComplete(watch(F.NeedRate)) } }
+private fun FormScope.labourerDone(id: String, pickups: List<Pickup>): Boolean {
+    val needRate = watch<Boolean>(F.NeedRate)
+    var found = false
+    for (pickup in pickups) if (pickup.labourerId == id) {
+        if (!pickup.isComplete(needRate)) return false
+        found = true
+    }
+    return found
+}
 
 /**
  * What the green button on step 2 does: checks the open labourer, then opens the next one that is

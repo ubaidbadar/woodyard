@@ -6,7 +6,6 @@ import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import app.woodyard.ui.components.GlassBox
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +38,7 @@ import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.BannerCard
-import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -75,19 +74,20 @@ fun DayBookScreen() {
                 IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
             }
         },
-        contentPadding = PaddingValues(16.dp),
-        spacing = 16.dp,
+        contentPadding = PaddingValues(0.dp),
+        scroll = false,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
-            Text(dayTitle.format(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            IconButton(
-                WyIcons.Back, "Next day", { if (day < LocalDate.now()) day = day.plusDays(1) },
-                Modifier.rotate(180f).clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp,
-            )
+        DayEntries(day) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
+                Text(dayTitle.format(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                IconButton(
+                    WyIcons.Back, "Next day", { if (day < LocalDate.now()) day = day.plusDays(1) },
+                    Modifier.rotate(180f).clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp,
+                )
+            }
+            CashBanner(day)
         }
-        CashBanner(day)
-        DayEntries(day)
     }
 }
 
@@ -113,21 +113,30 @@ private fun CashBanner(day: LocalDate) {
 
 /** Entries of the day, filtered by how they were paid. The chip state stays in here. */
 @Composable
-private fun DayEntries(day: LocalDate) {
+private fun DayEntries(day: LocalDate, header: @Composable () -> Unit) {
     val repo = useRepo()
     var method by rememberSaveable { mutableStateOf<PayMethod?>(null) }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip("All", method == null, { method = null })
-        listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).forEach { m -> Chip(m.label, method == m, { method = m }) }
+    val entries = useLive(day) { repo.entries(day) }
+    val all = entries.data.orEmpty()
+    val payment = method
+    val list = remember(all, payment) {
+        if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
     }
-    QueryView(useLive(day) { repo.entries(day) }) { all ->
-        val payment = method
-        val list = remember(all, payment) {
-            if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
-        }
-        if (list.isEmpty()) EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.")
-        else Card { list.forEachIndexed { i, e -> key(e.id) { EntryRow(e, i == list.lastIndex) } } }
-    }
+    RecordList(
+        list, { it.id }, PaddingValues(16.dp), 16.dp,
+        header = {
+            header()
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("All", method == null, { method = null })
+                listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).forEach { m ->
+                    Chip(m.label, method == m, { method = m })
+                }
+            }
+        },
+        empty = {
+            QueryView(entries) { EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.") }
+        },
+    ) { entry, last -> EntryRow(entry, last) }
 }
 
 /** One entry as in the day book. Tapping it opens "Cancel this entry?". */
