@@ -17,13 +17,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import app.woodyard.feature.auth.ChooseBusinessScreen
 import app.woodyard.feature.auth.CreateAccountScreen
 import app.woodyard.feature.auth.PinLockScreen
@@ -151,18 +154,34 @@ internal fun screenDirection(from: Visit, to: Visit): Int = when {
 
 @Composable
 private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, modifier: Modifier) {
+    ScreenTransition(router.screenVisit, modifier) { visit -> ScreenFor(visit.route, summary) }
+}
+
+/** Both visits occupy the same viewport. Only their horizontal positions animate on push/pop. */
+@Composable
+internal fun ScreenTransition(
+    visit: Visit,
+    modifier: Modifier = Modifier,
+    content: @Composable (Visit) -> Unit,
+) {
     val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     AnimatedContent(
-        router.screenVisit, modifier,
+        visit, modifier.clipToBounds(),
+        contentAlignment = Alignment.TopStart,
         transitionSpec = {
             val direction = sign * screenDirection(initialState, targetState)
-            if (direction == 0) fadeIn(tween(WyMotion.FadeIn)) togetherWith fadeOut(tween(WyMotion.FadeOut))
-            else (slideInHorizontally(tween(WyMotion.Enter)) { direction * it / 5 } + fadeIn(tween(WyMotion.EnterOpacity))) togetherWith
-                (slideOutHorizontally(tween(WyMotion.Exit)) { -direction * it / 8 } + fadeOut(tween(WyMotion.ExitOpacity)))
+            (if (direction == 0) {
+                fadeIn(tween(WyMotion.FadeIn)) togetherWith fadeOut(tween(WyMotion.FadeOut))
+            } else {
+                slideInHorizontally(tween(WyMotion.Enter)) { direction * it } togetherWith
+                    slideOutHorizontally(tween(WyMotion.Enter)) { -direction * it }
+            }).using(null) // Prevent size interpolation from shifting content vertically.
         },
         label = "screen",
         contentKey = { it.key },
-    ) { visit -> ScreenFor(visit.route, summary) }
+    ) { current ->
+        Box(Modifier.fillMaxSize()) { content(current) }
+    }
 }
 
 /** Routes that can render without an authenticated Firebase session or a selected workspace. */
