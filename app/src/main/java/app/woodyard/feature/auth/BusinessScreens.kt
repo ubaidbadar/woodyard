@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,7 +36,6 @@ import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.FieldLabel
-import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
@@ -71,6 +71,15 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
     val uid = auth.session.collectAsState().value?.userId
     val businesses = useLive(uid) { auth.businesses() }
     val active = auth.business.collectAsState().value?.id
+    // The repository withholds an empty cache until the server confirms there are no businesses.
+    // A first-time owner (including someone who logged out before setup) has no picker to return to.
+    val needsFirstBusiness = !canGoBack && !businesses.loading && businesses.error == null &&
+        businesses.data?.isEmpty() == true
+    LaunchedEffect(uid, needsFirstBusiness) {
+        if (needsFirstBusiness && router.root == Route.ChooseBusiness && router.screen == Route.ChooseBusiness) {
+            router.reset(Route.SetUpBusiness)
+        }
+    }
     var chosen by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
     var openError by remember { mutableStateOf<String?>(null) }
@@ -102,7 +111,7 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
     ) {
         Text("One login can open more than one business. Records of each business stay separate.", style = ts(15, 400, Wy.Muted))
         openError?.let { FieldError(it) }
-        QueryView(businesses, loading = {
+        QueryView(if (needsFirstBusiness) businesses.copy(data = null, loading = true) else businesses, loading = {
             SkeletonList(3, Modifier.testTag("business-loading"), circle = 48.dp)
         }) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -165,7 +174,7 @@ private val setupWithPhoneSchema = schema {
     required("city", "Type the city.")
 }
 
-/** "Set up your business": three quick answers, then the first-time Home. */
+/** First business is a root screen; additional businesses are opened from the business picker. */
 @Composable
 fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
@@ -190,7 +199,11 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             onFailed = { logoError = "Could not read the logo. Choose it again." },
         ) { id -> logo.value = id }
         Screen(
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 12.dp),
+            top = {
+                if (canGoBack) TopBar("Create a new business")
+                else TabHeader("Set up your business") { if (!loading) LogoutAction() }
+            },
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             spacing = 16.dp,
             bottom = {
                 Column {
@@ -204,12 +217,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                 }
             },
         ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (canGoBack) LinkText("Back", router::back)
-                else BrandRow(size = 36, textSize = 20)
-                if (!loading) LogoutAction()
-            }
-            PageTitle("Set up your business", "Add your business details to get started.")
+            if (!canGoBack) Text("Add your business details to get started.", style = WyType.Muted)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FieldLabel("Language")
                 LanguageTabs(Modifier.fillMaxWidth())
