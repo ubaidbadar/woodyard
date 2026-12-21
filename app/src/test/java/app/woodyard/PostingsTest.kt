@@ -30,7 +30,7 @@ class PostingsTest {
     @Test fun stockInTakesBillFromAdvanceAndAddsWages() {
         val draft = StockInDraft(
             "lahore", LocalDate.of(2026, 12, 19), listOf("bashir"),
-            listOf(Pickup("p1", "bashir", "ali", 50.0 * 40, 350)), emptyList(), emptyList(), "",
+            listOf(Pickup("p1", "ali", 50.0 * 40, 350)), emptyList(), emptyList(), "",
         )
         val p = Postings.stockIn(draft, people, lahore, 40.0)
         assertEquals(-17_500L, p.people.getValue("ali").balance)
@@ -39,6 +39,19 @@ class PostingsTest {
         assertEquals(2_000.0, p.stock.getValue("lahore"), 0.0)
         assertEquals(2_000.0, p.month.getValue("byCity.Lahore"), 0.0)
         assertEquals(-17_500L, p.amount)
+    }
+
+    @Test fun labourersCollectingTogetherShareTheWeight() {
+        val akram = bashir.copy(id = "akram", name = "Akram")
+        val draft = StockInDraft(
+            "lahore", LocalDate.of(2026, 12, 19), listOf("bashir", "akram"),
+            listOf(Pickup("p1", "ali", 50.0 * 40, 350)), emptyList(), emptyList(), "",
+        )
+        val p = Postings.stockIn(draft, people + (akram.id to akram), lahore, 40.0)
+        assertEquals(500L, p.people.getValue("bashir").wagesEarned)
+        assertEquals(500L, p.people.getValue("akram").wagesEarned)
+        assertEquals(17_500L, p.people.getValue("ali").advanceUsed)
+        assertEquals(2_000.0, p.stock.getValue("lahore"), 0.0)
     }
 
     @Test fun initialWorkshopAdvanceUsesOneNormalCashPosting() {
@@ -88,11 +101,11 @@ class PostingsTest {
         val empty = lahore.copy(stockKg = 0.0)
         val draft = StockInDraft(
             "lahore", LocalDate.of(2026, 12, 19), listOf("bashir"),
-            listOf(Pickup("p1", "bashir", "ali", 100.0 * 40, 400)), emptyList(), emptyList(), "",
+            listOf(Pickup("p1", "ali", 100.0 * 40, 400)), emptyList(), emptyList(), "",
         )
         assertEquals(400L, Postings.stockIn(draft, people, empty, 40.0).average.getValue("lahore"))
         // 100 munn at 400 already there, 100 more at 500 -> 450
-        val more = draft.copy(pickups = listOf(Pickup("p1", "bashir", "ali", 100.0 * 40, 500)))
+        val more = draft.copy(pickups = listOf(Pickup("p1", "ali", 100.0 * 40, 500)))
         assertEquals(450L, Postings.stockIn(more, people, empty.copy(stockKg = 4_000.0, avgCostPerMunn = 400), 40.0).average.getValue("lahore"))
     }
 

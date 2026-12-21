@@ -64,8 +64,10 @@ class NewOwnerFlowTest {
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()
             t.onNodeWithText("Log out").assertIsDisplayed()
-            type("Business name", "Test Traders"); type("First warehouse", "Main warehouse"); type("City", "Lahore")
-            shot("setup"); tap("Start"); see("Let us get started"); shot("home-new")
+            type("Business name", "Test Traders"); type("City", "Lahore"); type("Office address", "12 Timber Market")
+            shot("setup"); tap("Next")
+            see("Your first warehouse"); type("Warehouse name", "Main warehouse"); pickCity("Lahore")
+            shot("setup-warehouse"); tap("Save"); see("Let us get started"); shot("home-new")
 
             fun addPerson(name: String, type: String?, city: String, extra: () -> Unit = {}) {
                 go(Route.Home); open(if (type == null) Route.WorkshopForm() else Route.PersonForm())
@@ -92,7 +94,7 @@ class NewOwnerFlowTest {
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
             go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Choose labourers")
             tap("Choose labourers"); tap("Bashir"); tap("Done")
-            // Bashir's pick-up is already open: choose the workshop and type the weight in place.
+            // The pick-up is already open: choose the workshop and type the weight in place.
             tap("Choose"); see("New workshop"); tap("Ali Workshop")
             type("Munn", "100"); shot("pickup")
             tap("Save"); see("Saved")

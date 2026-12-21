@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -208,9 +209,9 @@ private fun FormScope.Difference(list: List<Warehouse>) {
 
 /** The same centered photo form for a new warehouse and an existing one. */
 @Composable
-fun AddWarehouseScreen(warehouseId: String? = null) {
+fun AddWarehouseScreen(warehouseId: String? = null, setup: Boolean = false) {
     if (warehouseId == null) {
-        WarehouseForm(null)
+        WarehouseForm(null, setup)
         return
     }
     val repo = useRepo()
@@ -228,7 +229,7 @@ fun AddWarehouseScreen(warehouseId: String? = null) {
 }
 
 @Composable
-private fun WarehouseForm(existing: Warehouse?) {
+private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
     val repo = useRepo()
     val router = LocalRouter.current
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
@@ -266,7 +267,12 @@ private fun WarehouseForm(existing: Warehouse?) {
         },
     ) {
         Screen(
-            top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
+            top = {
+                Column {
+                    TopBar(if (existing == null) "Add warehouse" else "Edit warehouse")
+                    if (setup) StepHeader(2, 3, "Your first warehouse")
+                }
+            },
             bottom = {
                 Column {
                     FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)

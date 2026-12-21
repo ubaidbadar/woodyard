@@ -1,5 +1,9 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
@@ -158,5 +162,23 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         (if (last) f.onLast() else f.onFirst()).performTextReplacement(value); t.waitForIdle()
     }
 
-    private fun SemanticsNodeInteraction.scroll() = try { performScrollTo() } catch (_: Throwable) { this }
+    private fun SemanticsNodeInteraction.scroll(): SemanticsNodeInteraction {
+        try { performScrollTo() } catch (_: Throwable) { return this }
+        clearOfBar()
+        return this
+    }
+
+    /** Screens scroll behind the floating bar, so "on screen" is not enough: move the row above it, as a finger would. */
+    private fun SemanticsNodeInteraction.clearOfBar() {
+        t.waitForIdle()
+        val bar = t.onAllNodesWithTag("bottom-bar", useUnmergedTree = true).fetchSemanticsNodes().lastOrNull() ?: return
+        val node = fetchSemanticsNode()
+        val overlap = node.positionInRoot.y + node.size.height - bar.positionInRoot.y
+        if (overlap <= 0f) return
+        var list = node.parent
+        while (list != null && SemanticsProperties.VerticalScrollAxisRange !in list.config) list = list.parent
+        val scrollBy = list?.config?.getOrNull(SemanticsActions.ScrollBy)?.action ?: return
+        t.runOnUiThread { scrollBy(0f, overlap) }
+        t.waitForIdle()
+    }
 }

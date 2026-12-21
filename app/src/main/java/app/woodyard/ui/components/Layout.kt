@@ -130,7 +130,9 @@ fun Screen(
                 .fillMaxWidth()
                 .then(if (step == null) Modifier else stepMotion(step))
                 .then(if (scroll) androidx.compose.runtime.key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
-                .padding(contentPadding),
+                .padding(contentPadding)
+                // Lists that scroll themselves (scroll = false) add this in RecordList.
+                .padding(bottom = if (scroll) LocalBottomBarSpace.current else 0.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )

@@ -76,13 +76,15 @@ import java.time.LocalDate
 
 // ---------- First time: 3 setup steps ----------
 
-private data class SetupStep(val title: String, val hint: String, val done: Boolean, val route: Route)
+/** A step without a [route] is already done and has nothing to open. */
+private data class SetupStep(val title: String, val hint: String, val done: Boolean, val route: Route?)
 
-/** Home for a brand-new business: two steps, then the normal Home appears. */
+/** Home for a brand-new business: business (done), warehouse, labour, then the normal Home appears. */
 @Composable
 fun EmptyHomeScreen(summary: HomeSummary) {
     val steps = listOf(
-        SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.AddWarehouse),
+        SetupStep("Business details", "Name, office address", true, null),
+        SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.SetUpWarehouse),
         SetupStep("Add labour", "Name, phone, photo, city", summary.hasLabourer, Route.PersonForm(type = PersonType.Labourer)),
     )
     val next = steps.indexOfFirst { !it.done }
@@ -119,7 +121,7 @@ fun EmptyHomeScreen(summary: HomeSummary) {
         ) {
             Column {
                 Text("Let us get started", style = ts(26, 800))
-                Text("2 small steps to get your business ready.", Modifier.padding(top = 4.dp), style = ts(15, 400, Wy.Muted))
+                Text("3 small steps to get your business ready.", Modifier.padding(top = 4.dp), style = ts(15, 400, Wy.Muted))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 steps.forEach { Box(Modifier.weight(1f).height(6.dp).clip(rounded(3)).background(if (it.done) Wy.MoneyIn else Wy.Border)) }
@@ -141,7 +143,7 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
         last = last,
         modifier = if (isNext) Modifier.background(Wy.Primary50) else Modifier,
         titleStyle = if (step.done) ts(15, 700, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Section,
-        onClick = { router.push(step.route) },
+        onClick = step.route?.let { route -> { router.push(route) } },
         leading = {
             Box(
                 Modifier.size(32.dp).clip(CircleShape).background(

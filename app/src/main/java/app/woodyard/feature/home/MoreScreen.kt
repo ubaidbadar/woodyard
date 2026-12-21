@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.useLive
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.collectAsState
@@ -44,15 +45,19 @@ fun MoreScreen() {
 @Composable
 private fun BusinessLink() {
     val router = LocalRouter.current
-    val current = useAuth().business.collectAsState().value ?: return
+    val auth = useAuth()
+    val current = auth.business.collectAsState().value ?: return
+    val uid = auth.session.collectAsState().value?.userId
+    // Switching only makes sense for someone who is also staff in another business.
+    val several = (useLive(uid) { auth.businesses() }.data?.size ?: 0) > 1
     Card {
         ListRow(
             current.name,
-            subtitle = "Switch business",
+            subtitle = if (several) "Switch business" else current.detail.ifBlank { null },
             last = true,
-            onClick = { router.push(Route.ChooseBusiness) },
+            onClick = if (several) ({ router.push(Route.ChooseBusiness) }) else null,
             leading = { BusinessAvatar(current, 38.dp) },
-            trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
+            trailing = if (several) ({ WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) }) else null,
         )
     }
 }

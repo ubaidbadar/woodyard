@@ -318,14 +318,14 @@ fun ProgressTrack(
 
 /** Several compact labelled figures inside one card, with dividers instead of separate cards. */
 @Composable
-fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
     Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
             items.forEachIndexed { index, (label, value) ->
                 if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Wy.LineSoft))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, style = WyType.Muted)
-                    Text(value, style = ts(15, 800))
+                    Text(value, style = ts(15, 800, colors.getOrElse(index) { Wy.Text }))
                 }
             }
         }

@@ -1,5 +1,11 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.compositionLocalOf
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +61,17 @@ enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     More("More", WyIcons.Menu, Route.More),
 }
 
+private val BarPadding = 8.dp
+
+/** Room the floating bar covers at the bottom of the current screen; 0 where there is no bar. Scrolling bodies add it
+ *  inside their scroll, so content passes behind the bar and the last row can still be scrolled clear of it. */
+val LocalBottomBarSpace = compositionLocalOf { 0.dp }
+
+/** Height of [BottomNav], including the phone's own navigation area below it. */
+@Composable
+fun bottomBarSpace(): Dp =
+    WySize.Navigation + BarPadding * 2 + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
 /** Shared floating capsule: selected item has icon and text, others are icons with accessible labels. */
 @Composable
 fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
@@ -62,9 +79,9 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .background(Wy.Page)
+            .testTag("bottom-bar")
             .navigationBarsPadding()
-            .padding(horizontal = WySize.Gutter, vertical = 8.dp),
+            .padding(horizontal = WySize.Gutter, vertical = BarPadding),
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -222,7 +239,7 @@ fun TabScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalBottomBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(WySize.SectionGap),
             content = content,
         )

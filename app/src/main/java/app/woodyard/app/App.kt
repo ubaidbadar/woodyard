@@ -1,5 +1,8 @@
 package app.woodyard.app
 
+import androidx.compose.ui.unit.dp
+import app.woodyard.ui.components.bottomBarSpace
+import app.woodyard.ui.components.LocalBottomBarSpace
 import app.woodyard.ui.theme.WyMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -123,11 +126,15 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                 val homeSummary = if (currentBusiness != null && !staffHome && router.root != Route.ChooseBusiness && router.root != Route.SetUpBusiness) {
                     useLiveState(session?.userId, currentBusiness.id) { repo.home() }
                 } else null
-                Column(Modifier.fillMaxSize().background(Wy.Page)) {
-                    ScreenHost(router, homeSummary, Modifier.weight(1f).fillMaxWidth())
+                // The bar floats over the screens: nothing is painted behind it.
+                Box(Modifier.fillMaxSize().background(Wy.Page)) {
+                    val ready = barReady(homeSummary, currentBusiness?.role, staffHome)
+                    ScreenHost(router, homeSummary, ready, Modifier.fillMaxSize())
                     // One bar, outside AnimatedContent: no duplicated/fading add button,
                     // and selected-tab animations have the previous state to animate from.
-                    NavigationBar(router, homeSummary, currentBusiness?.role, staffHome)
+                    mainTabForRoute(router.screen, router.root, ready)?.let {
+                        BottomNav(it, Modifier.align(Alignment.BottomCenter))
+                    }
                 }
                 SheetHost(router.sheet) { SheetFor(it) }
                 ReminderAlarms(currentBusiness?.id)
@@ -136,14 +143,15 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
     }
 }
 
+/** Home has no bar until the owner is past onboarding. */
 @Composable
-private fun NavigationBar(router: Router, summary: State<Query<HomeSummary>>?, role: Role?, staff: Boolean) {
+private fun barReady(summary: State<Query<HomeSummary>>?, role: Role?, staff: Boolean): Boolean {
     val ready by remember(summary, role, staff) {
         derivedStateOf(structuralEqualityPolicy()) {
             staff || summary?.value?.data?.let { role != Role.Owner || !it.isNew } == true
         }
     }
-    mainTabForRoute(router.screen, router.root, ready)?.let { BottomNav(it) }
+    return ready
 }
 
 // A reset between tabs or a same-level replacement fades. Popping a visit reverses a push.
@@ -154,8 +162,12 @@ internal fun screenDirection(from: Visit, to: Visit): Int = when {
 }
 
 @Composable
-private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, modifier: Modifier) {
-    ScreenTransition(router.screenVisit, modifier) { visit -> ScreenFor(visit, summary) }
+private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, barReady: Boolean, modifier: Modifier) {
+    ScreenTransition(router.screenVisit, modifier) { visit ->
+        // Per visit, so a screen sliding out keeps its own room and does not jump.
+        val space = if (mainTabForRoute(visit.route, router.root, barReady) != null) bottomBarSpace() else 0.dp
+        CompositionLocalProvider(LocalBottomBarSpace provides space) { ScreenFor(visit, summary) }
+    }
 }
 
 /** Both visits occupy the same viewport. Only their horizontal positions animate on push/pop. */
@@ -242,6 +254,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Reminders -> RemindersScreen()
         is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
         Route.AddWarehouse -> AddWarehouseScreen()
+        Route.SetUpWarehouse -> AddWarehouseScreen(setup = true)
         is Route.EditWarehouse -> AddWarehouseScreen(route.warehouseId)
         is Route.MoveStock -> MoveStockScreen(route.fromId)
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)

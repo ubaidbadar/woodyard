@@ -1,6 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
@@ -31,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.data.model.Cost
-import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import androidx.compose.runtime.remember
 import app.woodyard.feature.common.asChoices
@@ -42,7 +40,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.TextInput
@@ -72,14 +69,14 @@ private val FormScope.values get() = form.snapshot()
 @Composable
 internal fun InlinePickup(
     p: Pickup,
+    /** false: the boxes are hidden but the form stays, so what was typed (and its unit) is kept. */
+    open: Boolean,
     showErrors: Boolean,
     onChange: (Pickup) -> Unit,
-    onRemove: (() -> Unit)?,
     /** Set on the workshop's own screen: shown with a lock and "Change". */
     presetWorkshop: String = "",
-    /** Bills of earlier pick-ups in this run from the same workshop: they use its advance first. */
-    takenBefore: Long = 0,
-    onAnother: (() -> Unit)? = null,
+    /** Workshops of the other pick-ups: they cannot be chosen again. */
+    takenWorkshops: Set<String> = emptySet(),
 ) {
     var locked by rememberSaveable(p.id) { mutableStateOf(presetWorkshop.isNotBlank() && p.workshopId == presetWorkshop) }
     val latest by rememberUpdatedState(onChange)
@@ -88,7 +85,6 @@ internal fun InlinePickup(
     val seeRates = can(Permission.SeeRates)
     Form(
         defaultValues = mapOf(
-            "labourerId" to p.labourerId,
             "workshopId" to p.workshopId,
             "rate" to (p.ratePerMunn.takeIf { it > 0 }?.toString() ?: ""),
         ) + weightDefaults(p.kg.takeIf { it > 0 }),
@@ -97,25 +93,20 @@ internal fun InlinePickup(
     ) {
         LaunchedEffect(Unit) {
             snapshotFlow { values to tried }.collect { (v, on) ->
-                latest(Pickup(p.id, p.labourerId, v.get("workshopId"), v.kg(), v.rate(), p.photos))
+                latest(Pickup(p.id, v.get("workshopId"), v.kg(), v.rate(), p.photos))
                 errors.clear()
                 if (on) problems(v, seeRates).forEach { (field, message) -> form.setError(field, message) }
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            WorkshopPick(locked) { locked = false }
+        if (open) Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            WorkshopPick(takenWorkshops, locked) { locked = false }
             if (seeRates) {
                 WeightFields("Weight") { MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f)) }
-                BillLine(takenBefore)
+                BillLine()
             } else {
                 WeightFields("Weight")
                 Notice("Price is set by the owner.", "You only type the weight.", icon = WyIcons.Lock)
             }
-            if (onAnother != null) DashedButton("+ Another workshop", onAnother, Modifier.fillMaxWidth(), height = 48.dp, radius = 24.dp, border = Wy.Primary, background = Wy.Card)
-            if (onRemove != null) Text(
-                "Remove this pick-up", Modifier.press(onClick = onRemove).padding(vertical = 6.dp),
-                style = ts(13, 700, Wy.MoneyOut),
-            )
         }
     }
 }
@@ -131,13 +122,10 @@ private fun problems(v: FormValues, needRate: Boolean): Map<String, String> = bu
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
 @Composable
-private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit = {}) {
+private fun FormScope.WorkshopPick(taken: Set<String>, locked: Boolean, onUnlock: () -> Unit) {
     val router = LocalRouter.current
-    val access = LocalAccess.current
-    val people = LocalRunPeople.current.data
-    val workshops = remember(people, access) {
-        access.visible(people.orEmpty().filter { it.type == PersonType.Workshop })
-    }
+    val all = runWorkshops()
+    val workshops = remember(all, taken) { all.filterNot { it.id in taken } }
     val field = register<String>("workshopId")
     SelectField(
         field, "Picked up from", "Picked up from", remember(workshops) { workshops.asChoices() },
@@ -157,12 +145,12 @@ private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit
 
 /** "Bill Rs 24,588 from advance · Left Rs 12,512" in one soft line, under the weight and rate. */
 @Composable
-private fun FormScope.BillLine(takenBefore: Long) {
+private fun FormScope.BillLine() {
     val workshopId = watch<String>("workshopId")
     val workshop = LocalRunPeople.current.data?.firstOrNull { it.id == workshopId }
     val bill = form.read("unit", "munn", "kg", "rate").let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
     if (bill <= 0) return
-    val advance = (workshop?.advanceLeft?.coerceAtLeast(0) ?: 0) - takenBefore
+    val advance = workshop?.advanceLeft?.coerceAtLeast(0) ?: 0
     Row(
         Modifier.fillMaxWidth().background(Wy.Primary50, rounded(12)).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
