@@ -1,6 +1,9 @@
 package app.woodyard.walk
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
@@ -57,6 +60,10 @@ class NewOwnerFlowTest {
             tap("Create account")
             type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Password", "secret123")
             tap("Create account"); see("Set up your business")
+            t.waitForIdle()
+            t.onNodeWithContentDescription("Back").assertDoesNotExist()
+            t.onNodeWithText("Back", substring = false).assertDoesNotExist()
+            t.onNodeWithText("Log out").assertIsDisplayed()
             type("Business name", "Test Traders"); type("First warehouse", "Main warehouse"); type("City", "Lahore")
             shot("setup"); tap("Start"); see("Let us get started"); shot("home-new")
 

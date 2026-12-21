@@ -19,6 +19,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performClick
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.model.Business
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -117,6 +118,81 @@ class OnboardingRegressionTest {
             tap("WoodYard Traders")
             gone("Choose business")
             assertEquals("b1", repo.business.value?.id)
+        }
+    }
+
+    @Test fun accountWithoutBusinessesReturnsToFirstSetupAfterLogin() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.createAccount("New Owner", "03017654321", null, "secret123")
+            repo.logout()
+        }
+        val gate = CompletableDeferred<Unit>()
+        val delayed = object : AuthRepository by repo {
+            override fun businesses(): Flow<List<Business>> = flow {
+                gate.await()
+                emitAll(repo.businesses())
+            }
+        }
+        val router = Router(Route.Login)
+        t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
+        with(Ui(t, "empty-business-login")) {
+            type("Phone number", "03017654321")
+            type("Password", "secret123")
+            tap("Log in")
+            see("Choose business")
+            t.onNodeWithTag("business-loading").assertIsDisplayed()
+            gone("Create a new business")
+            gate.complete(Unit)
+            see("Set up your business")
+            gone("Choose business")
+            t.waitForIdle()
+            t.onNodeWithContentDescription("Back").assertDoesNotExist()
+            t.onNodeWithText("Back", substring = false).assertDoesNotExist()
+            val title = t.onNodeWithText("Set up your business").fetchSemanticsNode().boundsInRoot
+            val logout = t.onNodeWithText("Log out").fetchSemanticsNode().boundsInRoot
+            assertTrue(logout.left >= title.right)
+            assertTrue(logout.top < title.bottom && logout.bottom > title.top)
+            assertEquals(Route.SetUpBusiness, router.root)
+            assertFalse(router.canGoBack)
+            shot("first-business-header")
+            tap("Log out")
+            see("Log out?")
+            tap("Cancel")
+            gone("Log out?")
+            see("Set up your business")
+        }
+    }
+
+    @Test fun additionalBusinessUsesBackArrowWithoutLogout() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("03001234567", "secret123", true)
+            repo.openBusiness("b1")
+        }
+        val router = Router(Route.More)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        with(Ui(t, "additional-business")) {
+            tap("Businesses")
+            see("Choose business")
+            tap("Create a new business")
+            see("Business name")
+            gone("Choose business")
+            t.waitForIdle()
+            val arrow = t.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
+            val title = t.onNodeWithText("Create a new business").fetchSemanticsNode().boundsInRoot
+            assertTrue(arrow.right <= title.left)
+            assertTrue(arrow.top < title.bottom && arrow.bottom > title.top)
+            t.onNodeWithText("Back", substring = false).assertDoesNotExist()
+            gone("Log out")
+            shot("additional-business-header")
+            t.onNodeWithContentDescription("Back").performClick()
+            see("Choose business")
+            gone("Business name")
+            assertEquals("b1", repo.business.value?.id)
+            t.onNodeWithContentDescription("Back").performClick()
+            see("Businesses")
+            assertEquals(Route.More, router.root)
         }
     }
 
