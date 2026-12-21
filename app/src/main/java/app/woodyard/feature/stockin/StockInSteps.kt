@@ -28,12 +28,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import app.woodyard.app.useRepo
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
-import app.woodyard.data.useLive
 import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -85,10 +83,9 @@ internal fun FormScope.WhoStep() {
 /** Stock in opened from a workshop's page: says which workshop every pick-up starts with. */
 @Composable
 private fun FormScope.PresetWorkshop() {
-    val repo = useRepo()
     val id = watch<String>(F.Workshop)
     if (id.isBlank()) return
-    val w = useLive(id) { repo.person(id) }.data ?: return
+    val w = LocalRunPeople.current.data?.firstOrNull { it.id == id } ?: return
     Row(
         Modifier.fillMaxWidth().background(Wy.Primary50, rounded(16)).border(1.5.dp, Wy.Primary, rounded(16)).padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -106,8 +103,7 @@ private fun FormScope.PresetWorkshop() {
 /** Warehouse picker; picks the first warehouse by itself when the form starts empty. */
 @Composable
 private fun FormScope.WarehousePick(modifier: Modifier) {
-    val repo = useRepo()
-    val list = useLive { repo.warehouses() }.data.orEmpty()
+    val list = LocalRunWarehouses.current
     val field = register<String>(F.Warehouse)
     LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
     SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier)
@@ -116,7 +112,6 @@ private fun FormScope.WarehousePick(modifier: Modifier) {
 /** Labourers with a tick box each. Only this block re-draws when a tick changes. */
 @Composable
 private fun FormScope.LabourerList() {
-    val repo = useRepo()
     val router = LocalRouter.current
     val field = register<List<String>>(F.Labourers)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -124,7 +119,7 @@ private fun FormScope.LabourerList() {
             Text("Labourers (choose one or more)", Modifier.weight(1f), style = WyType.Label)
             if (field.value.isNotEmpty()) Text("${field.value.size} chosen", style = ts(13, 700, Wy.Primary700))
         }
-        QueryView(useLive { repo.people() }) { people ->
+        QueryView(LocalRunPeople.current) { people ->
             val labourers = LocalAccess.current.visible(people.filter { it.type == PersonType.Labourer })
             Card {
                 labourers.forEachIndexed { i, p ->
@@ -149,8 +144,7 @@ private fun FormScope.LabourerList() {
  */
 @Composable
 internal fun FormScope.PickupsStep() {
-    val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = LocalRunPeople.current.data.orEmpty()
     val labourerIds = watch<List<String>>(F.Labourers)
     val pickups = register<List<Pickup>>(F.Pickups)
     val current = register<Int>(F.Current)
@@ -219,8 +213,7 @@ internal fun FormScope.nextLabourer(): Boolean {
 /** Name of the next labourer still to fill in, for "Save and add Nadeem"; null when this is the last. */
 @Composable
 internal fun FormScope.nextLabourerName(): String? {
-    val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = LocalRunPeople.current.data.orEmpty()
     val ids = watch<List<String>>(F.Labourers)
     val list = watch<List<Pickup>>(F.Pickups)
     val now = watch<Int>(F.Current)
@@ -321,8 +314,7 @@ private fun LabourerRow(
 
 @Composable
 internal fun FormScope.CheckStep() {
-    val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = LocalRunPeople.current.data.orEmpty()
     val pickups = watch<List<Pickup>>(F.Pickups)
     val costs = register<List<Cost>>(F.Costs)
     val wages = wagesOf(pickups, people)

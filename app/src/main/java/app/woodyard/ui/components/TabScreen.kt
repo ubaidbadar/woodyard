@@ -1,13 +1,15 @@
 package app.woodyard.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.runtime.State
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +30,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,54 +70,87 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            Modifier.weight(1f).height(64.dp).softShadow(Pill).clip(Pill).background(Wy.Card).padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MainTab.entries.forEach { tab ->
-                NavItem(tab.icon, tab.label, tab == current) {
-                    // A tap on More while looking at one of its children returns to the menu.
+        TabStrip(current, Modifier.weight(1f))
+        PlusButton { if (router.sheet == null) router.push(Route.NewEntry) }
+    }
+}
+
+/** Read widths during measurement. The bar, its shadow and the add button stay out of the animation. */
+@Composable
+private fun TabStrip(current: MainTab, modifier: Modifier) {
+    val router = LocalRouter.current
+    val tabs = MainTab.entries
+    val progress = tabs.map { tab ->
+        animateFloatAsState(if (tab == current) 1f else 0f, tween(220), label = tab.label)
+    }
+    Layout(
+        modifier = modifier.height(64.dp).softShadow(Pill).clip(Pill).background(Wy.Card).padding(6.dp),
+        content = {
+            tabs.forEachIndexed { index, tab ->
+                NavItem(tab, tab == current, progress[index]) {
                     if (router.current != tab.route) router.reset(tab.route)
                 }
             }
+        },
+    ) { children, constraints ->
+        val gap = 2.dp.roundToPx()
+        val available = (constraints.maxWidth - gap * (children.size - 1)).coerceAtLeast(0)
+        val total = progress.sumOf { 1.0 + 0.8 * it.value }
+        var remaining = available
+        val items = children.mapIndexed { index, child ->
+            val width = if (index == children.lastIndex) remaining else
+                (available * (1.0 + 0.8 * progress[index].value) / total).roundToInt().coerceIn(0, remaining)
+            remaining -= width
+            child.measure(Constraints.fixed(width, constraints.maxHeight))
         }
-        PlusButton { router.push(Route.NewEntry) }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var x = 0
+            items.forEach { item ->
+                item.placeRelative(x, 0)
+                x += item.width + gap
+            }
+        }
     }
 }
 
 @Composable
-private fun RowScope.NavItem(icon: WyIconPath, label: String, active: Boolean, onClick: () -> Unit) {
-    val weight by animateFloatAsState(if (active) 1.8f else 1f, tween(220), label = "tab width")
-    val selectionAlpha by animateFloatAsState(if (active) 1f else 0f, tween(220), label = "tab background")
+private fun NavItem(tab: MainTab, active: Boolean, progress: State<Float>, onClick: () -> Unit) {
     val banner = Wy.Banner
-    val color by animateColorAsState(if (active) Wy.OnBanner else Wy.Nav, tween(180), label = "tab icon")
     Row(
-        Modifier
-            .weight(weight)
-            .fillMaxHeight()
-            .clip(Pill)
-            .drawBehind { drawRect(brush = banner, alpha = selectionAlpha) }
+        Modifier.fillMaxHeight().clip(Pill)
+            .drawBehind { drawRect(brush = banner, alpha = progress.value) }
             .press(onClick = onClick)
             .semantics {
                 selected = active
                 role = androidx.compose.ui.semantics.Role.Tab
-                contentDescription = tr(label)
+                contentDescription = tr(tab.label)
             }
             .padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        WyIcon(icon, 24.dp, color, 2f)
-        AnimatedVisibility(
-            visible = active,
-            enter = expandHorizontally(tween(220), expandFrom = Alignment.Start) + fadeIn(tween(180)),
-            exit = shrinkHorizontally(tween(220), shrinkTowards = Alignment.Start) + fadeOut(tween(140)),
-        ) {
-            Text(label, style = ts(15, 700, color), maxLines = 1, softWrap = false,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        }
+        TabIcon(tab.icon, progress)
+        // Collapse the gap together with the label so the icon never jumps by half a gap.
+        Text(
+            tab.label,
+            Modifier.clearAndSetSemantics {}
+                .graphicsLayer { alpha = progress.value; clip = true }
+                .layout { measurable, constraints ->
+                    val label = measurable.measure(constraints)
+                    layout((label.width * progress.value).roundToInt(), label.height) {
+                        label.placeRelative(0, 0)
+                    }
+                }
+                .padding(start = 8.dp),
+            style = ts(15, 700, Wy.OnBanner), maxLines = 1, softWrap = false,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
     }
+}
+
+@Composable
+private fun TabIcon(icon: WyIconPath, progress: State<Float>) {
+    WyIcon(icon, 24.dp, lerp(Wy.Nav, Wy.OnBanner, progress.value), 2f)
 }
 
 /** Separate circular add action, aligned to the navigation capsule. */

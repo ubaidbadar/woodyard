@@ -16,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.StockInDraft
 import app.woodyard.data.useLive
+import app.woodyard.data.Query
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.Warehouse
+import androidx.compose.runtime.compositionLocalOf
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Pickup
 import app.woodyard.navigation.LocalRouter
@@ -52,6 +56,9 @@ internal object F {
     const val NeedRate = "needRate"
 }
 
+internal val LocalRunPeople = compositionLocalOf<Query<List<Person>>> { error("Outside Stock in") }
+internal val LocalRunWarehouses = compositionLocalOf<List<Warehouse>> { error("Outside Stock in") }
+
 private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
     F.Workshop to (workshopId ?: ""),
     F.Tried to false,
@@ -75,7 +82,7 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: S
     val router = LocalRouter.current
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = useLive { repo.people() }
 
     Form(
         defaultValues = draft.asValues(workshopId) + (F.NeedRate to can(Permission.SeeRates)),
@@ -90,7 +97,7 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: S
                 note = data.string(F.Note),
             )
             val entry = repo.saveStockIn(d)
-            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, people).values.sum()
+            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, people.data.orEmpty()).values.sum()
             val city = warehouses.firstOrNull { it.id == d.warehouseId }?.city.orEmpty()
             router.replace(
                 Route.Saved(
@@ -107,40 +114,51 @@ fun StockInScreen(draft: StockInDraft? = null, startStep: Int = 1, workshopId: S
             )
         },
     ) {
-        Screen(
-            top = {
-                Column {
-                    TopBar("Stock in", onBack = { if (step > 1) step-- else router.back() })
-                    StepHeader(step, 3, stepTitles[step - 1])
-                }
-            },
-            bottom = {
-                SaveBar(padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp)) {
-                    if (step > 1) ChipButton("Back", { step-- })
-                    Spacer(Modifier.weight(1f))
-                    if (step == 2) {
-                        // "Save and add Nadeem" while labourers are left, then "Next".
-                        val next = nextLabourerName()
-                        PrimaryButton(if (next != null) "Save and add $next" else "Next", { if (nextLabourer() && checkStep(2)) step++ })
-                    } else if (step < 3) PrimaryButton("Next", { if (checkStep(step)) step++ })
-                    else PrimaryButton("Save", submit, loading = loading)
-                }
-            },
-            spacing = if (step == 1) 14.dp else 10.dp,
-        ) {
-            // Keyboard Next on the last box of a step goes to the next step; on step 3 it saves.
-            CompositionLocalProvider(LocalImeDone provides {
-                when (step) {
-                    1 -> if (checkStep(1)) step++
-                    2 -> if (nextLabourer() && checkStep(2)) step++
-                    else -> submit()
-                }
-            }) {
-                when (step) {
-                    1 -> WhoStep()
-                    2 -> PickupsStep()
-                    else -> CheckStep()
-                }
+        CompositionLocalProvider(LocalRunPeople provides people, LocalRunWarehouses provides warehouses) {
+            StockInSteps(step, { step = it }, router)
+        }
+    }
+}
+
+@Composable
+private fun FormScope.StockInSteps(current: Int, changeStep: (Int) -> Unit, router: app.woodyard.navigation.Router) {
+    app.woodyard.platform.SystemBackHandler(current > 1 && router.current is Route.StockIn) {
+        changeStep(current - 1)
+    }
+    Screen(
+        step = current,
+        top = {
+            Column {
+                TopBar("Stock in", onBack = { if (current > 1) changeStep(current - 1) else router.back() })
+                StepHeader(current, 3, stepTitles[current - 1])
+            }
+        },
+        bottom = {
+            SaveBar(padding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp)) {
+                if (current > 1) ChipButton("Back", { changeStep(current - 1) })
+                Spacer(Modifier.weight(1f))
+                if (current == 2) {
+                    // "Save and add Nadeem" while labourers are left, then "Next".
+                    val next = nextLabourerName()
+                    PrimaryButton(if (next != null) "Save and add $next" else "Next", { if (nextLabourer() && checkStep(2)) changeStep(current + 1) })
+                } else if (current < 3) PrimaryButton("Next", { if (checkStep(current)) changeStep(current + 1) })
+                else PrimaryButton("Save", submit, loading = loading)
+            }
+        },
+        spacing = if (current == 1) 14.dp else 10.dp,
+    ) {
+        // Keyboard Next on the last box of a step goes to the next step; on step 3 it saves.
+        CompositionLocalProvider(LocalImeDone provides {
+            when (current) {
+                1 -> if (checkStep(1)) changeStep(current + 1)
+                2 -> if (nextLabourer() && checkStep(2)) changeStep(current + 1)
+                else -> submit()
+            }
+        }) {
+            when (current) {
+                1 -> WhoStep()
+                2 -> PickupsStep()
+                else -> CheckStep()
             }
         }
     }

@@ -332,3 +332,17 @@ fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifie
         }
     }
 }
+
+@Composable
+internal fun GlassBox(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(rounded(14))
+            .background(Color.White.copy(alpha = .2f))
+            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(label, style = ts(13, 400, Wy.OnBanner))
+        Text(value, style = ts(16, 700, Color.White))
+    }
+}

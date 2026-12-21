@@ -54,6 +54,12 @@ class WorkshopNavigationTest {
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
+            for (tab in listOf("More", "Home", "Entries")) {
+                t.onNodeWithContentDescription(tab).performClick()
+                t.mainClock.advanceTimeBy(48)
+                t.onNodeWithContentDescription(tab).assertIsSelected()
+                assertEquals(before, t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot)
+            }
         } finally {
             t.mainClock.autoAdvance = true
         }

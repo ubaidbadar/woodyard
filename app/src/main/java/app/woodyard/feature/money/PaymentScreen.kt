@@ -127,7 +127,7 @@ private fun FormScope.MethodChips() {
 @Composable
 private fun FormScope.AdvanceNote(p: Person?, big: Boolean) {
     p ?: return
-    val v = form.snapshot()
+    val v = form.read("moneyIn", "isAdvance", "amount")
     if (v.bool("moneyIn") || !v.bool("isAdvance")) return
     val after = p.advanceLeft + v.number("amount").toLong()
     if (big) Notice(
@@ -182,7 +182,7 @@ fun PayWagesScreen(personId: String) {
                     if (use.value) app.woodyard.ui.components.MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
                     app.woodyard.ui.components.MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
                 }
-                val v = form.snapshot()
+                val v = form.read("fromAdvance", "cash")
                 val cut = if (use.value) v.number("fromAdvance").toLong() else 0
                 val cash = v.number("cash").toLong()
                 Card(padding = PaddingValues(14.dp), spacing = 8.dp) {

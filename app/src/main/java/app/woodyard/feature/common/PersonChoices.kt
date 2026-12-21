@@ -18,3 +18,10 @@ fun List<Warehouse>.asChoices(prefix: String = "Now"): List<Choice<String>> =
 /** Same, with the warehouse icon (as in the sheet). */
 fun List<Warehouse>.asIconChoices(): List<Choice<String>> =
     map { Choice(it.id, it.name, "${it.city} · now ${Fmt.munn(it.stockKg)}", icon = WyIcons.Warehouse, tone = Tones.Green) }
+
+/** Callers apply city permissions before searching. */
+internal fun List<Person>.matchingPeople(text: String): List<Person> {
+    val query = text.trim()
+    if (query.isEmpty()) return this
+    return filter { it.name.contains(query, true) || it.phone.contains(query, true) || it.city.contains(query, true) }
+}

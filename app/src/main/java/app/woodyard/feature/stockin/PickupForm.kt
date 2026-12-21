@@ -34,12 +34,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.woodyard.app.useRepo
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.WeightUnit
-import app.woodyard.data.useLive
+import androidx.compose.runtime.remember
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.common.WeightFields
 import app.woodyard.feature.common.weightDefaults
@@ -154,12 +153,15 @@ private fun problems(v: FormValues, needRate: Boolean): Map<String, String> = bu
 /** Workshop picker (any city). Choosing one fills its usual rate. */
 @Composable
 private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit = {}) {
-    val repo = useRepo()
     val router = LocalRouter.current
-    val workshops = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty().filter { it.type == PersonType.Workshop })
+    val access = LocalAccess.current
+    val people = LocalRunPeople.current.data
+    val workshops = remember(people, access) {
+        access.visible(people.orEmpty().filter { it.type == PersonType.Workshop })
+    }
     val field = register<String>("workshopId")
     SelectField(
-        field, "Picked up from", "Picked up from", workshops.asChoices(),
+        field, "Picked up from", "Picked up from", remember(workshops) { workshops.asChoices() },
         searchHint = "Search workshop or city",
         addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) }, locked = locked,
     )
@@ -177,10 +179,9 @@ private fun FormScope.WorkshopPick(locked: Boolean = false, onUnlock: () -> Unit
 /** "Bill Rs 24,588 from advance · Left Rs 12,512" in one soft line, under the weight and rate. */
 @Composable
 private fun FormScope.BillLine() {
-    val repo = useRepo()
     val workshopId = watch<String>("workshopId")
-    val workshop = useLive(workshopId) { repo.person(workshopId) }.data
-    val bill = values.let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
+    val workshop = LocalRunPeople.current.data?.firstOrNull { it.id == workshopId }
+    val bill = form.read("unit", "munn", "kg", "rate").let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
     if (bill <= 0) return
     val advance = workshop?.advanceLeft?.coerceAtLeast(0) ?: 0
     Row(

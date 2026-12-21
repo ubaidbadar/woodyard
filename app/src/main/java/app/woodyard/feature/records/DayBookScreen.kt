@@ -4,7 +4,9 @@ import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import app.woodyard.ui.components.GlassBox
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -103,20 +105,9 @@ private fun CashBanner(day: LocalDate) {
             Text(Fmt.rsMinus(cash.closing), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
         }
         Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Glass("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f))
-            Glass("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f))
+            GlassBox("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f))
+            GlassBox("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun Glass(label: String, value: String, modifier: Modifier) {
-    Column(
-        modifier.clip(rounded(14)).background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14)).padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
-        Text(value, style = ts(16, 700, Color.White))
     }
 }
 
@@ -130,9 +121,12 @@ private fun DayEntries(day: LocalDate) {
         listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).forEach { m -> Chip(m.label, method == m, { method = m }) }
     }
     QueryView(useLive(day) { repo.entries(day) }) { all ->
-        val list = all.filter { method == null || it.detail.contains(method!!.label, ignoreCase = true) }
+        val payment = method
+        val list = remember(all, payment) {
+            if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
+        }
         if (list.isEmpty()) EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.")
-        else Card { list.forEachIndexed { i, e -> EntryRow(e, i == list.lastIndex) } }
+        else Card { list.forEachIndexed { i, e -> key(e.id) { EntryRow(e, i == list.lastIndex) } } }
     }
 }
 

@@ -127,7 +127,7 @@ fun MoveStockScreen(fromId: String?) {
 /** "After: Lahore / Faisalabad  1,079.25 / 970.75", live while typing. */
 @Composable
 private fun FormScope.AfterMove(list: List<Warehouse>) {
-    val v = form.snapshot()
+    val v = form.read("fromId", "toId", "unit", "munn", "kg")
     val from = list.firstOrNull { it.id == v.string("fromId") } ?: return
     val to = list.firstOrNull { it.id == v.string("toId") } ?: return
     val kg = v.weightKg()
@@ -179,7 +179,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
 
 @Composable
 private fun FormScope.Difference(list: List<Warehouse>) {
-    val v = form.snapshot()
+    val v = form.read("warehouseId", "unit", "munn", "kg")
     val w = list.firstOrNull { it.id == v.string("warehouseId") } ?: return
     val counted = v.weightKg()
     if (counted <= 0) return

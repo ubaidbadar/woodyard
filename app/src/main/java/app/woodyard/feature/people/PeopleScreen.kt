@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,24 +66,20 @@ private fun PeopleList() {
     // Workshops have their own list (Warehouses tab › Workshops).
     QueryView(useLive { repo.people() }) { all ->
         val access = LocalAccess.current
-        val people = access.visible(all.filter { it.type != PersonType.Workshop })
+        val people = remember(all, access) { access.visible(all.filter { it.type != PersonType.Workshop }) }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SearchBar(text, { text = it }, "Name, phone or city")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                filters.forEach { f ->
-                    val count = if (f == null) people.size else people.count { f in it.types }
-                    Chip("${f?.plural ?: "All"} $count", type == f, { type = f })
-                }
+            PeopleFilters(people, type) { type = it }
+            val selected = type
+            val filtered = remember(people, selected) {
+                if (selected == null) people else people.filter { selected in it.types }
             }
-            val shown = people.filter { p ->
-                (type == null || type in p.types) &&
-                    (text.isBlank() || listOf(p.name, p.phone, p.city).any { it.contains(text.trim(), ignoreCase = true) })
-            }
+            val shown = remember(filtered, text) { filtered.matchingPeople(text) }
             if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
                 Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)
             }
             if (shown.isEmpty()) EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
-            else Card { shown.forEachIndexed { i, p -> PersonRow(p, i == shown.lastIndex) } }
+            else Card { shown.forEachIndexed { i, p -> key(p.id) { PersonRow(p, i == shown.lastIndex) } } }
         }
     }
 }
@@ -96,4 +95,16 @@ internal fun PersonRow(p: Person, last: Boolean) {
         leading = { Avatar(Fmt.initials(p.name), p.type.tone, 42.dp) },
         trailing = { if (can(p.balancePermission)) p.balanceLabel()?.let { (text, color) -> BalanceText(text, color) } },
     )
+}
+
+@Composable
+private fun PeopleFilters(people: List<Person>, selected: PersonType?, onSelect: (PersonType?) -> Unit) {
+    val counts = remember(people) {
+        filters.associateWith { type -> if (type == null) people.size else people.count { type in it.types } }
+    }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        filters.forEach { type ->
+            Chip("${type?.plural ?: "All"} ${counts[type]}", selected == type, { onSelect(type) })
+        }
+    }
 }

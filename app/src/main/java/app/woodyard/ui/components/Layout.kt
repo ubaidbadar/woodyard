@@ -20,6 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -110,6 +117,7 @@ fun Screen(
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
     spacing: Dp = 14.dp,
     scroll: Boolean = true,
+    step: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
@@ -118,12 +126,30 @@ fun Screen(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .then(if (step == null) Modifier else stepMotion(step))
+                .then(if (scroll) androidx.compose.runtime.key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
         bottom()
+    }
+}
+
+/** Only the incoming step is mounted, so hidden fields cannot take focus or run effects. */
+@Composable
+private fun stepMotion(step: Int): Modifier {
+    val last = remember { intArrayOf(step) }
+    val direction = remember(step) { step.compareTo(last[0]) }
+    val progress = remember(step) { Animatable(if (direction == 0) 1f else 0f) }
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    LaunchedEffect(step) {
+        last[0] = step
+        progress.animateTo(1f, tween(190))
+    }
+    return Modifier.graphicsLayer {
+        alpha = progress.value
+        translationX = sign * direction * (1f - progress.value) * size.width / 8f
     }
 }
 

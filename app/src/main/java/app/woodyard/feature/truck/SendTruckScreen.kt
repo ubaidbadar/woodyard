@@ -70,7 +70,7 @@ import java.time.LocalDate
 private val titles = listOf("Truck and warehouse", "Who buys it", "Costs and profit")
 
 private fun FormValues.truckKg() = number("munn") * Fmt.KG_PER_MUNN
-private fun FormScope.truckKg() = form.snapshot().truckKg()
+private fun FormScope.truckKg() = form.read("munn").truckKg()
 
 /** Send truck: from which warehouse, to which buyers (one truck can serve several), costs and profit. */
 @Composable
@@ -123,7 +123,9 @@ fun SendTruckScreen(draft: TruckDraft? = null, startStep: Int = 1) {
             )
         },
     ) {
+        app.woodyard.platform.SystemBackHandler(step > 1 && router.current is Route.SendTruck) { step-- }
         Screen(
+            step = step,
             top = {
                 Column {
                     TopBar("Send truck", onBack = { if (step > 1) step-- else router.back() })
@@ -291,7 +293,7 @@ private fun FormScope.ProfitCard() {
     val repo = useRepo()
     val warehouseId = watch<String>("warehouseId")
     val avg = useLive { repo.warehouses() }.data?.firstOrNull { it.id == warehouseId }?.avgCostPerMunn ?: 0
-    val v = form.snapshot()
+    val v = form.read("munn", "drops", "loading", "rent", "rentBy", "costs")
     val kg = v.truckKg()
     val sale = v.get<List<TruckDrop>>("drops").sumOf { it.amount }
     val sawdust = Math.round(kg / Fmt.KG_PER_MUNN * avg)

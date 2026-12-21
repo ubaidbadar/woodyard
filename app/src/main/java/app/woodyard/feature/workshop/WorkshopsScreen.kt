@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,12 +84,16 @@ fun WorkshopsScreen() {
         SegmentedTabs(listOf(false to "List", true to "By city"), byCity, { byCity = it; city = null }, Modifier.fillMaxWidth())
         QueryView(useLive { repo.people() }, loading = { WorkshopsSkeleton() }) { people ->
             // Staff limited to some cities see only the workshops there.
-            val all = access.visible(people.filter { it.type == PersonType.Workshop })
-            val found = all.filter { w ->
-                text.isBlank() || listOf(w.name, w.phone, w.city).any { it.contains(text.trim(), ignoreCase = true) }
-            }
+            val all = remember(people, access) { access.visible(people.filter { it.type == PersonType.Workshop }) }
+            val found = remember(all, text) { all.matchingPeople(text) }
             if (byCity) CityList(found, text.isNotBlank()) { city = it; byCity = false }
-            else WorkshopList(found.filter { city == null || sameCity(it.city, city.orEmpty()) }, city) { city = null }
+            else {
+                val selected = city
+                val shown = remember(found, selected) {
+                    if (selected == null) found else found.filter { sameCity(it.city, selected) }
+                }
+                WorkshopList(shown, city) { city = null }
+            }
         }
     }
 }
@@ -99,7 +106,7 @@ private fun WorkshopList(list: List<Person>, city: String?, onClearCity: () -> U
         if (city != null) Chip("${city.ifBlank { tr("No city") }}  ×", true, onClearCity)
         Text(Fmt.count(list.size, "workshop"), style = WyType.Muted)
         if (list.isEmpty()) EmptyState(WyIcons.Factory, "No workshop yet", "Add the saw mills and furniture workshops you buy sawdust from.")
-        else Card { list.forEachIndexed { i, w -> WorkshopRow(w, i == list.lastIndex) { router.push(Route.WorkshopDetail(w.id)) } } }
+        else Card { list.forEachIndexed { i, w -> key(w.id) { WorkshopRow(w, i == list.lastIndex) { router.push(Route.WorkshopDetail(w.id)) } } } }
     }
 }
 

@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.useRepo
 import app.woodyard.data.HomeSummary
+import app.woodyard.ui.components.GlassBox
+import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.useLive
@@ -199,36 +201,48 @@ fun StaffHomeScreen() {
     val router = LocalRouter.current
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         HomeHeader {
-            val auth = app.woodyard.app.useAuth()
-            Tag(useLive { auth.business }.data?.role?.label ?: "Assistant", Tones.Off.copy(fg = Wy.Nav))
+            Tag(app.woodyard.app.LocalAccess.current.role.label, Tones.Off.copy(fg = Wy.Nav))
             app.woodyard.ui.components.IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { DateAndSync() }
-            Box(Modifier.padding(horizontal = 16.dp)) { WarehouseBanner() }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                QuickActions(staffActions)
-                Notice(
-                    "Some things are hidden for you.",
-                    "The owner decides who can see money, balances and other warehouses.",
-                    NoticeKind.Info,
-                )
-                StaffToday()
-            }
+            StaffOverview()
         }
     }
 }
 
-/** Banner for the assistant's own warehouse, with today's in and out. */
 @Composable
-private fun WarehouseBanner() {
+private fun StaffOverview() {
     val repo = useRepo()
     val today = LocalDate.now()
-    val warehouses = useLive { repo.warehouses() }.data ?: return SkeletonBanner()
+    val warehouses = useLive { repo.warehouses() }.data
+    val entries = useLive(today) { repo.entries(today) }
+    Box(Modifier.padding(horizontal = 16.dp)) { WarehouseBanner(warehouses, entries.data.orEmpty()) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        QuickActions(staffActions)
+        Notice(
+            "Some things are hidden for you.",
+            "The owner decides who can see money, balances and other warehouses.",
+            NoticeKind.Info,
+        )
+        StaffToday(warehouses?.firstOrNull(), entries)
+    }
+
+}
+
+/** Banner for the assistant's own warehouse, with today's in and out. */
+@Composable
+private fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>) {
+    if (warehouses == null) return SkeletonBanner()
     val warehouse = warehouses.firstOrNull() ?: return
-    val todays = useLive(today) { repo.entries(today) }.data.orEmpty().filter { it.warehouseId == warehouse.id }
-    val inKg = todays.filter { it.weightKg > 0 }.sumOf { it.weightKg }
-    val outKg = -todays.filter { it.weightKg < 0 }.sumOf { it.weightKg }
+    val (inKg, outKg) = remember(entries, warehouse.id) {
+        var incoming = 0.0
+        var outgoing = 0.0
+        for (entry in entries) if (entry.warehouseId == warehouse.id) {
+            if (entry.weightKg > 0) incoming += entry.weightKg else outgoing -= entry.weightKg
+        }
+        incoming to outgoing
+    }
     BannerCard(spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
@@ -250,31 +264,16 @@ private fun WarehouseBanner() {
     }
 }
 
-@Composable
-private fun GlassBox(label: String, value: String, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(rounded(14))
-            .background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
-        Text(value, style = ts(16, 700, Color.White))
-    }
-}
-
 /** Today's entries in the assistant's warehouse, shown as weight not money. */
 @Composable
-private fun StaffToday() {
-    val repo = useRepo()
+private fun StaffToday(warehouse: Warehouse?, entries: app.woodyard.data.Query<List<Entry>>) {
     val router = LocalRouter.current
-    val today = LocalDate.now()
-    val warehouse = useLive { repo.warehouses() }.data?.firstOrNull()
     SectionHeader("Today, ${warehouse?.city.orEmpty()}", action = "All entries") { router.push(Route.DayBook) }
-    QueryView(useLive(today) { repo.entries(today) }) { all ->
-        val list = all.filter { it.warehouseId == null || it.warehouseId == warehouse?.id }
-            .filter { it.kind in setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move) }
+    QueryView(entries) { all ->
+        val list = remember(all, warehouse?.id) {
+            val kinds = setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move)
+            all.filter { (it.warehouseId == null || it.warehouseId == warehouse?.id) && it.kind in kinds }
+        }
         Card {
             list.forEachIndexed { i, e -> StaffRow(e, i == list.lastIndex) }
         }
