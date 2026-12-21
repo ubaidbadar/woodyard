@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -25,7 +26,10 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ScreenMotionTest {
-    @get:Rule val t = createComposeRule()
+    // CI disables system animations for the other walkthroughs. Enable this test's clock explicitly.
+    @get:Rule val t = createComposeRule(effectContext = object : MotionDurationScale {
+        override val scaleFactor = 1f
+    })
 
     @Test fun pushSlidesLeftAndBackSlidesRightWithoutVerticalMovement() {
         val home = Visit(Route.Home, 0, 0)
