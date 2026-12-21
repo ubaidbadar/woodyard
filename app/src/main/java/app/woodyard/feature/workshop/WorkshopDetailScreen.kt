@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.feature.people.PersonTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +22,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.useLive
-import app.woodyard.feature.people.PersonActionsMenu
-import app.woodyard.feature.people.PersonDetailHeader
 import app.woodyard.feature.people.LedgerActivityRow
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -41,7 +40,6 @@ import app.woodyard.ui.components.SkeletonBanner
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.Text
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
@@ -56,20 +54,14 @@ fun WorkshopDetailScreen(workshopId: String) {
     val repo = useRepo()
     val workshop = useLive(workshopId) { repo.person(workshopId) }
 
-    TabScreen(header = {
-        TopBar("Workshop") {
-            workshop.data?.let { PersonActionsMenu(it) }
-        }
-    }) {
+    TabScreen(header = { PersonTopBar(workshop.data, showType = false) }) {
         if (!workshop.loading && workshop.data == null && workshop.error == null) {
             EmptyState(WyIcons.Factory, "Workshop not found", "It may have been removed.")
         } else QueryView(workshop, loading = {
-            SkeletonList(1, circle = 56.dp, inCard = false)
             SkeletonBanner()
             SkeletonList(3)
         }) { w ->
             if (w == null) return@QueryView
-            PersonDetailHeader(w, showType = false)
             AdvanceBanner(w)
             Actions(w)
             WorkshopStats(w)

@@ -50,7 +50,6 @@ import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
@@ -66,21 +65,16 @@ fun LedgerScreen(personId: String) {
     val repo = useRepo()
     val person = useLive(personId) { repo.person(personId) }
     Screen(
-        top = {
-            TopBar(if (person.data?.type == PersonType.Labourer) "Labourer" else "Ledger") {
-                person.data?.let { PersonActionsMenu(it) }
-            }
-        },
+        top = { PersonTopBar(person.data) },
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         spacing = 16.dp,
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
         QueryView(person, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonList(1, circle = 64.dp, inCard = false); SkeletonStats(2); SkeletonList(4) }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
         }) { p ->
             if (p == null) return@QueryView EmptyState(WyIcons.Person, "Person not found", "They may have been removed.")
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PersonDetailHeader(p)
                 when (p.type) {
                     PersonType.Workshop -> AdvanceCard(p, "Used in bills", note = "When the bills are more than the advance, it shows \"You owe ${p.name}\".")
                     PersonType.Labourer -> LabourBalances(p)

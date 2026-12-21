@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
@@ -48,25 +50,36 @@ fun Modifier.topBorder(color: Color = Wy.BarBorder) = drawBehind {
     drawLine(color, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
 }
 
-/** Top bar of a sub screen: back arrow, 20 px bold title, optional actions. No white, no shadow. */
+/**
+ * Top bar of a sub screen: back arrow, 20 px bold title, optional actions. No white, no shadow.
+ * A detail page passes its photo as [leading], with the name as [title] and the place under it.
+ */
 @Composable
 fun TopBar(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onBack: (() -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    onSubtitleClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val router = LocalRouter.current
     Row(
-        modifier.fillMaxWidth().height(WySize.Header).padding(start = 4.dp, end = 12.dp),
+        // Grows for a second subtitle line or large text.
+        modifier.fillMaxWidth().heightIn(min = WySize.Header).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(WyIcons.Back, "Back", onBack ?: router::back, color = Wy.Text)
+        if (leading != null) Box(Modifier.padding(end = 6.dp)) { leading() }
         Column(Modifier.weight(1f)) {
-            Text(title, style = WyType.TopBar, maxLines = 1)
-            if (subtitle != null) Text(subtitle, style = WyType.Muted)
+            Text(title, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!subtitle.isNullOrBlank()) Text(
+                subtitle,
+                if (onSubtitleClick != null) Modifier.press(onClick = onSubtitleClick) else Modifier,
+                style = WyType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
         }
         actions()
     }

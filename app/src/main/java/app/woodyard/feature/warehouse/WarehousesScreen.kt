@@ -48,7 +48,6 @@ import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.DetailIdentity
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.navigation.LocalRouter
@@ -60,7 +59,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.TopBar
@@ -166,24 +164,18 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }
-    TabScreen(header = {
-        TopBar("Warehouse") {
-            warehouses.data?.firstOrNull { it.id == warehouseId }?.let { WarehouseMenu(it) }
-        }
-    }) {
+    TabScreen(header = { WarehouseTopBar(warehouses.data?.firstOrNull { it.id == warehouseId }) }) {
         QueryView(warehouses, loading = { WarehouseSkeleton() }) { list ->
             val w = list.firstOrNull { it.id == warehouseId }
             if (w == null) {
                 EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.")
                 return@QueryView
             }
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Identity(w)
-                StockBanner(w)
-                if (can(Permission.MoveStock)) Actions(w)
-                MonthStats(w.id)
-                Movements(w.id)
-            }
+            // Same spacing between blocks as the workshop page: TabScreen's own.
+            StockBanner(w)
+            if (can(Permission.MoveStock)) Actions(w)
+            MonthStats(w.id)
+            Movements(w.id)
         }
     }
 }
@@ -194,7 +186,7 @@ private fun WarehouseMenu(w: Warehouse) {
     if (!can(Permission.ManageStaff)) return
     val router = LocalRouter.current
     Overlay(trigger = { tools ->
-        IconButton(WyIcons.MoreVertical, "More actions", tools.show, modifier = Modifier.card(Pill))
+        IconButton(WyIcons.MoreVertical, "More actions", tools.show, color = Wy.Text)
     }) { tools ->
         fun open(route: Route) {
             tools.hide()
@@ -225,22 +217,23 @@ private fun WarehousePhoto(w: Warehouse, size: Dp, detail: Boolean = false) {
     } else PhotoThumb(photo, modifier, CircleShape)
 }
 
-/** Photo, name and address (opens the map). */
+/** Back, photo, name and address (opens the map), then the ⋮ menu. Same header as a person's page. */
 @Composable
-private fun Identity(w: Warehouse) {
+private fun WarehouseTopBar(w: Warehouse?) {
+    if (w == null) return TopBar("")
     val uri = LocalUriHandler.current
     val maps = when {
         w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
         w.address.isNotBlank() -> "geo:0,0?q=" + java.net.URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
         else -> null
     }
-    DetailIdentity(
-        name = w.name,
+    TopBar(
+        w.name,
         subtitle = listOf(w.city, w.address).filter { it.isNotBlank() }.distinct().joinToString(" · ") +
             if (maps != null) " · Map" else "",
-        leading = { WarehousePhoto(w, 56.dp, detail = true) },
+        leading = { WarehousePhoto(w, WySize.HeaderPhoto, detail = true) },
         onSubtitleClick = maps?.let { link -> { runCatching { uri.openUri(link) }; Unit } },
-    )
+    ) { WarehouseMenu(w) }
 }
 
 /** What is in stock and what it is worth. The average rate is money too, so it hides with the value. */
@@ -365,8 +358,7 @@ private fun WarehousesSkeleton() {
 
 @Composable
 private fun WarehouseSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        SkeletonList(1, circle = 56.dp, inCard = false)
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         SkeletonBanner()
         SkeletonList(3)
     }

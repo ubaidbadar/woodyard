@@ -9,7 +9,6 @@ import app.woodyard.ui.components.GlassBox
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -48,7 +47,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -69,9 +67,7 @@ fun DayBookScreen() {
     val share: () -> Unit = { uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode("Day book ${dayTitle.format(day)}", "UTF-8")) }
     Screen(
         top = {
-            if (router.root == Route.DayBook) TabHeader("Day book") {
-                IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
-            } else TopBar("Day book") {
+            TopBar("Day book") {
                 IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
             }
         },

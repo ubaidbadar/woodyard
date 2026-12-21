@@ -1,12 +1,12 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.Wy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import app.woodyard.app.can
 import app.woodyard.app.useAuth
@@ -26,8 +26,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
-import app.woodyard.ui.components.Pill
-import app.woodyard.ui.components.card
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
@@ -59,7 +57,7 @@ fun PersonActionsMenu(person: Person) {
     var sharing by remember(person.id) { mutableStateOf(false) }
 
     Overlay(trigger = { tools ->
-        IconButton(WyIcons.MoreVertical, "More actions", { error = null; tools.show() }, modifier = Modifier.card(Pill))
+        IconButton(WyIcons.MoreVertical, "More actions", { error = null; tools.show() }, color = Wy.Text)
     }) { tools ->
         data class Item(val title: String, val icon: WyIconPath, val detail: String? = null, val action: (() -> Unit)?)
         fun open(link: String) {

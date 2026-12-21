@@ -115,7 +115,7 @@ fun OrDivider() {
     }
 }
 
-/** Shown once per app start: a Google account used here before signs in with one tap. */
+/** Shown once per app start: Google offers an account used here before, and waits for a tap. */
 private var oneTapTried = false
 
 /**

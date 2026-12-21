@@ -143,7 +143,7 @@ class WarehousePhotoTest {
             tap("Multan stock yard")
             see("Stock movements")
             val detail = t.onNodeWithTag("warehouse-detail-photo-${created.id}")
-            detail.performScrollTo().assertIsDisplayed()
+            detail.assertIsDisplayed()
             shot("specific-warehouse-photo")
             detail.performClick()
             t.onNodeWithContentDescription("Close").performClick()

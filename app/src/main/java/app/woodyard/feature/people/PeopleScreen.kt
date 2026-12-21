@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
@@ -36,7 +37,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SearchBar
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -45,7 +45,7 @@ import app.woodyard.util.Fmt
 /** Filter chips on People. null = everyone. */
 private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 
-/** People opens from More; the search and filters remain in the existing shared list. */
+/** The People tab: everyone except workshops, with search and filters. */
 @Composable
 fun PeopleScreen() {
     val router = LocalRouter.current
@@ -53,7 +53,7 @@ fun PeopleScreen() {
         scroll = false,
         contentPadding = PaddingValues(0.dp),
         top = {
-            TopBar("People") {
+            TabHeader("People") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
             }
         },

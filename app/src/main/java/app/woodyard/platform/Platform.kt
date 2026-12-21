@@ -90,10 +90,11 @@ fun useShareText(): (String) -> Unit {
  * Google one tap. The returned function opens Google's account sheet at once and gives back an
  * ID token for Firebase Auth, or null if the person closed it.
  *
- * Order: an account already used here signs in with one tap (auto-select); otherwise every
- * Google account on the phone is offered; if Google offers none, the full "Sign in with Google"
- * screen opens. With [silent] it only tries the one-tap account and never shows an error
- * (used when Log in opens). The web client id comes from `google-services.json`.
+ * Order: accounts already used here are offered first; otherwise every Google account on the
+ * phone; if Google offers none, the full "Sign in with Google" screen opens. Nobody is signed in
+ * without tapping an account (no auto-select), so the sheet can be closed to use phone or email.
+ * With [silent] it only offers the used-before accounts and never shows an error (used when Log
+ * in opens). The web client id comes from `google-services.json`.
  */
 @android.annotation.SuppressLint("DiscouragedApi")
 @Composable
@@ -125,7 +126,7 @@ fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
                 fun oneTap(usedBefore: Boolean) = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
                     .setServerClientId(clientId)
                     .setFilterByAuthorizedAccounts(usedBefore)
-                    .setAutoSelectEnabled(usedBefore)
+                    .setAutoSelectEnabled(false)
                     .build()
                 try {
                     try {

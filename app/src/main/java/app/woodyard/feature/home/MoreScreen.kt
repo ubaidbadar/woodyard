@@ -32,7 +32,7 @@ fun MoreScreen() {
         Card {
             MenuRow(WyIcons.Warehouse, "Warehouses", onClick = { router.push(Route.Warehouses) }, tone = Tones.Plain)
             MenuRow(WyIcons.Factory, "Workshops", onClick = { router.push(Route.Workshops) }, tone = Tones.Plain)
-            MenuRow(WyIcons.People, "People", onClick = { router.push(Route.People) }, tone = Tones.Plain)
+            MenuRow(WyIcons.Slip, "Day book", onClick = { router.push(Route.DayBook) }, tone = Tones.Plain)
             if (can(Permission.SeeProfit) || can(Permission.SeeMoneyTotals)) {
                 MenuRow(WyIcons.Chart, "Reports", onClick = { router.push(Route.Reports) }, tone = Tones.Plain)
             }
