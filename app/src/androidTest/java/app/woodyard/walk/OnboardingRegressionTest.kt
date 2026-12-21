@@ -1,6 +1,9 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.unit.dp
+import com.google.firebase.firestore.FirebaseFirestoreException
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -101,6 +104,44 @@ class OnboardingRegressionTest {
             tap("WoodYard Traders")
             gone("Choose business")
             assertEquals("b1", repo.business.value?.id)
+        }
+    }
+
+    @Test fun setupFailureUsesFriendlyNoticeWithRoomAboveStartAndCanRetry() {
+        val repo = SampleRepository()
+        runBlocking { repo.signInWithGoogle("sample") }
+        var attempt = 0
+        val failing = object : AuthRepository by repo {
+            override suspend fun setPhone(phone: String) {
+                if (++attempt == 1) throw FirebaseFirestoreException(
+                    "NOT_FOUND: No document to update: projects/example/databases/(default)/documents/users/sample",
+                    FirebaseFirestoreException.Code.NOT_FOUND,
+                )
+                repo.setPhone(phone)
+            }
+        }
+        t.setContent { WoodYardApp(Services(failing, repo), router = Router(Route.SetUpBusiness)) }
+        with(Ui(t, "setup-error-retry")) {
+            type("Your phone number", "0301 7654321")
+            type("Business name", "Test Yard")
+            type("First warehouse", "Main warehouse")
+            type("City", "Lahore")
+            tap("Start")
+            see("Could not save")
+            see("Some information is missing. Try again.")
+            gone("NOT_FOUND")
+            gone("projects/example")
+            val messageBottom = t.onNodeWithText("Some information is missing. Try again.")
+                .fetchSemanticsNode().boundsInRoot.bottom
+            val buttonTop = t.onNodeWithText("Start").fetchSemanticsNode().boundsInRoot.top
+            assertTrue(buttonTop - messageBottom >= with(t.density) { 12.dp.toPx() })
+            assertEquals(null, repo.business.value)
+            shot("friendly-error")
+            tap("Start")
+            gone("Set up your business")
+            see("Let us get started")
+            assertEquals("Test Yard", repo.business.value?.name)
+            assertEquals("Main warehouse", runBlocking { repo.warehouses().first().single().name })
         }
     }
 

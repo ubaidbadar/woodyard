@@ -51,6 +51,7 @@ import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
@@ -186,9 +187,10 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             spacing = 16.dp,
             bottom = {
                 Column {
-                    (error ?: errors.values.firstOrNull())?.let {
-                        Column(Modifier.padding(horizontal = 16.dp)) { FieldError(it) }
-                    }
+                    FormErrorNotice(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
+                        summarizeFields = true,
+                    )
                     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
                         PrimaryButton("Start", submit, Modifier.weight(1f), ButtonSize.Hero, loading = loading)
                     }
