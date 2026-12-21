@@ -1,8 +1,7 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.text.style.LineHeightStyle
-import app.woodyard.platform.JakartaSans
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,13 +11,10 @@ import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
-import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.icons.GoogleMark
@@ -60,14 +56,7 @@ fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp
         height = height,
         fontSize = 15,
         translate = false,
-        labelStyle = {
-            TextStyle(
-                fontFamily = if (it == Language.Urdu) NastaliqUrdu else JakartaSans,
-                fontSize = if (it == Language.Urdu) 16.sp else 15.sp,
-                lineHeight = 22.sp,
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-            )
-        },
+        labelStyle = { WyType.languageTab(it == Language.Urdu) },
     )
 }
 
@@ -121,7 +110,7 @@ fun LoginField(form: FormScope, hint: String? = null) {
 fun OrDivider() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
-        Text("or", style = ts(13, 400, Wy.Muted))
+        Text("or", style = WyType.Muted)
         Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
     }
 }

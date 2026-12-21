@@ -2,7 +2,19 @@ package app.woodyard.walk
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.ui.components.BottomNav
+import app.woodyard.ui.components.MainTab
+import app.woodyard.ui.theme.WoodYardTheme
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
@@ -36,6 +48,23 @@ class WorkshopNavigationTest {
         }
     }
 
+    @Test fun largeTextKeepsNeighbouringTabsReachable() {
+        val router = Router(Route.Home)
+        t.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 2f), LocalRouter provides router) {
+                WoodYardTheme {
+                    BottomNav(MainTab.Home, Modifier.width(412.dp))
+                }
+            }
+        }
+        val home = t.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot
+        val entries = t.onNodeWithContentDescription("Entries")
+        val middle = entries.fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(middle.width >= 48f && home.width <= 2f * middle.width + 2f)
+        entries.performTouchInput { click() }
+        t.runOnIdle { assertEquals(Route.DayBook, router.current) }
+    }
+
     @Test fun plusButtonRemainsOneStableNodeDuringTabTransitionAndAccountHasNoFakeDate() {
         val repo = SampleRepository()
         runBlocking {
@@ -54,6 +83,12 @@ class WorkshopNavigationTest {
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
+            for (tab in listOf("More", "Home", "Entries")) {
+                t.onNodeWithContentDescription(tab).performClick()
+                t.mainClock.advanceTimeBy(48)
+                t.onNodeWithContentDescription(tab).assertIsSelected()
+                assertEquals(before, t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot)
+            }
         } finally {
             t.mainClock.autoAdvance = true
         }

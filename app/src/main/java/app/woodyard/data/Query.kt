@@ -2,6 +2,7 @@ package app.woodyard.data
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,7 +46,7 @@ fun <T> useQuery(vararg keys: Any?, fetch: suspend () -> T): Query<T> {
             Query(loading = false, error = e.message ?: "Could not load")
         }
     }
-    return state.copy(refetch = { tick++ })
+    return remember(state) { state.copy(refetch = { tick++ }) }
 }
 
 /**
@@ -58,12 +59,19 @@ fun <T> useQuery(vararg keys: Any?, fetch: suspend () -> T): Query<T> {
  */
 @Composable
 fun <T> useLive(vararg keys: Any?, subscribe: () -> Flow<T>): Query<T> {
-    var state by remember(*keys) { mutableStateOf(Query<T>()) }
+    return useLiveState(*keys, subscribe = subscribe).value
+}
+
+/** Share a listener without subscribing its parent composable to every emission. */
+@Composable
+internal fun <T> useLiveState(vararg keys: Any?, subscribe: () -> Flow<T>): State<Query<T>> {
     var tick by remember { mutableIntStateOf(0) }
+    val retry = remember { { tick += 1 } }
+    val state = remember(*keys) { mutableStateOf(Query<T>(refetch = retry)) }
     LaunchedEffect(*keys, tick) {
         flow { emitAll(subscribe()) }
-            .catch { e -> state = Query(loading = false, error = e.message ?: "Could not load", data = state.data) }
-            .collect { state = Query(loading = false, data = it) }
+            .catch { e -> state.value = state.value.copy(loading = false, error = e.message ?: "Could not load") }
+            .collect { state.value = Query(loading = false, data = it, refetch = retry) }
     }
-    return state.copy(refetch = { tick++ })
+    return state
 }

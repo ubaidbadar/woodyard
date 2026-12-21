@@ -85,9 +85,9 @@ fun BalancesScreen(start: BalanceTab) {
 @Composable
 private fun Total(label: String, amount: Long, line: String) {
     BannerCard(padding = 16.dp, spacing = 0.dp) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
+        Text(label, style = WyType.BannerLabel)
         Text(Fmt.rs(amount), style = ts(28, 800, Color.White, letterSpacing = (-0.01).em))
-        Text(line, style = ts(13, 400, Wy.OnBanner))
+        Text(line, style = WyType.BannerLabel)
     }
 }
 
@@ -182,7 +182,7 @@ private fun ProgressCard(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(p.name), p.type.tone, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(p.name, style = ts(15, 700))
+                Text(p.name, style = WyType.Section)
                 Text(line, style = WyType.Muted)
             }
             Column(horizontalAlignment = Alignment.End) {

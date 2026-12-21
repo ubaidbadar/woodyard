@@ -97,9 +97,9 @@ fun LedgerScreen(personId: String) {
 private fun OwesBanner(p: Person) {
     val theyOwe = if (p.type == PersonType.Buyer) p.balance >= 0 else p.balance < 0
     BannerCard {
-        Text(if (theyOwe) "They owe you" else "You owe them", style = ts(13, 400, Wy.OnBanner))
+        Text(if (theyOwe) "They owe you" else "You owe them", style = WyType.BannerLabel)
         Text(Fmt.rs(p.balance), style = ts(32, 800, Color.White, letterSpacing = (-0.02).em))
-        if (p.lastActivity.isNotBlank()) Text(p.lastActivity.replaceFirstChar(Char::uppercase), style = ts(13, 400, Wy.OnBanner))
+        if (p.lastActivity.isNotBlank()) Text(p.lastActivity.replaceFirstChar(Char::uppercase), style = WyType.BannerLabel)
     }
 }
 
@@ -109,7 +109,7 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
     val left = p.advanceLeft
     Card(padding = PaddingValues(16.dp), spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(if (left >= 0) "Advance left with ${p.name}" else "You owe ${p.name}", Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+            Text(if (left >= 0) "Advance left with ${p.name}" else "You owe ${p.name}", Modifier.weight(1f), style = WyType.BodyMuted)
             Text(Fmt.rs(left), style = ts(26, 700, if (left >= 0) Wy.Primary700 else Wy.MoneyOut))
         }
         val share = if (p.advanceGiven > 0) (left.toFloat() / p.advanceGiven).coerceIn(0f, 1f) else 0f
@@ -213,7 +213,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         subtitle = l.detail.ifBlank { null },
         last = last,
         titleLines = 2,
-        titleStyle = ts(14, 600).let { if (l.cancelled) it.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else it },
+        titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else it },
         leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {

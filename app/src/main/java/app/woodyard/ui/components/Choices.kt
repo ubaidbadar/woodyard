@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -65,28 +68,43 @@ fun <T> SegmentedTabs(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEach { (value, label) ->
-            val on = value == selected
-            val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(180), label = "segment background")
-            val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(180), label = "segment label")
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(height)
-                    .clip(Pill)
-                    .background(background)
-                    .press { onSelect(value) }
-                    .semantics { role = Role.Tab; this.selected = on }
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val base = ts(fontSize, if (on) 700 else 600, textColor)
-                val style = labelStyle(value)?.let { base.merge(it) } ?: base
-                // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
-                val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
-                if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-                else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-            }
+            Segment(
+                label, value == selected, Modifier.weight(1f), height, fontSize, labelStyle(value), translate,
+            ) { onSelect(value) }
         }
+    }
+}
+
+/** Animated colors invalidate only the two segments changing selection. */
+@Composable
+private fun Segment(
+    label: String,
+    on: Boolean,
+    modifier: Modifier,
+    height: Dp,
+    fontSize: Int,
+    overrideStyle: TextStyle?,
+    translate: Boolean,
+    onSelect: () -> Unit,
+) {
+    val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(WyMotion.Segment), label = "segment background")
+    val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(WyMotion.Segment), label = "segment label")
+    Box(
+        modifier
+            .height(height)
+            .clip(Pill)
+            .background(background)
+            .press { onSelect() }
+            .semantics { role = Role.Tab; this.selected = on }
+            .padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val base = ts(fontSize, if (on) 700 else 600, textColor)
+        val style = overrideStyle?.let { base.merge(it) } ?: base
+        // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
+        val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
+        if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 
@@ -140,7 +158,7 @@ fun <T> ChipRow(
 /** On/off switch, 46 x 28, green when on. */
 @Composable
 fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(150), label = "switch")
+    val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(WyMotion.Toggle), label = "switch")
     Box(
         modifier
             .size(46.dp, 28.dp)
@@ -153,7 +171,7 @@ fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifi
             Modifier
                 .offset { IntOffset(x.roundToPx(), 3.dp.roundToPx()) }
                 .size(22.dp)
-                .boxShadow(CircleShape, 1.dp, 2.dp, Color(0x40101828))
+                .boxShadow(CircleShape, 1.dp, 2.dp, Wy.ThumbShadow)
                 .background(Color.White, CircleShape),
         )
     }
@@ -170,12 +188,12 @@ fun SwitchRow(
     subtitle: String? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = WySize.Gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(label, style = ts(15, 600))
-            if (subtitle != null) Text(subtitle, style = ts(13, 400, Wy.Muted))
+            if (subtitle != null) Text(subtitle, style = WyType.Muted)
         }
         Switch(on, onChange)
     }

@@ -74,7 +74,7 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
         title, subtitle = detail, last = last, titleLines = 2,
-        titleStyle = ts(14, 600).let { if (line.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleStyle = WyType.Body.let { if (line.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {

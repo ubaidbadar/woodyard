@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.app.money
 import androidx.compose.runtime.CompositionLocalProvider
@@ -70,7 +71,7 @@ import java.time.LocalDate
 private val titles = listOf("Truck and warehouse", "Who buys it", "Costs and profit")
 
 private fun FormValues.truckKg() = number("munn") * Fmt.KG_PER_MUNN
-private fun FormScope.truckKg() = form.snapshot().truckKg()
+private fun FormScope.truckKg() = form.read("munn").truckKg()
 
 /** Send truck: from which warehouse, to which buyers (one truck can serve several), costs and profit. */
 @Composable
@@ -123,7 +124,9 @@ fun SendTruckScreen(draft: TruckDraft? = null, startStep: Int = 1) {
             )
         },
     ) {
+        app.woodyard.platform.SystemBackHandler(step > 1 && router.current is Route.SendTruck) { step-- }
         Screen(
+            step = step,
             top = {
                 Column {
                     TopBar("Send truck", onBack = { if (step > 1) step-- else router.back() })
@@ -180,7 +183,7 @@ private fun FormScope.TruckStep() {
     LaunchedEffect(warehouses) { if (warehouse.value.isBlank() && warehouses.isNotEmpty()) warehouse.value = warehouses.first().id }
 
     SelectField(warehouse, "From warehouse", "From warehouse", warehouses.asChoices())
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         TextInput(register("number"), "Truck number", Modifier.weight(1f), placeholder = "LES-4521")
         TextInput(register("driver"), "Driver", Modifier.weight(1f))
     }
@@ -203,9 +206,9 @@ private fun FormScope.BuyersStep() {
     val onTruck = truckKg()
     val given = drops.value.sumOf { it.kg }
 
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+    Card(padding = PaddingValues(horizontal = WySize.Gutter, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("On truck", Modifier.weight(1f), style = ts(14))
+            Text("On truck", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(
                 "${Fmt.munn(given, unit = false)} of ${Fmt.munn(onTruck)}",
                 style = ts(14, 700, if (given == onTruck) Wy.MoneyIn else Wy.Text),
@@ -217,7 +220,7 @@ private fun FormScope.BuyersStep() {
         val buyer = people.firstOrNull { it.id == drop.buyerId }
         Overlay(trigger = { tools ->
             Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 10.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(Fmt.initials(buyer?.name.orEmpty()), Tones.Buyer, 40.dp)
                     Column(Modifier.weight(1f)) {
                         Text(buyer?.name.orEmpty(), style = ts(15, 600))
@@ -248,8 +251,8 @@ private fun FormScope.BuyersStep() {
 @Composable
 private fun MiniStat(label: String, value: String, modifier: Modifier) {
     Column(modifier.background(Wy.Page, rounded(10)).padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Text(label, style = ts(13, 400, Wy.Muted))
-        Text(value, style = ts(15, 700))
+        Text(label, style = WyType.Muted)
+        Text(value, style = WyType.Section)
     }
 }
 
@@ -257,7 +260,7 @@ private fun MiniStat(label: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun FormScope.CostsStep() {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         MoneyInput(register("loading"), "Loading labour", Modifier.weight(1f))
         MoneyInput(register("rent"), "Truck rent", Modifier.weight(1f))
     }
@@ -272,10 +275,10 @@ private fun FormScope.OtherCosts() {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel("Other costs")
         costs.value.forEach { c ->
-            Card(Modifier.height(52.dp), padding = PaddingValues(horizontal = 16.dp)) {
+            Card(Modifier.height(52.dp), padding = PaddingValues(horizontal = WySize.Gutter)) {
                 Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.label, Modifier.weight(1f), style = ts(14))
-                    Text(Fmt.rs(c.amount), style = ts(14, 700))
+                    Text(c.label, Modifier.weight(1f), style = WyType.BodyRegular)
+                    Text(Fmt.rs(c.amount), style = WyType.BodyStrong)
                 }
             }
         }
@@ -291,7 +294,7 @@ private fun FormScope.ProfitCard() {
     val repo = useRepo()
     val warehouseId = watch<String>("warehouseId")
     val avg = useLive { repo.warehouses() }.data?.firstOrNull { it.id == warehouseId }?.avgCostPerMunn ?: 0
-    val v = form.snapshot()
+    val v = form.read("munn", "drops", "loading", "rent", "rentBy", "costs")
     val kg = v.truckKg()
     val sale = v.get<List<TruckDrop>>("drops").sumOf { it.amount }
     val sawdust = Math.round(kg / Fmt.KG_PER_MUNN * avg)
@@ -299,13 +302,13 @@ private fun FormScope.ProfitCard() {
         v.get<List<Cost>>("costs").sumOf { it.amount }
     val profit = sale - sawdust - costs
 
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 6.dp) {
+    Card(padding = WySize.PagePadding, spacing = 6.dp) {
         ProfitLine("Sale", Fmt.rs(sale), 14, Wy.Text)
         ProfitLine("Sawdust cost (Rs $avg avg × ${Fmt.munn(kg, unit = false)})", "− ${Fmt.int(sawdust)}", 13, Wy.Muted)
         ProfitLine("Labour, rent and tax", "− ${Fmt.int(costs)}", 13, Wy.Muted)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.Line))
         Row(Modifier.padding(top = 2.dp)) {
-            Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = ts(16, 700))
+            Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
             Text(Fmt.rs(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
         }
     }

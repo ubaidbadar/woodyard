@@ -71,15 +71,14 @@ fun UnitsScreen() {
     }
 }
 
-private val DefaultTone get() = Tones.Green.copy(fg = if (Wy.dark) Wy.Primary700 else androidx.compose.ui.graphics.Color(0xFF33691E))
 
 private fun MeasureUnit.rule() = "1 ${name.lowercase()} = ${Fmt.num(kg)} kg"
 
 @Composable
 private fun UnitRow(u: MeasureUnit, last: Boolean) {
     ListRow(
-        u.name, subtitle = u.rule(), last = last, titleStyle = ts(14, 600),
-        badge = if (u.main) ({ Tag("Default", DefaultTone, size = 13) }) else null,
+        u.name, subtitle = u.rule(), last = last, titleStyle = WyType.Body,
+        badge = if (u.main) ({ Tag("Default", Tones.DefaultBadge, size = 13) }) else null,
         leading = { IconCircle(WyIcons.Trend, Tones.Green, 40.dp) },
         trailing = {
             Overlay(trigger = { IconButton(WyIcons.Edit, "Edit ${u.name}", it.show, iconSize = 18.dp) }) { tools -> UnitSheet(u, tools.hide) }
@@ -119,7 +118,7 @@ private fun TryIt(units: List<MeasureUnit>) {
     Card(padding = PaddingValues(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             TextInput(amount, { amount = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal)
-            Text(main.name.lowercase(), style = ts(15, 700))
+            Text(main.name.lowercase(), style = WyType.Section)
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) {
             WyIcon(WyIcons.Move, 20.dp, Wy.Primary700)

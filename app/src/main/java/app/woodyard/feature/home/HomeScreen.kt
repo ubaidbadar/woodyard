@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
@@ -21,7 +23,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
+import app.woodyard.data.HomeSummary
+import app.woodyard.data.Query
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SkeletonList
 import androidx.compose.ui.Alignment
@@ -35,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.tr
-import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Role
@@ -74,23 +81,28 @@ import java.time.LocalDate
  * so a new entry re-draws the "Today" list and nothing else.
  */
 @Composable
-fun HomeScreen(summary: app.woodyard.data.Query<app.woodyard.data.HomeSummary>) {
-    val auth = useAuth()
-    val business = auth.business.collectAsState().value ?: return LoadingHome()
+fun HomeScreen(summary: State<Query<HomeSummary>>?) {
     // Staff who may not see money totals get the simple Home (their warehouse, today, no money).
     val access = LocalAccess.current
-    if (business.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
+    if (access.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)) return StaffHomeScreen()
 
     val router = LocalRouter.current
     // Do not show the dashboard until we know whether this business is still being set up.
-    val home = summary.data ?: return LoadingHome(summary)
-    if (business.role == Role.Owner && home.isNew) return EmptyHomeScreen(home)
+    if (summary == null) return LoadingHome()
+    val dashboard by remember(summary, access.role) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            summary.value.data?.let { access.role != Role.Owner || !it.isNew } == true
+        }
+    }
+    if (!dashboard) {
+        val home = summary.value.data ?: return LoadingHome(summary.value)
+        return EmptyHomeScreen(home)
+    }
 
     TabScreen(header = { HomeHeader() }) {
-        DateAndSync()
-        OfflineNotice()
+        DateAndSync(showNotice = true)
         StockBanner()
-        MoneyCards()
+        MoneyCards(summary)
         QuickActions()
         SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
         TodayList()
@@ -111,12 +123,12 @@ private fun LoadingHome(summary: app.woodyard.data.Query<app.woodyard.data.HomeS
 @Composable
 internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions() }) {
     Row(
-        Modifier.fillMaxWidth().height(60.dp).padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             WyLogo(34.dp)
-            Text(tr("WoodYard"), style = ts(20, 700))
+            Text(tr("WoodYard"), style = WyType.TopBar)
         }
         actions()
     }
@@ -131,16 +143,16 @@ private fun HomeActions() {
 
 /** "Saturday, 19 December" and the sync dot. Listens to sync status only. */
 @Composable
-internal fun DateAndSync(who: String? = null) {
+internal fun DateAndSync(showNotice: Boolean = false) {
     val repo = useRepo()
     val sync = useLive { repo.sync() }.data
     val router = LocalRouter.current
     val today = LocalDate.now()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}" + (who?.let { " · $it" } ?: ""),
+            "${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}",
             Modifier.weight(1f),
-            style = ts(13, 400, Wy.Muted),
+            style = WyType.Muted,
         )
         val offline = sync != null && !sync.online
         val problem = sync?.problem != null
@@ -163,18 +175,11 @@ internal fun DateAndSync(who: String? = null) {
                         else -> "All saved"
                     },
                 ),
-                style = ts(13, 600, Wy.Online),
+                style = ts(13, 600, dot),
             )
         }
     }
-}
-
-/** Yellow box shown only while there is no internet. */
-@Composable
-internal fun OfflineNotice() {
-    val repo = useRepo()
-    val sync = useLive { repo.sync() }.data ?: return
-    if (sync.online) return
+    if (!showNotice || sync == null || sync.online) return
     Notice(
         "No internet. ${sync.waiting} entries waiting.",
         "Everything is saved on this phone. It will send by itself when the internet is back.",
@@ -212,9 +217,9 @@ private fun StockBanner() {
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(barShade(i)))
-                        Text(tr(w.city), style = ts(13, 400, Wy.OnBanner), maxLines = 1)
+                        Text(tr(w.city), style = WyType.BannerLabel, maxLines = 1)
                     }
-                    Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = ts(16, 700, Color.White))
+                    Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = WyType.BannerValue)
                 }
             }
         }
@@ -254,16 +259,15 @@ private fun StockBar(parts: List<Double>) {
 
 /** 2 x 2 money cards. Each opens the list behind its number. */
 @Composable
-private fun MoneyCards() {
-    val repo = useRepo()
+private fun MoneyCards(summary: State<Query<HomeSummary>>) {
     val router = LocalRouter.current
-    QueryView(useLive { repo.home() }, loading = { SkeletonStats(4) }) { s ->
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    QueryView(summary.value, loading = { SkeletonStats(4) }) { s ->
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                 StatCard(tr("Cash in hand"), money(Permission.SeeMoneyTotals, Fmt.rsMinus(s.cashInHand)), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
                 StatCard(tr("Advance given"), money(Permission.SeeAdvance, Fmt.rs(s.advanceGiven)), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                 StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), Modifier.weight(1f), Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
                 StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), Modifier.weight(1f), Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
             }
@@ -326,11 +330,11 @@ private fun TodayList() {
                     e.title,
                     subtitle = e.detail,
                     last = i == shown.lastIndex,
-                    titleStyle = ts(14, 600),
+                    titleStyle = WyType.Body,
                     divider = Wy.Line,
                     onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) else router.push(Route.DayBook) },
                     leading = { IconCircle(icon, tone) },
-                    trailing = { Text(Fmt.rs(e.amount), style = ts(14, 600)) },
+                    trailing = { Text(Fmt.rs(e.amount), style = WyType.Body) },
                 )
             }
         }

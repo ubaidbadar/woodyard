@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.Notices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -92,19 +94,15 @@ fun Tag(text: String, tone: Tone, modifier: Modifier = Modifier, size: Int = 12)
 }
 
 /** Message box kinds from the States board. */
-enum class NoticeKind(private val light: LongArray, private val darkC: LongArray, val icon: WyIconPath) {
-    Success(longArrayOf(0xFFECFDF3, 0xFF6CE9A6, 0xFF166534), longArrayOf(0xFF12301D, 0xFF2F7A4C, 0xFF6CE9A6), WyIcons.Check),
-    Warning(longArrayOf(0xFFFFFAEB, 0xFFFEC84B, 0xFF93370D), longArrayOf(0xFF33280E, 0xFF8A6A1C, 0xFFFEC84B), WyIcons.Info),
-    Error(longArrayOf(0xFFFEF3F2, 0xFFFDA29B, 0xFFB42318), longArrayOf(0xFF3A1916, 0xFF8A3A33, 0xFFFDA29B), WyIcons.Info),
-    Offline(longArrayOf(0xFFFFFAEB, 0xFFFEC84B, 0xFF93370D), longArrayOf(0xFF33280E, 0xFF8A6A1C, 0xFFFEC84B), WyIcons.Wifi),
-    Info(LongArray(0), LongArray(0), WyIcons.Info);
+enum class NoticeKind(val icon: WyIconPath) {
+    Success(WyIcons.Check), Warning(WyIcons.Info), Error(WyIcons.Info), Offline(WyIcons.Wifi), Info(WyIcons.Info);
 
-    private fun pick(i: Int, info: () -> Color) =
-        if (light.isEmpty()) info() else Color(if (Wy.dark) darkC[i] else light[i])
-
-    val bg: Color get() = pick(0) { Wy.Primary50 }
-    val border: Color get() = pick(1) { Wy.Primary300 }
-    val fg: Color get() = pick(2) { Wy.Primary900 }
+    val colors get() = when (this) {
+        Success -> Notices.Success
+        Warning, Offline -> Notices.Warning
+        Error -> Notices.Error
+        Info -> Notices.Info
+    }
 }
 
 /** "Say what happened and what to do, in one or two short lines." */
@@ -117,19 +115,20 @@ fun Notice(
     icon: WyIconPath? = kind.icon,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val colors = kind.colors
     Row(
         modifier
             .fillMaxWidth()
             .clip(rounded(14))
-            .background(kind.bg)
-            .border(1.dp, kind.border, rounded(14))
+            .background(colors.bg)
+            .border(1.dp, colors.border, rounded(14))
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap),
     ) {
-        if (icon != null) WyIcon(icon, 20.dp, kind.fg)
+        if (icon != null) WyIcon(icon, 20.dp, colors.fg)
         Column(Modifier.weight(1f)) {
-            Text(title, style = ts(14, 700, kind.fg, lineHeight = 1.4.em))
-            if (body != null) Text(body, style = ts(13, 400, kind.fg, lineHeight = 1.4.em))
+            Text(title, style = ts(14, 700, colors.fg, lineHeight = 1.4.em))
+            if (body != null) Text(body, style = ts(13, 400, colors.fg, lineHeight = 1.4.em))
         }
         trailing?.invoke()
     }
@@ -140,7 +139,7 @@ fun Notice(
 fun InfoBox(icon: WyIconPath, text: String, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().card(rounded(16)).padding(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
     ) {
         WyIcon(icon, 20.dp, Wy.Primary700)
         Text(text, style = ts(13, 400, Wy.Label))
@@ -185,7 +184,7 @@ fun ListRow(
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
                 .padding(padding),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             leading?.invoke()
@@ -222,7 +221,7 @@ fun BannerCard(
     Column(
         modifier
             .fillMaxWidth()
-            .boxShadow(shape, 12.dp, 28.dp, Color(0x4D3E6E22))
+            .boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow)
             .clip(shape)
             .background(Wy.Banner)
             .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
@@ -235,7 +234,7 @@ fun BannerCard(
 /** Small white number card ("Cash in hand Rs 184,500"). */
 @Composable
 fun StatCard(label: String, value: String, modifier: Modifier = Modifier, color: Color = Wy.Text, onClick: (() -> Unit)? = null) {
-    Card(modifier, onClick, PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    Card(modifier, onClick, WySize.PagePadding) {
         Text(label, style = ts(13, 500, Wy.Muted))
         Text(value, Modifier.padding(top = 4.dp), style = ts(20, 800, color, letterSpacing = (-0.01).em))
     }
@@ -258,7 +257,7 @@ fun EmptyState(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         IconCircle(icon, tone, 56.dp, 26.dp)
-        Text(title, style = ts(14, 700), textAlign = TextAlign.Center)
+        Text(title, style = WyType.BodyStrong, textAlign = TextAlign.Center)
         Text(body, style = WyType.Muted, textAlign = TextAlign.Center)
         if (action != null) PrimaryButton(action, onAction, size = ButtonSize.Bar)
     }
@@ -321,7 +320,7 @@ fun ProgressTrack(
 @Composable
 fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
             items.forEachIndexed { index, (label, value) ->
                 if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Wy.LineSoft))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -330,5 +329,19 @@ fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifie
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun GlassBox(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier
+            .clip(rounded(14))
+            .background(Color.White.copy(alpha = .2f))
+            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(label, style = WyType.BannerLabel)
+        Text(value, style = WyType.BannerValue)
     }
 }

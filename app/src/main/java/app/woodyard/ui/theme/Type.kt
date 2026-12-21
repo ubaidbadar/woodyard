@@ -42,10 +42,23 @@ object WyType {
     val TabTitle get() = ts(22, 800)
     val TopBar get() = ts(20, 700)
     val Section get() = ts(15, 700)
+    val BodyRegular get() = ts(14)
+    val BodyStrong get() = ts(14, 700)
+    val BodyLabel get() = ts(14, 400, Wy.Label)
+    val BodyMuted get() = ts(14, 400, Wy.Muted)
+    val BannerLabel get() = ts(13, 400, Wy.OnBanner)
+    val BannerValue get() = ts(16, 700, androidx.compose.ui.graphics.Color.White)
+    val Action get() = ts(13, 700, Wy.Primary700)
     val Body get() = ts(14, 600)
     val Label get() = ts(13, 600, Wy.Label)
     val Muted get() = ts(13, 400, Wy.Muted)
     val Caption get() = ts(12, 400, Wy.Muted)
     val Button get() = ts(16, 700)
-}
 
+    fun languageTab(urdu: Boolean) = TextStyle(
+        fontFamily = if (urdu) NastaliqUrdu else JakartaSans,
+        fontSize = if (urdu) 16.sp else 15.sp,
+        lineHeight = 22.sp,
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+    )
+}

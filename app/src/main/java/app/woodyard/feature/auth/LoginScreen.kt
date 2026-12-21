@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -86,7 +87,7 @@ private fun StayLoggedIn(form: FormScope) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Switch(stay.value, stay.onChange)
-            Text("Stay logged in", style = ts(14, 600))
+            Text("Stay logged in", style = WyType.Body)
         }
         LinkText("Forgot password?", { router.push(Route.ForgotPassword) })
     }

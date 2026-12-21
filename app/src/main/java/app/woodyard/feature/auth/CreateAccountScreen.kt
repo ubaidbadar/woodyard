@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -77,6 +78,6 @@ private fun CreateBar(form: FormScope) =
     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             PrimaryButton("Create account", form.submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = form.loading)
-            Text("No code and no email to confirm. You can start right away.", style = ts(13, 400, Wy.Muted))
+            Text("No code and no email to confirm. You can start right away.", style = WyType.Muted)
         }
     }

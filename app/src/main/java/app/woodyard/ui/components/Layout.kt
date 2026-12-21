@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +22,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +59,7 @@ fun TopBar(
 ) {
     val router = LocalRouter.current
     Row(
-        modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 12.dp),
+        modifier.fillMaxWidth().height(WySize.Header).padding(start = 4.dp, end = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -77,7 +86,7 @@ fun SaveBar(
             .topBorder()
             .navigationBarsPadding()
             .padding(padding),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -93,7 +102,7 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
             .topBorder()
             .navigationBarsPadding()
             .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.FieldGap),
         content = content,
     )
 }
@@ -107,9 +116,10 @@ fun Screen(
     modifier: Modifier = Modifier,
     top: @Composable () -> Unit = {},
     bottom: @Composable () -> Unit = {},
-    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    contentPadding: PaddingValues = WySize.PagePadding,
     spacing: Dp = 14.dp,
     scroll: Boolean = true,
+    step: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
@@ -118,12 +128,30 @@ fun Screen(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .then(if (step == null) Modifier else stepMotion(step))
+                .then(if (scroll) androidx.compose.runtime.key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         )
         bottom()
+    }
+}
+
+/** Only the incoming step is mounted, so hidden fields cannot take focus or run effects. */
+@Composable
+private fun stepMotion(step: Int): Modifier {
+    val last = remember { intArrayOf(step) }
+    val direction = remember(step) { step.compareTo(last[0]) }
+    val progress = remember(step) { Animatable(if (direction == 0) 1f else 0f) }
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    LaunchedEffect(step) {
+        last[0] = step
+        progress.animateTo(1f, tween(WyMotion.Step))
+    }
+    return Modifier.graphicsLayer {
+        alpha = progress.value
+        translationX = sign * direction * (1f - progress.value) * size.width / 8f
     }
 }
 
@@ -156,7 +184,7 @@ fun StatusDot(text: String, color: Color, modifier: Modifier = Modifier, size: I
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text, bold: Boolean = false) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = ts(14, 400, Wy.Muted))
+        Text(label, Modifier.weight(1f), style = WyType.BodyMuted)
         Text(value, style = ts(14, if (bold) 800 else 600, valueColor))
     }
 }

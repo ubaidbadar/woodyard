@@ -1,0 +1,33 @@
+package app.woodyard.ui.theme
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.dp
+
+/** Shared frame and control sizes. Feature-specific layouts can choose their own insets. */
+object WySize {
+    val Gutter = 16.dp
+    val PagePadding = PaddingValues(horizontal = Gutter, vertical = 14.dp)
+    val CardRadius = 20.dp
+    val Header = 60.dp
+    val Navigation = 64.dp
+    val SheetRadius = 28.dp
+    val SectionGap = 12.dp
+    val FieldGap = 10.dp
+}
+
+/** Milliseconds. Compose applies the user's animation duration scale. */
+object WyMotion {
+    const val Press = 80
+    const val Toggle = 150
+    const val Segment = 180
+    const val Tab = 220
+    const val Sheet = 220
+    const val Step = 190
+    const val FadeIn = 180
+    const val FadeOut = 140
+    const val Enter = 240
+    const val Exit = 200
+    const val EnterOpacity = 200
+    const val ExitOpacity = 150
+    const val Pulse = 900
+}

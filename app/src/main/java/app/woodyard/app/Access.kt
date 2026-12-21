@@ -36,10 +36,8 @@ val LocalAccess = compositionLocalOf { Access.Owner }
 
 /** Reads the open business's role and this login's staff document once, for the whole app. */
 @Composable
-fun ProvideAccess(content: @Composable () -> Unit) {
-    val auth = useAuth()
+fun ProvideAccess(business: app.woodyard.data.model.Business?, content: @Composable () -> Unit) {
     val repo = useRepo()
-    val business = useLive { auth.business }.data
     val access = when {
         business == null || business.role == Role.Owner -> Access.Owner
         else -> {

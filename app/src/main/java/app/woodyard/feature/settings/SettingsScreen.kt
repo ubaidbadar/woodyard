@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.auth.LanguageTabs
 import app.woodyard.app.tr
 import androidx.compose.ui.text.font.FontWeight
@@ -150,10 +151,10 @@ private fun AccountCard() {
 /** English | اردو on a white track. Switching flips the whole app right to left. */
 @Composable
 private fun LanguageCard() {
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconCircle(WyIcons.Globe, Tones.Plain, 38.dp)
-            Text("Language", Modifier.weight(1f), style = ts(14, 600))
+            Text("Language", Modifier.weight(1f), style = WyType.Body)
             LanguageTabs(Modifier.width(176.dp), height = 36.dp)
         }
     }
@@ -162,10 +163,10 @@ private fun LanguageCard() {
 /** Auto | Light | Dark. Auto follows the phone's own dark mode setting. */
 @Composable
 private fun ThemeCard() {
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconCircle(WyIcons.Moon, Tones.Plain, 38.dp)
-            Text("Dark mode", Modifier.weight(1f), style = ts(14, 600))
+            Text("Dark mode", Modifier.weight(1f), style = WyType.Body)
             SegmentedTabs(
                 listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
                 AppTheme.mode, { AppTheme.mode = it },
@@ -275,7 +276,7 @@ private fun PinRow() {
                 // Its own small Form for the button's loading state.
                 Form(onSubmit = { lock.setPin(null); settings?.let { repo.saveSettings(it.copy(pinOn = false)) }; tools.hide() }) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = ts(14, 400, Wy.Label))
+                        Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
                         DangerButton("Turn off PIN", submit, Modifier.fillMaxWidth())
                     }
                 }
@@ -300,7 +301,7 @@ private val pinSchema = schema {
 private fun NewPinForm(onSave: suspend (String) -> Unit) {
     Form(defaultValues = mapOf("pin" to "", "pin2" to ""), schema = pinSchema, onSubmit = { onSave(data.string("pin")) }) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = ts(14, 400, Wy.Label))
+            Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
             PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
             PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
             PrimaryButton("Turn on PIN", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
@@ -344,7 +345,7 @@ internal fun SwitchLine(label: String, subtitle: String?, on: Boolean, modifier:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = ts(14, 600))
+            Text(label, style = WyType.Body)
             if (subtitle != null) Text(subtitle, style = WyType.Muted)
         }
         Switch(on, onChange)

@@ -71,7 +71,7 @@ fun DropSheet(
                     if (seeRates) MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
                 }
                 if (seeRates) {
-                    val amount = Math.round(form.snapshot().let { it.number("munn") * it.number("rate") })
+                    val amount = Math.round(form.read("munn", "rate").let { it.number("munn") * it.number("rate") })
                     InfoRow("Amount", Fmt.rs(amount), bold = true)
                 } else app.woodyard.ui.components.Notice("Price is set by the owner.", "You only type the weight.", icon = app.woodyard.ui.icons.WyIcons.Lock)
                 Text("Free on truck: ${Fmt.munn(left)}", style = app.woodyard.ui.theme.WyType.Muted)

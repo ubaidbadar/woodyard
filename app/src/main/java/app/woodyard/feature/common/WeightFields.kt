@@ -51,7 +51,7 @@ fun FormScope.WeightFields(label: String, extra: (@Composable RowScope.() -> Uni
         if (unit.value != WeightUnit.Mixed) extra?.invoke(this)
     }
     if (unit.value == WeightUnit.Mixed) {
-        val kg = form.snapshot().weightKg()
+        val kg = form.read("unit", "munn", "kg").weightKg()
         if (kg > 0) Text("= ${Fmt.munn(kg)}", style = WyType.Muted)
         if (extra != null) Row(content = extra)
     }

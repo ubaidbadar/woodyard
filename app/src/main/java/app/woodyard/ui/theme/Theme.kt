@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
@@ -31,21 +32,24 @@ fun WoodYardTheme(
 ) {
     // Wy colours are plain getters that read Wy.dark, so the whole app follows this one switch.
     if (Snapshot.withoutReadObservation { Wy.dark } != dark) Wy.dark = dark
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
-            surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
-        )
-    } else {
-        lightColorScheme(
-            primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
-            surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
-        )
+    val scheme = remember(dark) {
+        if (dark) {
+            darkColorScheme(
+                primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
+                surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
+            )
+        } else {
+            lightColorScheme(
+                primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
+                surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
+            )
+        }
     }
+    val selection = remember(dark) { TextSelectionColors(Wy.Primary, Wy.Primary200) }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(
-            LocalTextStyle provides ts(14),
-            LocalTextSelectionColors provides TextSelectionColors(Wy.Primary, Wy.Primary200),
+            LocalTextStyle provides WyType.BodyRegular,
+            LocalTextSelectionColors provides selection,
             LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             content = content,
         )

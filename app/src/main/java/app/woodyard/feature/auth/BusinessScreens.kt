@@ -124,10 +124,10 @@ private fun BusinessCard(b: Business, selected: Boolean, onClick: () -> Unit) {
     ) {
         Avatar(Fmt.initials(b.name), Tones.Green, 48.dp)
         Column(Modifier.weight(1f)) {
-            Text(b.name, style = ts(16, 700))
+            Text(b.name, style = WyType.Button)
             Text(b.detail, style = WyType.Muted)
             val tag = when {
-                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.Green.copy(fg = if (Wy.dark) Wy.Primary700 else Color(0xFF33691E))
+                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.DefaultBadge
                 b.role != Role.Owner -> "Staff" to Tones.Off
                 else -> null
             }

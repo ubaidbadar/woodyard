@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -179,16 +182,20 @@ private fun RecentSearches(onPick: (String) -> Unit) {
 @Composable
 private fun SearchResults(text: String) {
     val repo = useRepo()
-    val people = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty()).filter { it.name.contains(text, true) || it.phone.contains(text) || it.city.contains(text, true) }
+    val access = LocalAccess.current
+    val all = useLive { repo.people() }.data.orEmpty()
+    val visible = remember(access, all) { access.visible(all) }
+    val people = remember(visible, text) { visible.matchingPeople(text) }
     val entries = useQuery(text) { kotlinx.coroutines.delay(250); repo.search(text) }
-    val slips = useLive { repo.slips() }.data.orEmpty().filter { it.title.contains(text, true) }
-    if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> PersonRow(p, i == people.lastIndex) } }
+    val photos = useLive { repo.slips() }.data.orEmpty()
+    val slips = remember(photos, text) { photos.filter { it.title.contains(text, true) } }
+    if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> key(p.type, p.id) { PersonRow(p, i == people.lastIndex) } } }
     if (entries.data == null && entries.error == null) SkeletonList(3)
-    entries.data?.takeIf { it.isNotEmpty() }?.let { list -> Group("Entries") { list.forEachIndexed { i, e -> EntryRow(e, i == list.lastIndex, showDay = true) } } }
+    entries.data?.takeIf { it.isNotEmpty() }?.let { list -> Group("Entries") { list.forEachIndexed { i, e -> key(e.id) { EntryRow(e, i == list.lastIndex, showDay = true) } } } }
     if (slips.isNotEmpty()) Group("Photos") {
         slips.forEachIndexed { i, s ->
             ListRow(
-                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = i == slips.lastIndex, titleStyle = ts(14, 600),
+                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = i == slips.lastIndex, titleStyle = WyType.Body,
                 leading = { IconCircle(WyIcons.Slip, Tones.Off.copy(fg = Wy.Label), 40.dp) },
             )
         }
@@ -239,7 +246,7 @@ fun RemindersScreen() {
                                 r.title,
                                 subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
                                 last = i == items.lastIndex,
-                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else ts(14, 600),
+                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Body,
                                 onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
                                 trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },

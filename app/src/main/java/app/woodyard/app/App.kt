@@ -1,7 +1,18 @@
 package app.woodyard.app
 
+import app.woodyard.ui.theme.WyMotion
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import app.woodyard.data.useLiveState
+import app.woodyard.navigation.Visit
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -75,10 +86,9 @@ import app.woodyard.ui.theme.WoodYardTheme
 
 /** Keeps 9 AM phone alarms in step with the open business's reminders. */
 @Composable
-private fun ReminderAlarms() {
-    val business by useAuth().business.collectAsState()
+private fun ReminderAlarms(businessId: String?) {
     val repo = useRepo()
-    val reminders = if (business != null) useLive(business?.id) { repo.reminders() }.data else null
+    val reminders = if (businessId != null) useLive(businessId) { repo.reminders() }.data else null
     useReminderAlarms(reminders)
 }
 
@@ -95,7 +105,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             // Do not animate stale data out against a signed-out account.
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
-            } else PortalHost { ProvideAccess {
+            } else PortalHost { ProvideAccess(activeBusiness) {
                 val secondaryTab = router.root == Route.More || router.root == Route.DayBook
                 SystemBackHandler(router.canGoBack || secondaryTab) {
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
@@ -106,30 +116,53 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                 val access = LocalAccess.current
                 val currentBusiness = activeBusiness
                 val staffHome = currentBusiness != null && currentBusiness.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)
-                val homeSummary = if (currentBusiness != null && !staffHome && router.root !in listOf(Route.ChooseBusiness, Route.SetUpBusiness)) {
-                    useLive(session?.userId, currentBusiness.id) { repo.home() }
-                } else Query<HomeSummary>()
-                val homeReady = currentBusiness != null && (staffHome || homeSummary.data?.let {
-                    currentBusiness.role != Role.Owner || !it.isNew
-                } == true)
-                val tab = mainTabForRoute(router.screen, router.root, homeReady)
+                val homeSummary = if (currentBusiness != null && !staffHome && router.root != Route.ChooseBusiness && router.root != Route.SetUpBusiness) {
+                    useLiveState(session?.userId, currentBusiness.id) { repo.home() }
+                } else null
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {
-                    AnimatedContent(
-                        router.screenVisit,
-                        Modifier.weight(1f).fillMaxWidth(),
-                        transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(150)) },
-                        label = "screen",
-                        contentKey = { it.key },
-                    ) { visit -> ScreenFor(visit.route, homeSummary) }
+                    ScreenHost(router, homeSummary, Modifier.weight(1f).fillMaxWidth())
                     // One bar, outside AnimatedContent: no duplicated/fading add button,
                     // and selected-tab animations have the previous state to animate from.
-                    tab?.let { BottomNav(it) }
+                    NavigationBar(router, homeSummary, currentBusiness?.role, staffHome)
                 }
                 router.sheet?.let { SheetFor(it) }
-                ReminderAlarms()
+                ReminderAlarms(currentBusiness?.id)
             } }
         }
     }
+}
+
+@Composable
+private fun NavigationBar(router: Router, summary: State<Query<HomeSummary>>?, role: Role?, staff: Boolean) {
+    val ready by remember(summary, role, staff) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            staff || summary?.value?.data?.let { role != Role.Owner || !it.isNew } == true
+        }
+    }
+    mainTabForRoute(router.screen, router.root, ready)?.let { BottomNav(it) }
+}
+
+// A reset between tabs or a same-level replacement fades. Popping a visit reverses a push.
+internal fun screenDirection(from: Visit, to: Visit): Int = when {
+    to.key < from.key -> -1
+    to.depth > from.depth -> 1
+    else -> 0
+}
+
+@Composable
+private fun ScreenHost(router: Router, summary: State<Query<HomeSummary>>?, modifier: Modifier) {
+    val sign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    AnimatedContent(
+        router.screenVisit, modifier,
+        transitionSpec = {
+            val direction = sign * screenDirection(initialState, targetState)
+            if (direction == 0) fadeIn(tween(WyMotion.FadeIn)) togetherWith fadeOut(tween(WyMotion.FadeOut))
+            else (slideInHorizontally(tween(WyMotion.Enter)) { direction * it / 5 } + fadeIn(tween(WyMotion.EnterOpacity))) togetherWith
+                (slideOutHorizontally(tween(WyMotion.Exit)) { -direction * it / 8 } + fadeOut(tween(WyMotion.ExitOpacity)))
+        },
+        label = "screen",
+        contentKey = { it.key },
+    ) { visit -> ScreenFor(visit.route, summary) }
 }
 
 /** Routes that can render without an authenticated Firebase session or a selected workspace. */
@@ -151,7 +184,7 @@ fun startRoute(services: Services): Route = when {
 
 /** Route → screen. Each screen loads its own data with `useLive` / `useQuery`. */
 @Composable
-fun ScreenFor(route: Route, homeSummary: Query<HomeSummary>) {
+fun ScreenFor(route: Route, homeSummary: State<Query<HomeSummary>>?) {
     when (route) {
         Route.Intro -> IntroScreen()
         Route.Login -> LoginScreen()

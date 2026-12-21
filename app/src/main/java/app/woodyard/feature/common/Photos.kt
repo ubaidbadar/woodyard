@@ -98,7 +98,7 @@ fun PhotoStrip(ids: List<String>, onRemove: (String) -> Unit) {
                 PhotoThumb(id, Modifier.size(64.dp), iconSize = 20.dp)
                 Box(
                     Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape)
-                        .background(Color(0xCC101828)).press(onClick = { onRemove(id) }),
+                        .background(Wy.PhotoOverlay).press(onClick = { onRemove(id) }),
                     contentAlignment = Alignment.Center,
                 ) { WyIcon(WyIcons.Close, 14.dp, Color.White) }
             }

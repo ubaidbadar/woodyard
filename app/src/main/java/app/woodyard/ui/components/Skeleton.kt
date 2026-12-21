@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import app.woodyard.ui.theme.WySize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -80,7 +82,7 @@ fun Bone(modifier: Modifier = Modifier, soft: Boolean = false, shape: Shape = ro
 private fun SkeletonBlock(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val alpha by rememberInfiniteTransition(label = "skeleton").animateFloat(
         initialValue = 1f, targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(WyMotion.Pulse, easing = LinearEasing), RepeatMode.Reverse),
         label = "skeletonAlpha",
     )
     CompositionLocalProvider(LocalPulse provides { alpha }) {
@@ -126,7 +128,7 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2, l
             (0 until count).chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(if (columns > 2) 8.dp else 10.dp)) {
                     row.forEach { _ ->
-                        Card(Modifier.weight(1f), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), spacing = 10.dp) {
+                        Card(Modifier.weight(1f), padding = WySize.PagePadding, spacing = 10.dp) {
                             Bone(Modifier.fillMaxWidth(0.7f).height(10.dp), soft = true)
                             Bone(Modifier.fillMaxWidth(0.5f).height(18.dp))
                             if (lines > 2) Bone(Modifier.fillMaxWidth(0.8f).height(10.dp), soft = true)

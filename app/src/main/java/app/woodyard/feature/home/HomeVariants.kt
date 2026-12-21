@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
@@ -45,6 +46,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.useRepo
 import app.woodyard.data.HomeSummary
+import app.woodyard.ui.components.GlassBox
+import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.useLive
@@ -90,14 +93,14 @@ fun EmptyHomeScreen(summary: HomeSummary) {
     var skipping by remember { mutableStateOf(false) }
     var skipError by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = WySize.Gutter), verticalAlignment = Alignment.CenterVertically) {
             Text("WoodYard", Modifier.weight(1f), style = ts(20, 800, Wy.Primary700))
             SavedDot()
             // Settings (account, language, dark mode, log out) must be reachable before the first entry too.
             IconButton(WyIcons.Settings, "Settings", { router.push(Route.Settings) }, color = Wy.Label)
         }
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = WySize.Gutter, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Column {
@@ -132,11 +135,11 @@ fun EmptyHomeScreen(summary: HomeSummary) {
             Card(padding = PaddingValues(18.dp)) {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconCircle(WyIcons.Warehouse, Tones.Green, 56.dp, 28.dp)
-                    Text("No stock yet", style = ts(16, 700))
+                    Text("No stock yet", style = WyType.Button)
                     Text(
                         "When you add stock, your warehouses, balances and today's entries will show here.",
                         Modifier.widthIn(max = 250.dp),
-                        style = ts(13, 400, Wy.Muted),
+                        style = WyType.Muted,
                         textAlign = TextAlign.Center,
                     )
                 }
@@ -153,7 +156,7 @@ private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean
         subtitle = step.hint,
         last = last,
         modifier = if (isNext) Modifier.background(Wy.Primary50) else Modifier,
-        titleStyle = if (step.done) ts(15, 700, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else ts(15, 700),
+        titleStyle = if (step.done) ts(15, 700, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Section,
         onClick = { router.push(step.route) },
         leading = {
             Box(
@@ -199,40 +202,51 @@ fun StaffHomeScreen() {
     val router = LocalRouter.current
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         HomeHeader {
-            val auth = app.woodyard.app.useAuth()
-            Tag(useLive { auth.business }.data?.role?.label ?: "Assistant", Tones.Off.copy(fg = Wy.Nav))
+            Tag(app.woodyard.app.LocalAccess.current.role.label, Tones.Off.copy(fg = Wy.Nav))
             app.woodyard.ui.components.IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { DateAndSync() }
-            Box(Modifier.padding(horizontal = 16.dp)) { WarehouseBanner() }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                QuickActions(staffActions)
-                Notice(
-                    "Some things are hidden for you.",
-                    "The owner decides who can see money, balances and other warehouses.",
-                    NoticeKind.Info,
-                )
-                StaffToday()
-            }
+            StaffOverview()
         }
+    }
+}
+
+@Composable
+private fun StaffOverview() {
+    val repo = useRepo()
+    val today = LocalDate.now()
+    val warehouses = useLive { repo.warehouses() }.data
+    val entries = useLive(today) { repo.entries(today) }
+    Box(Modifier.padding(horizontal = WySize.Gutter)) { WarehouseBanner(warehouses, entries.data.orEmpty()) }
+    Column(Modifier.padding(horizontal = WySize.Gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        QuickActions(staffActions)
+        Notice(
+            "Some things are hidden for you.",
+            "The owner decides who can see money, balances and other warehouses.",
+            NoticeKind.Info,
+        )
+        StaffToday(warehouses?.firstOrNull(), entries)
     }
 }
 
 /** Banner for the assistant's own warehouse, with today's in and out. */
 @Composable
-private fun WarehouseBanner() {
-    val repo = useRepo()
-    val today = LocalDate.now()
-    val warehouses = useLive { repo.warehouses() }.data ?: return SkeletonBanner()
+private fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>) {
+    if (warehouses == null) return SkeletonBanner()
     val warehouse = warehouses.firstOrNull() ?: return
-    val todays = useLive(today) { repo.entries(today) }.data.orEmpty().filter { it.warehouseId == warehouse.id }
-    val inKg = todays.filter { it.weightKg > 0 }.sumOf { it.weightKg }
-    val outKg = -todays.filter { it.weightKg < 0 }.sumOf { it.weightKg }
+    val (inKg, outKg) = remember(entries, warehouse.id) {
+        var incoming = 0.0
+        var outgoing = 0.0
+        for (entry in entries) if (entry.warehouseId == warehouse.id) {
+            if (entry.weightKg > 0) incoming += entry.weightKg else outgoing -= entry.weightKg
+        }
+        incoming to outgoing
+    }
     BannerCard(spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("Sawdust in ${warehouse.name}", style = ts(13, 400, Wy.OnBanner))
+                Text("Sawdust in ${warehouse.name}", style = WyType.BannerLabel)
                 Text(
                     buildAnnotatedString {
                         append(Fmt.munn(warehouse.stockKg, unit = false) + " ")
@@ -243,38 +257,23 @@ private fun WarehouseBanner() {
             }
             GlassPill("= ${Fmt.num(warehouse.stockKg)} kg")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             GlassBox("Came in today", "+" + Fmt.munn(inKg), Modifier.weight(1f))
             GlassBox("Went out today", Fmt.munn(outKg), Modifier.weight(1f))
         }
     }
 }
 
-@Composable
-private fun GlassBox(label: String, value: String, modifier: Modifier) {
-    Column(
-        modifier
-            .clip(rounded(14))
-            .background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Text(label, style = ts(13, 400, Wy.OnBanner))
-        Text(value, style = ts(16, 700, Color.White))
-    }
-}
-
 /** Today's entries in the assistant's warehouse, shown as weight not money. */
 @Composable
-private fun StaffToday() {
-    val repo = useRepo()
+private fun StaffToday(warehouse: Warehouse?, entries: app.woodyard.data.Query<List<Entry>>) {
     val router = LocalRouter.current
-    val today = LocalDate.now()
-    val warehouse = useLive { repo.warehouses() }.data?.firstOrNull()
     SectionHeader("Today, ${warehouse?.city.orEmpty()}", action = "All entries") { router.push(Route.DayBook) }
-    QueryView(useLive(today) { repo.entries(today) }) { all ->
-        val list = all.filter { it.warehouseId == null || it.warehouseId == warehouse?.id }
-            .filter { it.kind in setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move) }
+    QueryView(entries) { all ->
+        val list = remember(all, warehouse?.id) {
+            val kinds = setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move)
+            all.filter { (it.warehouseId == null || it.warehouseId == warehouse?.id) && it.kind in kinds }
+        }
         Card {
             list.forEachIndexed { i, e -> StaffRow(e, i == list.lastIndex) }
         }
@@ -293,9 +292,9 @@ private fun StaffRow(e: Entry, last: Boolean) {
         e.title + if (e.kind == EntryKind.Truck) " loaded" else "",
         subtitle = listOf(e.time, e.detail.substringAfter(" · ", e.detail)).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
-        titleStyle = ts(14, 600),
+        titleStyle = WyType.Body,
         titleLines = 2,
         leading = { IconCircle(icon, tone, 40.dp) },
-        trailing = { Text(right, style = ts(14, 700)) },
+        trailing = { Text(right, style = WyType.BodyStrong) },
     )
 }

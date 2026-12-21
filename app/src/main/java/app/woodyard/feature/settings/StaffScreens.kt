@@ -163,7 +163,7 @@ private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
     Card(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (g == PermissionGroup.Money) WyIcon(WyIcons.Lock, 16.dp, Wy.Text)
-            Text(g.title, style = ts(16, 700))
+            Text(g.title, style = WyType.Button)
         }
         g.note?.let { Text(it, style = WyType.Muted) }
         items.forEachIndexed { i, p ->
@@ -186,7 +186,7 @@ private fun WhereCard(m: StaffMember) {
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     val cities = useLive { repo.cities() }.data.orEmpty().filter { !it.hidden }
     Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
-        Text("Where they can work", style = ts(16, 700))
+        Text("Where they can work", style = WyType.Button)
         FieldLabel("Warehouses")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             warehouses.forEach { w ->
@@ -293,7 +293,7 @@ private fun WarehouseChips(field: Field<List<String>>) {
 private fun FormScope.PresetNote() {
     val role = watch<Role>("role")
     Card(padding = PaddingValues(16.dp), spacing = 2.dp) {
-        Text("Permissions", style = ts(15, 700))
+        Text("Permissions", style = WyType.Section)
         Text(
             if (role == Role.Manager) "Manager preset: sees money, adds and edits. Change after saving."
             else "Assistant preset: money hidden. Change after saving.",

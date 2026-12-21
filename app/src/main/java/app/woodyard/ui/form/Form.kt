@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,11 +26,11 @@ data class FormStatus(val loading: Boolean = false, val message: String? = null,
 /** A registered field: what an input needs to show and change one value. Like react-hook-form's `register`. */
 @Stable
 class Field<T>(private val form: FormState, val name: String) {
-    @Suppress("UNCHECKED_CAST")
+    private val problem = derivedStateOf(structuralEqualityPolicy()) { form.errors[name] }
     var value: T
-        get() = form.values[name] as T
+        get() = form.watch<T>(name)
         set(v) = form.setValue(name, v)
-    val error: String? get() = form.errors[name]
+    val error: String? get() = problem.value
     /** True when the schema says this field must be filled (its label shows a red *). */
     val required: Boolean get() = name in form.requiredNames
     val onChange: (T) -> Unit = { value = it }
@@ -37,29 +39,40 @@ class Field<T>(private val form: FormState, val name: String) {
 /** All state of one form. Values live here so a submit can read every field at once. */
 @Stable
 class FormState(private val defaults: Map<String, Any?>, internal val requiredNames: Set<String> = emptySet()) {
-    internal val values = mutableStateMapOf<String, Any?>().apply { putAll(defaults) }
+    // Only adding/removing a name changes the map. Editing a value invalidates its readers alone.
+    private val values = defaults.mapValuesTo(mutableStateMapOf()) { mutableStateOf<Any?>(it.value) }
+    private val fields = mutableMapOf<String, Field<*>>()
     val errors = mutableStateMapOf<String, String>()
     var status by mutableStateOf(FormStatus())
         internal set
-    val isDirty: Boolean get() = defaults.any { (k, v) -> values[k] != v }
-
-    fun <T> register(name: String): Field<T> = Field(this, name)
+    val isDirty: Boolean get() = defaults.any { (k, v) -> watch<Any?>(k) != v }
 
     @Suppress("UNCHECKED_CAST")
-    fun <T> watch(name: String): T = values[name] as T
+    fun <T> register(name: String): Field<T> =
+        fields.getOrPut(name) { Field<T>(this, name) } as Field<T>
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T> watch(name: String): T = values[name]?.value as T
 
     fun setValue(name: String, value: Any?) {
-        values[name] = value
+        val cell = values[name]
+        if (cell == null) values[name] = mutableStateOf(value) else cell.value = value
         errors.remove(name)
     }
 
     fun setError(name: String, message: String) { errors[name] = message }
 
     fun reset() {
-        values.clear(); values.putAll(defaults); errors.clear(); status = FormStatus()
+        (values.keys - defaults.keys).forEach { values.remove(it) }
+        defaults.forEach { (name, value) -> values.getValue(name).value = value }
+        errors.clear()
+        status = FormStatus()
     }
 
-    fun snapshot(): FormValues = FormValues(values.toMap())
+    /** Live calculations should observe only their inputs. Submit still takes a full snapshot. */
+    fun read(vararg names: String) = FormValues(names.associateWith { watch<Any?>(it) })
+
+    fun snapshot() = FormValues(values.mapValues { it.value.value })
 }
 
 /** Read-only values handed to `onSubmit`. */
