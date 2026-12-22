@@ -164,7 +164,7 @@ class WorkshopNavigationTest {
         ui.tap("All")
         t.onNodeWithContentDescription("Filters").performClick()
         ui.see("Choose one or more")
-        ui.tap("Lahore")
+        ui.tap("Lahore  1") // the chip in the sheet; plain "Lahore" also matches a list row under it
         ui.shot("workshops-filters")
         ui.tap("Show")
         ui.see("Ali Workshop")
