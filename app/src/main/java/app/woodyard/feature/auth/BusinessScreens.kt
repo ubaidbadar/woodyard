@@ -207,9 +207,8 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             auth.createBusiness(
                 NewBusiness(data.string("name"), data.string("city"), data.string("address"), data.get("kgPerMunn"), data.get("logo")),
             )
-            // Step 2 opens on top of Home, so going back shows the setup list.
+            // Home asks for labourers, warehouses and workshops next (SetupScreen).
             router.reset(Route.Home)
-            router.push(Route.SetUpWarehouse)
         },
     ) {
         val logo = register<String?>("logo")
@@ -218,7 +217,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
                 Column {
                     if (canGoBack) TopBar("Create a new business")
                     else TabHeader("Set up your business") { if (!loading) LogoutAction() }
-                    StepHeader(1, 3, "Business details")
+                    StepHeader(1, 4, "Business details")
                 }
             },
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),

@@ -66,8 +66,9 @@ class NewOwnerFlowTest {
             t.onNodeWithText("Log out").assertIsDisplayed()
             type("Business name", "Test Traders"); type("City", "Lahore"); type("Office address", "12 Timber Market")
             shot("setup"); tap("Next")
-            see("Your first warehouse"); type("Warehouse name", "Main warehouse"); pickCity("Lahore")
-            shot("setup-warehouse"); tap("Save"); see("Let us get started"); shot("home-new")
+            see("Who works for you?"); tap("Skip")
+            see("Where do you keep the sawdust?"); type("Warehouse name", "Main warehouse"); shot("setup-warehouse"); tap("Next")
+            see("Which workshops do you buy from?"); tap("Skip"); see("You are ready."); shot("home-new")
 
             fun addPerson(name: String, type: String?, city: String, extra: () -> Unit = {}) {
                 go(Route.Home); open(if (type == null) Route.WorkshopForm() else Route.PersonForm())

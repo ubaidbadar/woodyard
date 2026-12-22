@@ -1,6 +1,5 @@
 package app.woodyard.feature.warehouse
 
-import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +27,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
 import app.woodyard.app.useRepo
-import app.woodyard.data.model.Role
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.useLive
@@ -39,13 +37,11 @@ import app.woodyard.feature.common.weightDefaults
 import app.woodyard.feature.common.weightField
 import app.woodyard.feature.common.weightKg
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
@@ -65,7 +61,6 @@ import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
@@ -209,9 +204,9 @@ private fun FormScope.Difference(list: List<Warehouse>) {
 
 /** The same centered photo form for a new warehouse and an existing one. */
 @Composable
-fun AddWarehouseScreen(warehouseId: String? = null, setup: Boolean = false) {
+fun AddWarehouseScreen(warehouseId: String? = null) {
     if (warehouseId == null) {
-        WarehouseForm(null, setup)
+        WarehouseForm(null)
         return
     }
     val repo = useRepo()
@@ -229,14 +224,9 @@ fun AddWarehouseScreen(warehouseId: String? = null, setup: Boolean = false) {
 }
 
 @Composable
-private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
+private fun WarehouseForm(existing: Warehouse?) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
-    val inChargeChoices = (staff.map { Choice(it.name, it.name, it.role.label, tone = Tones.Off) } +
-        listOfNotNull(existing?.inCharge?.takeIf { name -> staff.none { it.name == name } }?.let {
-            Choice(it, it, tone = Tones.Off)
-        }))
     var preparingPhoto by remember { mutableStateOf(false) }
     var photoError by remember { mutableStateOf<String?>(null) }
     Form(
@@ -267,12 +257,7 @@ private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
         },
     ) {
         Screen(
-            top = {
-                Column {
-                    TopBar(if (existing == null) "Add warehouse" else "Edit warehouse")
-                    if (setup) StepHeader(2, 3, "Your first warehouse")
-                }
-            },
+            top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
             bottom = {
                 Column {
                     FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
@@ -297,10 +282,7 @@ private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
                 app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
                 MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
             }
-            SelectField(
-                register<String>("inCharge"), "In charge (optional)", "In charge", inChargeChoices,
-                placeholder = "Choose a person",
-            )
+            InChargeField(register("inCharge"))
             // Editing its identity must not recreate the opening stock or overwrite live balances.
             if (existing == null) WeightInput(register("opening"), "Opening stock")
             AddressRow()

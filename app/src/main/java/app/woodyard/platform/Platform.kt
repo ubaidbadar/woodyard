@@ -1,7 +1,11 @@
 package app.woodyard.platform
 
 import androidx.core.content.edit
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.widget.Toast
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -73,6 +77,29 @@ object PhotoFiles {
 /** JPEG, PNG or WebP bytes to a picture for Compose. */
 fun decodePhoto(bytes: ByteArray): ImageBitmap? =
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+
+/**
+ * Returns a function that opens the phone's own contact list; [onPicked] gets the chosen name and number.
+ * The phone shares only that one contact, so no permission is asked.
+ */
+@Composable
+fun useContactPicker(onPicked: (name: String, phone: String) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val picked by rememberUpdatedState(onPicked)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val contact = result.data?.data ?: return@rememberLauncherForActivityResult
+        context.contentResolver.query(contact, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null)?.use {
+            if (it.moveToFirst()) picked(it.getString(0).orEmpty(), it.getString(1).orEmpty())
+        }
+    }
+    return {
+        try {
+            launcher.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, app.woodyard.app.tr("This phone has no contacts app."), Toast.LENGTH_LONG).show()
+        }
+    }
+}
 
 /** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */
 @Composable

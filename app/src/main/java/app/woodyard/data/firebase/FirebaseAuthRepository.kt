@@ -384,7 +384,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             "name" to name, "ownerUid" to u.uid, "kgPerMunn" to kgPerMunn,
             "city" to city, "officeAddress" to details.officeAddress.trim(),
             "cash" to 0L, "entryCount" to 0L, "photoCount" to (if (logo == null) 0L else 1L), "settings" to emptyMap<String, Any>(),
-            "logoPhotoId" to logoPhotoId,
+            "logoPhotoId" to logoPhotoId, "onboardingSkipped" to false,
             "createdAt" to FieldValue.serverTimestamp(),
         ))
         if (logo != null && logoPhotoId != null) batch.putBusinessPhoto(ref, logoPhotoId, logo)

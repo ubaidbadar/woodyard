@@ -135,7 +135,7 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
             WarehousePhoto(w, 44.dp)
             Column(Modifier.weight(1f)) {
                 Text(w.name, style = ts(16, 600))
-                Text("${w.city} · In charge ${w.inCharge ?: "nobody"}", style = WyType.Muted)
+                Text("${w.city} · In charge ${w.inCharge ?: "owner"}", style = WyType.Muted)
             }
             WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
         }

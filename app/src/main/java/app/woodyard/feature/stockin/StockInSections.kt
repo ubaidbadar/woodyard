@@ -18,9 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.money
 import app.woodyard.data.model.Cost
+import app.woodyard.app.can
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -29,8 +31,6 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.kgShare
 import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.asChoices
-import app.woodyard.navigation.LocalRouter
-import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DashedButton
@@ -73,7 +73,6 @@ internal fun runWorkshops(): List<Person> {
 
 @Composable
 internal fun FormScope.RunFields(warehouses: List<Warehouse>) {
-    val router = LocalRouter.current
     Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Top) {
         WarehousePick(warehouses, Modifier.weight(1f))
         DateField(register(F.Date), Modifier.width(96.dp), label = "Date")
@@ -86,8 +85,8 @@ internal fun FormScope.RunFields(warehouses: List<Warehouse>) {
         }
         MultiSelectField(
             field, "Labourers", "Labourers", choices,
-            placeholder = "Choose labourers", addLabel = "New labourer",
-            onAdd = { router.push(Route.PersonForm(type = PersonType.Labourer)) },
+            placeholder = "Choose labourers", addLabel = "New labourer".takeIf { can(Permission.EditPeople) },
+            addForm = { QuickPersonForm(PersonType.Labourer, it) },
         )
     }
     // Once a labourer is chosen, their pick-up shows the workshop, so this is not repeated.

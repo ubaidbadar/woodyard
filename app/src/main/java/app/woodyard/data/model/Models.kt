@@ -40,7 +40,10 @@ data class Business(
     val trialDaysLeft: Int? = null,
     val kgPerMunn: Double = 40.0,
     val logoPhotoId: String? = null,
-)
+) {
+    /** The office city, for the owner: [detail] is "Owner · Lahore" for them. */
+    val city get() = if (role == Role.Owner) detail.substringAfter(" · ", "") else ""
+}
 
 enum class PersonType(val label: String, val plural: String, private val toneOf: () -> Tone) {
     Workshop("Workshop", "Workshops", { Tones.Workshop }),
@@ -110,6 +113,9 @@ data class Person(
     fun wageFor(kg: Double, kgPerMunn: Double = 40.0): Long =
         ratePerMunn?.let { Math.round(kg / kgPerMunn * it) } ?: dailyWage ?: 0
 }
+
+/** 20 → "Rs 20 per munn", the way a [Person.rate] is stored. Null when nothing is typed. */
+fun ratePerMunnText(rate: String): String? = rate.ifBlank { null }?.let { "Rs $it per munn" }
 
 private fun String?.amountBefore(unit: String): Long? =
     this?.let { Regex("""Rs ([\d,]+) $unit""").find(it) }?.groupValues?.get(1)?.replace(",", "")?.toLongOrNull()

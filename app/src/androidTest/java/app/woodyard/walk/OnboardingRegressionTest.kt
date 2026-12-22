@@ -199,7 +199,7 @@ class OnboardingRegressionTest {
         val router = Router(Route.ChooseBusiness)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         with(Ui(t, "single-business")) {
-            see("Let us get started")
+            see("Where do you keep the sawdust?")
             t.runOnIdle { router.reset(Route.More) }
             see("Test Yard")
             gone("Switch business")
@@ -237,7 +237,6 @@ class OnboardingRegressionTest {
             shot("friendly-error")
             tap("Next")
             firstWarehouse()
-            see("Let us get started")
             assertEquals("Test Yard", repo.business.value?.name)
             assertEquals("Main warehouse", runBlocking { repo.warehouses().first().single().name })
         }
@@ -337,7 +336,6 @@ class OnboardingRegressionTest {
             tap("Next")
             firstWarehouse()
             gone("Set up your business")
-            see("Let us get started")
             val business = checkNotNull(repo.business.value)
             val id = checkNotNull(business.logoPhotoId)
             val bytes = checkNotNull(PhotoFiles.read(id))
@@ -375,27 +373,48 @@ class OnboardingRegressionTest {
             type("Business name", "Test Yard")
             officeDetails()
             tap("Next")
-            firstWarehouse()
             gone("Set up your business")
             // A slow first Home snapshot must never render dashboard content.
             gone("Total sawdust in stock")
-            gone("Let us get started")
+            gone("Who works for you?")
             gate.complete(Unit)
-            see("Let us get started")
-            see("Add labour")
-            gone("Add workshops")
-            gone("All saved")
-            gone("No stock yet")
-            tap("Add labour")
-            type("Name", "Bashir", touch = true)
-            pickCity("Lahore")
-            tap("Save")
-            gone("You can edit later")
-            see("Total sawdust in stock")
-            // A workshop with an advance still records the money.
-            t.runOnIdle { router.push(Route.WorkshopForm()) }
-            type("Name", "Ali Workshop", touch = true)
-            tap("Choose city")
+            see("Who works for you?")
+            see("Test Yard")
+            t.onNodeWithContentDescription("From contacts").assertIsDisplayed()
+            shot("labourers")
+            // "Add" empties the form for the next one and keeps the wage.
+            type("Name", "Bashir")
+            type("Phone", "0300 5550101")
+            type("Wage per munn", "20")
+            tap("Add labourer")
+            see("Bashir")
+            gone("Skip")
+            shot("labourer-added")
+            // "Next" also saves what is typed but not added.
+            type("Name", "Bilal")
+            tap("Next")
+            see("Where do you keep the sawdust?")
+            type("Warehouse name", "Main warehouse")
+            type("Stock now", "200")
+            // The person in charge is picked from the labourers just added; the owner is the start value.
+            tap("You (owner)")
+            tap("Bashir")
+            shot("warehouse")
+            tap("Add warehouse")
+            see("200 munn")
+            shot("warehouses")
+            tap("Next")
+            see("Which workshops do you buy from?")
+            type("Workshop name", "Ali Workshop")
+            type("Rate per munn", "400")
+            type("Advance given now", "50000")
+            tap("Add workshop")
+            see("Lahore · Rs 400 per munn · Rs 50,000")
+            shot("workshops")
+            // The advance is an entry already, but the owner is still asked for more workshops.
+            tap("Ali Workshop")
+            see("Edit workshop")
+            tap("Lahore")
             tap("Add new city")
             type("City name", "Kasur", touch = true)
             tap("Add")
@@ -406,14 +425,22 @@ class OnboardingRegressionTest {
             type("Workshop address", "Main road", touch = true)
             tap("Done")
             gone("Workshop address")
-            type("Usual rate per munn", "400")
-            type("Advance given now", "50000")
             tap("Save")
-            gone("Advance given now")
+            gone("Edit workshop")
+            see("Which workshops do you buy from?")
+            tap("Finish")
+            see("You are ready.")
             see("Total sawdust in stock")
+            shot("ready")
         }
+        val labour = runBlocking { repo.people().first().filter { PersonType.Labourer in it.types } }
+        assertEquals(setOf("Bashir", "Bilal"), labour.map { it.name }.toSet())
+        assertEquals(setOf(20L), labour.map { it.ratePerMunn }.toSet())
+        val warehouse = runBlocking { repo.warehouses().first().single() }
+        assertEquals("Lahore", warehouse.city)
+        assertEquals(200 * 40.0, warehouse.stockKg, 0.0)
+        assertEquals("Bashir", warehouse.inCharge)
         val saved = runBlocking { repo.people().first().single { it.type == PersonType.Workshop } }
-        assertTrue(runBlocking { repo.people().first().any { PersonType.Labourer in it.types } })
         assertEquals("Kasur", saved.city)
         assertEquals("Ali", saved.fatherName)
         assertEquals("Main road", saved.area)
@@ -427,6 +454,41 @@ class OnboardingRegressionTest {
         assertEquals(50_000L, runBlocking { repo.ledger(saved.id).first().single().change })
     }
 
+    @Test fun warehouseCannotBeSkippedAndLabourCanBeAddedThere() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("new")
+            repo.createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+        }
+        t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.Home)) }
+        with(Ui(t, "warehouse-needed")) {
+            see("Who works for you?")
+            tap("Skip")
+            see("Where do you keep the sawdust?")
+            gone("Skip")
+            tap("Next")
+            see("Where do you keep the sawdust?")
+            type("Warehouse name", "Main warehouse")
+            tap("You (owner)")
+            tap("New labourer")
+            type("Name", "Karim")
+            type("Wage per munn", "25")
+            shot("labourer-in-list")
+            tap("Add labourer")
+            gone("Wage per munn")
+            // Back on the list, with what was typed for the warehouse still there.
+            tap("Karim")
+            tap("Next")
+            see("Which workshops do you buy from?")
+            tap("Skip")
+            see("You are ready.")
+        }
+        val warehouse = runBlocking { repo.warehouses().first().single() }
+        assertEquals("Main warehouse", warehouse.name)
+        assertEquals("Karim", warehouse.inCharge)
+        assertEquals(25L, runBlocking { repo.people().first().single().ratePerMunn })
+    }
+
     @Test fun skipRemainingSetupWithoutRecordingMoneyOrStock() {
         val repo = SampleRepository()
         runBlocking {
@@ -436,24 +498,28 @@ class OnboardingRegressionTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "skip-onboarding")
         with(ui) {
-            see("Add labour")
+            // Something is added in this step, so it goes on with Next; an empty step can be skipped.
+            see("Where do you keep the sawdust?")
             see("Test Yard")
-            gone("All saved")
+            see("Main warehouse")
+            gone("Skip")
+            tap("Next")
+            see("Which workshops do you buy from?")
             tap("Skip")
             see("Total sawdust in stock")
-            gone("Let us get started")
+            gone("Which workshops do you buy from?")
             t.runOnIdle { router.push(Route.Settings) }
             see("Dark mode")
             t.runOnIdle { router.back() }
             see("Total sawdust in stock")
         }
-        assertFalse(runBlocking { repo.home().first().isNew })
+        assertTrue(runBlocking { repo.home().first().setupDone })
         assertEquals(0L, runBlocking { repo.home().first().cashInHand })
         assertEquals(0, runBlocking { repo.entries().first().size })
         assertEquals(0.0, runBlocking { repo.warehouses().first().single().stockKg }, 0.0)
     }
 
-    @Test fun workshopWithoutAdvanceCompletesSetup() {
+    @Test fun setupOpensAgainOnTheLastStepWithSomethingInIt() {
         val repo = SampleRepository()
         runBlocking {
             repo.newYard()
@@ -462,11 +528,17 @@ class OnboardingRegressionTest {
         }
         val router = Router(Route.Home)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
-        with(Ui(t, "workshop-completes-setup")) {
+        with(Ui(t, "setup-goes-on")) {
+            see("Which workshops do you buy from?")
+            see("Ali Workshop")
+            t.onNodeWithContentDescription("Back").performClick()
+            see("Where do you keep the sawdust?")
+            tap("Next")
+            see("Which workshops do you buy from?")
+            tap("Finish")
             see("Total sawdust in stock")
-            gone("Let us get started")
         }
-        assertFalse(runBlocking { repo.home().first().isNew })
+        assertTrue(runBlocking { repo.home().first().setupDone })
         assertEquals(0, runBlocking { repo.entries().first().size })
     }
 
@@ -478,7 +550,7 @@ class OnboardingRegressionTest {
         val router = Router(Route.Home)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         with(Ui(t, "revoked-session")) {
-            see("Let us get started")
+            see("Where do you keep the sawdust?")
             t.runOnIdle { router.push(Route.Settings) }
             see("Dark mode")
             runBlocking { repo.logout() }
@@ -489,7 +561,7 @@ class OnboardingRegressionTest {
     }
 
 
-    /** A new owner with a business and one warehouse, as after setup step 2. */
+    /** A new owner in the middle of setup: a business and one warehouse. */
     private suspend fun SampleRepository.newYard() {
         signInWithGoogle("new")
         createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
@@ -501,11 +573,13 @@ class OnboardingRegressionTest {
         type("Office address", "12 Timber Market")
     }
 
+    /** Skips labourers and adds a warehouse, which leaves the owner on the workshops step. */
     private fun Ui.firstWarehouse() {
-        see("Your first warehouse")
+        see("Who works for you?")
+        tap("Skip")
+        see("Where do you keep the sawdust?")
         type("Warehouse name", "Main warehouse")
-        pickCity("Lahore")
-        tap("Save")
-        gone("Your first warehouse")
+        tap("Next")
+        see("Which workshops do you buy from?")
     }
 }

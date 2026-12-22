@@ -26,7 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.woodyard.data.HomeSummary
 import app.woodyard.data.Query
@@ -91,16 +93,18 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
     if (summary == null) return LoadingHome()
     val dashboard by remember(summary, access.role) {
         derivedStateOf(structuralEqualityPolicy()) {
-            summary.value.data?.let { access.role != Role.Owner || !it.isNew } == true
+            summary.value.data?.let { access.role != Role.Owner || it.setupDone } == true
         }
     }
+    var justSetUp by remember { mutableStateOf(false) }
     if (!dashboard) {
         val home = summary.value.data ?: return LoadingHome(summary.value)
-        return EmptyHomeScreen(home)
+        return SetupScreen(home) { justSetUp = true }
     }
 
     TabScreen(header = { HomeHeader() }) {
         DateAndSync(showNotice = true)
+        if (justSetUp) Notice("You are ready.", "Start with your first stock in.", NoticeKind.Success)
         StockBanner()
         MoneyCards(summary)
         QuickActions()

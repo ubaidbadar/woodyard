@@ -120,7 +120,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
                 }
                 // Keep the Home snapshot for the open business across tab visits. Neither the
-                // dashboard nor the bar flashes while a new owner is still loading onboarding.
+                // dashboard nor the bar flashes while a new owner is still loading setup.
                 val repo = useRepo()
                 val access = LocalAccess.current
                 val currentBusiness = activeBusiness
@@ -145,12 +145,12 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
     }
 }
 
-/** Home has no bar until the owner is past onboarding. */
+/** Home has no bar until the owner is past setup. */
 @Composable
 private fun barReady(summary: State<Query<HomeSummary>>?, role: Role?, staff: Boolean): Boolean {
     val ready by remember(summary, role, staff) {
         derivedStateOf(structuralEqualityPolicy()) {
-            staff || summary?.value?.data?.let { role != Role.Owner || !it.isNew } == true
+            staff || summary?.value?.data?.let { role != Role.Owner || it.setupDone } == true
         }
     }
     return ready
@@ -258,7 +258,6 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Reminders -> RemindersScreen()
         is Route.WarehouseDetail -> WarehouseDetailScreen(route.warehouseId)
         Route.AddWarehouse -> AddWarehouseScreen()
-        Route.SetUpWarehouse -> AddWarehouseScreen(setup = true)
         is Route.EditWarehouse -> AddWarehouseScreen(route.warehouseId)
         is Route.MoveStock -> MoveStockScreen(route.fromId)
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
