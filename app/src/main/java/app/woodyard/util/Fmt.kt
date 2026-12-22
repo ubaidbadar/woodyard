@@ -1,5 +1,8 @@
 package app.woodyard.util
 
+import java.time.ZoneId
+import java.time.LocalDateTime
+import java.time.Instant
 import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.LocalTime
@@ -43,6 +46,17 @@ object Fmt {
     fun weekday(d: LocalDate): String = weekday.format(d)
     /** "Tuesday, 22 Dec 2026". */
     fun dayTitle(d: LocalDate): String = weekday(d) + ", " + date(d)
+    /** When something happened, for reading later: "today 4:05 PM", "yesterday 4:05 PM", else "20 Dec 2026, 4:05 PM". */
+    fun stamp(at: LocalDateTime, today: LocalDate = LocalDate.now()): String {
+        val day = when (at.toLocalDate()) {
+            today -> "today"
+            today.minusDays(1) -> "yesterday"
+            else -> date(at.toLocalDate()) + ","
+        }
+        return day + " " + clock.format(at)
+    }
+    /** The same for a moment in milliseconds, in the phone's time zone. */
+    fun stamp(millis: Long): String = stamp(LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()))
     /** The time now as entries record it, "4:05 PM". */
     fun timeNow(): String = clock.format(LocalTime.now())
     fun sign(positive: Boolean): String = if (positive) "+" else "\u2212"

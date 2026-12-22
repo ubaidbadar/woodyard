@@ -25,6 +25,8 @@ firebase deploy --only firestore
 
 This deploys `firestore.rules` (each business is a private workspace; staff permissions are
 checked on the server) and `firestore.indexes.json` (one index: warehouse movements).
+Publishing to Google Play does not deploy them: run the command again after the rules change.
+They are tested on the Firestore emulator by the "Database rules" workflow (`qa/rules`).
 
 ## Staff permissions and cities (same names on the phone and the web)
 

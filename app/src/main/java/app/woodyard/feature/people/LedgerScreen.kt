@@ -236,7 +236,15 @@ private fun Details(p: Person) {
 @Composable
 private fun LedgerActions(p: Person) {
     val router = LocalRouter.current
-    if (p.type == PersonType.Labourer && !can(Permission.AddMoney)) return
+    val money = can(Permission.AddMoney)
+    // No bar at all when this person may add nothing here.
+    val other = when (p.type) {
+        PersonType.Labourer -> null
+        PersonType.Workshop -> Permission.AddStockIn
+        PersonType.Buyer -> Permission.SendTrucks
+        else -> Permission.AddExpenses
+    }
+    if (!money && (other == null || !can(other))) return
     SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
         when (p.type) {
             PersonType.Labourer -> {
@@ -244,18 +252,18 @@ private fun LedgerActions(p: Person) {
                 PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp)
             }
             PersonType.Workshop -> {
-                ChipButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }) // this workshop is already chosen on the pick-ups
-                PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
+                if (can(Permission.AddStockIn)) ChipButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }) // this workshop is already chosen on the pick-ups
+                if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
             }
             PersonType.Buyer -> {
-                ChipButton("+ Truck", { router.push(Route.SendTruck()) })
+                if (can(Permission.SendTrucks)) ChipButton("+ Truck", { router.push(Route.SendTruck()) })
                 Spacer(Modifier.weight(1f))
-                PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) })
+                if (money) PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) })
             }
             else -> {
-                ChipButton("+ Expense", { router.push(Route.Expense) })
+                if (can(Permission.AddExpenses)) ChipButton("+ Expense", { router.push(Route.Expense) })
                 Spacer(Modifier.weight(1f))
-                PrimaryButton("Pay", { router.push(Route.Payment(p.id)) })
+                if (money) PrimaryButton("Pay", { router.push(Route.Payment(p.id)) })
             }
         }
     }

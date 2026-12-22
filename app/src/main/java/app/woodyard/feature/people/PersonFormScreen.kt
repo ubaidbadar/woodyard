@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
@@ -171,7 +173,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
             if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))
-                if (personId == null) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
+                if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
             }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }

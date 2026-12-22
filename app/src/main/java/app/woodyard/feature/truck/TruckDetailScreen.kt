@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonBanner
@@ -75,14 +77,14 @@ fun TruckDetailScreen(truckId: String) {
         Screen(
             top = {
                 TopBar("Truck $number") {
-                    IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } }, iconSize = 20.dp)
+                    if (can(Permission.SendTrucks)) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } }, iconSize = 20.dp)
                 }
             },
             contentPadding = PaddingValues(16.dp),
             spacing = 16.dp,
             bottom = {
                 if (truck.data?.step != TruckStep.Delivered) SaveBar {
-                    ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } })
+                    if (can(Permission.SendTrucks)) ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } })
                     Spacer(Modifier.weight(1f))
                     PrimaryButton("Mark delivered", submit, loading = loading)
                 }
