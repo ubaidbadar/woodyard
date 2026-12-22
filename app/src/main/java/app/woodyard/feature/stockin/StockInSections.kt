@@ -119,7 +119,8 @@ private fun FormScope.PresetWorkshop() {
 private fun FormScope.WarehousePick(list: List<Warehouse>, modifier: Modifier) {
     val field = register<String>(F.Warehouse)
     LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
-    SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier)
+    val router = LocalRouter.current
+    SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier, addLabel = "New warehouse", onAdd = { router.push(Route.AddWarehouse) })
 }
 
 // ---------- What was picked up ----------

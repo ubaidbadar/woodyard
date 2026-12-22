@@ -253,16 +253,15 @@ class FirestoreBusinessRepository(
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
             toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasPeople = people.isNotEmpty(),
-            hasEntries = (doc.getLong("entryCount") ?: 0) > 0,
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
             hasLabourer = people.any { PersonType.Labourer in it.types },
-            onboardingSkipped = doc.getBoolean("onboardingSkipped") == true,
+            hasWarehouse = warehouses.isNotEmpty(),
+            hasWorkshop = people.any { it.type == PersonType.Workshop },
+            // Businesses made before this field was always written count as set up once they have entries.
+            setupDone = doc.getBoolean("onboardingSkipped") ?: ((doc.getLong("entryCount") ?: 0) > 0),
         )
     }
 
-    override suspend fun skipOnboarding() {
+    override suspend fun finishSetup() {
         biz.update("onboardingSkipped", true)
     }
 
@@ -556,8 +555,6 @@ class FirestoreBusinessRepository(
                     "hasSlip" to false, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
                 ))
             }
-            // The first labourer or workshop completes onboarding even without a payment.
-            if (saved.type == PersonType.Workshop || PersonType.Labourer in saved.types) batch.update(biz, "onboardingSkipped", true)
             if (advance == null) {
                 batch.commit()
                 return created

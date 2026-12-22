@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.feature.common.AddPhoto
@@ -132,13 +133,12 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
         onSubmit = {
             val types = data.get<Set<PersonType>>("types")
             val base = existing.data ?: Person("", "", types.first(), "")
-            val rate = data.string("rate")
             repo.savePerson(
                 base.copy(
                     name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
-                    note = data.string("note"), rate = if (rate.isBlank()) base.rate else "Rs $rate per munn",
+                    note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate,
                 ),
                 types,
                 data.openingBalance(types.first()),

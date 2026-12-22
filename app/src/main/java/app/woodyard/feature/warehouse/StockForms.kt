@@ -1,6 +1,5 @@
 package app.woodyard.feature.warehouse
 
-import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,7 +84,8 @@ private fun FormScope.NoteSaveBar(note: String, action: String) {
 private fun FormScope.WarehouseField(name: String, label: String, list: List<Warehouse>, fallback: String?, prefix: String = "Now") {
     val field = register<String>(name)
     LaunchedEffect(list) { if (field.value.isBlank()) (fallback ?: list.firstOrNull()?.id)?.let { field.value = it } }
-    SelectField(field, label, label, list.asChoices(prefix))
+    val router = LocalRouter.current
+    SelectField(field, label, label, list.asChoices(prefix), addLabel = "New warehouse", onAdd = { router.push(Route.AddWarehouse) })
 }
 
 // ---------- Move stock ----------
@@ -209,9 +209,9 @@ private fun FormScope.Difference(list: List<Warehouse>) {
 
 /** The same centered photo form for a new warehouse and an existing one. */
 @Composable
-fun AddWarehouseScreen(warehouseId: String? = null, setup: Boolean = false) {
+fun AddWarehouseScreen(warehouseId: String? = null) {
     if (warehouseId == null) {
-        WarehouseForm(null, setup)
+        WarehouseForm(null)
         return
     }
     val repo = useRepo()
@@ -229,7 +229,7 @@ fun AddWarehouseScreen(warehouseId: String? = null, setup: Boolean = false) {
 }
 
 @Composable
-private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
+private fun WarehouseForm(existing: Warehouse?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
@@ -267,12 +267,7 @@ private fun WarehouseForm(existing: Warehouse?, setup: Boolean = false) {
         },
     ) {
         Screen(
-            top = {
-                Column {
-                    TopBar(if (existing == null) "Add warehouse" else "Edit warehouse")
-                    if (setup) StepHeader(2, 3, "Your first warehouse")
-                }
-            },
+            top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
             bottom = {
                 Column {
                     FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)

@@ -136,17 +136,12 @@ data class HomeSummary(
     val advanceGiven: Long,
     val toTake: Long,
     val toGive: Long,
-    /** First-time checklist on Home: which of the 2 setup steps are done. */
-    val hasWarehouse: Boolean = true,
-    val hasPeople: Boolean = true,
-    val hasEntries: Boolean = true,
-    val hasWorkshop: Boolean = hasPeople,
-    val onboardingSkipped: Boolean = false,
     val hasLabourer: Boolean = false,
-) {
-    // Step 2 (first labourer) completes setup. Businesses with a workshop or entries stay on Home.
-    val isNew get() = !hasWarehouse || (!hasLabourer && !hasWorkshop && !hasEntries && !onboardingSkipped)
-}
+    val hasWarehouse: Boolean = true,
+    val hasWorkshop: Boolean = true,
+    /** False until a new owner finishes or skips the last setup step. Home opens after that. */
+    val setupDone: Boolean = true,
+)
 
 /** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */
 data class WarehouseMonth(val inKg: Double = 0.0, val outKg: Double = 0.0, val costs: Long = 0)
@@ -178,7 +173,8 @@ data class CashDay(val opening: Long, val moneyIn: Long, val moneyOut: Long) {
 interface BusinessRepository {
     fun sync(): Flow<SyncStatus>
     fun home(): Flow<HomeSummary>
-    suspend fun skipOnboarding()
+    /** The owner is past the last setup step. */
+    suspend fun finishSetup()
     fun warehouses(): Flow<List<Warehouse>>
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>

@@ -4,44 +4,30 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import app.woodyard.ui.components.FieldError
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.useRepo
-import app.woodyard.data.HomeSummary
 import app.woodyard.ui.components.GlassBox
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.Entry
@@ -53,19 +39,13 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
-import app.woodyard.feature.auth.BusinessTitle
-import app.woodyard.data.model.PersonType
 import app.woodyard.ui.components.IconCircle
-import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.Tag
-import app.woodyard.ui.components.rounded
-import app.woodyard.ui.components.softShadow
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
@@ -73,97 +53,6 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
-
-// ---------- First time: 3 setup steps ----------
-
-/** A step without a [route] is already done and has nothing to open. */
-private data class SetupStep(val title: String, val hint: String, val done: Boolean, val route: Route?)
-
-/** Home for a brand-new business: business (done), warehouse, labour, then the normal Home appears. */
-@Composable
-fun EmptyHomeScreen(summary: HomeSummary) {
-    val steps = listOf(
-        SetupStep("Business details", "Name, office address", true, null),
-        SetupStep("Add your first warehouse", "City, name, who is in charge", summary.hasWarehouse, Route.SetUpWarehouse),
-        SetupStep("Add labour", "Name, phone, photo, city", summary.hasLabourer, Route.PersonForm(type = PersonType.Labourer)),
-    )
-    val next = steps.indexOfFirst { !it.done }
-    val router = LocalRouter.current
-    val repo = useRepo()
-    val scope = rememberCoroutineScope()
-    var skipping by remember { mutableStateOf(false) }
-    var skipError by remember { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = WySize.Gutter), verticalAlignment = Alignment.CenterVertically) {
-            BusinessTitle(Modifier.weight(1f))
-            // Settings and Log out are under More once setup is skipped.
-            if (summary.hasWarehouse) {
-                LinkText("Skip", {
-                    skipping = true
-                    skipError = null
-                    scope.launch {
-                        try {
-                            repo.skipOnboarding()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            skipError = e.message ?: "Could not save. Try again."
-                        } finally {
-                            skipping = false
-                        }
-                    }
-                }, size = 16, enabled = !skipping)
-            }
-        }
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = WySize.Gutter, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Column {
-                Text("Let us get started", style = ts(26, 800))
-                Text("3 small steps to get your business ready.", Modifier.padding(top = 4.dp), style = ts(15, 400, Wy.Muted))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                steps.forEach { Box(Modifier.weight(1f).height(6.dp).clip(rounded(3)).background(if (it.done) Wy.MoneyIn else Wy.Border)) }
-            }
-            Card {
-                steps.forEachIndexed { i, step -> SetupRow(i, step, i == next, i == steps.lastIndex) }
-            }
-            skipError?.let { FieldError(it) }
-        }
-    }
-}
-
-@Composable
-private fun SetupRow(index: Int, step: SetupStep, isNext: Boolean, last: Boolean) {
-    val router = LocalRouter.current
-    ListRow(
-        step.title,
-        subtitle = step.hint,
-        last = last,
-        modifier = if (isNext) Modifier.background(Wy.Primary50) else Modifier,
-        titleStyle = if (step.done) ts(15, 700, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Section,
-        onClick = step.route?.let { route -> { router.push(route) } },
-        leading = {
-            Box(
-                Modifier.size(32.dp).clip(CircleShape).background(
-                    when {
-                        step.done -> Wy.MoneyIn
-                        isNext -> Wy.Primary
-                        else -> Wy.Icon
-                    },
-                ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (step.done) WyIcon(WyIcons.Check, 18.dp, Color.White, 3f)
-                else Text("${index + 1}", style = ts(14, 700, Color.White))
-            }
-        },
-        trailing = {
-            if (step.done) Tag("Done", Tones.Success) else WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
-        },
-    )
-}
 
 // ---------- Assistant: one warehouse, no money totals ----------
 

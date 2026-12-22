@@ -187,11 +187,13 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
         _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap(); _stockIns.value = emptyList()
         cash = 0; cashMoves.clear()
+        settingUp.update { it + b.id }
         _business.value = b
     }
 
     // ---- Business data ---------------------------------------------------------------------
-    private val skippedOnboarding = MutableStateFlow<Set<String>>(emptySet())
+    /** Businesses made here whose setup is not finished yet. */
+    private val settingUp = MutableStateFlow<Set<String>>(emptySet())
     private val _sync = MutableStateFlow(SyncStatus())
     private val _warehouses = MutableStateFlow(SampleData.warehouses)
     private val _people = MutableStateFlow(SampleData.people)
@@ -215,35 +217,29 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override fun sync(): Flow<SyncStatus> = _sync
 
-    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses, skippedOnboarding, business) { people, entries, warehouses, skipped, opened ->
+    override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses, settingUp, business) { people, _, warehouses, unfinished, opened ->
         HomeSummary(
             cashInHand = cash,
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
             toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasPeople = people.isNotEmpty(),
-            hasEntries = entries.isNotEmpty(),
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
             hasLabourer = people.any { PersonType.Labourer in it.types },
-            onboardingSkipped = opened?.id?.let { it in skipped } == true,
+            hasWarehouse = warehouses.isNotEmpty(),
+            hasWorkshop = people.any { it.type == PersonType.Workshop },
+            setupDone = opened?.id !in unfinished,
         )
     }
 
-    override suspend fun skipOnboarding() {
+    override suspend fun finishSetup() {
         val id = business.value?.id ?: throw UserError("Open a business first.")
-        skippedOnboarding.update { it + id }
+        settingUp.update { it - id }
     }
 
-    /** For previews and screenshots: the offline, first-time and assistant versions of screens. */
-    fun preview(offline: Boolean = false, waiting: Int = 0, role: Role? = null, fresh: Boolean = false) {
+    /** For previews and screenshots: the offline and assistant versions of screens. */
+    fun preview(offline: Boolean = false, waiting: Int = 0, role: Role? = null) {
         _sync.value = SyncStatus(online = !offline, waiting = waiting)
         _waiting.value = if (waiting > 0) SampleData.waiting.take(waiting) else emptyList()
         if (role != null) _business.update { it?.copy(role = role) }
-        if (fresh) {
-            _people.value = emptyList(); _entries.value = emptyList()
-            _warehouses.value = SampleData.warehouses.take(1).map { it.copy(stockKg = 0.0, avgCostPerMunn = 0) }
-        }
     }
 
     override fun warehouses(): Flow<List<Warehouse>> = _warehouses
@@ -492,7 +488,6 @@ class SampleRepository : AuthRepository, BusinessRepository {
             _ledgers.update { it + (saved.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, openingBalance, LocalDate.now(), false))) }
         }
         if (advance != null) recordPayment(advance, saved)
-        if (person.id.isBlank() && (saved.type == PersonType.Workshop || PersonType.Labourer in saved.types)) skipOnboarding()
         return findPerson(saved.id) ?: saved
     }
 
