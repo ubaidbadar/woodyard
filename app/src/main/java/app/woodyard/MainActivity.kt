@@ -22,6 +22,7 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.app.startRoute
 import app.woodyard.navigation.Route
+import app.woodyard.platform.PdfFonts
 import app.woodyard.platform.PhotoFiles
 import app.woodyard.platform.PrefsDeviceLock
 import app.woodyard.data.firebase.FirebaseAuthRepository
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         PhotoFiles.init(applicationContext)
+        PdfFonts.init(applicationContext)
         val services = AppServices.get(applicationContext)
         // Firebase account deletion/disablement is not always an immediate AuthState event.
         // Validate on foreground and periodically while visible; never treat offline as logout.

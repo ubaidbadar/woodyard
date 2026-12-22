@@ -17,9 +17,12 @@ import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
 import app.woodyard.data.UserError
 import app.woodyard.data.export.Exports
+import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Person
+import app.woodyard.feature.records.PdfChoices
 import app.woodyard.feature.records.RangeSheet
 import app.woodyard.feature.records.ShareOption
+import app.woodyard.feature.records.defaultPdfLanguage
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.ButtonSize
@@ -55,6 +58,8 @@ fun LedgerShareSheet(person: Person, onClose: () -> Unit) {
     var to by remember { mutableStateOf(today) }
     var details by remember { mutableStateOf(false) }
     var balance by remember { mutableStateOf(true) }
+    var look by remember { mutableStateOf(PdfLook.Statement) }
+    var language by remember { mutableStateOf(defaultPdfLanguage()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -70,6 +75,7 @@ fun LedgerShareSheet(person: Person, onClose: () -> Unit) {
                 RangeSheet(from, to, { f, t -> period = LedgerPeriod.Dates; from = f; to = t }, tools.hide)
             }
         }
+        PdfChoices(look, { look = it }, language, { language = it })
         Text("Include", style = WyType.BodyStrong)
         ShareOption("Dates and amounts", "Always included", true, locked = true)
         ShareOption("Balance after each line", "A running balance column", balance) { balance = !balance }
@@ -91,9 +97,8 @@ fun LedgerShareSheet(person: Person, onClose: () -> Unit) {
                         }
                         val all = repo.ledger(person.id).first()
                         val lines = if (range == null) all else all.filter { !it.date.isBefore(range.first) && !it.date.isAfter(range.second) }
-                        val label = range?.let { "${Fmt.date(it.first)} to ${Fmt.date(it.second)}" } ?: ""
-                        val report = Exports.ledger(business.name, person, person.balanceWords(), lines, label, Exports.LedgerOptions(details, balance))
-                        val bytes = renderBusinessPdf(auth, business, report)
+                        val report = Exports.ledger(business.name, person, lines, range, Exports.LedgerOptions(details, balance), language)
+                        val bytes = renderBusinessPdf(auth, business, report, look)
                         sharePdf("${person.name.replace(Regex("[^A-Za-z0-9]+"), "-")}-ledger.pdf", Exports.PDF, bytes)
                         onClose()
                     } catch (e: CancellationException) {

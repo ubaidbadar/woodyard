@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.woodyard.data.export.PdfLanguage
+import app.woodyard.data.export.PdfLook
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DateSheet
@@ -72,3 +74,23 @@ internal fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, Loca
         }
     }
 }
+
+/** Look and language of a PDF, chosen each time it is shared. */
+@Composable
+internal fun PdfChoices(look: PdfLook, onLook: (PdfLook) -> Unit, language: PdfLanguage, onLanguage: (PdfLanguage) -> Unit) {
+    Text("Look", style = WyType.BodyStrong)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PdfLook.entries.forEach { Chip(it.label, look == it, { onLook(it) }) }
+    }
+    Text(
+        if (look == PdfLook.Statement) "A formal page for printing and for partners." else "One long page that reads well on a phone.",
+        style = WyType.Muted,
+    )
+    Text("Language", style = WyType.BodyStrong)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PdfLanguage.entries.forEach { Chip(it.label, language == it, { onLanguage(it) }) }
+    }
+}
+
+/** A PDF starts in the app's own language, but the person it is sent to may read the other one. */
+internal fun defaultPdfLanguage() = if (app.woodyard.app.AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English

@@ -1,0 +1,163 @@
+package app.woodyard.platform
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.text.Layout
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
+import android.text.TextPaint
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import androidx.core.content.res.ResourcesCompat
+import app.woodyard.R
+import app.woodyard.data.export.CellTone
+
+/** Fonts for the PDFs. Urdu needs Noto Nastaliq Urdu, which ships with the app; without a context the system fonts are used. */
+object PdfFonts {
+    private var context: Context? = null
+    private val cache = HashMap<Int, Typeface?>()
+
+    fun init(c: Context) {
+        context = c.applicationContext
+    }
+
+    private fun font(id: Int): Typeface? = cache.getOrPut(id) {
+        try {
+            context?.let { ResourcesCompat.getFont(it, id) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun latin(bold: Boolean): Typeface =
+        font(if (bold) R.font.plus_jakarta_sans_bold else R.font.plus_jakarta_sans_regular)
+            ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+
+    fun urdu(bold: Boolean): Typeface =
+        font(if (bold) R.font.noto_nastaliq_urdu_semibold else R.font.noto_nastaliq_urdu_regular)
+            ?: if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+}
+
+internal object PdfColors {
+    const val INK = 0xFF101828.toInt()
+    const val MUTED = 0xFF5B6270.toInt()
+    const val RULE = 0xFFE4E7EC.toInt()
+    const val GREEN = 0xFF689F38.toInt()
+    const val GREEN_DARK = 0xFF3E6E22.toInt()
+    const val GREEN_SOFT = 0xFFF3F9EC.toInt()
+    const val GREEN_BAND = 0xFFE3F0D6.toInt()
+    const val RED = 0xFFB42318.toInt()
+    const val RED_SOFT = 0xFFFEE4E2.toInt()
+    const val SOFT = 0xFFF8FAFC.toInt()
+    const val BAND = 0xFFEEF1F5.toInt()
+}
+
+internal enum class Edge { Start, End, Center }
+
+/** Paints, text layout and small drawing helpers shared by both looks. [urdu] flips everything right to left. */
+internal class PdfInk(val urdu: Boolean) {
+    fun paint(size: Float, bold: Boolean = false, color: Int = PdfColors.INK): TextPaint =
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = size
+            typeface = if (urdu) PdfFonts.urdu(bold) else PdfFonts.latin(bold)
+            this.color = color
+        }
+
+    fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+
+    fun stroke(color: Int, width: Float = 1f) =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = width }
+
+    fun layout(text: CharSequence, paint: TextPaint, width: Int, edge: Edge = Edge.Start, maxLines: Int? = null): StaticLayout =
+        StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
+            .setTextDirection(if (urdu) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
+            .setAlignment(
+                when (edge) {
+                    Edge.Start -> Layout.Alignment.ALIGN_NORMAL
+                    Edge.End -> Layout.Alignment.ALIGN_OPPOSITE
+                    Edge.Center -> Layout.Alignment.ALIGN_CENTER
+                },
+            )
+            .apply { if (maxLines != null) setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END) }
+            .build()
+
+    /** Left edge of a box drawn at [x] (measured from the start side) of [width], on a page [page] wide. */
+    fun left(x: Float, width: Float, page: Int): Float = if (urdu) page - x - width else x
+
+    fun draw(canvas: Canvas, layout: StaticLayout, x: Float, y: Float, page: Int) {
+        canvas.save()
+        canvas.translate(left(x, layout.width.toFloat(), page), y)
+        layout.draw(canvas)
+        canvas.restore()
+    }
+
+    fun rect(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, page: Int, radius: Float, paint: Paint) {
+        val l = left(x, w, page)
+        canvas.drawRoundRect(RectF(l, y, l + w, y + h), radius, radius, paint)
+    }
+
+    fun line(canvas: Canvas, x: Float, y: Float, w: Float, page: Int, paint: Paint) {
+        val l = left(x, w, page)
+        canvas.drawLine(l, y, l + w, y, paint)
+    }
+
+    /** The logo, or a green square with the business initials when none was uploaded. */
+    fun mark(canvas: Canvas, x: Float, y: Float, size: Float, page: Int, logo: Bitmap?, name: String) {
+        val l = left(x, size, page)
+        if (logo != null) {
+            val scale = size / maxOf(logo.width, logo.height)
+            val w = logo.width * scale
+            val h = logo.height * scale
+            val dx = l + (size - w) / 2f
+            val dy = y + (size - h) / 2f
+            canvas.drawBitmap(logo, null, RectF(dx, dy, dx + w, dy + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        } else {
+            canvas.drawRoundRect(RectF(l, y, l + size, y + size), size * 0.26f, size * 0.26f, fill(PdfColors.GREEN))
+            val letters = name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "W" }
+            val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * 0.38f; typeface = PdfFonts.latin(true); color = Color.WHITE }
+            canvas.drawText(letters, l + (size - p.measureText(letters)) / 2f, y + size / 2f + p.textSize * 0.35f, p)
+        }
+    }
+
+    /** Colour of a figure: money in green, money out red; a leading minus is always red. */
+    fun toneColor(first: String, tone: CellTone): Int? {
+        val text = first.trimStart('\u2066')
+        return when {
+            tone == CellTone.Bad -> PdfColors.RED
+            tone == CellTone.Good -> if (text.startsWith("\u2212")) PdfColors.RED else PdfColors.GREEN_DARK
+            tone == CellTone.Sign && text.startsWith("+") -> PdfColors.GREEN_DARK
+            tone == CellTone.Sign && text.startsWith("\u2212") -> PdfColors.RED
+            else -> null
+        }
+    }
+
+    /**
+     * A table cell: the first line in the column's style (bold and coloured for money, bold for the title column),
+     * any further lines small and muted. An empty money cell shows a dash.
+     */
+    fun cell(value: String, tone: CellTone, titleColumn: Boolean): CharSequence {
+        val text = if (value.isEmpty() && (tone == CellTone.Good || tone == CellTone.Bad)) "\u2014" else value
+        val newline = text.indexOf('\n')
+        val first = if (newline < 0) text else text.substring(0, newline)
+        val out = SpannableString(text)
+        val color = if (value.isEmpty()) PdfColors.MUTED else toneColor(first, tone)
+        if (first.isNotEmpty() && (color != null || titleColumn)) {
+            out.setSpan(StyleSpan(Typeface.BOLD), 0, first.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (color != null) out.setSpan(ForegroundColorSpan(color), 0, first.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        if (newline >= 0 && newline + 1 < text.length) {
+            out.setSpan(ForegroundColorSpan(PdfColors.MUTED), newline + 1, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            out.setSpan(RelativeSizeSpan(0.85f), newline + 1, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return out
+    }
+}

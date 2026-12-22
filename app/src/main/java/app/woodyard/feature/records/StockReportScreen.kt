@@ -44,6 +44,7 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.stockReportText
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
+import app.woodyard.data.export.PdfLook
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.Avatar
@@ -258,6 +259,8 @@ private fun ShareReport(title: String, report: StockReport) {
     var money by rememberSaveable { mutableStateOf(true) }
     var advance by rememberSaveable { mutableStateOf(true) }
     var who by rememberSaveable { mutableStateOf(true) }
+    var look by rememberSaveable { mutableStateOf(PdfLook.Phone) }
+    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val options = StockShareOptions(money && canMoney, advance && canAdvance, who)
@@ -265,6 +268,7 @@ private fun ShareReport(title: String, report: StockReport) {
     Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", { error = null; tools.show() }, iconSize = 20.dp) }) { tools ->
         Sheet("Share report", tools.hide) {
             if (canPdf) SegmentedTabs(listOf(true to "WhatsApp text", false to "PDF"), asText, { asText = it }, Modifier.fillMaxWidth())
+            if (!asText) PdfChoices(look, { look = it }, language, { language = it })
             Text("Include", style = WyType.BodyStrong)
             ShareOption("Munn collected", "Always included", true, locked = true)
             if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
@@ -287,7 +291,7 @@ private fun ShareReport(title: String, report: StockReport) {
                         scope.launch {
                             try {
                                 val business = auth.business.value ?: throw UserError("Choose a business first.")
-                                val bytes = renderBusinessPdf(auth, business, Exports.stockReport(business.name, report, title, options))
+                                val bytes = renderBusinessPdf(auth, business, Exports.stockReport(business.name, report, title, options, language), look)
                                 sharePdf("Stock-report-${report.from}.pdf", Exports.PDF, bytes)
                                 tools.hide()
                             } catch (e: CancellationException) {

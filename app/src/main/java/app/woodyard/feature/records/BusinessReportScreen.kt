@@ -21,6 +21,7 @@ import app.woodyard.data.UserError
 import app.woodyard.data.export.Exports
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
+import app.woodyard.data.export.PdfLook
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.ButtonSize
@@ -62,6 +63,8 @@ fun BusinessReportScreen() {
     var to by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var chosen by rememberSaveable { mutableStateOf<List<String>>(ArrayList()) }
     var money by rememberSaveable { mutableStateOf(true) }
+    var look by rememberSaveable { mutableStateOf(PdfLook.Statement) }
+    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -86,6 +89,7 @@ fun BusinessReportScreen() {
                 Chip(w.name, w.id in chosen, { chosen = ArrayList(if (w.id in chosen) chosen - w.id else chosen + w.id) })
             }
         }
+        PdfChoices(look, { look = it }, language, { language = it })
         Text("Include", style = WyType.BodyStrong)
         ShareOption("Stock bought and sold", "Always included", true, locked = true)
         if (canMoney) ShareOption("Money in and out", "Totals and an amount on each entry", money) { money = !money }
@@ -110,9 +114,9 @@ fun BusinessReportScreen() {
                         // Stock now is only true today, so it is shown only when the report runs up to today.
                         val stockNow = if (end == LocalDate.now()) warehouses.filter { ids.isEmpty() || it.id in ids }.sumOf { it.stockKg } else null
                         val report = withContext(Dispatchers.Default) {
-                            Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow)
+                            Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language)
                         }
-                        val bytes = renderBusinessPdf(auth, business, report)
+                        val bytes = renderBusinessPdf(auth, business, report, look)
                         val name = business.name.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').ifBlank { "WoodYard" }
                         sharePdf("$name-$start-to-$end.pdf", Exports.PDF, bytes)
                     } catch (e: CancellationException) {

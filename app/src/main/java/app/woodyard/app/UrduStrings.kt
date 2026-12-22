@@ -878,6 +878,11 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Who can use this business and what they see" to "یہ کاروبار کون استعمال کر سکتا ہے اور کیا دیکھتا ہے",
     "Workshop advance, wages, rent" to "آروں کی پیشگی، مزدوری، کرایہ",
     "You only type the weight." to "آپ صرف وزن لکھیں۔",
+    "Look" to "انداز",
+    "Statement" to "گوشوارہ",
+    "Phone page" to "فون کا صفحہ",
+    "A formal page for printing and for partners." to "پرنٹ اور ساتھیوں کے لیے سادہ صفحہ۔",
+    "One long page that reads well on a phone." to "ایک لمبا صفحہ جو فون پر آسانی سے پڑھا جائے۔",
     "Choose the city" to "شہر چنیں",
     "You already have this city." to "یہ شہر پہلے سے موجود ہے۔",
 )

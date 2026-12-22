@@ -22,6 +22,9 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Role
 import app.woodyard.data.sample.SampleRepository
+import app.woodyard.data.export.PdfLanguage
+import app.woodyard.data.export.PdfLook
+import app.woodyard.platform.PdfFonts
 import app.woodyard.platform.PhotoFiles
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.renderPdf
@@ -36,6 +39,10 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PdfExportTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    init {
+        PdfFonts.init(context)
+    }
     private val date = LocalDate.of(2026, 12, 19)
     private val business = Business("test-business", "WoodYard Traders", Role.Owner, "", logoPhotoId = PhotoFiles.newId())
     private val person = Person("shop", "Ali Furniture Workshop", PersonType.Workshop, "Lahore", phone = "03001234567")
@@ -67,7 +74,7 @@ class PdfExportTest {
         if (branded) {
             assertTrue("Logo is visible in the header", Color.red(pixel) > 230 && Color.green(pixel) < 30 && Color.blue(pixel) < 30)
             // A 2:1 logo is fitted, never stretched to fill the square.
-            assertEquals(Color.WHITE, preview.getPixel(38, 25))
+            assertEquals(Color.WHITE, preview.getPixel(38, 20))
         } else {
             assertFalse("No unrelated logo", Color.red(pixel) > 230 && Color.green(pixel) < 30 && Color.blue(pixel) < 30)
         }
@@ -97,7 +104,7 @@ class PdfExportTest {
             renderer.openPage(0).use { checkPage(it, branded = true) }
         }
 
-        val ledger = Exports.ledger(business.name, person, "owes Rs 200,000",
+        val ledger = Exports.ledger(business.name, person,
             (0 until 55).map {
                 LedgerLine("$it", "Advance payment $it", "Payment for sawdust collection in Lahore",
                     1_234_567, 123_456_789, date, balanceLabel = "Advance left")
@@ -146,13 +153,65 @@ class PdfExportTest {
         }
     }
 
-    @Test fun extremelyLongEntriesAndAmountsWrapAndPaginate() {
-        val ledger = Exports.ledger(business.name, person, "owes Rs 9,999,999",
-            listOf(LedgerLine("1", "Long entry", "تفصیل " + "LongUnbrokenReference".repeat(100),
-                9_000_000_000, 9_000_000_000, date, balanceLabel = "Advance left")))
-        pdf("long-entry", renderPdf(ledger, sampleLogo())) { renderer ->
+    @Test fun extremelyLongEntriesAndAmountsStayInsideTheirRows() {
+        val long = LedgerLine("1", "Long entry", "\u062a\u0641\u0635\u06cc\u0644 " + "LongUnbrokenReference".repeat(100),
+            9_000_000_000, 9_000_000_000, date, balanceLabel = "Advance left")
+        pdf("long-entry", renderPdf(Exports.ledger(business.name, person, listOf(long)), sampleLogo())) { renderer ->
+            assertEquals(1, renderer.pageCount)
+            renderer.openPage(0).use { checkPage(it, branded = true) }
+        }
+        val many = (0 until 40).map { long.copy(id = "$it") }
+        pdf("long-entries", renderPdf(Exports.ledger(business.name, person, many), sampleLogo())) { renderer ->
             assertTrue(renderer.pageCount > 1)
             for (i in 0 until renderer.pageCount) renderer.openPage(i).use { checkPage(it, branded = true) }
+        }
+    }
+
+    @Test fun phonePageIsOneLongPageAndSplitsWhenVeryLong() {
+        val few = Exports.ledger(business.name, person, listOf(
+            LedgerLine("1", "Advance given", "Cash", 100_000, 100_000, date, balanceLabel = "Advance left"),
+            LedgerLine("2", "Stock in", "Imran, Bilal", -42_000, 58_000, date, balanceLabel = "Advance left"),
+        ))
+        pdf("phone-ledger", renderPdf(few, sampleLogo(), PdfLook.Phone)) { renderer ->
+            assertEquals(1, renderer.pageCount)
+            renderer.openPage(0).use { page ->
+                assertEquals(360, page.width)
+                assertTrue("A short ledger is a short page", page.height < 900)
+                val preview = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                preview.eraseColor(Color.WHITE)
+                page.render(preview, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val pixel = preview.getPixel(40, 46)
+                assertTrue("Logo is visible in the header", Color.red(pixel) > 230 && Color.green(pixel) < 30 && Color.blue(pixel) < 30)
+                assertEquals(Color.WHITE, preview.getPixel(40, 28))
+                preview.recycle()
+            }
+        }
+        val many = Exports.ledger(business.name, person, (0 until 60).map {
+            LedgerLine("$it", "Stock in $it", "Imran, Bilal", -1_000, 99_000, date, balanceLabel = "Advance left")
+        })
+        pdf("phone-long", renderPdf(many, null, PdfLook.Phone)) { renderer ->
+            assertTrue(renderer.pageCount > 1)
+            for (i in 0 until renderer.pageCount) renderer.openPage(i).use { assertEquals(360, it.width) }
+        }
+    }
+
+    @Test fun urduPdfsRenderInBothLooks() {
+        val imran = Collected("i", "Imran", 40 * 40.0)
+        val report = StockReport(
+            date, date, 160 * 40.0, 55_600,
+            listOf(
+                WorkshopStock("a", "Ali Furniture Workshop", 120 * 40.0, 42_000, 350, 37_737, listOf(imran)),
+                WorkshopStock("h", "Hamid Furniture", 40 * 40.0, 13_600, 340, null, listOf(imran)),
+            ),
+            listOf(Collected("i", "Imran", 80 * 40.0)),
+        )
+        for (look in PdfLook.entries) {
+            val stock = Exports.stockReport(business.name, report, "", StockShareOptions(), PdfLanguage.Urdu)
+            pdf("urdu-stock-$look", renderPdf(stock, null, look)) { assertEquals(1, it.pageCount) }
+            val ledger = Exports.ledger(business.name, person,
+                listOf(LedgerLine("1", "Stock in", "Imran, Bilal", -42_000, 58_000, date, balanceLabel = "Advance left")),
+                language = PdfLanguage.Urdu)
+            pdf("urdu-ledger-$look", renderPdf(ledger, null, look)) { assertEquals(1, it.pageCount) }
         }
     }
 }
