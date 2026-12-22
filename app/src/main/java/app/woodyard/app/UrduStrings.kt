@@ -653,7 +653,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Use your phone number or email and your password. No code to wait for." to "اپنا فون نمبر یا ای میل اور پاس ورڈ لکھیں۔ کسی کوڈ کا انتظار نہیں۔",
     "Used in bills" to "بلوں میں لگی",
     "Usual munn today" to "آج کا عام من",
-    "Add workshop" to "ورکشاپ شامل کریں",
+    "Add workshop" to "آرا شامل کریں",
     "Edit workshop" to "ورکشاپ میں تبدیلی",
     "Add a workshop" to "ورکشاپ شامل کریں",
     "Sawdust price" to "برادے کا ریٹ",
