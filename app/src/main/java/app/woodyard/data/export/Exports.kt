@@ -71,6 +71,32 @@ object Exports {
         )
     }
 
+    /** Stock report: one row per workshop. Columns follow what the person ticked, so a shared PDF has no hidden money. */
+    fun stockReport(business: String, r: app.woodyard.data.StockReport, period: String, o: app.woodyard.data.StockShareOptions) = Report(
+        businessName = business,
+        title = "Stock report",
+        subtitle = period,
+        totals = buildList {
+            add("Collected" to Fmt.munn(r.kg))
+            if (o.money) add("Charged" to Fmt.rs(r.bill))
+            add("Workshops" to r.workshops.size.toString())
+        },
+        header = buildList {
+            add("Workshop"); add("Munn")
+            if (o.money) { add("Rate per munn"); add("Charged") }
+            if (o.advance) add("Advance left after")
+            if (o.who) add("Collected by")
+        },
+        rows = r.workshops.map { w ->
+            buildList {
+                add(w.name); add(Fmt.munn(w.kg, unit = false))
+                if (o.money) { add(Fmt.rs(w.ratePerMunn)); add(Fmt.rs(w.bill)) }
+                if (o.advance) add(w.advanceLeftAfter?.let { Fmt.rsMinus(it) } ?: app.woodyard.data.NOT_RECORDED)
+                if (o.who) add(w.collectors.joinToString(", ") { it.name + " " + Fmt.munn(it.kg, unit = false) })
+            }
+        },
+    )
+
     /** One person's ledger, oldest first, with the balance after each line. */
     fun ledger(business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>) = Report(
         businessName = business,

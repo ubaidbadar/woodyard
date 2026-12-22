@@ -207,6 +207,8 @@ interface BusinessRepository {
     suspend fun search(text: String): List<Entry>
     /** Every entry between two days (for downloads). One query; works from the phone's copy offline. */
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>
+    /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */
+    suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord>
 
     suspend fun saveStockIn(draft: StockInDraft): Entry
     suspend fun sendTruck(draft: TruckDraft): Truck

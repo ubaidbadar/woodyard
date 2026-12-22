@@ -4,11 +4,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.style.TextAlign
 import app.woodyard.ui.components.card
 import app.woodyard.ui.components.SkeletonBanner
-import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.components.OutlineButton
-import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.BannerCard
@@ -180,25 +177,12 @@ fun WarehouseDetailScreen(warehouseId: String) {
     }
 }
 
-/** Owner tools behind the three dots, like the menu on a workshop. */
+/** One Edit button for the owner. Units and conversion stay in Settings. */
 @Composable
-private fun WarehouseMenu(w: Warehouse) {
+private fun WarehouseEdit(w: Warehouse) {
     if (!can(Permission.ManageStaff)) return
     val router = LocalRouter.current
-    Overlay(trigger = { tools ->
-        IconButton(WyIcons.MoreVertical, "More actions", tools.show, color = Wy.Text)
-    }) { tools ->
-        fun open(route: Route) {
-            tools.hide()
-            router.push(route)
-        }
-        Sheet(w.name, tools.hide) {
-            Card {
-                MenuRow(WyIcons.Edit, "Edit warehouse", onClick = { open(Route.EditWarehouse(w.id)) }, trailing = null)
-                MenuRow(WyIcons.Trend, "Units and conversion", onClick = { open(Route.Units) }, last = true, trailing = null)
-            }
-        }
-    }
+    IconButton(WyIcons.Edit, "Edit warehouse", { router.push(Route.EditWarehouse(w.id)) }, color = Wy.Text, iconSize = 20.dp)
 }
 
 /** Keep the warehouse icon for old records and use the existing round photo thumbnail when available. */
@@ -233,7 +217,7 @@ private fun WarehouseTopBar(w: Warehouse?) {
             if (maps != null) " · Map" else "",
         leading = { WarehousePhoto(w, WySize.HeaderPhoto, detail = true) },
         onSubtitleClick = maps?.let { link -> { runCatching { uri.openUri(link) }; Unit } },
-    ) { WarehouseMenu(w) }
+    ) { WarehouseEdit(w) }
 }
 
 /** What is in stock and what it is worth. The average rate is money too, so it hides with the value. */

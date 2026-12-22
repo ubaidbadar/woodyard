@@ -1,5 +1,7 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.StockInRecord
+import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
@@ -93,6 +95,14 @@ internal object SampleData {
     )
 
     // Pickup attribution for the known workshop portions of the sample stock-in entries.
+    /** The pick-ups and labourers behind the two sample stock ins (for the Stock report). */
+    val stockIns = listOf(
+        StockInRecord("e1", today, listOf("bashir", "javed", "nadeem"), listOf(
+            Pickup("e1-0", "ali", 120.75 * M, 350), Pickup("e1-1", "rana", 30 * M, 340), Pickup("e1-2", "noor-ww", 20 * M, 355),
+        )),
+        StockInRecord("e8", daysAgo(5), listOf("bashir", "javed"), listOf(Pickup("e8-0", "hamid", 90 * M, 340))),
+    )
+
     val workshopPickupWeights = mapOf("e1" to mapOf("ali" to 120.75 * M), "e8" to mapOf("hamid" to 90 * M))
 
     val ledgers = mapOf(

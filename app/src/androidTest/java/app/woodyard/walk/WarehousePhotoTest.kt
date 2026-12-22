@@ -113,8 +113,7 @@ class WarehousePhotoTest {
                 t.waitUntil(8000) { t.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty() }
             }
             fun editWarehouse() {
-                t.onNodeWithContentDescription("More actions").performClick()
-                tap("Edit warehouse")
+                t.onNodeWithContentDescription("Edit warehouse").performClick()
                 expectAction("Change photo")
             }
             openPhoto()

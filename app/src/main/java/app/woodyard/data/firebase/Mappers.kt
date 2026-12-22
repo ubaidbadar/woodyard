@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.City
 import app.woodyard.data.model.ChangeKind
@@ -12,6 +13,7 @@ import app.woodyard.data.model.MeasureUnit
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Reminder
 import app.woodyard.data.model.ReminderKind
 import app.woodyard.data.model.RentBy
@@ -73,6 +75,17 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
     photos = (get("photos") as? List<*>)?.size ?: 0, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
 )
+
+/** A saved, not cancelled stock in with its pick-ups and labourers; null for any other entry. */
+internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
+    if (getString("kind") != EntryKind.StockIn.name || getString("status") == EntryStatus.Cancelled.name) return null
+    val pickups = maps("pickups").mapIndexedNotNull { i, m ->
+        val workshop = m["workshopId"] as? String ?: return@mapIndexedNotNull null
+        Pickup("$id-$i", workshop, m.num("kg")?.toDouble() ?: 0.0, m.num("rate")?.toLong() ?: 0)
+    }
+    if (pickups.isEmpty()) return null
+    return StockInRecord(id, day("day"), (get("labourerIds") as? List<*>).orEmpty().filterIsInstance<String>(), pickups)
+}
 
 internal fun DocumentSnapshot.toTruck() = Truck(
     id = id, number = str("number"), warehouseId = str("warehouseId"), ownerId = getString("ownerId"), driver = str("driver"),
