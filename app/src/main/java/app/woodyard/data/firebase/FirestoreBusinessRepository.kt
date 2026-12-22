@@ -387,9 +387,9 @@ class FirestoreBusinessRepository(
     }
 
     override fun backupInfo(): Flow<BackupInfo> = combine(businessDoc, waiting()) { doc, waiting ->
-        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit { putString(KEY_LAST_SYNC, "today, ${now()}") }
+        if (!doc.metadata.isFromCache && waiting.isEmpty()) device.edit { putLong(KEY_LAST_SYNC, System.currentTimeMillis()) }
         BackupInfo((doc.getLong("entryCount") ?: 0).toInt(), (doc.getLong("photoCount") ?: 0).toInt(), waiting.size,
-            device.getString(KEY_LAST_SYNC, null) ?: "not yet")
+            device.getLong(KEY_LAST_SYNC, 0).takeIf { it > 0 }?.let { Fmt.stamp(it) } ?: "not yet")
     }
 
     override fun settings(): Flow<AppSettings> = businessDoc.map { doc ->
@@ -624,7 +624,7 @@ class FirestoreBusinessRepository(
 
     private fun logChange(batch: WriteBatch, what: String, kind: ChangeKind, from: String? = null, to: String? = null, reason: String? = null) {
         batch.set(col("changes").document(), mapOf(
-            "what" to what, "kind" to kind.name, "who" to (me?.name ?: ""), "time" to "today ${now()}",
+            "what" to what, "kind" to kind.name, "who" to (me?.name ?: ""), "time" to "${Fmt.date(LocalDate.now())}, ${now()}",
             "from" to from, "to" to to, "reason" to reason, "createdAt" to FieldValue.serverTimestamp(),
         ))
     }
@@ -747,6 +747,6 @@ class FirestoreBusinessRepository(
 
     private companion object {
         const val RECENT = 300L
-        const val KEY_LAST_SYNC = "lastSync"
+        const val KEY_LAST_SYNC = "lastSyncAt"
     }
 }

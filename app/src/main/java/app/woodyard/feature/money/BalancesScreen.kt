@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonBanner
@@ -209,13 +211,15 @@ private fun ToGiveList(people: List<Person>) {
     val list = people.toGive
     val rents = useRepo().let { r -> useLive { r.warehouses() } }.data.orEmpty().filter { it.rent > 0 }
     if (list.isEmpty() && rents.isEmpty()) return EmptyState(WyIcons.Check, "You owe nobody", "Wages, rent and unpaid bills show here.")
+    val mayPay = can(Permission.AddMoney)
+    val mayExpense = can(Permission.AddExpenses)
     Card {
         list.forEachIndexed { i, p ->
             ListRow(
                 p.name,
                 subtitle = "${p.type.label} · ${p.lastActivity.ifBlank { p.city }}",
                 last = i == list.lastIndex && rents.isEmpty(),
-                onClick = { router.push(if (p.type == PersonType.Labourer) Route.PayWages(p.id) else Route.Payment(p.id)) },
+                onClick = if (mayPay) ({ router.push(if (p.type == PersonType.Labourer) Route.PayWages(p.id) else Route.Payment(p.id)) }) else null,
                 leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
                 trailing = { Text(Fmt.rs(p.owedByMe), style = ts(15, 700, Wy.MoneyOut)) },
             )
@@ -225,7 +229,7 @@ private fun ToGiveList(people: List<Person>) {
                 w.name,
                 subtitle = "Monthly rent · reminder, not in total",
                 last = i == rents.lastIndex,
-                onClick = { router.push(Route.Expense) },
+                onClick = if (mayExpense) ({ router.push(Route.Expense) }) else null,
                 leading = { Avatar(Fmt.initials(w.name), app.woodyard.ui.theme.Tones.Green, 40.dp) },
                 trailing = { Text(Fmt.rs(w.rent), style = ts(15, 700, Wy.MoneyOut)) },
             )

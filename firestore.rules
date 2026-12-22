@@ -48,12 +48,17 @@ service cloud.firestore {
         allow delete: if isOwner(bid);
       }
 
-      // Entries are never deleted, only cancelled.
+      // Entries are never deleted, only cancelled. Their writer and "Edit old entries" may change them;
+      // anyone may mark a truck delivered, which changes only the words and status of its on-road entry.
+      function delivered() {
+        return resource.data.status == 'OnRoad' && request.resource.data.status == 'Done'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'detail']);
+      }
       match /entries/{id} {
         allow read: if isMember(bid);
         allow create: if may(bid, 'AddStockIn') || may(bid, 'SendTrucks') || may(bid, 'AddMoney')
           || may(bid, 'AddExpenses') || may(bid, 'MoveStock');
-        allow update: if may(bid, 'EditOld') || (isMember(bid) && resource.data.byUid == request.auth.uid);
+        allow update: if may(bid, 'EditOld') || (isMember(bid) && (resource.data.byUid == request.auth.uid || delivered()));
         allow delete: if false;
       }
 
@@ -63,21 +68,25 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // Shrunk JPEG bytes (about 150 KB, under Firestore's 1 MB). Kept like entries.
       // Settings › Cities: everyone reads; adding, renaming and hiding need "Add cities".
       match /cities/{id} {
         allow read: if isMember(bid);
         allow write: if may(bid, 'AddCities');
       }
 
+      // Shrunk JPEG bytes (about 150 KB, under Firestore's 1 MB). Kept like entries. Saving a form again
+      // writes its picture again, so the same bytes are allowed; a different picture is not.
       match /photos/{id} {
         allow read, create: if isMember(bid);
-        allow update, delete: if isOwner(bid);
+        allow update: if isOwner(bid) || (isMember(bid) && request.resource.data.data == resource.data.data);
+        allow delete: if isOwner(bid);
       }
 
+      // Everything else (people, warehouses, totals...) is open to members. The collections above have
+      // their own rules and must be left out here: Firestore allows a request if ANY match allows it.
       match /{collection}/{doc=**} {
-        allow read, write: if isMember(bid);
-        // First warehouse/units/expense types are written in the same batch that creates
+        allow read, write: if isMember(bid) && !(collection in ['staff', 'entries', 'changes', 'cities', 'photos']);
+        // The city, units, expense types and logo are written in the same batch that creates
         // the business and the owner's staff document, before isMember can see it.
         allow create: if signedIn()
           && getAfter(/databases/$(database)/documents/businesses/$(bid)).data.ownerUid == request.auth.uid;

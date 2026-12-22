@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.util.Fmt
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.City
@@ -132,6 +133,8 @@ internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assist
 internal fun DocumentSnapshot.toCity() = City(id, str("name"), getBoolean("hidden") ?: false)
 
 internal fun DocumentSnapshot.toChange() = Change(
-    id, str("what"), enum("kind", ChangeKind.Edited), str("who"), str("time"),
+    id, str("what"), enum("kind", ChangeKind.Edited), str("who"),
+    // Worked out from when it was saved, so an old change never still says "today".
+    getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.let { Fmt.stamp(it.toDate().time) } ?: str("time"),
     getString("from"), getString("to"), getString("reason"),
 )
