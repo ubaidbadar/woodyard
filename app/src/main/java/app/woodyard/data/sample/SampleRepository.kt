@@ -223,7 +223,6 @@ class SampleRepository : AuthRepository, BusinessRepository {
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
             toGive = people.sumOf { it.owedByMe },
-            hasLabourer = people.any { PersonType.Labourer in it.types },
             hasWarehouse = warehouses.isNotEmpty(),
             hasWorkshop = people.any { it.type == PersonType.Workshop },
             setupDone = opened?.id !in unfinished,

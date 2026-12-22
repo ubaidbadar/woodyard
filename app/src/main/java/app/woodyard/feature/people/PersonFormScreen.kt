@@ -249,7 +249,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         else {
             TextInput(register("address"), "Address")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MoneyInput(register("rate"), "Usual rate", Modifier.weight(1f), hint = "per munn")
+                MoneyInput(register("rate"), if (PersonType.Labourer in watch<Set<PersonType>>("types")) "Wage per munn" else "Usual rate per munn", Modifier.weight(1f))
                 TextInput(register("phone2"), "Second phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
             }
         }

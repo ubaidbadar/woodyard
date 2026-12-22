@@ -380,7 +380,7 @@ class OnboardingRegressionTest {
             gate.complete(Unit)
             see("Who works for you?")
             see("Test Yard")
-            see("From contacts")
+            t.onNodeWithContentDescription("From contacts").assertIsDisplayed()
             shot("labourers")
             // "Add" empties the form for the next one and keeps the wage.
             type("Name", "Bashir")
@@ -396,6 +396,10 @@ class OnboardingRegressionTest {
             see("Where do you keep the sawdust?")
             type("Warehouse name", "Main warehouse")
             type("Stock now", "200")
+            // The person in charge is picked from the labourers just added; the owner is the start value.
+            tap("You (owner)")
+            tap("Bashir")
+            shot("warehouse")
             tap("Add warehouse")
             see("200 munn")
             shot("warehouses")
@@ -405,7 +409,7 @@ class OnboardingRegressionTest {
             type("Rate per munn", "400")
             type("Advance given now", "50000")
             tap("Add workshop")
-            see("Rs 400 per munn · Rs 50,000")
+            see("Lahore · Rs 400 per munn · Rs 50,000")
             shot("workshops")
             // The advance is an entry already, but the owner is still asked for more workshops.
             tap("Ali Workshop")
@@ -435,6 +439,7 @@ class OnboardingRegressionTest {
         val warehouse = runBlocking { repo.warehouses().first().single() }
         assertEquals("Lahore", warehouse.city)
         assertEquals(200 * 40.0, warehouse.stockKg, 0.0)
+        assertEquals("Bashir", warehouse.inCharge)
         val saved = runBlocking { repo.people().first().single { it.type == PersonType.Workshop } }
         assertEquals("Kasur", saved.city)
         assertEquals("Ali", saved.fatherName)
@@ -447,6 +452,40 @@ class OnboardingRegressionTest {
         assertEquals(EntryKind.Advance, entry.kind)
         assertEquals(-50_000L, entry.amount)
         assertEquals(50_000L, runBlocking { repo.ledger(saved.id).first().single().change })
+    }
+
+    @Test fun warehouseCannotBeSkippedAndLabourCanBeAddedThere() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("new")
+            repo.createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+        }
+        t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.Home)) }
+        with(Ui(t, "warehouse-needed")) {
+            see("Who works for you?")
+            tap("Skip")
+            see("Where do you keep the sawdust?")
+            gone("Skip")
+            tap("Next")
+            see("Where do you keep the sawdust?")
+            type("Warehouse name", "Main warehouse")
+            tap("You (owner)")
+            tap("New labourer")
+            type("Name", "Karim")
+            type("Wage per munn", "25")
+            shot("labourer-in-list")
+            tap("Add labourer")
+            // Back on the list, with what was typed for the warehouse still there.
+            tap("Karim")
+            tap("Next")
+            see("Which workshops do you buy from?")
+            tap("Skip")
+            see("You are ready.")
+        }
+        val warehouse = runBlocking { repo.warehouses().first().single() }
+        assertEquals("Main warehouse", warehouse.name)
+        assertEquals("Karim", warehouse.inCharge)
+        assertEquals(25L, runBlocking { repo.people().first().single().ratePerMunn })
     }
 
     @Test fun skipRemainingSetupWithoutRecordingMoneyOrStock() {

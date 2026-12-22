@@ -41,8 +41,8 @@ data class Business(
     val kgPerMunn: Double = 40.0,
     val logoPhotoId: String? = null,
 ) {
-    /** The office city: [detail] is "Owner · Lahore". */
-    val city get() = detail.substringAfter(" · ", "")
+    /** The office city, for the owner: [detail] is "Owner · Lahore" for them. */
+    val city get() = if (role == Role.Owner) detail.substringAfter(" · ", "") else ""
 }
 
 enum class PersonType(val label: String, val plural: String, private val toneOf: () -> Tone) {

@@ -182,8 +182,7 @@ private fun FormScope.TruckStep() {
     val warehouse = register<String>("warehouseId")
     LaunchedEffect(warehouses) { if (warehouse.value.isBlank() && warehouses.isNotEmpty()) warehouse.value = warehouses.first().id }
 
-    val router = LocalRouter.current
-    SelectField(warehouse, "From warehouse", "From warehouse", warehouses.asChoices(), addLabel = "New warehouse", onAdd = { router.push(Route.AddWarehouse) })
+    SelectField(warehouse, "From warehouse", "From warehouse", warehouses.asChoices())
     Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         TextInput(register("number"), "Truck number", Modifier.weight(1f), placeholder = "LES-4521")
         TextInput(register("driver"), "Driver", Modifier.weight(1f))

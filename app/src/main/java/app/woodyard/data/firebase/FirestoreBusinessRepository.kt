@@ -253,7 +253,6 @@ class FirestoreBusinessRepository(
             advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
             toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
             toGive = people.sumOf { it.owedByMe },
-            hasLabourer = people.any { PersonType.Labourer in it.types },
             hasWarehouse = warehouses.isNotEmpty(),
             hasWorkshop = people.any { it.type == PersonType.Workshop },
             // Businesses made before this field was always written count as set up once they have entries.

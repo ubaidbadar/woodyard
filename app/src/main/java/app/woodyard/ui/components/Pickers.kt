@@ -155,13 +155,36 @@ fun <T> ChoiceSheet(
     onClose: () -> Unit,
     searchHint: String = "Search name or phone",
     addLabel: String? = null,
-    onAdd: () -> Unit = {},
+    addForm: (@Composable (onAdded: () -> Unit) -> Unit)? = null,
     footer: String? = null,
 ) {
-    Sheet(title, onClose) {
+    PickSheet(title, onClose, addLabel, addForm, bottom = { if (footer != null) Text(footer, style = WyType.Muted) }) {
         ChoiceRows(choices, searchHint) { c -> SheetRow(c, c.value == selected) { onPick(c.value); onClose() } }
-        if (addLabel != null) SheetAddRow(addLabel) { onClose(); onAdd() }
-        if (footer != null) Text(footer, style = WyType.Muted)
+    }
+}
+
+/**
+ * A list that can also be added to: "+ [addLabel]" swaps the rows for [addForm] in the same sheet, and
+ * the list comes back with the new row in it. The form under the sheet keeps everything typed so far.
+ */
+@Composable
+private fun PickSheet(
+    title: String,
+    onClose: () -> Unit,
+    addLabel: String?,
+    addForm: (@Composable (onAdded: () -> Unit) -> Unit)?,
+    bottom: @Composable () -> Unit,
+    rows: @Composable () -> Unit,
+) {
+    var adding by remember { mutableStateOf(false) }
+    val canAdd = addLabel != null && addForm != null
+    Sheet(if (adding && addLabel != null) addLabel else title, onClose) {
+        if (adding && addForm != null) addForm { adding = false }
+        else {
+            rows()
+            if (canAdd) SheetAddRow(addLabel.orEmpty()) { adding = true }
+            bottom()
+        }
     }
 }
 
@@ -193,7 +216,7 @@ fun <T> MultiSelectField(
     modifier: Modifier = Modifier,
     placeholder: String = "Choose",
     addLabel: String? = null,
-    onAdd: () -> Unit = {},
+    addForm: (@Composable (onAdded: () -> Unit) -> Unit)? = null,
     searchHint: String = "Search name or phone",
 ) {
     val chosen = choices.filter { it.value in field.value }
@@ -207,14 +230,12 @@ fun <T> MultiSelectField(
                 )
             },
         ) { tools ->
-            Sheet(sheetTitle, tools.hide) {
+            PickSheet(sheetTitle, tools.hide, addLabel, addForm, bottom = { PrimaryButton("Done", tools.hide, Modifier.fillMaxWidth(), size = ButtonSize.Block) }) {
                 ChoiceRows(choices, searchHint) { c ->
                     SheetRow(c, c.value in field.value, multiple = true) {
                         field.value = if (c.value in field.value) field.value - c.value else field.value + c.value
                     }
                 }
-                if (addLabel != null) SheetAddRow(addLabel) { tools.hide(); onAdd() }
-                PrimaryButton("Done", tools.hide, Modifier.fillMaxWidth(), size = ButtonSize.Block)
             }
         }
     }
@@ -235,7 +256,7 @@ fun <T> SelectField(
     height: Dp = 56.dp,
     showPicture: Boolean = true,
     addLabel: String? = null,
-    onAdd: () -> Unit = {},
+    addForm: (@Composable (onAdded: () -> Unit) -> Unit)? = null,
     searchHint: String = "Search name or phone",
     footer: String? = null,
     hint: String? = null,
@@ -255,7 +276,7 @@ fun <T> SelectField(
                 )
             },
         ) { tools ->
-            ChoiceSheet(sheetTitle, choices, field.value, field.onChange, tools.hide, searchHint, addLabel, onAdd, footer)
+            ChoiceSheet(sheetTitle, choices, field.value, field.onChange, tools.hide, searchHint, addLabel, addForm, footer)
         }
     }
 }

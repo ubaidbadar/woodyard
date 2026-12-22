@@ -136,7 +136,6 @@ data class HomeSummary(
     val advanceGiven: Long,
     val toTake: Long,
     val toGive: Long,
-    val hasLabourer: Boolean = false,
     val hasWarehouse: Boolean = true,
     val hasWorkshop: Boolean = true,
     /** False until a new owner finishes or skips the last setup step. Home opens after that. */

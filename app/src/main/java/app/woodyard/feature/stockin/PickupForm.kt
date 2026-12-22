@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
@@ -36,10 +37,7 @@ import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.common.WeightFields
 import app.woodyard.feature.common.weightDefaults
 import app.woodyard.feature.common.weightKg
-import app.woodyard.navigation.LocalRouter
-import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.TextInput
@@ -123,14 +121,13 @@ private fun problems(v: FormValues, needRate: Boolean): Map<String, String> = bu
 /** Workshop picker (any city). Choosing one fills its usual rate. */
 @Composable
 private fun FormScope.WorkshopPick(taken: Set<String>, locked: Boolean, onUnlock: () -> Unit) {
-    val router = LocalRouter.current
     val all = runWorkshops()
     val workshops = remember(all, taken) { all.filterNot { it.id in taken } }
     val field = register<String>("workshopId")
     SelectField(
         field, "Picked up from", "Picked up from", remember(workshops) { workshops.asChoices() },
         searchHint = "Search workshop or city",
-        addLabel = "New workshop", onAdd = { router.push(Route.WorkshopForm()) }, locked = locked,
+        addLabel = "New workshop".takeIf { can(Permission.EditPeople) }, addForm = { QuickPersonForm(PersonType.Workshop, it) }, locked = locked,
     )
     if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Set from the workshop screen. ", style = WyType.Muted)

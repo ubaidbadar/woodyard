@@ -729,7 +729,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Who works for you?" to "آپ کے پاس کون کام کرتا ہے؟",
     "Add your labourers one by one. Only the name is needed." to "اپنے مزدور ایک ایک کر کے شامل کریں۔ صرف نام ضروری ہے۔",
     "Where do you keep the sawdust?" to "آپ بُرا کہاں رکھتے ہیں؟",
-    "Add one warehouse or more. You can change it later." to "ایک یا زیادہ گودام شامل کریں۔ بعد میں بدل سکتے ہیں۔",
+    "Add at least one. Every stock in goes to a warehouse." to "کم از کم ایک شامل کریں۔ ہر مال آمد کسی گودام میں جاتی ہے۔",
     "Which workshops do you buy from?" to "آپ کن آروں سے خریدتے ہیں؟",
     "Their price fills in by itself on every stock in." to "ہر مال آمد پر ان کا ریٹ خود بھر جائے گا۔",
     "New warehouse" to "نیا گودام",
