@@ -105,11 +105,21 @@ private class PdfReportRenderer(private val report: Report, private val logo: Bi
 
     private data class Column(val x: Int, val width: Int, val right: Boolean = false)
     // The balance column allows a label plus a monetary value; all columns wrap independently.
-    private val columns = listOf(
+    private val columns = if (report.weights.isEmpty()) listOf(
         Column(MARGIN, 43), Column(MARGIN + 43 + GAP, 145),
         Column(MARGIN + 43 + GAP + 145 + GAP, 81, true),
         Column(MARGIN + 43 + GAP + 145 + GAP + 81 + GAP, 101, true),
-    )
+    ) else weightedColumns(report.weights)
+
+    /** Columns shaped by [weights]: the first holds text on the left, the others hold numbers on the right. */
+    private fun weightedColumns(weights: List<Int>): List<Column> {
+        val room = CONTENT - GAP * (weights.size - 1)
+        var x = MARGIN
+        return weights.mapIndexed { i, w ->
+            val width = if (i == weights.lastIndex) MARGIN + CONTENT - x else room * w / weights.sum()
+            Column(x, width, right = i > 0).also { x += width + GAP }
+        }
+    }
     private val introColumn = listOf(Column(MARGIN, CONTENT))
     private val totalsColumns = listOf(Column(MARGIN, 100), Column(MARGIN + 100 + GAP, CONTENT - 100 - GAP))
 
@@ -228,7 +238,7 @@ private class PdfReportRenderer(private val report: Report, private val logo: Bi
             }
             y += 8
             if (y + 54 > BOTTOM) newPage(table = true) else tableHeader()
-            report.rows.forEach { row(it, columns, listOf(body, body, body, body), table = true, divider = true) }
+            report.rows.forEach { row(it, columns, columns.map { body }, table = true, divider = true) }
             finishPage()
             return ByteArrayOutputStream().use { doc.writeTo(it); it.toByteArray() }
         } finally {
