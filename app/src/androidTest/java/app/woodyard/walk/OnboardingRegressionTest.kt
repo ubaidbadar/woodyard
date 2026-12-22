@@ -475,6 +475,7 @@ class OnboardingRegressionTest {
             type("Wage per munn", "25")
             shot("labourer-in-list")
             tap("Add labourer")
+            gone("Wage per munn")
             // Back on the list, with what was typed for the warehouse still there.
             tap("Karim")
             tap("Next")
