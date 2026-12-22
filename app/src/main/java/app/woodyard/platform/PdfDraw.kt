@@ -15,6 +15,7 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
+import android.text.style.LineHeightSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
 import androidx.core.content.res.ResourcesCompat
@@ -77,8 +78,21 @@ internal class PdfInk(val urdu: Boolean) {
     fun stroke(color: Int, width: Float = 1f) =
         Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.STROKE; strokeWidth = width }
 
-    fun layout(text: CharSequence, paint: TextPaint, width: Int, edge: Edge = Edge.Start, maxLines: Int? = null): StaticLayout =
-        StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
+    /**
+     * Nastaliq asks for lines two and a half times the text size, which leaves big empty bands in a table.
+     * Urdu lines are trimmed to what the letters need.
+     */
+    private val tighterLines = LineHeightSpan { _, _, _, _, _, fm ->
+        fm.ascent = (fm.ascent * 0.72f).toInt()
+        fm.descent = (fm.descent * 0.8f).toInt()
+        fm.top = fm.ascent
+        fm.bottom = fm.descent
+    }
+
+    fun layout(value: CharSequence, paint: TextPaint, width: Int, edge: Edge = Edge.Start, maxLines: Int? = null): StaticLayout {
+        val text = if (urdu) SpannableString(value).apply { setSpan(tighterLines, 0, length, Spannable.SPAN_INCLUSIVE_INCLUSIVE) } else value
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
+            .setIncludePad(!urdu)
             .setTextDirection(if (urdu) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
             .setAlignment(
                 when (edge) {
@@ -89,6 +103,7 @@ internal class PdfInk(val urdu: Boolean) {
             )
             .apply { if (maxLines != null) setMaxLines(maxLines).setEllipsize(TextUtils.TruncateAt.END) }
             .build()
+    }
 
     /** Left edge of a box drawn at [x] (measured from the start side) of [width], on a page [page] wide. */
     fun left(x: Float, width: Float, page: Int): Float = if (urdu) page - x - width else x
