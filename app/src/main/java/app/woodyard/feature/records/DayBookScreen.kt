@@ -64,19 +64,13 @@ private val dayTitle = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.EN
 @Composable
 fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
-    val uri = LocalUriHandler.current
     val router = LocalRouter.current
     val repo = useRepo()
     val entries = useLive(day) { repo.entries(day) }
-    // Stock and trucks only, no money: the text goes to people outside the business.
-    val share: () -> Unit = {
-        val text = dayBookShareText(dayTitle.format(day), entries.data.orEmpty())
-        uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(text, "UTF-8"))
-    }
     Screen(
         top = {
             TopBar("Day book") {
-                IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
+                DayBookShareButton(dayTitle.format(day), entries.data.orEmpty())
             }
         },
         contentPadding = PaddingValues(0.dp),

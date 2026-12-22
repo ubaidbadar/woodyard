@@ -8,7 +8,13 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
-/** A simple printable report: a few totals, then one table. Drawn to PDF on the phone. */
+/** How a table column is coloured: plain text, green or red by a leading + or −, or green for good news. */
+enum class CellTone { Plain, Sign, Good }
+
+/** Colour of a summary tile's figure. */
+enum class TileTone { Plain, Good, Bad }
+
+/** A simple printable report: summary tiles, optional chips, then one table. Drawn to PDF on the phone. */
 data class Report(
     val businessName: String,
     val title: String,
@@ -18,6 +24,12 @@ data class Report(
     val rows: List<List<String>>,
     /** Relative column widths; empty keeps the four ledger columns. */
     val weights: List<Int> = emptyList(),
+    /** One per column; empty means plain text with + and − coloured from the third column on. */
+    val tones: List<CellTone> = emptyList(),
+    /** One per entry of [totals]; empty means plain. */
+    val totalTones: List<TileTone> = emptyList(),
+    val chipsTitle: String = "",
+    val chips: List<Pair<String, String>> = emptyList(),
 )
 
 /** Builds what Backup downloads. Pure Kotlin, so it is tested without a phone. */
@@ -42,9 +54,13 @@ object Exports {
         return Xlsx.build(listOf(entrySheet, peopleSheet, stockSheet))
     }
 
-    /** Entries between two days for the chosen warehouses (empty = all), with money and stock totals. */
+    /**
+     * Entries between two days for the chosen warehouses (empty = all), with stock and money totals.
+     * [money] off leaves out every rupee amount; [stockNowKg] adds an "In stock now" tile when given.
+     */
     fun report(
         business: String, from: LocalDate, to: LocalDate, entries: List<Entry>, warehouses: List<Warehouse>, warehouseIds: Set<String>,
+        money: Boolean = true, stockNowKg: Double? = null,
     ): Report {
         val chosen = if (warehouseIds.isEmpty()) entries else entries.filter { it.warehouseId in warehouseIds || it.warehouseId == null }
         val live = chosen.filter { it.status != EntryStatus.Cancelled }
@@ -53,29 +69,37 @@ object Exports {
         val moneyOut = live.filter { it.amount < 0 }.sumOf { -it.amount }
         val boughtKg = live.filter { it.kind == EntryKind.StockIn }.sumOf { it.weightKg }
         val soldKg = live.filter { it.kind == EntryKind.Truck }.sumOf { -it.weightKg }
+        val tiles = buildList {
+            if (money) { add(Triple("Money in", Fmt.rs(moneyIn), TileTone.Good)); add(Triple("Money out", Fmt.rs(moneyOut), TileTone.Bad)) }
+            add(Triple("Bought", Fmt.munn(boughtKg), TileTone.Plain))
+            add(Triple("Sold", Fmt.munn(soldKg), TileTone.Plain))
+            if (stockNowKg != null) add(Triple("In stock now", Fmt.munn(stockNowKg), TileTone.Good))
+            add(Triple("Entries", live.size.toString(), TileTone.Plain))
+        }
         return Report(
             businessName = business,
             title = "Business report",
             subtitle = "${Fmt.date(from)} to ${Fmt.date(to)} · $whNames",
-            totals = listOf(
-                "Money in" to Fmt.rs(moneyIn), "Money out" to Fmt.rs(moneyOut), "Bought" to Fmt.munn(boughtKg),
-                "Sold" to Fmt.munn(soldKg), "Entries" to live.size.toString(),
-            ),
-            header = listOf("Date", "Entry", "Weight", "Amount"),
+            totals = tiles.map { it.first to it.second },
+            totalTones = tiles.map { it.third },
+            header = buildList { add("Date"); add("Entry"); add("Weight"); if (money) add("Amount") },
             rows = chosen.sortedWith(compareBy({ it.date }, { it.time })).map {
-                listOf(
-                    Fmt.dayMonth(it.date),
-                    it.title + (if (it.status == EntryStatus.Cancelled) " (cancelled)" else "") + if (it.detail.isNotBlank()) " · ${it.detail}" else "",
-                    if (it.weightKg != 0.0) Fmt.munn(kotlin.math.abs(it.weightKg)) else "",
-                    if (it.amount != 0L) (if (it.amount > 0) "+" else "−") + Fmt.rs(it.amount) else "",
-                )
+                buildList {
+                    add(Fmt.dayMonth(it.date))
+                    val title = it.title + if (it.status == EntryStatus.Cancelled) " (cancelled)" else ""
+                    add(if (it.detail.isNotBlank()) title + "\n" + it.detail else title)
+                    add(if (it.weightKg != 0.0) Fmt.munn(kotlin.math.abs(it.weightKg)) else "")
+                    if (money) add(if (it.amount != 0L) (if (it.amount > 0) "+" else "−") + Fmt.rs(it.amount) else "")
+                }
             },
+            weights = if (money) listOf(15, 38, 20, 27) else listOf(17, 55, 28),
+            tones = if (money) listOf(CellTone.Plain, CellTone.Plain, CellTone.Plain, CellTone.Sign) else listOf(CellTone.Plain, CellTone.Plain, CellTone.Plain),
         )
     }
 
     /**
      * Stock report: one row per workshop, with the labourers under its name. Columns follow what was ticked,
-     * so a shared PDF never carries hidden money. Labourer totals come after the grand totals.
+     * so a shared PDF never carries hidden money. Labourer totals are chips under the summary tiles.
      */
     fun stockReport(business: String, r: app.woodyard.data.StockReport, period: String, o: app.woodyard.data.StockShareOptions) = Report(
         businessName = business,
@@ -85,12 +109,18 @@ object Exports {
             add("Collected" to Fmt.munn(r.kg))
             if (o.money) add("Charged" to Fmt.rs(r.bill))
             add("Workshops" to r.workshops.size.toString())
-            if (o.who) r.labourers.forEach { add(it.name to Fmt.munn(it.kg)) }
         },
+        totalTones = buildList {
+            add(TileTone.Good)
+            if (o.money) add(TileTone.Plain)
+            add(TileTone.Plain)
+        },
+        chipsTitle = if (o.who) "By labourer" else "",
+        chips = if (o.who) r.labourers.map { it.name to Fmt.munn(it.kg) } else emptyList(),
         header = buildList {
             add("Workshop"); add("Munn")
             if (o.money) add("Rate · Charged")
-            if (o.advance) add("Advance left after")
+            if (o.advance) add("Advance left")
         },
         rows = r.workshops.map { w ->
             buildList {
@@ -101,27 +131,42 @@ object Exports {
             }
         },
         weights = buildList {
-            add(150); add(44)
-            if (o.money) add(92)
-            if (o.advance) add(84)
+            add(40); add(13)
+            if (o.money) add(31)
+            if (o.advance) add(27)
+        },
+        tones = buildList {
+            add(CellTone.Plain); add(CellTone.Plain)
+            if (o.money) add(CellTone.Plain)
+            if (o.advance) add(CellTone.Good)
         },
     )
 
-    /** One person's ledger, oldest first, with the balance after each line. */
-    fun ledger(business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>) = Report(
+    /** What may be left out of a ledger PDF that goes to someone else. Amounts and dates are always there. */
+    data class LedgerOptions(val details: Boolean = true, val balance: Boolean = true)
+
+    /** One person's ledger, oldest first, with the balance after each line. [period] says which days it covers. */
+    fun ledger(
+        business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>,
+        period: String = "", options: LedgerOptions = LedgerOptions(),
+    ) = Report(
         businessName = business,
-        title = "${person.name} · ledger",
-        subtitle = listOf(person.city, person.phone).filter { it.isNotBlank() }.joinToString(" · "),
-        totals = listOf("Now" to balanceWords, "Lines" to lines.size.toString(), "Made on" to Fmt.date(LocalDate.now())),
-        header = listOf("Date", "Entry", "Change", "Balance"),
+        title = person.name,
+        subtitle = listOf("${person.type.label} statement", person.city, person.phone, period).filter { it.isNotBlank() }.joinToString(" · "),
+        totals = listOf("Balance now" to balanceWords, "Lines" to lines.size.toString(), "Made on" to Fmt.dayMonth(LocalDate.now())),
+        totalTones = listOf(if (person.balance < 0) TileTone.Bad else TileTone.Good, TileTone.Plain, TileTone.Plain),
+        header = buildList { add("Date"); add("Entry"); add("Change"); if (options.balance) add("Balance") },
         rows = lines.sortedBy { it.date }.map {
-            listOf(
-                Fmt.dayMonth(it.date),
-                it.title + (if (it.cancelled) " (cancelled)" else "") + if (it.detail.isNotBlank()) " · ${it.detail}" else "",
-                (if (it.change >= 0) "+" else "−") + Fmt.rs(it.change),
-                "${it.balanceLabel} ${Fmt.rs(it.balanceAfter)}",
-            )
+            buildList {
+                add(Fmt.dayMonth(it.date))
+                val title = it.title + if (it.cancelled) " (cancelled)" else ""
+                add(if (options.details && it.detail.isNotBlank()) title + "\n" + it.detail else title)
+                add((if (it.change >= 0) "+" else "−") + Fmt.rs(it.change))
+                if (options.balance) add(Fmt.rs(it.balanceAfter) + "\n" + it.balanceLabel)
+            }
         },
+        weights = if (options.balance) listOf(15, 33, 26, 26) else listOf(18, 50, 32),
+        tones = if (options.balance) listOf(CellTone.Plain, CellTone.Plain, CellTone.Sign, CellTone.Plain) else listOf(CellTone.Plain, CellTone.Plain, CellTone.Sign),
     )
 
     private fun round2(v: Double) = Math.round(v * 100) / 100.0

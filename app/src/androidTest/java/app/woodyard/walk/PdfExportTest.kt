@@ -67,7 +67,7 @@ class PdfExportTest {
         if (branded) {
             assertTrue("Logo is visible in the header", Color.red(pixel) > 230 && Color.green(pixel) < 30 && Color.blue(pixel) < 30)
             // A 2:1 logo is fitted, never stretched to fill the square.
-            assertEquals(Color.WHITE, preview.getPixel(38, 18))
+            assertEquals(Color.WHITE, preview.getPixel(38, 25))
         } else {
             assertFalse("No unrelated logo", Color.red(pixel) > 230 && Color.green(pixel) < 30 && Color.blue(pixel) < 30)
         }

@@ -149,6 +149,7 @@ private fun ReportList(report: MonthReport?) {
         Item("Labour and wages", WyIcons.Person, route = Route.Balances(BalanceTab.ToGive)),
         Item("Advances given (workshops and labour)", WyIcons.Person, route = Route.Balances(BalanceTab.Advance)),
         Item("Stock report", WyIcons.StockIn, route = Route.StockReport),
+        Item("Business report", WyIcons.FileDown, route = Route.BusinessReport),
         Item("All slips and photos", WyIcons.Camera, route = Route.Slips),
     )
     Card {

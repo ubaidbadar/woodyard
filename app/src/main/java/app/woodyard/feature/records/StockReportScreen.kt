@@ -160,34 +160,6 @@ private fun PeriodChips(
     }
 }
 
-/** From and To days, with a few quick ranges. */
-@Composable
-private fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, LocalDate) -> Unit, onClose: () -> Unit) {
-    var start by remember { mutableStateOf(from) }
-    var end by remember { mutableStateOf(to) }
-    var picking by remember { mutableStateOf(0) } // 0 = this sheet, 1 = choosing From, 2 = choosing To
-    val today = LocalDate.now()
-    when (picking) {
-        1 -> DateSheet(start, { start = it; if (end.isBefore(it)) end = it }, { picking = 0 })
-        2 -> DateSheet(end, { end = it; if (start.isAfter(it)) start = it }, { picking = 0 })
-        else -> Sheet("Choose dates", onClose) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("Last 7 days", false, { start = today.minusDays(6); end = today })
-                Chip("This month", false, { start = today.withDayOfMonth(1); end = today })
-                Chip("Last month", false, {
-                    val first = today.withDayOfMonth(1).minusMonths(1)
-                    start = first; end = first.withDayOfMonth(first.lengthOfMonth())
-                })
-            }
-            Text("From", style = WyType.Muted)
-            PickButton(Fmt.date(start), { picking = 1 })
-            Text("To", style = WyType.Muted)
-            PickButton(Fmt.date(end), { picking = 2 })
-            PrimaryButton("Show report", { onPick(start, end); onClose() }, Modifier.fillMaxWidth(), ButtonSize.Block)
-        }
-    }
-}
-
 /** All labourers, or tick the ones to report on. */
 @Composable
 private fun LabourerPicker(labourers: List<Person>, chosen: List<String>, onChange: (List<String>) -> Unit) {
@@ -294,10 +266,10 @@ private fun ShareReport(title: String, report: StockReport) {
         Sheet("Share report", tools.hide) {
             if (canPdf) SegmentedTabs(listOf(true to "WhatsApp text", false to "PDF"), asText, { asText = it }, Modifier.fillMaxWidth())
             Text("Include", style = WyType.BodyStrong)
-            Option("Munn collected", "Always included", true, locked = true) {}
-            if (canMoney) Option("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
-            if (canAdvance) Option("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
-            Option("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
+            ShareOption("Munn collected", "Always included", true, locked = true)
+            if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
+            if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
+            ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
             if (asText) {
                 Text("Preview", style = WyType.BodyStrong)
                 Card(padding = PaddingValues(14.dp)) { Text(stockReportText(title, report, options), style = ts(13, 400)) }
@@ -330,21 +302,6 @@ private fun ShareReport(title: String, report: StockReport) {
                 },
                 Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !busy,
             )
-        }
-    }
-}
-
-@Composable
-private fun Option(title: String, detail: String, checked: Boolean, locked: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().then(if (locked) Modifier else Modifier.press(onClick = onClick)).padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CheckBox(checked)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = ts(15, 600))
-            Text(detail, style = WyType.Muted)
         }
     }
 }

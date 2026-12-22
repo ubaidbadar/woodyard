@@ -31,4 +31,13 @@ class DayBookShareTest {
     @Test fun emptyDayStillSaysSo() {
         assertTrue(dayBookShareText("Tuesday, 22 Dec 2026", emptyList()).contains("No stock in or truck entries."))
     }
+
+    @Test fun moneyTextAddsAmountsAndOtherMoneyEntries() {
+        val text = dayBookShareText("Tuesday, 22 Dec 2026", entries, money = true)
+        assertTrue(text.contains("Paid for stock: Rs 30,600"))
+        assertTrue(text.contains("Lahore · 1 workshop · Imran, Bilal · Rs 30,600"))
+        assertTrue(text.contains("Money out: Rs 50,600"))
+        assertTrue(text.contains("Advance to Ali Workshop · \u2212Rs 20,000"))
+        assertFalse("Cancelled entries stay out", text.contains("10,000"))
+    }
 }

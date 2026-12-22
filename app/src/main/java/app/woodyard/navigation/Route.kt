@@ -64,6 +64,7 @@ sealed interface Route {
     // Records
     data object DayBook : Route
     data object StockReport : Route
+    data object BusinessReport : Route
     data object Slips : Route
     data object Search : Route
     data object Reminders : Route

@@ -97,7 +97,6 @@ fun BackupScreen() {
         Card {
             DataRow(WyIcons.History, "Restore on a new phone", "Sign in and everything comes back")
             DownloadExcelRow()
-            DownloadPdfRow()
         }
     }
 }
@@ -171,57 +170,8 @@ private fun DownloadExcelRow() {
         share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes)
     }) {
         Column {
-            DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", onClick = submit)
+            DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", last = true, onClick = submit)
             FormErrorNotice()
-        }
-    }
-}
-
-private enum class Period(val label: String) { ThisMonth("This month"), LastMonth("Last month"), ThreeMonths("3 months") }
-
-/** Sheet: choose dates and warehouses, then a PDF opens in the share menu. */
-@Composable
-private fun DownloadPdfRow() {
-    val repo = useRepo()
-    val auth = useAuth()
-    val share = useShareFile()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
-    Overlay(trigger = { DataRow(WyIcons.FileDown, "Download PDF reports", "Choose dates and warehouses", last = true, onClick = it.show) }) { tools ->
-        Sheet("PDF report", tools.hide) {
-            Form(
-                defaultValues = mapOf("period" to Period.ThisMonth, "warehouses" to emptySet<String>()),
-                onSubmit = {
-                    val month = YearMonth.now()
-                    val (from, to) = when (data.get<Period>("period")) {
-                        Period.ThisMonth -> month.atDay(1) to LocalDate.now()
-                        Period.LastMonth -> month.minusMonths(1).let { it.atDay(1) to it.atEndOfMonth() }
-                        Period.ThreeMonths -> month.minusMonths(2).atDay(1) to LocalDate.now()
-                    }
-                    val business = auth.business.value ?: throw UserError("Choose a business first.")
-                    val name = business.name
-                    val report = withContext(Dispatchers.Default) {
-                        Exports.report(name, from, to, repo.entriesBetween(from, to), warehouses, data.get("warehouses"))
-                    }
-                    val bytes = renderBusinessPdf(auth, business, report)
-                    share("${fileName(name)}-$from-to-$to.pdf", Exports.PDF, bytes)
-                    tools.hide()
-                },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val period = register<Period>("period")
-                    SegmentedTabs(Period.entries.map { it to it.label }, period.value, period.onChange)
-                    val chosen = register<Set<String>>("warehouses")
-                    Text("Warehouses", style = WyType.Body)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Chip("All", chosen.value.isEmpty(), { chosen.value = emptySet() })
-                        warehouses.forEach { w ->
-                            Chip(w.name, w.id in chosen.value, { chosen.value = if (w.id in chosen.value) chosen.value - w.id else chosen.value + w.id })
-                        }
-                    }
-                    FormErrorNotice()
-                    PrimaryButton("Make PDF", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
-                }
-            }
         }
     }
 }

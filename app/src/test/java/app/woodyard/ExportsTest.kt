@@ -48,4 +48,29 @@ class ExportsTest {
         assertEquals("Rs 5,000", r.totals.first { it.first == "Money in" }.second)
         assertEquals(3, r.rows.size)
     }
+
+    @Test fun reportWithoutMoneyHasNoRupeesAndStockNowShows() {
+        val d = LocalDate.of(2026, 12, 1)
+        val entries = listOf(Entry("1", EntryKind.MoneyIn, "Payment", "", 5000, date = d), Entry("2", EntryKind.StockIn, "Stock in", "Lahore", -2000, 1_600.0, date = d))
+        val r = Exports.report("Test", d, d, entries, emptyList(), emptySet(), money = false, stockNowKg = 4_000.0)
+        assertEquals(listOf("Date", "Entry", "Weight"), r.header)
+        assertTrue(r.totals.none { it.first.startsWith("Money") })
+        assertEquals("100 munn", r.totals.first { it.first == "In stock now" }.second)
+        assertTrue(r.rows.all { row -> row.size == 3 && row.none { it.contains("Rs") } })
+        assertEquals(r.totals.size, r.totalTones.size)
+    }
+
+    @Test fun ledgerOptionsDropNotesAndBalance() {
+        val person = app.woodyard.data.model.Person("p", "Ali Workshop", app.woodyard.data.model.PersonType.Workshop, "Lahore", phone = "0300")
+        val line = app.woodyard.data.model.LedgerLine("1", "Stock in", "Imran, Bilal", -42_000, 37_737, LocalDate.of(2026, 12, 14), balanceLabel = "Advance left")
+        val full = Exports.ledger("Biz", person, "Advance left Rs 37,737", listOf(line))
+        assertEquals(listOf("Date", "Entry", "Change", "Balance"), full.header)
+        assertEquals("Stock in\nImran, Bilal", full.rows.single()[1])
+        assertEquals("Rs 37,737\nAdvance left", full.rows.single()[3])
+        assertTrue(full.subtitle.startsWith("Workshop statement"))
+        val plain = Exports.ledger("Biz", person, "x", listOf(line), "1 Dec to 22 Dec", Exports.LedgerOptions(details = false, balance = false))
+        assertEquals(listOf("Date", "Entry", "Change"), plain.header)
+        assertEquals("Stock in", plain.rows.single()[1])
+        assertTrue(plain.subtitle.endsWith("1 Dec to 22 Dec"))
+    }
 }
