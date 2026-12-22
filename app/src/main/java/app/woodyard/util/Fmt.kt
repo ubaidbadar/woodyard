@@ -2,6 +2,7 @@ package app.woodyard.util
 
 import java.text.DecimalFormat
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -15,6 +16,7 @@ object Fmt {
     private val full = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
     private val weekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
+    private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
     const val KG_PER_MUNN = 40.0
 
@@ -27,7 +29,7 @@ object Fmt {
     /** "1 workshop", "3 workshops". */
     fun count(n: Int, word: String, plural: String = word + "s"): String = "$n " + if (n == 1) word else plural
 
-    fun signedRs(v: Long): String = ltr((if (v >= 0) "+" else "−") + rs(v))
+    fun signedRs(v: Long): String = ltr(sign(v >= 0) + rs(v))
 
     /** Keeps "−Rs 500" in that order inside right-to-left (Urdu) text. */
     private fun ltr(s: String) = if (app.woodyard.app.AppLanguage.urdu) "\u2066$s\u2069" else s
@@ -39,6 +41,11 @@ object Fmt {
     fun date(d: LocalDate): String = full.format(d)
     fun monthYear(m: YearMonth): String = monthYear.format(m)
     fun weekday(d: LocalDate): String = weekday.format(d)
+    /** "Tuesday, 22 Dec 2026". */
+    fun dayTitle(d: LocalDate): String = weekday(d) + ", " + date(d)
+    /** The time now as entries record it, "4:05 PM". */
+    fun timeNow(): String = clock.format(LocalTime.now())
+    fun sign(positive: Boolean): String = if (positive) "+" else "\u2212"
 
     fun initials(name: String): String =
         name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }

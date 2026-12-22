@@ -83,10 +83,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -138,7 +135,7 @@ class FirestoreBusinessRepository(
         return shared.map { it.getOrThrow() }
     }
 
-    private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+    private fun now() = Fmt.timeNow()
 
     // ---- Reading -----------------------------------------------------------------------------
 

@@ -1,11 +1,11 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -69,7 +68,7 @@ fun ReportsScreen() {
     Screen(top = {
         TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
     }) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScrollRow {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->
                 Chip(m.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH), m == month, { month = m })
             }
@@ -149,6 +148,7 @@ private fun ReportList(report: MonthReport?) {
         Item("Labour and wages", WyIcons.Person, route = Route.Balances(BalanceTab.ToGive)),
         Item("Advances given (workshops and labour)", WyIcons.Person, route = Route.Balances(BalanceTab.Advance)),
         Item("Stock report", WyIcons.StockIn, route = Route.StockReport),
+        Item("Business report", WyIcons.FileDown, route = Route.BusinessReport),
         Item("All slips and photos", WyIcons.Camera, route = Route.Slips),
     )
     Card {

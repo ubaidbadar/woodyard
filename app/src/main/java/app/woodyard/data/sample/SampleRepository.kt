@@ -65,10 +65,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.UUID
 
 
@@ -80,7 +77,7 @@ import java.util.UUID
 class SampleRepository : AuthRepository, BusinessRepository {
     private val latency = 350L
     private fun id() = UUID.randomUUID().toString().take(8)
-    private fun now() = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH))
+    private fun now() = Fmt.timeNow()
 
     // ---- Auth ------------------------------------------------------------------------------
     // Keyed by the email Firebase Auth would see (see LoginId).

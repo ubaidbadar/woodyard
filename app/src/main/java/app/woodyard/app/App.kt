@@ -38,6 +38,7 @@ import app.woodyard.feature.home.HomeScreen
 import app.woodyard.feature.records.CancelEntrySheet
 import app.woodyard.feature.records.DayBookScreen
 import app.woodyard.feature.records.StockReportScreen
+import app.woodyard.feature.records.BusinessReportScreen
 import app.woodyard.feature.records.RemindersScreen
 import app.woodyard.feature.records.ReportsScreen
 import app.woodyard.feature.records.SearchScreen
@@ -251,6 +252,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Reports -> ReportsScreen()
         Route.DayBook -> DayBookScreen()
         Route.StockReport -> StockReportScreen()
+        Route.BusinessReport -> BusinessReportScreen()
         Route.Slips -> SlipsScreen()
         Route.Search -> SearchScreen()
         Route.Reminders -> RemindersScreen()

@@ -43,10 +43,8 @@ fun PersonActionsMenu(person: Person) {
     val router = LocalRouter.current
     val uri = LocalUriHandler.current
     val repo = useRepo()
-    val auth = useAuth()
-    val share = useShareFile()
-    val scope = rememberCoroutineScope()
     val reminder = useShow()
+    val ledgerShare = useShow()
     val phone = person.phone.filter { it.isDigit() || it == '+' }
     val digits = phone.filter(Char::isDigit)
     val intl = if (digits.startsWith("0")) "92" + digits.drop(1) else digits
@@ -54,7 +52,6 @@ fun PersonActionsMenu(person: Person) {
     val exportAllowed = can(Permission.Export) && can(moneyPermission)
     val editAllowed = can(Permission.EditPeople)
     var error by remember(person.id) { mutableStateOf<String?>(null) }
-    var sharing by remember(person.id) { mutableStateOf(false) }
 
     Overlay(trigger = { tools ->
         IconButton(WyIcons.MoreVertical, "More actions", { error = null; tools.show() }, color = Wy.Text)
@@ -71,27 +68,7 @@ fun PersonActionsMenu(person: Person) {
         val items = buildList {
             add(Item("Call", WyIcons.Phone, "No phone number".takeIf { digits.isBlank() }, if (digits.isBlank()) null else { { open("tel:$phone") } }))
             add(Item("WhatsApp", WyIcons.Message, "No phone number".takeIf { digits.isBlank() }, if (digits.isBlank()) null else { { open("https://wa.me/$intl") } }))
-            if (exportAllowed) add(Item(if (sharing) "Preparing PDF…" else "Share PDF", WyIcons.Share, action = if (sharing) null else {
-                {
-                    sharing = true
-                    error = null
-                    scope.launch {
-                        try {
-                            val business = auth.business.value ?: throw UserError("Choose a business first.")
-                            val lines = repo.ledger(person.id).first()
-                            val bytes = renderBusinessPdf(auth, business, Exports.ledger(business.name, person, person.balanceWords(), lines))
-                            share("${person.name.replace(Regex("[^A-Za-z0-9]+"), "-")}-ledger.pdf", Exports.PDF, bytes)
-                            tools.hide()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            error = e.message ?: "Could not prepare PDF."
-                        } finally {
-                            sharing = false
-                        }
-                    }
-                }
-            }))
+            if (exportAllowed) add(Item("Share PDF", WyIcons.Share, action = { tools.hide(); ledgerShare.show() }))
             add(Item("Remind", WyIcons.Bell, action = { tools.hide(); reminder.show() }))
             if (editAllowed) add(Item("Edit", WyIcons.Edit, action = {
                 tools.hide()
@@ -106,6 +83,7 @@ fun PersonActionsMenu(person: Person) {
         }
     }
     SheetHost(reminder.takeIf { it.state }, portal = true) { AddReminderSheet(it.hide, person.id) }
+    SheetHost(ledgerShare.takeIf { it.state }, portal = true) { LedgerShareSheet(person, it.hide) }
 }
 
 internal fun Person.balanceWords(): String = when {

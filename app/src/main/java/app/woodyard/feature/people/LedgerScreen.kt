@@ -201,7 +201,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         l.change > 0 -> if (type == PersonType.Buyer) Wy.MoneyIn else Wy.Primary700
         else -> Wy.MoneyOut
     }
-    val amount = if (l.change == 0L) "" else (if (l.change > 0) "+" else "−") + (if (withRs) Fmt.rs(l.change) else Fmt.int(kotlin.math.abs(l.change)))
+    val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(kotlin.math.abs(l.change)))
     ListRow(
         l.title,
         subtitle = l.detail.ifBlank { null },

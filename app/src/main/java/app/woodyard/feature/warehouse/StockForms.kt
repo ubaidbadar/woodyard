@@ -193,7 +193,7 @@ private fun FormScope.Difference(list: List<Warehouse>) {
             Text("Difference", Modifier.weight(1f), style = WyType.BodyRegular)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    (if (diff >= 0) "+" else "−") + Fmt.munn(kotlin.math.abs(diff)),
+                    Fmt.sign(diff >= 0) + Fmt.munn(kotlin.math.abs(diff)),
                     style = ts(18, 700, if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text(

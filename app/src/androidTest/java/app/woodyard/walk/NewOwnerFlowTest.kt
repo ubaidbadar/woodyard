@@ -119,7 +119,8 @@ class NewOwnerFlowTest {
             assert(person("Bashir").owedByMe >= 1_500L)
 
             open(Route.Balances(BalanceTab.ToGive)); see("Total you have to give"); shot("balances-give")
-            go(Route.Reports); see("Profit"); shot("reports")
+            go(Route.Reports); see("Profit"); see("Stock report"); see("Business report"); shot("reports")
+            go(Route.BusinessReport); see("Money in and out"); shot("business-report")
             go(Route.Home); open(Route.DayBook); see("Day book"); shot("daybook")
 
             // Dark mode and Urdu

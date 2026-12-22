@@ -17,6 +17,19 @@ object AppTheme {
 /** Picks the light or dark value. */
 private fun c(light: Long, dark: Long) = if (Wy.dark) Color(dark) else Color(light)
 
+/** The light-mode colours that the screens and the PDFs (always light) both use, written once. */
+object Brand {
+    const val Green = 0xFF689F38
+    const val GreenDark = 0xFF3E6E22
+    const val GreenSoft = 0xFFF3F9EC
+    const val GreenBand = 0xFFE3F0D6
+    const val Red = 0xFFB42318
+    const val RedSoft = 0xFFFEE4E2
+    const val Ink = 0xFF101828
+    const val Muted = 0xFF5B6270
+    const val Rule = 0xFFE4E7EC
+}
+
 /**
  * Design system colours (Design system board, section 02). One green for fills, dark green only for text.
  * Every colour is a getter so the whole app switches when [dark] changes.
@@ -25,25 +38,25 @@ object Wy {
     /** Set by [WoodYardTheme]. */
     var dark by mutableStateOf(false)
 
-    val Primary get() = Color(0xFF689F38)
-    val Primary700 get() = c(0xFF3E6E22, 0xFF9CCC65)
+    val Primary get() = Color(Brand.Green)
+    val Primary700 get() = c(Brand.GreenDark, 0xFF9CCC65)
     val Primary800 get() = c(0xFF2E5E1B, 0xFFB5D98E)
     val Primary900 get() = c(0xFF1F4A12, 0xFFCFE5B8)
     val Primary300 get() = c(0xFFA5CC7E, 0xFF4E7A2A)
     val Primary200 get() = c(0xFFCFE5B8, 0xFF3A5A22)
-    val Primary100 get() = c(0xFFE3F0D6, 0xFF26381A)
-    val Primary50 get() = c(0xFFF3F9EC, 0xFF1C2716)
+    val Primary100 get() = c(Brand.GreenBand, 0xFF26381A)
+    val Primary50 get() = c(Brand.GreenSoft, 0xFF1C2716)
 
     val Page get() = c(0xFFF3F4F6, 0xFF0F1215)
     val Card get() = c(0xFFFFFFFF, 0xFF1A1E23)
     val Line get() = c(0xFFEAECF0, 0xFF2A3037)
     val LineSoft get() = c(0xFFF2F4F7, 0xFF22272D)
     val Border get() = c(0xFFD0D5DD, 0xFF3D454F)
-    val BarBorder get() = c(0xFFE4E7EC, 0xFF2A3037)
+    val BarBorder get() = c(Brand.Rule, 0xFF2A3037)
 
-    val Text get() = c(0xFF101828, 0xFFF2F4F7)
+    val Text get() = c(Brand.Ink, 0xFFF2F4F7)
     val Label get() = c(0xFF344054, 0xFFD0D5DD)
-    val Muted get() = c(0xFF5B6270, 0xFFA3ABB8)
+    val Muted get() = c(Brand.Muted, 0xFFA3ABB8)
     val Nav get() = c(0xFF475467, 0xFFB0B8C4)
     /** Grey icons. */
     val Icon get() = c(0xFF667085, 0xFF98A2B3)
@@ -51,7 +64,7 @@ object Wy {
     val Faint get() = c(0xFF98A2B3, 0xFF6B7380)
 
     val MoneyIn get() = c(0xFF15803D, 0xFF4ADE80)
-    val MoneyOut get() = c(0xFFB42318, 0xFFF97066)
+    val MoneyOut get() = c(Brand.Red, 0xFFF97066)
     val OnDanger get() = c(0xFFFFFFFF, 0xFF0F1215)
     val Warning get() = c(0xFF92400E, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
@@ -96,7 +109,7 @@ object Tones {
     val DefaultBadge get() = Tone(Wy.Primary100, if (Wy.dark) Wy.Primary700 else Color(0xFF33691E))
     val Green get() = Tone(Wy.Primary100, Wy.Primary700)
     val Success get() = t(0xFFDCFAE6, 0xFF166534, 0xFF14351F, 0xFF4ADE80)
-    val Danger get() = t(0xFFFEE4E2, 0xFFB42318, 0xFF3D1A17, 0xFFF97066)
+    val Danger get() = t(Brand.RedSoft, Brand.Red, 0xFF3D1A17, 0xFFF97066)
     val Warn get() = Workshop
     val Off get() = t(0xFFF2F4F7, 0xFF475467, 0xFF22272D, 0xFFB0B8C4)
     /** Plain grey icon on white (settings rows). */

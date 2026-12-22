@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
@@ -7,10 +8,6 @@ import app.woodyard.app.can
 import app.woodyard.data.model.Permission
 import app.woodyard.feature.common.balancePermission
 import app.woodyard.ui.components.Notice
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.PaddingValues
@@ -106,7 +103,7 @@ private fun PeopleFilters(people: List<Person>, selected: PersonType?, onSelect:
     val counts = remember(people) {
         filters.associateWith { type -> if (type == null) people.size else people.count { type in it.types } }
     }
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScrollRow {
         filters.forEach { type ->
             Chip("${type?.plural ?: "All"} ${counts[type]}", selected == type, { onSelect(type) })
         }

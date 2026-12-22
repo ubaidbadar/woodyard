@@ -1,56 +1,56 @@
 package app.woodyard.feature.records
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.background
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
-import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
 import app.woodyard.data.Collected
 import app.woodyard.data.StockReport
 import app.woodyard.data.StockShareOptions
-import app.woodyard.data.UserError
 import app.woodyard.data.WorkshopStock
 import app.woodyard.data.buildStockReport
 import app.woodyard.data.export.Exports
+import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.stockReportText
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
-import app.woodyard.platform.renderBusinessPdf
-import app.woodyard.platform.useShareFile
+import app.woodyard.feature.common.PdfChoices
+import app.woodyard.feature.common.RangeSheet
+import app.woodyard.feature.common.ShareOption
+import app.woodyard.feature.common.SharePdfButton
+import app.woodyard.feature.common.TextPreview
+import app.woodyard.feature.common.WhatsAppButton
+import app.woodyard.feature.common.defaultPdfLanguage
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DateSheet
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -60,14 +60,13 @@ import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PickButton
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SheetRow
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
@@ -78,13 +77,7 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-
-private val dayTitle = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.ENGLISH)
 
 private enum class Period { Today, Yesterday, Day, Range }
 
@@ -117,7 +110,7 @@ fun StockReportScreen() {
         val ledgers = records.flatMap { r -> r.pickups.map { it.workshopId } }.distinct().associateWith { repo.ledger(it).first() }
         buildStockReport(start, end, records, byId, ledgers, chosen.toSet())
     }
-    val title = if (start == end) dayTitle.format(start) else "${Fmt.dayMonth(start)} to ${Fmt.dayMonth(end)} ${end.year}"
+    val title = if (start == end) Fmt.dayTitle(start) else "${Fmt.dayMonth(start)} to ${Fmt.dayMonth(end)} ${end.year}"
     val data = report.data.takeIf { people != null }
 
     Screen(
@@ -144,7 +137,7 @@ private fun PeriodChips(
     onDay: (LocalDate) -> Unit,
     onRange: (LocalDate, LocalDate) -> Unit,
 ) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScrollRow {
         Chip("Today", period == Period.Today, { onPeriod(Period.Today) })
         Chip("Yesterday", period == Period.Yesterday, { onPeriod(Period.Yesterday) })
         Overlay(trigger = { tools ->
@@ -156,34 +149,6 @@ private fun PeriodChips(
             Chip(if (period == Period.Range) "${Fmt.dayMonth(from)} to ${Fmt.dayMonth(to)}" else "Range", period == Period.Range, tools.show)
         }) { tools ->
             RangeSheet(from, to, { f, t -> onPeriod(Period.Range); onRange(f, t) }, tools.hide)
-        }
-    }
-}
-
-/** From and To days, with a few quick ranges. */
-@Composable
-private fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, LocalDate) -> Unit, onClose: () -> Unit) {
-    var start by remember { mutableStateOf(from) }
-    var end by remember { mutableStateOf(to) }
-    var picking by remember { mutableStateOf(0) } // 0 = this sheet, 1 = choosing From, 2 = choosing To
-    val today = LocalDate.now()
-    when (picking) {
-        1 -> DateSheet(start, { start = it; if (end.isBefore(it)) end = it }, { picking = 0 })
-        2 -> DateSheet(end, { end = it; if (start.isAfter(it)) start = it }, { picking = 0 })
-        else -> Sheet("Choose dates", onClose) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("Last 7 days", false, { start = today.minusDays(6); end = today })
-                Chip("This month", false, { start = today.withDayOfMonth(1); end = today })
-                Chip("Last month", false, {
-                    val first = today.withDayOfMonth(1).minusMonths(1)
-                    start = first; end = first.withDayOfMonth(first.lengthOfMonth())
-                })
-            }
-            Text("From", style = WyType.Muted)
-            PickButton(Fmt.date(start), { picking = 1 })
-            Text("To", style = WyType.Muted)
-            PickButton(Fmt.date(end), { picking = 2 })
-            PrimaryButton("Show report", { onPick(start, end); onClose() }, Modifier.fillMaxWidth(), ButtonSize.Block)
         }
     }
 }
@@ -275,10 +240,6 @@ private fun Pill(text: String) {
 /** Share button in the header: pick WhatsApp text or PDF and what to include, see the text, send. */
 @Composable
 private fun ShareReport(title: String, report: StockReport) {
-    val uri = LocalUriHandler.current
-    val auth = useAuth()
-    val sharePdf = useShareFile()
-    val scope = rememberCoroutineScope()
     val canMoney = can(Permission.SeeRates) && can(Permission.SeeMoneyTotals)
     val canAdvance = can(Permission.SeeAdvance)
     val canPdf = can(Permission.Export)
@@ -286,65 +247,28 @@ private fun ShareReport(title: String, report: StockReport) {
     var money by rememberSaveable { mutableStateOf(true) }
     var advance by rememberSaveable { mutableStateOf(true) }
     var who by rememberSaveable { mutableStateOf(true) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var look by rememberSaveable { mutableStateOf(PdfLook.Phone) }
+    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
     val options = StockShareOptions(money && canMoney, advance && canAdvance, who)
 
-    Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", { error = null; tools.show() }, iconSize = 20.dp) }) { tools ->
+    Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", tools.show, iconSize = 20.dp) }) { tools ->
         Sheet("Share report", tools.hide) {
             if (canPdf) SegmentedTabs(listOf(true to "WhatsApp text", false to "PDF"), asText, { asText = it }, Modifier.fillMaxWidth())
+            if (!asText) PdfChoices(look, { look = it }, language, { language = it })
             Text("Include", style = WyType.BodyStrong)
-            Option("Munn collected", "Always included", true, locked = true) {}
-            if (canMoney) Option("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
-            if (canAdvance) Option("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
-            Option("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
+            ShareOption("Munn collected", "Always included", true, locked = true)
+            if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
+            if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
+            ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
             if (asText) {
-                Text("Preview", style = WyType.BodyStrong)
-                Card(padding = PaddingValues(14.dp)) { Text(stockReportText(title, report, options), style = ts(13, 400)) }
+                val text = stockReportText(title, report, options)
+                TextPreview(text)
+                WhatsAppButton(text, tools.hide)
+            } else {
+                SharePdfButton(look, { "Stock-report-${report.from}" }, tools.hide) { business ->
+                    Exports.stockReport(business.name, report, title, options, language)
+                }
             }
-            error?.let { Notice(it, kind = NoticeKind.Error) }
-            PrimaryButton(
-                if (busy) "Preparing PDF…" else if (asText) "Share on WhatsApp" else "Share PDF",
-                {
-                    if (asText) {
-                        uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(stockReportText(title, report, options), "UTF-8"))
-                        tools.hide()
-                    } else {
-                        busy = true
-                        error = null
-                        scope.launch {
-                            try {
-                                val business = auth.business.value ?: throw UserError("Choose a business first.")
-                                val bytes = renderBusinessPdf(auth, business, Exports.stockReport(business.name, report, title, options))
-                                sharePdf("Stock-report-${report.from}.pdf", Exports.PDF, bytes)
-                                tools.hide()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                error = e.message ?: "Could not prepare PDF."
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    }
-                },
-                Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !busy,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Option(title: String, detail: String, checked: Boolean, locked: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().then(if (locked) Modifier else Modifier.press(onClick = onClick)).padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        CheckBox(checked)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = ts(15, 600))
-            Text(detail, style = WyType.Muted)
         }
     }
 }

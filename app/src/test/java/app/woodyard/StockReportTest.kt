@@ -95,16 +95,20 @@ class StockReportTest {
     }
     @Test fun pdfColumnsFollowTheOptions() {
         val full = Exports.stockReport("Biz", report(), "Tuesday, 22 Dec 2026", StockShareOptions())
-        assertEquals(listOf("Workshop", "Munn", "Rate · Charged", "Advance left after"), full.header)
+        assertEquals(listOf("Workshop", "Munn", "Rate per munn", "Charged", "Advance left"), full.header)
         assertEquals(full.header.size, full.weights.size)
-        assertEquals("Rs 350/munn\nRs 42,000", full.rows.first()[2])
-        assertEquals("Rs 37,737", full.rows.first()[3])
+        assertEquals("Rs 350", full.rows.first()[2])
+        assertEquals("Rs 42,000", full.rows.first()[3])
+        assertEquals("Rs 37,737", full.rows.first()[4])
+        assertEquals(listOf("Totals", "160", "", "Rs 55,600", "Rs 37,737"), full.totalsRow)
         assertTrue(full.rows.first()[0].startsWith("Ali Workshop\n"))
-        assertTrue(full.totals.any { it.first == "Imran" })
+        assertTrue(full.chips.any { it.first == "Imran" })
+        assertTrue(full.chipsList)
         val plain = Exports.stockReport("Biz", report(), "x", StockShareOptions(money = false, advance = false, who = false))
         assertEquals(listOf("Workshop", "Munn"), plain.header)
         assertEquals(2, plain.weights.size)
         assertTrue(plain.rows.all { it.size == 2 && !it[0].contains("\n") })
-        assertTrue(plain.totals.none { it.first == "Charged" || it.first == "Imran" })
+        assertTrue(plain.totals.none { it.first == "Charged" })
+        assertTrue(plain.chips.isEmpty())
     }
 }

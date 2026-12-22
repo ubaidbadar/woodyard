@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -7,12 +8,10 @@ import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import app.woodyard.ui.components.GlassBox
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -55,28 +54,18 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val dayTitle = DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale.ENGLISH)
 
 /** Day book: one day's cash and every entry, with arrows for other days. */
 @Composable
 fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
-    val uri = LocalUriHandler.current
     val router = LocalRouter.current
     val repo = useRepo()
     val entries = useLive(day) { repo.entries(day) }
-    // Stock and trucks only, no money: the text goes to people outside the business.
-    val share: () -> Unit = {
-        val text = dayBookShareText(dayTitle.format(day), entries.data.orEmpty())
-        uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(text, "UTF-8"))
-    }
     Screen(
         top = {
             TopBar("Day book") {
-                IconButton(WyIcons.Share, "Share day book", share, iconSize = 20.dp)
+                DayBookShareButton(Fmt.dayTitle(day), entries.data.orEmpty())
             }
         },
         contentPadding = PaddingValues(0.dp),
@@ -85,7 +74,7 @@ fun DayBookScreen() {
         DayEntries(day, entries) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
-                Text(dayTitle.format(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text(Fmt.dayTitle(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 IconButton(
                     WyIcons.Back, "Next day", { if (day < LocalDate.now()) day = day.plusDays(1) },
                     Modifier.rotate(180f).clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp,
@@ -129,7 +118,7 @@ private fun DayEntries(day: LocalDate, entries: Query<List<Entry>>, header: @Com
         list, { it.id }, PaddingValues(16.dp), 16.dp,
         header = {
             header()
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScrollRow {
                 Chip("All", method == null, { method = null })
                 listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).forEach { m ->
                     Chip(m.label, method == m, { method = m })
@@ -162,7 +151,7 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {
             if (e.amount != 0L) Text(
-                (if (e.amount > 0) "+" else "−") + Fmt.rs(e.amount),
+                Fmt.sign(e.amount > 0) + Fmt.rs(e.amount),
                 style = ts(14, 700, if (cancelled) Wy.Icon else if (e.amount > 0) Wy.MoneyIn else Wy.MoneyOut),
             )
         },
