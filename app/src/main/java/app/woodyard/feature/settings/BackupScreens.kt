@@ -1,7 +1,6 @@
 package app.woodyard.feature.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,7 +55,6 @@ import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -186,7 +184,7 @@ fun ChangeLogScreen() {
     val repo = useRepo()
     var kind by rememberSaveable { mutableStateOf<ChangeKind?>(null) }
     Screen(top = { TopBar("Change history") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScrollRow {
             Chip("All", kind == null, { kind = null })
             ChangeKind.entries.forEach { k -> Chip(k.label, kind == k, { kind = k }) }
         }

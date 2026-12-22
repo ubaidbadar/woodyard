@@ -5,24 +5,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import app.woodyard.feature.common.ShareOption
+import app.woodyard.feature.common.TextPreview
+import app.woodyard.feature.common.WhatsAppButton
+import app.woodyard.data.moneyIn
+import app.woodyard.data.moneyOut
 import app.woodyard.app.can
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.Permission
-import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.ui.Modifier
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.util.Fmt
@@ -66,13 +63,12 @@ fun dayBookShareText(dayTitle: String, entries: List<Entry>, money: Boolean = fa
             if (second.isNotBlank()) append("\n  ").append(second)
         }
         if (others.isNotEmpty()) {
-            append("\n\nMoney in: ").append(rupees(live.filter { it.amount > 0 }.sumOf { it.amount }))
-            append("\nMoney out: ").append(rupees(live.filter { it.amount < 0 }.sumOf { -it.amount }))
+            append("\n\nMoney in: ").append(rupees(live.moneyIn()))
+            append("\nMoney out: ").append(rupees(live.moneyOut()))
             append("\n")
             others.forEach { e ->
                 append("\n• ").append(listOf(e.time, e.title).filter { it.isNotBlank() }.joinToString(" · "))
-                val sign = if (e.amount >= 0) "+" else "\u2212"
-                append(" · ").append(sign).append(rupees(e.amount))
+                append(" · ").append(Fmt.sign(e.amount >= 0)).append(rupees(e.amount))
             }
         }
     }
@@ -81,7 +77,6 @@ fun dayBookShareText(dayTitle: String, entries: List<Entry>, money: Boolean = fa
 /** Share button of the Day book: stock is always in the text, money only when ticked (and allowed). */
 @Composable
 fun DayBookShareButton(dayTitle: String, entries: List<Entry>) {
-    val uri = LocalUriHandler.current
     val canMoney = can(Permission.SeeMoneyTotals)
     var money by rememberSaveable { mutableStateOf(false) }
     val text = dayBookShareText(dayTitle, entries, money && canMoney)
@@ -90,16 +85,8 @@ fun DayBookShareButton(dayTitle: String, entries: List<Entry>) {
             Text("Include", style = WyType.BodyStrong)
             ShareOption("Stock", "Munn and who collected. Always included", true, locked = true)
             if (canMoney) ShareOption("Money", "Amount paid or received on each entry", money) { money = !money }
-            Text("Preview", style = WyType.BodyStrong)
-            Card(padding = PaddingValues(14.dp)) { Text(text, style = ts(13, 400)) }
-            PrimaryButton(
-                "Share on WhatsApp",
-                {
-                    uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(text, "UTF-8"))
-                    tools.hide()
-                },
-                Modifier.fillMaxWidth(), ButtonSize.Block,
-            )
+            TextPreview(text)
+            WhatsAppButton(text, tools.hide)
         }
     }
 }

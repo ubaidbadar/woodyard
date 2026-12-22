@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.Spannable
 import android.text.SpannableString
@@ -21,6 +22,9 @@ import android.text.style.StyleSpan
 import androidx.core.content.res.ResourcesCompat
 import app.woodyard.R
 import app.woodyard.data.export.CellTone
+import app.woodyard.ui.theme.Brand
+import app.woodyard.util.Fmt
+import java.io.ByteArrayOutputStream
 
 /** Fonts for the PDFs. Urdu needs Noto Nastaliq Urdu, which ships with the app; without a context the system fonts are used. */
 object PdfFonts {
@@ -49,15 +53,15 @@ object PdfFonts {
 }
 
 internal object PdfColors {
-    const val INK = 0xFF101828.toInt()
-    const val MUTED = 0xFF5B6270.toInt()
-    const val RULE = 0xFFE4E7EC.toInt()
-    const val GREEN = 0xFF689F38.toInt()
-    const val GREEN_DARK = 0xFF3E6E22.toInt()
-    const val GREEN_SOFT = 0xFFF3F9EC.toInt()
-    const val GREEN_BAND = 0xFFE3F0D6.toInt()
-    const val RED = 0xFFB42318.toInt()
-    const val RED_SOFT = 0xFFFEE4E2.toInt()
+    const val INK = Brand.Ink.toInt()
+    const val MUTED = Brand.Muted.toInt()
+    const val RULE = Brand.Rule.toInt()
+    const val GREEN = Brand.Green.toInt()
+    const val GREEN_DARK = Brand.GreenDark.toInt()
+    const val GREEN_SOFT = Brand.GreenSoft.toInt()
+    const val GREEN_BAND = Brand.GreenBand.toInt()
+    const val RED = Brand.Red.toInt()
+    const val RED_SOFT = Brand.RedSoft.toInt()
     const val SOFT = 0xFFF8FAFC.toInt()
     const val BAND = 0xFFEEF1F5.toInt()
 }
@@ -137,7 +141,7 @@ internal class PdfInk(val urdu: Boolean) {
             canvas.drawBitmap(logo, null, RectF(dx, dy, dx + w, dy + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         } else {
             canvas.drawRoundRect(RectF(l, y, l + size, y + size), size * 0.26f, size * 0.26f, fill(PdfColors.GREEN))
-            val letters = name.split(' ', '-').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "W" }
+            val letters = Fmt.initials(name).ifBlank { "W" }
             val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * 0.38f; typeface = PdfFonts.latin(true); color = Color.WHITE }
             canvas.drawText(letters, l + (size - p.measureText(letters)) / 2f, y + size / 2f + p.textSize * 0.35f, p)
         }
@@ -176,3 +180,10 @@ internal class PdfInk(val urdu: Boolean) {
         return out
     }
 }
+
+/** The finished document as bytes, ready to share. */
+internal fun PdfDocument.toBytes(): ByteArray = ByteArrayOutputStream().use { writeTo(it); it.toByteArray() }
+
+/** A table cell is written "Title\nDetail": the first line, and the rest if there is any. */
+internal fun String.titleAndDetail(): Pair<String, String?> =
+    substringBefore('\n') to substringAfter('\n', "").takeIf { it.isNotBlank() }

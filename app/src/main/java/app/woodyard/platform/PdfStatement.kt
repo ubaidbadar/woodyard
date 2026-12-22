@@ -18,7 +18,6 @@ import app.woodyard.platform.PdfColors.RED
 import app.woodyard.platform.PdfColors.RED_SOFT
 import app.woodyard.platform.PdfColors.RULE
 import app.woodyard.platform.PdfColors.SOFT
-import java.io.ByteArrayOutputStream
 
 /**
  * The formal look: small A5 pages, a line under the header, the details as one plain line under the title, a
@@ -67,7 +66,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
             table(report.header, report.weights, report.tones, report.rows, report.totalsRow, report.textColumns, roundLast = report.totalsRow.isEmpty(), repeat = true)
             chipsTable()
             finishPage()
-            return ByteArrayOutputStream().use { doc.writeTo(it); it.toByteArray() }
+            return doc.toBytes()
         } finally {
             finishPage()
             doc.close()

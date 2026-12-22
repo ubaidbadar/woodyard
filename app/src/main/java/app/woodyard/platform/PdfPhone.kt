@@ -17,7 +17,6 @@ import app.woodyard.platform.PdfColors.RED
 import app.woodyard.platform.PdfColors.RED_SOFT
 import app.woodyard.platform.PdfColors.RULE
 import app.woodyard.platform.PdfColors.SOFT
-import java.io.ByteArrayOutputStream
 
 /**
  * The phone look: one page 360 wide and as tall as its content, made for reading on a phone. Big figures, a card for
@@ -155,10 +154,10 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
         val inner = CONTENT - 32
         return report.rows.map { row ->
             val cells = List(report.header.size) { row.getOrElse(it) { "" } }
-            val name = ink.layout(cells[0].substringBefore('\n'), ink.paint(17f, true), inner - 108, Edge.Start, 2)
+            val (head, sub) = cells[0].titleAndDetail()
+            val name = ink.layout(head, ink.paint(17f, true), inner - 108, Edge.Start, 2)
             val value = ink.layout(cells.getOrElse(1) { "" } + " " + unit, ink.paint(19f, true, GREEN_DARK), 100, Edge.End, 1)
-            val detail = cells[0].substringAfter('\n', "").takeIf { it.isNotBlank() }
-                ?.let { ink.layout(it, ink.paint(12.5f, color = MUTED), inner, Edge.Start, 3) }
+            val detail = sub?.let { ink.layout(it, ink.paint(12.5f, color = MUTED), inner, Edge.Start, 3) }
             val lines = (2 until cells.size).filter { cells[it].isNotBlank() }.map { i ->
                 val tone = report.tones.getOrElse(i) { CellTone.Plain }
                 val text = if (tone == CellTone.Bad) signed("\u2212", cells[i]) else cells[i]
@@ -198,9 +197,9 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
             val date = cells[0]
             val day = ink.layout(date.substringBefore(' '), ink.paint(19f, true), 40, Edge.Center, 1)
             val month = ink.layout(date.substringAfter(' ', ""), ink.paint(11.5f, color = MUTED), 40, Edge.Center, 1)
-            val title = ink.layout(cells.getOrElse(1) { "" }.substringBefore('\n'), ink.paint(15f, true), middle, Edge.Start, 2)
-            val detail = cells.getOrElse(1) { "" }.substringAfter('\n', "").takeIf { it.isNotBlank() }
-                ?.let { ink.layout(it, ink.paint(12.5f, color = MUTED), middle, Edge.Start, 3) }
+            val (head, sub) = cells.getOrElse(1) { "" }.titleAndDetail()
+            val title = ink.layout(head, ink.paint(15f, true), middle, Edge.Start, 2)
+            val detail = sub?.let { ink.layout(it, ink.paint(12.5f, color = MUTED), middle, Edge.Start, 3) }
             val amountIndex = flow.firstOrNull { cells[it].isNotBlank() }
             val amount = amountIndex?.let { i ->
                 val good = report.tones[i] == CellTone.Good
@@ -297,7 +296,7 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
                 }
                 doc.finishPage(page)
             }
-            return ByteArrayOutputStream().use { doc.writeTo(it); it.toByteArray() }
+            return doc.toBytes()
         } finally {
             doc.close()
         }

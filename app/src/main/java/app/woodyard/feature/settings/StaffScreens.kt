@@ -1,7 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -279,7 +278,7 @@ private fun WarehouseChips(field: Field<List<String>>) {
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Warehouses they can use", required = true)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScrollRow {
             warehouses.forEach { w ->
                 val on = w.id in field.value
                 Chip(w.city, on, { field.onChange(if (on) field.value - w.id else field.value + w.id) })

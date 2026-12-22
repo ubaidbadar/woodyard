@@ -3,7 +3,6 @@ package app.woodyard.feature.common
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.app.useRepo
 import app.woodyard.app.tr
 import app.woodyard.data.useQuery
@@ -180,7 +179,7 @@ fun PhotoViewer(id: String, title: String, trigger: @Composable (open: () -> Uni
 @Composable
 fun PhotoStrip(ids: List<String>, onRemove: (String) -> Unit) {
     if (ids.isEmpty()) return
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ScrollRow {
         ids.forEach { id ->
             Box {
                 PhotoThumb(id, Modifier.size(64.dp), iconSize = 20.dp)

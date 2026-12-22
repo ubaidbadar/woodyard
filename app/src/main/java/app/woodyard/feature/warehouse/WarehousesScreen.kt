@@ -322,7 +322,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    (if (plus) "+" else "−") + Fmt.munn(kotlin.math.abs(e.weightKg), unit = false),
+                    Fmt.sign(plus) + Fmt.munn(kotlin.math.abs(e.weightKg), unit = false),
                     style = ts(14, 700, if (plus) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text("munn", style = WyType.Muted)

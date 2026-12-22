@@ -1,11 +1,12 @@
 package app.woodyard.data.export
 
 import app.woodyard.data.model.Entry
+import app.woodyard.data.moneyIn
+import app.woodyard.data.moneyOut
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Warehouse
-import app.woodyard.util.Fmt
 import java.time.LocalDate
 
 /** How a table column is coloured: plain, green or red by a leading + or −, green for money in, red for money out. */
@@ -112,8 +113,8 @@ object Exports {
         val chosen = if (warehouseIds.isEmpty()) entries else entries.filter { it.warehouseId in warehouseIds || it.warehouseId == null }
         val live = chosen.filter { it.status != EntryStatus.Cancelled }
         val whNames = if (warehouseIds.isEmpty()) w.t("All warehouses") else warehouses.filter { it.id in warehouseIds }.joinToString(", ") { it.name }
-        val moneyIn = live.filter { it.amount > 0 }.sumOf { it.amount }
-        val moneyOut = live.filter { it.amount < 0 }.sumOf { -it.amount }
+        val moneyIn = live.moneyIn()
+        val moneyOut = live.moneyOut()
         val boughtKg = live.filter { it.kind == EntryKind.StockIn }.sumOf { it.weightKg }
         val soldKg = live.filter { it.kind == EntryKind.Truck }.sumOf { -it.weightKg }
         val net = moneyIn - moneyOut

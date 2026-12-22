@@ -35,7 +35,7 @@ class PdfWords(val language: PdfLanguage) {
     fun dayMonth(d: LocalDate): String = if (!urdu) Fmt.dayMonth(d) else "${d.dayOfMonth} ${MONTHS[d.monthValue - 1]}"
     fun date(d: LocalDate): String = if (!urdu) Fmt.date(d) else "${d.dayOfMonth} ${MONTHS[d.monthValue - 1]} ${d.year}"
     fun weekdayDate(d: LocalDate): String =
-        if (!urdu) Fmt.weekday(d) + ", " + Fmt.date(d) else WEEKDAYS[d.dayOfWeek.value - 1] + "، " + date(d)
+        if (!urdu) Fmt.dayTitle(d) else WEEKDAYS[d.dayOfWeek.value - 1] + "، " + date(d)
 
     /** "1 Dec – 22 Dec 2026", or one day with its weekday. */
     fun period(from: LocalDate, to: LocalDate): String =

@@ -1,14 +1,13 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonScreen
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -118,7 +117,7 @@ private fun FormScope.MethodChips() {
     val method = register<PayMethod>("method")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Paid by")
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ScrollRow {
             PayMethod.entries.forEach { m -> Chip(m.label, method.value == m, { method.value = m }) }
         }
     }
