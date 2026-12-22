@@ -8,7 +8,11 @@ import android.os.ParcelFileDescriptor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.woodyard.data.AuthRepository
+import app.woodyard.data.Collected
+import app.woodyard.data.StockReport
+import app.woodyard.data.StockShareOptions
 import app.woodyard.data.UserError
+import app.woodyard.data.WorkshopStock
 import app.woodyard.data.export.Exports
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Entry
@@ -104,6 +108,26 @@ class PdfExportTest {
         pdf("ledger", ledgerBytes) { renderer ->
             assertTrue(renderer.pageCount > 1)
             for (i in 0 until renderer.pageCount) renderer.openPage(i).use { checkPage(it, branded = true) }
+        }
+    }
+
+    @Test fun stockReportFitsOnePageWithAndWithoutMoney() {
+        val imran = Collected("i", "Imran", 40 * 40.0)
+        val bilal = Collected("b", "Bilal", 40 * 40.0)
+        val report = StockReport(
+            date, date, 160 * 40.0, 55_600,
+            listOf(
+                WorkshopStock("a", "Ali Furniture Workshop", 120 * 40.0, 42_000, 350, 37_737, listOf(imran, bilal)),
+                WorkshopStock("h", "Hamid Furniture", 40 * 40.0, 13_600, 340, null, listOf(imran)),
+            ),
+            listOf(Collected("i", "Imran", 80 * 40.0), bilal),
+        )
+        for ((name, options) in listOf("stock-full" to StockShareOptions(), "stock-plain" to StockShareOptions(false, false, false))) {
+            val bytes = renderPdf(Exports.stockReport(business.name, report, "Saturday, 19 Dec 2026", options))
+            pdf(name, bytes) { renderer ->
+                assertEquals(1, renderer.pageCount)
+                renderer.openPage(0).use { checkPage(it, branded = false) }
+            }
         }
     }
 

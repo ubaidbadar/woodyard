@@ -31,8 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Entry
+import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.PayMethod
+import app.woodyard.data.Query
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
@@ -64,7 +66,13 @@ fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
     val uri = LocalUriHandler.current
     val router = LocalRouter.current
-    val share: () -> Unit = { uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode("Day book ${dayTitle.format(day)}", "UTF-8")) }
+    val repo = useRepo()
+    val entries = useLive(day) { repo.entries(day) }
+    // Stock and trucks only, no money: the text goes to people outside the business.
+    val share: () -> Unit = {
+        val text = dayBookShareText(dayTitle.format(day), entries.data.orEmpty())
+        uri.openUri("https://wa.me/?text=" + java.net.URLEncoder.encode(text, "UTF-8"))
+    }
     Screen(
         top = {
             TopBar("Day book") {
@@ -74,7 +82,7 @@ fun DayBookScreen() {
         contentPadding = PaddingValues(0.dp),
         scroll = false,
     ) {
-        DayEntries(day) {
+        DayEntries(day, entries) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
                 Text(dayTitle.format(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -110,10 +118,8 @@ private fun CashBanner(day: LocalDate) {
 
 /** Entries of the day, filtered by how they were paid. The chip state stays in here. */
 @Composable
-private fun DayEntries(day: LocalDate, header: @Composable () -> Unit) {
-    val repo = useRepo()
+private fun DayEntries(day: LocalDate, entries: Query<List<Entry>>, header: @Composable () -> Unit) {
     var method by rememberSaveable { mutableStateOf<PayMethod?>(null) }
-    val entries = useLive(day) { repo.entries(day) }
     val all = entries.data.orEmpty()
     val payment = method
     val list = remember(all, payment) {
@@ -145,9 +151,13 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
     val mayEdit = can(Permission.EditOld)
     ListRow(
         e.title,
-        subtitle = listOf(if (showDay) Fmt.dayMonth(e.date) else e.time, e.detail.substringAfterLast(" · ")).filter { it.isNotBlank() }.joinToString(" · "),
+        subtitle = listOf(
+            if (showDay) Fmt.dayMonth(e.date) else e.time,
+            // A stock in names the city, workshops and labourers, so keep all of it.
+            if (e.kind == EntryKind.StockIn) e.detail else e.detail.substringAfterLast(" · "),
+        ).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
-        titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         onClick = { if (!cancelled && mayEdit) router.push(Route.CancelEntry(e.id)) },
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {

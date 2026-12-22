@@ -43,6 +43,8 @@ object WyIcons {
     val Tag = WyIconPath("M3 12V4h8l10 10-8 8zM6 8.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0")
     val Pin = WyIconPath("M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0")
     val Calendar = WyIconPath("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM3 10h18M8 3v4M16 3v4")
+    /** Sliders: opens the filter sheet next to a search bar. */
+    val Filter = WyIconPath("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
     val Close = WyIconPath("M6 6l12 12M18 6 6 18")
     val Trash = WyIconPath("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
     val Star = WyIconPath("M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z")

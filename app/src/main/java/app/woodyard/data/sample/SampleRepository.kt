@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.StockInRecord
 import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.ONE_BUSINESS
 import app.woodyard.data.NewBusiness
@@ -187,7 +188,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _warehouses.value = emptyList()
         _cities.value = listOf(City(id(), city))
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
-        _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap()
+        _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap(); _stockIns.value = emptyList()
         cash = 0; cashMoves.clear()
         _business.value = b
     }
@@ -199,6 +200,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _people = MutableStateFlow(SampleData.people)
     private val _entries = MutableStateFlow(SampleData.entries)
     private val _purchaseWeights = MutableStateFlow(SampleData.workshopPickupWeights)
+    private val _stockIns = MutableStateFlow(SampleData.stockIns)
     private val _trucks = MutableStateFlow(SampleData.trucks)
     private val _ledgers = MutableStateFlow(SampleData.ledgers)
     private val _reminders = MutableStateFlow(SampleData.reminders)
@@ -343,6 +345,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
         _entries.value.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
 
+    override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> {
+        val cancelled = _entries.value.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
+        return _stockIns.value.filter { it.id !in cancelled && !it.date.isBefore(from) && !it.date.isAfter(to) }
+    }
+
     override suspend fun search(text: String): List<Entry> {
         delay(150)
         val q = text.trim()
@@ -388,8 +395,8 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val workshops = draft.pickups.map { it.workshopId }.distinct().size
         val total = draft.pickups.sumOf { it.bill } + draft.costs.sumOf { it.amount }
         val e = Entry(
-            id(), EntryKind.StockIn, "Stock in from $workshops workshop${if (workshops > 1) "s" else ""}",
-            "${Fmt.munn(kg)} to ${warehouse(draft.warehouseId).city} · ${Fmt.count(draft.labourerIds.size, "labourer")}",
+            id(), EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
+            app.woodyard.data.Postings.stockInDetail(warehouse(draft.warehouseId).city, workshops, draft.labourerIds.map { findPerson(it)?.name ?: "Labourer" }),
             -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size + draft.pickups.sumOf { it.photos.size },
         )
         _purchaseWeights.update { it + (e.id to draft.pickups.groupBy { pickup -> pickup.workshopId }.mapValues { (_, pickups) -> pickups.sumOf { pickup -> pickup.kg } }) }
@@ -403,6 +410,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             )
             _ledgers.update { it + (wid to (listOf(line) + it[wid].orEmpty())) }
         }
+        _stockIns.update { it + StockInRecord(e.id, draft.date, draft.labourerIds, draft.pickups) }
         addEntry(e)
         return e
     }

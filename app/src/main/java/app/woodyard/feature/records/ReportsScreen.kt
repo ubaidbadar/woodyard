@@ -145,11 +145,10 @@ private fun ReportList(report: MonthReport?) {
         Item("Purchase by workshop", WyIcons.StockIn, route = Route.Balances(BalanceTab.Advance)),
         Item("Purchase by city", WyIcons.Pin, rows = { report?.byCity.orEmpty().map { it.first to Fmt.munn(it.second) } }),
         Item("Sales by buyer", WyIcons.Upload, rows = { report?.topBuyers.orEmpty().map { it.first to Fmt.rs(it.second) } }),
-        Item("Stock by warehouse", WyIcons.Warehouse, route = Route.Warehouses),
         Item("Expenses by type", WyIcons.Receipt, rows = { report?.costsByType.orEmpty().map { it.first to Fmt.rs(it.second) } }),
         Item("Labour and wages", WyIcons.Person, route = Route.Balances(BalanceTab.ToGive)),
         Item("Advances given (workshops and labour)", WyIcons.Person, route = Route.Balances(BalanceTab.Advance)),
-        Item("Day book", WyIcons.Slip, route = Route.DayBook),
+        Item("Stock report", WyIcons.StockIn, route = Route.StockReport),
         Item("All slips and photos", WyIcons.Camera, route = Route.Slips),
     )
     Card {

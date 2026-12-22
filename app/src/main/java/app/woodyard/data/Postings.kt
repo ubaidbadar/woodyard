@@ -113,6 +113,10 @@ object Postings {
     private fun week(d: LocalDate) = ((d.dayOfMonth - 1) / 7).coerceAtMost(3)
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
+    /** Day book line under a stock in: where it went, how many workshops, and who collected. */
+    fun stockInDetail(city: String, workshops: Int, labourers: List<String>) =
+        "$city · ${plural(workshops, "workshop")} · ${labourers.joinToString(", ")}"
+
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
         if (d.labourerIds.isEmpty()) throw UserError("Choose at least one labourer")
@@ -139,8 +143,8 @@ object Postings {
         val byCity = d.pickups.groupBy { people[it.workshopId]?.city ?: "Other" }
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
-            EntryKind.StockIn, "Stock in from ${plural(workshops.size, "workshop")}",
-            "${Fmt.munn(kg)} to ${warehouse.city} · ${plural(d.labourerIds.size, "labourer")}",
+            EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
+            stockInDetail(warehouse.city, workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }),
             -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg),
             // What the workshops charged for this sawdust, per munn, mixed into the warehouse's average.

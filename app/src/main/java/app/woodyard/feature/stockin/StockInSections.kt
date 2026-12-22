@@ -146,11 +146,8 @@ internal fun FormScope.Pickups() {
     val collectors = labourerIds.mapNotNull { id -> people.firstOrNull { it.id == id } }
     if (collectors.isEmpty()) return
     val list = pickups.value
-    val wages = wagesOf(list, labourerIds, people)
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), spacing = 10.dp) {
-        collectors.forEach { Collector(it, wages[it.id] ?: 0) }
-        if (collectors.size > 1) Text("Weight is shared equally between them.", style = WyType.Muted)
-    }
+    // The names are already in the Labourers field above; only say how the weight is split.
+    if (collectors.size > 1) Text("Weight is shared equally between them.", Modifier.padding(horizontal = 2.dp), style = WyType.Muted)
     val chosen = watch<String>(F.Open)
     val open = list.firstOrNull { it.id == chosen }?.id ?: list.lastOrNull()?.id
     list.forEachIndexed { i, p ->
@@ -224,21 +221,6 @@ private fun PickupHeader(
         }
         if (!open) WyIcon(WyIcons.ChevronDown, 20.dp, Wy.Muted)
         IconButton(WyIcons.Trash, "Remove this pick-up", onRemove, color = Wy.MoneyOut, iconSize = 20.dp)
-    }
-}
-
-@Composable
-private fun Collector(labourer: Person, wage: Long) {
-    Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(Fmt.initials(labourer.name).take(1), Tones.Labour, 38.dp)
-        Column(Modifier.weight(1f)) {
-            Text(labourer.name, style = WyType.Section)
-            val line = listOfNotNull(
-                labourer.rateLabel.ifBlank { null },
-                if (wage > 0) "wage ${money(Permission.SeeRates, Fmt.rs(wage))}" else null,
-            ).joinToString(" · ")
-            if (line.isNotEmpty()) Text(line, style = WyType.Muted)
-        }
     }
 }
 

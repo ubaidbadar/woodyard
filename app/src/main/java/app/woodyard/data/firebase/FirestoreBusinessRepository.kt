@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import androidx.core.content.edit
 import android.content.Context
+import app.woodyard.data.StockInRecord
 import app.woodyard.data.BusinessRepository
 import app.woodyard.data.checkNewCity
 import app.woodyard.data.cityList
@@ -313,6 +314,10 @@ class FirestoreBusinessRepository(
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
         col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
             .get().await().documents.map { it.toEntry() }
+
+    override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> =
+        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
+            .get().await().documents.mapNotNull { it.toStockInRecord() }
 
     override fun slips(): Flow<List<Slip>> = combine(recent(), people(), looseSlips()) { docs, people, loose ->
         val fromEntries = docs.flatMap { row ->

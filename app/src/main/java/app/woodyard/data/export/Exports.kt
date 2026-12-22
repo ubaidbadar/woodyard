@@ -16,6 +16,8 @@ data class Report(
     val totals: List<Pair<String, String>>,
     val header: List<String>,
     val rows: List<List<String>>,
+    /** Relative column widths; empty keeps the four ledger columns. */
+    val weights: List<Int> = emptyList(),
 )
 
 /** Builds what Backup downloads. Pure Kotlin, so it is tested without a phone. */
@@ -70,6 +72,40 @@ object Exports {
             },
         )
     }
+
+    /**
+     * Stock report: one row per workshop, with the labourers under its name. Columns follow what was ticked,
+     * so a shared PDF never carries hidden money. Labourer totals come after the grand totals.
+     */
+    fun stockReport(business: String, r: app.woodyard.data.StockReport, period: String, o: app.woodyard.data.StockShareOptions) = Report(
+        businessName = business,
+        title = "Stock report",
+        subtitle = period,
+        totals = buildList {
+            add("Collected" to Fmt.munn(r.kg))
+            if (o.money) add("Charged" to Fmt.rs(r.bill))
+            add("Workshops" to r.workshops.size.toString())
+            if (o.who) r.labourers.forEach { add(it.name to Fmt.munn(it.kg)) }
+        },
+        header = buildList {
+            add("Workshop"); add("Munn")
+            if (o.money) add("Rate · Charged")
+            if (o.advance) add("Advance left after")
+        },
+        rows = r.workshops.map { w ->
+            buildList {
+                add(if (o.who) w.name + "\n" + w.collectors.joinToString(", ") { it.name + " " + Fmt.munn(it.kg, unit = false) } else w.name)
+                add(Fmt.munn(w.kg, unit = false))
+                if (o.money) add(Fmt.rs(w.ratePerMunn) + "/munn\n" + Fmt.rs(w.bill))
+                if (o.advance) add(w.advanceLeftAfter?.let { Fmt.rsMinus(it) } ?: app.woodyard.data.NOT_RECORDED)
+            }
+        },
+        weights = buildList {
+            add(150); add(44)
+            if (o.money) add(92)
+            if (o.advance) add(84)
+        },
+    )
 
     /** One person's ledger, oldest first, with the balance after each line. */
     fun ledger(business: String, person: Person, balanceWords: String, lines: List<app.woodyard.data.model.LedgerLine>) = Report(
