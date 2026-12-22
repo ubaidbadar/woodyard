@@ -4,6 +4,7 @@ import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
+import app.woodyard.data.model.PersonType
 import app.woodyard.ui.components.Notice
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
