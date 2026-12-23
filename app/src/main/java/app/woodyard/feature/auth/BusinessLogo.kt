@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -18,6 +19,7 @@ import app.woodyard.data.model.Business
 import app.woodyard.feature.common.PhotoImage
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.icons.WyLogo
+import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
@@ -38,13 +40,13 @@ internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
 
 /** The open business's logo and name at the top of Home, with [under] below the name. */
 @Composable
-internal fun BusinessTitle(modifier: Modifier = Modifier, under: @Composable () -> Unit = {}) {
+internal fun BusinessTitle(modifier: Modifier = Modifier, color: Color = Wy.Text, under: @Composable () -> Unit = {}) {
     val business = useAuth().business.collectAsState().value
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (business != null) {
             BusinessAvatar(business, 36.dp)
             Column {
-                Text(business.name, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(business.name, style = WyType.TopBar.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 under()
             }
         }

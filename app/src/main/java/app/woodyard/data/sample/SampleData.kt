@@ -36,7 +36,7 @@ internal object SampleData {
     private const val M = 40.0 // kg in one munn
 
     val businesses = listOf(
-        Business("b1", "WoodYard Traders", Role.Owner, "Owner · 3 warehouses · Lahore", trialDaysLeft = 12),
+        Business("b1", "WoodYard Traders", Role.Owner, "Owner · 3 warehouses · Lahore"),
         Business("b2", "Rehan and Sons Wood", Role.Assistant, "Staff · Faisalabad warehouse"),
     )
 

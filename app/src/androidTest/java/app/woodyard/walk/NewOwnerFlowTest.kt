@@ -57,9 +57,10 @@ class NewOwnerFlowTest {
         fun open(r: Route) = t.runOnIdle { router.push(r) }
 
         with(ui) {
-            tap("Create account")
+            see("Your sawdust business in one clear book"); shot("welcome")
+            tap("Create account"); see("Your name"); shot("create-account")
             type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Password", "secret123")
-            tap("Create account"); see("Set up your business")
+            tap("Create account"); see("Your business")
             t.waitForIdle()
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()

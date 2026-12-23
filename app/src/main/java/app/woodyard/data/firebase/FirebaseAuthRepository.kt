@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Role
 import app.woodyard.data.model.Session
+import app.woodyard.util.Fmt
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.EmailAuthProvider
@@ -247,55 +248,46 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         isNew
     }
 
-    override suspend fun createAccount(name: String, phone: String, email: String?, password: String) = authCall {
-        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
-        val e = email?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            LoginId.parse(it) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com, or leave it empty.", "email")
-        }
-        if (Paths.login(p.authEmail).get().await().exists()) throw UserError("This phone already has an account. Log in instead.", "phone")
-        val authEmail = e?.address ?: p.authEmail
+    override suspend fun createAccount(name: String, login: LoginId, password: String) = authCall {
+        val phone = login is LoginId.Phone
+        val taken = if (phone) UserError("This phone already has an account. Log in instead.", "login")
+        else UserError("This email already has an account. Log in instead.", "login")
+        if (phone && Paths.login(login.authEmail).get().await().exists()) throw taken
         val u = try {
-            auth.createUserWithEmailAndPassword(authEmail, password).await().user ?: error("No user")
+            auth.createUserWithEmailAndPassword(login.authEmail, password).await().user ?: error("No user")
         } catch (_: FirebaseAuthUserCollisionException) {
-            throw if (e != null) UserError("This email already has an account. Log in instead.", "email")
-            else UserError("This phone already has an account. Log in instead.", "phone")
+            throw taken
         }
         u.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
         val batch = Fire.db.batch()
         batch.set(Paths.user(u.uid), mapOf(
-            "name" to name.trim(), "login" to p.display, "phone" to p.display, "email" to e?.address.orEmpty(),
+            "name" to name.trim(), "login" to login.display,
+            "phone" to (if (phone) login.display else ""), "email" to (if (phone) "" else login.display),
             "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
         ))
-        // The phone's entry: keeps each phone to one account and lets it log in when the email signs in.
-        batch.set(Paths.login(p.authEmail), mapOf("uid" to u.uid, "authEmail" to authEmail))
+        // A phone also gets its own entry, which keeps it to one account.
+        if (phone) batch.set(Paths.login(login.authEmail), mapOf("uid" to u.uid, "authEmail" to login.authEmail))
         batch.commit().await()
         awaitSession()
         Unit
     }
 
-    override suspend fun setPhone(phone: String) = authCall {
-        val u = auth.currentUser ?: throw UserError("Log in again first.")
-        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
-        val taken = Paths.login(p.authEmail).get().await()
-        if (taken.exists() && taken.getString("uid") != u.uid) throw UserError("This phone already has an account.", "phone")
-        val batch = Fire.db.batch()
-        batch.update(Paths.user(u.uid), "phone", p.display)
-        batch.set(Paths.login(p.authEmail), mapOf("uid" to u.uid, "authEmail" to u.email.orEmpty()))
-        batch.commit().await()
-        Unit
-    }
-
     override suspend fun sendResetLink(email: String) = authCall {
-        val id = parse(email) as? LoginId.Email ?: throw UserError("Type the email you signed up with.", "login")
+        val id = parse(email) as? LoginId.Email ?: throw UserError("Type the email you signed up with.", "email")
         auth.sendPasswordResetEmail(id.address).await()
         Unit
     }
 
-    override suspend fun confirmReset(code: String, newPassword: String) = authCall {
+    override suspend fun checkReset(code: String) = resetCall { auth.verifyPasswordResetCode(code).await() }
+
+    override suspend fun confirmReset(code: String, newPassword: String) =
+        resetCall { auth.confirmPasswordReset(code, newPassword).await() }
+
+    private suspend fun resetCall(call: suspend () -> Any?) = authCall {
         try {
-            auth.confirmPasswordReset(code, newPassword).await()
+            call()
         } catch (_: FirebaseAuthActionCodeException) {
-            throw UserError("This link is old or was used already. Ask for a new one on Forgot password.")
+            throw UserError("This link is old or was used already. Ask for a new one.")
         }
         Unit
     }
@@ -374,7 +366,6 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         if (profileData.businessList().hasOwnBusiness()) throw UserError(ONE_BUSINESS)
         val name = details.name.trim()
         val city = details.city.trim()
-        val kgPerMunn = details.kgPerMunn
         val logoPhotoId = details.logoPhotoId
         val detail = "Owner · $city"
         val logo = logoPhotoId?.let { id ->
@@ -386,8 +377,8 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val me = session.value
         val batch = Fire.db.batch()
         batch.set(ref, mapOf(
-            "name" to name, "ownerUid" to u.uid, "kgPerMunn" to kgPerMunn,
-            "city" to city, "officeAddress" to details.officeAddress.trim(),
+            "name" to name, "ownerUid" to u.uid, "kgPerMunn" to Fmt.KG_PER_MUNN,
+            "city" to city, "phone" to details.phone.trim(), "officeAddress" to details.officeAddress.trim(),
             "cash" to 0L, "entryCount" to 0L, "photoCount" to (if (logo == null) 0L else 1L), "settings" to emptyMap<String, Any>(),
             "logoPhotoId" to logoPhotoId, "onboardingSkipped" to false,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -404,17 +395,17 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         Defaults.expenseTypes.forEachIndexed { i, (key, en, ur) ->
             batch.set(ref.collection("expenseTypes").document(key), mapOf("name" to en, "urdu" to ur, "icon" to key, "shown" to true, "order" to i))
         }
-        Defaults.units(kgPerMunn).forEach { (key, unitName, kg) ->
+        Defaults.units(Fmt.KG_PER_MUNN).forEach { (key, unitName, kg) ->
             batch.set(ref.collection("units").document(key), mapOf("name" to unitName, "kg" to kg, "main" to (key == "munn")))
         }
         batch.set(Paths.user(u.uid), mapOf("businesses" to mapOf(ref.id to mapOf(
             "name" to name, "role" to Role.Owner.name, "detail" to detail,
-            "kgPerMunn" to kgPerMunn, "logoPhotoId" to logoPhotoId,
+            "kgPerMunn" to Fmt.KG_PER_MUNN, "logoPhotoId" to logoPhotoId,
         ))), SetOptions.merge())
         // A new workspace needs server-confirmed membership before its first listeners start.
         // Normal stock/entry writes remain offline-first.
         batch.commit().await()
-        selectBusiness(Business(ref.id, name, Role.Owner, detail, kgPerMunn = kgPerMunn, logoPhotoId = logoPhotoId), u.uid)
+        selectBusiness(Business(ref.id, name, Role.Owner, detail, kgPerMunn = Fmt.KG_PER_MUNN, logoPhotoId = logoPhotoId), u.uid)
     }
 
     /**

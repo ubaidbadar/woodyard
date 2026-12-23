@@ -38,7 +38,6 @@ data class Business(
     val name: String,
     val role: Role,
     val detail: String,
-    val trialDaysLeft: Int? = null,
     val kgPerMunn: Double = 40.0,
     val logoPhotoId: String? = null,
 ) {

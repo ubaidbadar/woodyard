@@ -1,7 +1,6 @@
 package app.woodyard.feature.home
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,10 +14,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
@@ -27,7 +26,10 @@ import app.woodyard.data.HomeSummary
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.useLive
+import app.woodyard.feature.auth.AuthFrame
 import app.woodyard.feature.auth.BusinessTitle
+import app.woodyard.feature.auth.LogoutAction
+import app.woodyard.feature.auth.SetupSteps
 import app.woodyard.feature.common.CityField
 import app.woodyard.feature.people.QuickPersonFields
 import app.woodyard.feature.people.addQuickPerson
@@ -40,16 +42,13 @@ import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.FieldSize
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SaveBar
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
-import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.WeightInput
@@ -121,34 +120,26 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
         SystemBackHandler(index > 0) { move { index-- } }
         val items = setupItems(step)
         val typed = watch<String>("name").isNotBlank()
-        Screen(
+        AuthFrame(
+            step.title, step.hint,
+            onBack = if (index > 0) ({ move { index-- } }) else null,
+            mark = { BusinessTitle(Modifier.weight(1f), Color.White) },
+            action = {
+                if (!step.needed && items?.isEmpty() == true) LinkText("Skip", { move(::next) }, color = Wy.Label, enabled = !loading)
+                if (!loading) LogoutAction()
+            },
             step = index,
-            top = {
-                Column {
-                    Row(Modifier.fillMaxWidth().height(WySize.Header).padding(horizontal = WySize.Gutter), verticalAlignment = Alignment.CenterVertically) {
-                        if (index > 0) IconButton(WyIcons.Back, "Back", { move { index-- } }, color = Wy.Text)
-                        BusinessTitle(Modifier.weight(1f))
-                        if (!step.needed && items?.isEmpty() == true) LinkText("Skip", { move(::next) }, size = 16, enabled = !loading)
-                    }
-                    StepHeader(index + 2, SetupStep.entries.size + 1, step.title)
-                }
-            },
-            bottom = {
-                Column {
-                    FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                    SaveBar {
-                        PrimaryButton(
-                            if (step == SetupStep.entries.last()) "Finish" else "Next",
-                            { if (typed) { leaving = true; submit() } else move(::next) },
-                            Modifier.weight(1f), ButtonSize.Hero, enabled = typed || !items.isNullOrEmpty(), loading = loading,
-                        )
-                    }
-                }
-            },
+            fields = FieldSize.Normal,
         ) {
-            Text(step.hint, style = WyType.Muted)
+            SetupSteps(index + 2)
             QuickAdd(step, Modifier.focusRequester(name)) { leaving = false; submit() }
+            FormErrorNotice(summarizeFields = true)
             if (!items.isNullOrEmpty()) AddedItems(step, items)
+            PrimaryButton(
+                if (step == SetupStep.entries.last()) "Finish" else "Next",
+                { if (typed) { leaving = true; submit() } else move(::next) },
+                Modifier.fillMaxWidth(), ButtonSize.Block, enabled = typed || !items.isNullOrEmpty(), loading = loading,
+            )
         }
     }
 }

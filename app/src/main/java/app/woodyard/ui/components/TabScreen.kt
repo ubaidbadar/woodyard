@@ -48,7 +48,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.Access
+import app.woodyard.app.LocalAccess
 import app.woodyard.app.tr
+import app.woodyard.data.model.Permission
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.icons.WyIcon
@@ -57,11 +60,16 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 
-/** Main navigation. Warehouses, workshops and other destinations are grouped under More. */
+/** Main navigation. People, warehouses, workshops and other destinations are grouped under More. */
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
-    People("People", WyIcons.People, Route.People),
+    Reports("Reports", WyIcons.Chart, Route.Reports),
     More("More", WyIcons.Menu, Route.More),
+}
+
+/** The tabs this login gets: Reports only for someone who may see the business's money. */
+fun mainTabs(access: Access): List<MainTab> = MainTab.entries.filter {
+    it != MainTab.Reports || access.can(Permission.SeeProfit) || access.can(Permission.SeeMoneyTotals)
 }
 
 private val BarPadding = 8.dp
@@ -97,14 +105,15 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
 @Composable
 private fun TabStrip(current: MainTab, modifier: Modifier) {
     val router = LocalRouter.current
-    val tabs = MainTab.entries
-    val position = animateFloatAsState(current.ordinal.toFloat(), tween(WyMotion.Tab), label = "tab position")
+    val tabs = mainTabs(LocalAccess.current)
+    val selectedIndex = tabs.indexOf(current).coerceAtLeast(0)
+    val position = animateFloatAsState(selectedIndex.toFloat(), tween(WyMotion.Tab), label = "tab position")
     Layout(
         modifier = modifier.height(WySize.Navigation).softShadow(Pill).clip(Pill).background(Wy.Card).padding(6.dp),
         content = {
             Box(Modifier.background(Wy.Banner, Pill))
-            tabs.forEach { tab ->
-                NavItem(tab, tab == current, position) {
+            tabs.forEachIndexed { index, tab ->
+                NavItem(tab, index, tab == current, position) {
                     if (router.current != tab.route) router.reset(tab.route)
                 }
             }
@@ -140,7 +149,7 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
 }
 
 @Composable
-private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onClick: () -> Unit) {
+private fun NavItem(tab: MainTab, index: Int, active: Boolean, position: State<Float>, onClick: () -> Unit) {
     val label = tr(tab.label)
     // How far the name is out. Only the tab left and the tab chosen move, so passing over a tab shows nothing of it.
     val open = animateFloatAsState(if (active) 1f else 0f, tween(WyMotion.Tab), label = "tab label")
@@ -151,7 +160,7 @@ private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onCli
             contentDescription = label
         },
         content = {
-            TabIcon(tab, position)
+            TabIcon(tab, index, position)
             Text(
                 tab.label,
                 Modifier.clearAndSetSemantics {}.drawWithContent {
@@ -191,8 +200,8 @@ private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onCli
 }
 
 @Composable
-private fun TabIcon(tab: MainTab, position: State<Float>) {
-    val coverage = ((0.56f - abs(position.value - tab.ordinal)) * 8f).coerceIn(0f, 1f)
+private fun TabIcon(tab: MainTab, index: Int, position: State<Float>) {
+    val coverage = ((0.56f - abs(position.value - index)) * 8f).coerceIn(0f, 1f)
     WyIcon(tab.icon, 24.dp, lerp(Wy.Nav, Wy.OnBanner, coverage), 2f)
 }
 
@@ -214,9 +223,9 @@ private fun PlusButton(onClick: () -> Unit) {
 /** The root app owns the one persistent bar; forms and onboarding never render one. */
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
-    Route.People -> MainTab.People
-    Route.More, Route.Warehouses, Route.Workshops, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
-    Route.Reports, Route.Settings -> MainTab.More.takeIf { root == Route.More }
+    Route.Reports -> MainTab.Reports
+    Route.More, Route.People, Route.Warehouses, Route.Workshops, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
+    Route.Settings -> MainTab.More.takeIf { root == Route.More }
     // The day book opens from More or from Home; the bar keeps showing where it came from.
     Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }
     else -> null

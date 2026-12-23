@@ -1,22 +1,16 @@
 package app.woodyard.feature.auth
 
-import app.woodyard.ui.components.StepHeader
-import app.woodyard.data.hasOwnBusiness
-import app.woodyard.data.NewBusiness
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,47 +19,38 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.NewBusiness
+import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.model.Business
-import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.navigation.Route
-import app.woodyard.platform.PhotoKind
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DashedButton
-import app.woodyard.ui.components.FieldError
-import app.woodyard.ui.components.FieldLabel
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SaveBar
-import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SelectField
-import app.woodyard.ui.components.Tag
-import app.woodyard.ui.components.TextInput
-import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.SkeletonList
-import androidx.compose.ui.platform.testTag
+import app.woodyard.ui.components.StepBars
+import app.woodyard.ui.components.Text
+import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /**
  * Only reached with something to choose: a login owns one business but can also be staff in others.
@@ -121,17 +106,15 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         }
     }
 
-    Screen(
-        top = {
-            if (canGoBack) TopBar("Choose business")
-            else TabHeader("Choose business") { if (!opening) LogoutAction() }
-        },
-        spacing = 12.dp,
+    AuthFrame(
+        "Choose business",
+        "One login can open more than one business. Records of each business stay separate.",
+        onBack = if (canGoBack) router::back else null,
+        action = if (canGoBack || opening) null else ({ LogoutAction() }),
     ) {
-        Text("Choose the business to open.", style = ts(15, 400, Wy.Muted))
-        openError?.let { FieldError(it) }
+        openError?.let { Notice(it, kind = NoticeKind.Error) }
         QueryView(if (needsFirstBusiness) businesses.copy(data = null, loading = true) else businesses, loading = {
-            SkeletonList(3, Modifier.testTag("business-loading"), circle = 48.dp)
+            SkeletonList(3, Modifier.testTag("business-loading"), circle = 44.dp)
         }) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items.forEach { b ->
@@ -152,109 +135,70 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (selected) Modifier else Modifier.softShadow(shape))
+            .softShadow(shape)
             .background(Wy.Card, shape)
-            .border(2.dp, if (selected) Wy.Primary else Color.Transparent, shape)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) Wy.Primary else Wy.Line, shape)
             .press(enabled = !busy, onClick = onClick)
-            .padding(14.dp),
+            .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BusinessAvatar(b)
+        BusinessAvatar(b, 44.dp)
         Column(Modifier.weight(1f)) {
-            Text(b.name, style = WyType.Button)
-            Text(b.detail, style = WyType.Muted)
-            val tag = when {
-                b.trialDaysLeft != null -> "Free trial · ${b.trialDaysLeft} days left" to Tones.DefaultBadge
-                b.role != Role.Owner -> "Staff" to Tones.Off
-                else -> null
-            }
-            if (tag != null) Tag(tag.first, tag.second, Modifier.padding(top = 6.dp))
+            Text(b.name, style = ts(15, 700))
+            Text(b.detail.ifBlank { b.role.label }, style = WyType.Muted)
         }
         if (pending) CircularProgressIndicator(Modifier.size(20.dp), color = Wy.Primary, strokeWidth = 2.dp)
         else WyIcon(WyIcons.ChevronRight, 20.dp, Wy.Icon)
     }
 }
 
-private val munnChoices = listOf(
-    Choice(40.0, "40 kg", "Usual munn today", icon = WyIcons.Trend, tone = Tones.Green),
-    Choice(37.32, "37.32 kg", "Old munn", icon = WyIcons.Trend, tone = Tones.Green),
-)
-
-/** Rules in the same order as the boxes. Google sign-ups are also asked for a phone. */
-private fun setupSchema(askPhone: Boolean) = schema {
+private val setupSchema = schema {
     required("name", "Type the business name.")
-    if (askPhone) rule("phone") { v -> phoneRule(v.string("phone")) }
     required("city", "Type the city.")
-    required("address", "Type the office address.")
 }
 
-/** Setup step 1. A new owner lands here; staff without a business of their own come from the picker. */
+/** Setup step 1, with the same questions as the web. A new owner lands here; staff without a business of their own come from the picker. */
 @Composable
 fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
-    // Google sign-ups have no phone yet; it is required, so it is asked here once.
-    val needsPhone = auth.session.collectAsState().value?.phone.isNullOrBlank()
+    val phone = auth.session.collectAsState().value?.phone.orEmpty()
     var preparingLogo by remember { mutableStateOf(false) }
-    var logoError by remember { mutableStateOf<String?>(null) }
     Form(
-        defaultValues = mapOf("name" to "", "city" to "", "address" to "", "kgPerMunn" to 40.0, "phone" to "", "logo" to null),
-        schema = remember(needsPhone) { setupSchema(needsPhone) },
+        defaultValues = mapOf("name" to "", "phone" to phone, "city" to "", "address" to "", "logo" to null),
+        schema = setupSchema,
         onSubmit = {
             if (preparingLogo) return@Form
-            if (needsPhone) auth.setPhone(data.string("phone"))
-            auth.createBusiness(
-                NewBusiness(data.string("name"), data.string("city"), data.string("address"), data.get("kgPerMunn"), data.get("logo")),
-            )
+            auth.createBusiness(NewBusiness(data.string("name"), data.string("city"), data.string("address"), data.string("phone"), data.get("logo")))
             // Home asks for labourers, warehouses and workshops next (SetupScreen).
             router.reset(Route.Home)
         },
     ) {
-        val logo = register<String?>("logo")
-        Screen(
-            top = {
-                Column {
-                    if (canGoBack) TopBar("Create a new business")
-                    else TabHeader("Set up your business") { if (!loading) LogoutAction() }
-                    StepHeader(1, 4, "Business details")
-                }
-            },
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-            spacing = 16.dp,
-            bottom = {
-                Column {
-                    FormErrorNotice(
-                        Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
-                        summarizeFields = true,
-                    )
-                    SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
-                        PrimaryButton("Next", submit, Modifier.weight(1f), ButtonSize.Hero, enabled = !preparingLogo, loading = loading)
-                    }
-                }
-            },
+        AuthFrame(
+            "Your business", "This shows on the app and on every PDF.",
+            onBack = if (canGoBack) router::back else null,
+            action = if (canGoBack || loading) null else ({ LogoutAction() }),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-                FieldLabel("Language")
-                LanguageTabs(Modifier.fillMaxWidth())
-            }
-            PhotoCircle(
-                logo.value, logo.onChange, Modifier.testTag("business-logo-preview"),
-                kind = PhotoKind.Logo, enabled = !loading, busy = preparingLogo, error = logoError,
-                onSaving = { preparingLogo = it; if (it) logoError = null },
-                onFailed = { logoError = "Could not read the logo. Choose it again." },
-                onRemove = { logo.value = null; logoError = null },
-            )
+            SetupSteps(1)
+            LogoField(register("logo"), !loading) { preparingLogo = it }
             TextInput(register("name"), "Business name")
-            if (needsPhone) TextInput(register("phone"), "Your phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
-            TextInput(register("city"), "City")
-            TextInput(register("address"), "Office address", placeholder = "Shop, street, area")
-            SelectField(
-                register<Double>("kgPerMunn"), "1 munn is", "How heavy is 1 munn?", munnChoices,
-                showPicture = false,
-                footer = "The app saves everything in kg, so your old entries never change.",
-                display = { it.title to "You can change this later in Settings" },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
+                TextInput(register("city"), "City", Modifier.weight(1f))
+            }
+            TextInput(register("address"), "Office address", placeholder = "Street, area, city")
+            AuthError(this@Form)
+            PrimaryButton("Next", submit, Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !preparingLogo, loading = loading)
         }
+    }
+}
+
+/** Four bars and "Step 2 of 4". */
+@Composable
+internal fun SetupSteps(step: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        StepBars(step, 4, 6.dp)
+        Text("Step $step of 4", style = WyType.Muted)
     }
 }

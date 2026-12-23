@@ -58,11 +58,11 @@ class WorkshopNavigationTest {
             }
         }
         val home = t.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot
-        val people = t.onNodeWithContentDescription("People")
-        val middle = people.fetchSemanticsNode().boundsInRoot
+        val reports = t.onNodeWithContentDescription("Reports")
+        val middle = reports.fetchSemanticsNode().boundsInRoot
         org.junit.Assert.assertTrue(middle.width >= 48f && home.width <= 2f * middle.width + 2f)
-        people.performTouchInput { click() }
-        t.runOnIdle { assertEquals(Route.People, router.current) }
+        reports.performTouchInput { click() }
+        t.runOnIdle { assertEquals(Route.Reports, router.current) }
     }
 
     @Test fun plusButtonRemainsOneStableNodeDuringTabTransitionAndAccountHasNoFakeDate() {
@@ -79,11 +79,11 @@ class WorkshopNavigationTest {
         val before = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
         t.mainClock.autoAdvance = false
         try {
-            t.onNodeWithContentDescription("People").performClick()
+            t.onNodeWithContentDescription("Reports").performClick()
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
-            for (tab in listOf("More", "Home", "People")) {
+            for (tab in listOf("More", "Home", "Reports")) {
                 t.onNodeWithContentDescription(tab).performClick()
                 t.mainClock.advanceTimeBy(48)
                 t.onNodeWithContentDescription(tab).assertIsSelected()
@@ -92,8 +92,9 @@ class WorkshopNavigationTest {
         } finally {
             t.mainClock.autoAdvance = true
         }
-        ui.see("Buyers")
-        t.onNodeWithContentDescription("People").assertIsSelected()
+        ui.see("Stock report")
+        t.onNodeWithContentDescription("Reports").assertIsSelected()
+        t.onNodeWithContentDescription("Back").assertDoesNotExist()
         t.onNodeWithContentDescription("More").performClick()
         ui.tap("Settings")
         t.runOnIdle { router.push(Route.Account) }
@@ -186,7 +187,7 @@ class WorkshopNavigationTest {
         ui.see("Warehouses")
         ui.see("Workshops")
         ui.see("Day book")
-        ui.see("Reports")
+        ui.see("People")
         ui.see("Settings")
         ui.shot("more")
         ui.tap("Workshops")
@@ -228,9 +229,15 @@ class WorkshopNavigationTest {
         ui.tap("Settings")
         ui.see("Dark mode")
         org.junit.Assert.assertTrue(t.onAllNodes(hasText("Warehouses") and hasClickAction()).fetchSemanticsNodes().isEmpty())
-        t.onNodeWithContentDescription("People").performClick()
+        t.onNodeWithContentDescription("More").performClick()
+        ui.tap("People")
         ui.see("Buyers")
-        t.onNodeWithContentDescription("People").assertIsSelected()
+        t.onNodeWithContentDescription("More").assertIsSelected()
+        t.onNodeWithContentDescription("Back").performClick()
+        ui.see("Day book")
+        t.onNodeWithContentDescription("Reports").performClick()
+        ui.see("Stock report")
+        t.onNodeWithContentDescription("Reports").assertIsSelected()
         t.onNodeWithContentDescription("New entry").performClick()
         ui.see("Add new")
     }

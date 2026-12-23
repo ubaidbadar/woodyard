@@ -118,23 +118,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
         return isNew
     }
 
-    override suspend fun createAccount(name: String, phone: String, email: String?, password: String) {
+    override suspend fun createAccount(name: String, login: LoginId, password: String) {
         delay(latency)
-        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
-        val e = email?.trim()?.takeIf { it.isNotEmpty() }?.let {
-            LoginId.parse(it) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com, or leave it empty.", "email")
-        }
-        if (p.authEmail in accounts) throw UserError("This phone already has an account. Log in instead.", "phone")
-        if (e != null && e.authEmail in accounts) throw UserError("This email already has an account. Log in instead.", "email")
-        listOfNotNull(p.authEmail, e?.authEmail).forEach { accounts[it] = password; names[it] = name.trim() }
-        _session.value = Session(p.authEmail, name.trim(), p.display, phone = p.display, email = e?.address.orEmpty())
+        val phone = login is LoginId.Phone
+        if (login.authEmail in accounts) throw UserError("This ${if (phone) "phone" else "email"} already has an account. Log in instead.", "login")
+        accounts[login.authEmail] = password
+        names[login.authEmail] = name.trim()
+        _session.value = Session(login.authEmail, name.trim(), login.display,
+            phone = if (phone) login.display else "", email = if (phone) "" else login.display)
         _businesses.value = emptyList()
-    }
-
-    override suspend fun setPhone(phone: String) {
-        delay(latency)
-        val p = LoginId.parse(phone) as? LoginId.Phone ?: throw UserError("Type a phone number like 0300 1234567.", "phone")
-        _session.update { it?.copy(phone = p.display) }
     }
 
     override suspend fun sendResetLink(email: String) {
@@ -142,10 +134,12 @@ class SampleRepository : AuthRepository, BusinessRepository {
         if (idOf(email, "email") !is LoginId.Email) throw UserError("Type the email you signed up with.", "email")
     }
 
-    override suspend fun confirmReset(code: String, newPassword: String) {
+    override suspend fun checkReset(code: String) {
         delay(latency)
-        if (code.isBlank()) throw UserError("This link is old or was used already. Ask for a new one on Forgot password.")
+        if (code.isBlank()) throw UserError("This link is old or was used already. Ask for a new one.")
     }
+
+    override suspend fun confirmReset(code: String, newPassword: String) = checkReset(code)
 
     override suspend fun changePassword(newPassword: String) {
         delay(latency)
@@ -181,8 +175,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (_businesses.value.hasOwnBusiness()) throw UserError(ONE_BUSINESS)
         val city = details.city.trim()
-        val b = Business(id(), details.name.trim(), Role.Owner, "Owner · $city", trialDaysLeft = 30, kgPerMunn = details.kgPerMunn, logoPhotoId = details.logoPhotoId)
+        val b = Business(id(), details.name.trim(), Role.Owner, "Owner · $city", logoPhotoId = details.logoPhotoId)
         _businesses.update { it + b }
+        contact.value = details.phone.trim() to details.officeAddress.trim()
         _warehouses.value = emptyList()
         _cities.value = listOf(City(id(), city))
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()

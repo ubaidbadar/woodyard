@@ -1,6 +1,7 @@
 package app.woodyard.ui.theme
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
@@ -12,6 +13,9 @@ enum class ThemeMode { System, Light, Dark }
 /** The chosen theme mode. Saved on the phone by the platform layer. */
 object AppTheme {
     var mode by mutableStateOf(ThemeMode.System)
+
+    /** How many screens with a green top are drawn (two while one slides over the other). */
+    var greenTops by mutableIntStateOf(0)
 }
 
 /** Picks the light or dark value. */

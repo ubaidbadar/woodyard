@@ -155,7 +155,7 @@ fun Screen(
 
 /** Only the incoming step is mounted, so hidden fields cannot take focus or run effects. */
 @Composable
-private fun stepMotion(step: Int): Modifier {
+internal fun stepMotion(step: Int): Modifier {
     val last = remember { intArrayOf(step) }
     val direction = remember(step) { step.compareTo(last[0]) }
     val progress = remember(step) { Animatable(if (direction == 0) 1f else 0f) }
@@ -174,14 +174,20 @@ private fun stepMotion(step: Int): Modifier {
 @Composable
 fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifier, barHeight: Dp = 5.dp) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            repeat(total) { i ->
-                Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
-            }
-        }
+        StepBars(step, total, barHeight)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(title, Modifier.weight(1f), style = ts(17, 700))
             Text("Step $step of $total", style = WyType.Muted)
+        }
+    }
+}
+
+/** One bar per step, green up to this one. */
+@Composable
+fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(total) { i ->
+            Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
         }
     }
 }

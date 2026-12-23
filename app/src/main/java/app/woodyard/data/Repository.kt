@@ -41,15 +41,12 @@ interface AuthRepository {
     suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
     /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
     suspend fun signInWithGoogle(idToken: String): Boolean
-    /**
-     * Phone is required, email optional. With an email, Firebase signs in with the email (so the
-     * reset link works) and logins/{phone} points the phone to it; nothing is sent either way.
-     */
-    suspend fun createAccount(name: String, phone: String, email: String?, password: String)
-    /** Google accounts add their phone once, on Set up business. */
-    suspend fun setPhone(phone: String)
+    /** [login] is a phone number or an email, as on the web. Nothing is sent and nothing has to be confirmed. */
+    suspend fun createAccount(name: String, login: LoginId, password: String)
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
+    /** Throws when the reset link is old, used or wrong, so nobody types a new password for nothing. */
+    suspend fun checkReset(code: String)
     /** [code] is the one-time code from the reset link (oobCode). */
     suspend fun confirmReset(code: String, newPassword: String)
     suspend fun changePassword(newPassword: String)
@@ -73,7 +70,7 @@ data class NewBusiness(
     val name: String,
     val city: String,
     val officeAddress: String,
-    val kgPerMunn: Double = 40.0,
+    val phone: String = "",
     val logoPhotoId: String? = null,
 )
 

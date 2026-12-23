@@ -53,7 +53,6 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -64,9 +63,9 @@ import java.util.Locale
 fun ReportsScreen() {
     val router = LocalRouter.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
-    // Opened from More; use the same back header as the other menu screens.
+    // A main tab, so it has the tab header and no back arrow.
     Screen(top = {
-        TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
+        TabHeader("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
     }) {
         ScrollRow {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->

@@ -34,6 +34,9 @@ class Router(start: Route) {
     fun replace(route: Route) { stack[stack.lastIndex] = visit(route, stack.lastIndex) }
     fun reset(route: Route) { stack.clear(); stack.add(visit(route)) }
 
+    /** Between two pages that link to each other (Log in and Create account): back when that is where they came from. */
+    fun swap(route: Route) { if (stack.size > 1 && stack[stack.lastIndex - 1].route == route) back() else push(route) }
+
     /** Go back to the nearest [route] in the stack, or reset to it. */
     fun backTo(route: Route) {
         val i = stack.indexOfLast { it.route == route }
