@@ -7,6 +7,7 @@ import app.woodyard.data.UserError
 import app.woodyard.data.completeCity
 import app.woodyard.data.export.Exports
 import app.woodyard.data.export.PdfLanguage
+import app.woodyard.data.inCities
 import app.woodyard.data.inLanguage
 import app.woodyard.data.inWords
 import app.woodyard.data.knownCities
@@ -15,6 +16,7 @@ import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.placed
 import app.woodyard.data.sample.SampleRepository
 import app.woodyard.feature.common.matchingPeople
 import java.time.LocalDate
@@ -66,6 +68,12 @@ class NamesTest {
         assertEquals("\u2068لاہور\u2069 · 2 workshops", entry(EntryKind.StockIn, "Stock in", "Lahore · 2 workshops").inWords(people, warehouses, urdu = true).detail)
         // Someone who is not in the list any more keeps the saved words.
         assertEquals("Payment to Gone", entry(EntryKind.MoneyOut, "Payment to Gone").inWords(emptyMap(), warehouses, urdu = true).title)
+    }
+
+    @Test fun oldRecordsKeepTheirCityUntilTheOwnerOpensTheApp() {
+        val old = ali.copy(cityId = "Lahore", cityNames = Names("Lahore"))
+        assertEquals("Lahore", old.placed(mapOf("x1" to Names("Kasur")), urdu = false).city)
+        assertEquals(listOf(old), listOf(old).inCities(listOf("Lahore")))
     }
 
     @Test fun pdfUsesTheNameOfItsOwnLanguage() {

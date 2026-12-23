@@ -55,8 +55,8 @@ data class Names(val en: String = "", val ur: String = "") {
 
 fun Person.inLanguage(urdu: Boolean) = copy(name = names.shown(urdu), city = cityNames.shown(urdu))
 fun Warehouse.inLanguage(urdu: Boolean) = copy(city = cityNames.shown(urdu))
-fun Person.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: Names()).inLanguage(urdu)
-fun Warehouse.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: Names()).inLanguage(urdu)
+fun Person.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: cityNames).inLanguage(urdu)
+fun Warehouse.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: cityNames).inLanguage(urdu)
 
 /** Keeps a name in one piece inside a line of the other language, where it would trade places with the words and numbers beside it. */
 private fun apart(name: String, line: String) = if (hasUrdu(name) || hasUrdu(line)) "\u2068$name\u2069" else name

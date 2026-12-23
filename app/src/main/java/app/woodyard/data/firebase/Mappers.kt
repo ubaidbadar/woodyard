@@ -52,8 +52,12 @@ internal fun DocumentSnapshot.toPerson() = Person(
     note = str("note"),
     extraTypes = (get("extraTypes") as? List<*>).orEmpty().mapNotNull { t -> PersonType.entries.firstOrNull { it.name == t } }.toSet(),
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
-    cnicPhoto = getString("cnicPhoto"), names = names(), cityId = str("cityId"), cityNames = Names(),
+    cnicPhoto = getString("cnicPhoto"), names = names(), cityId = cityId(), cityNames = oldCity(),
 )
+
+/** Until the owner's phone has changed the old records (CityConversion.kt), a city's name stands in for its id, also in a staff member's cities. */
+private fun DocumentSnapshot.cityId() = str("cityId").ifBlank { str("city") }
+private fun DocumentSnapshot.oldCity() = if (str("cityId").isBlank()) Names.of(str("city")) else Names()
 
 private fun DocumentSnapshot.names() = Names(str("name"), str("urdu"))
 
@@ -73,7 +77,7 @@ internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
     avgCostPerMunn = long("avgCostPerMunn"),
     active = getBoolean("active") ?: true,
-    pin = str("pin"), photo = getString("photo"), cityId = str("cityId"), cityNames = Names(),
+    pin = str("pin"), photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
 )
 
 internal fun DocumentSnapshot.toEntry() = Entry(

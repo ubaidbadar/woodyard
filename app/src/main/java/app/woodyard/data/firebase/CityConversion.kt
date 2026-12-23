@@ -47,8 +47,10 @@ internal suspend fun convertCities(bid: String, uid: String) {
 
     val home = business.get().await()
     (listOf(home) + all("people") + all("workshops") + all("warehouses")).forEach { doc ->
-        val city = doc.getString("city") ?: return@forEach
-        val id = doc.getString("cityId").orEmpty().ifEmpty { idOf(city) }
+        val saved = doc.getString("cityId").orEmpty()
+        // Saved by someone on the staff before this ran: their form had only the name to give.
+        if (!doc.contains("city") && (saved.isEmpty() || saved in known)) return@forEach
+        val id = if (saved in known) saved else idOf(saved.ifEmpty { doc.getString("city").orEmpty() })
         updates += doc.reference to mapOf("cityId" to id, "city" to FieldValue.delete())
     }
     all("staff").forEach { doc ->
@@ -75,12 +77,13 @@ internal suspend fun convertCities(bid: String, uid: String) {
         val next = month.entries.associate { (k, v) -> (if (old(k)) BY_CITY + idOf("$k".removePrefix(BY_CITY)) else "$k") to v }
         updates += doc.reference to mapOf("effects" to effects.entries.associate { (k, v) -> "$k" to if (k == "month") next else v })
     }
-    if (uid.isNotEmpty()) home.getString("city")?.let { city ->
-        updates += Paths.user(uid) to mapOf(
-            "businesses.$bid.cityId" to home.getString("cityId").orEmpty().ifEmpty { idOf(city) },
+    if (uid.isNotEmpty() && home.contains("city")) {
+        // First, so a lost connection cannot leave it out: the app chooses this city in every new form.
+        updates.add(0, Paths.user(uid) to mapOf(
+            "businesses.$bid.cityId" to home.getString("cityId").orEmpty().ifEmpty { idOf(home.getString("city").orEmpty()) },
             // It was "Owner · Lahore".
             "businesses.$bid.detail" to "",
-        )
+        ))
     }
 
     // New cities go first: nothing may point at a city that is not there yet.
