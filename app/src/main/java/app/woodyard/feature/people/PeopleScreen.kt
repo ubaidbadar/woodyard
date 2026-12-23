@@ -103,6 +103,8 @@ private fun PeopleFilters(people: List<Person>, selected: PersonType?, onSelect:
     val counts = remember(people) {
         filters.associateWith { type -> if (type == null) people.size else people.count { type in it.types } }
     }
+    // With only one kind of person there is nothing to choose.
+    if (selected == null && filters.count { it != null && (counts[it] ?: 0) in 1 until people.size } == 0) return
     ScrollRow {
         filters.forEach { type ->
             Chip("${type?.plural ?: "All"} ${counts[type]}", selected == type, { onSelect(type) })

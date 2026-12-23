@@ -75,7 +75,7 @@ internal fun runWorkshops(): List<Person> {
 internal fun FormScope.RunFields(warehouses: List<Warehouse>) {
     Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Top) {
         WarehousePick(warehouses, Modifier.weight(1f))
-        DateField(register(F.Date), Modifier.width(96.dp), label = "Date")
+        DateField(register(F.Date), if (warehouses.size > 1) Modifier.width(96.dp) else Modifier.weight(1f), label = "Date")
     }
     val field = register<List<String>>(F.Labourers)
     QueryView(LocalRunPeople.current) { people ->
@@ -113,12 +113,12 @@ private fun FormScope.PresetWorkshop() {
     }
 }
 
-/** Warehouse picker; picks the first warehouse by itself when the form starts empty. */
+/** Warehouse picker; picks the first warehouse by itself when the form starts empty. With one warehouse there is nothing to ask. */
 @Composable
 private fun FormScope.WarehousePick(list: List<Warehouse>, modifier: Modifier) {
     val field = register<String>(F.Warehouse)
     LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
-    SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier)
+    if (list.size > 1) SelectField(field, "To warehouse", "To warehouse", list.asChoices(), modifier)
 }
 
 // ---------- What was picked up ----------

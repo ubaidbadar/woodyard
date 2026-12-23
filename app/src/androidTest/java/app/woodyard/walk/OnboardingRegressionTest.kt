@@ -375,7 +375,7 @@ class OnboardingRegressionTest {
             tap("Next")
             gone("Set up your business")
             // A slow first Home snapshot must never render dashboard content.
-            gone("Total sawdust in stock")
+            gone("Total sawdust in stock"); gone("Sawdust in ")
             gone("Who works for you?")
             gate.complete(Unit)
             see("Who works for you?")
@@ -430,7 +430,7 @@ class OnboardingRegressionTest {
             see("Which workshops do you buy from?")
             tap("Finish")
             see("You are ready.")
-            see("Total sawdust in stock")
+            see("Sawdust in Main warehouse")
             shot("ready")
         }
         val labour = runBlocking { repo.people().first().filter { PersonType.Labourer in it.types } }
@@ -506,12 +506,12 @@ class OnboardingRegressionTest {
             tap("Next")
             see("Which workshops do you buy from?")
             tap("Skip")
-            see("Total sawdust in stock")
+            see("Sawdust in Main warehouse")
             gone("Which workshops do you buy from?")
             t.runOnIdle { router.push(Route.Settings) }
             see("Dark mode")
             t.runOnIdle { router.back() }
-            see("Total sawdust in stock")
+            see("Sawdust in Main warehouse")
         }
         assertTrue(runBlocking { repo.home().first().setupDone })
         assertEquals(0L, runBlocking { repo.home().first().cashInHand })
@@ -536,7 +536,7 @@ class OnboardingRegressionTest {
             tap("Next")
             see("Which workshops do you buy from?")
             tap("Finish")
-            see("Total sawdust in stock")
+            see("Sawdust in Main warehouse")
         }
         assertTrue(runBlocking { repo.home().first().setupDone })
         assertEquals(0, runBlocking { repo.entries().first().size })

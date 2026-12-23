@@ -255,8 +255,11 @@ private fun StockBanner(w: Warehouse) {
 @Composable
 private fun Actions(w: Warehouse) {
     val router = LocalRouter.current
+    val repo = useRepo()
+    val several = useLive { repo.warehouses() }.data.orEmpty().size > 1
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PrimaryButton(
+        // Moving needs a second warehouse.
+        if (several) PrimaryButton(
             "Move stock", { router.push(Route.MoveStock(w.id)) },
             Modifier.weight(1f), ButtonSize.Block, icon = WyIcons.Move, padding = 10.dp,
         )

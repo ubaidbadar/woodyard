@@ -38,6 +38,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -103,7 +105,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
     }
 
     TabScreen(header = { HomeHeader() }) {
-        DateAndSync(showNotice = true)
+        OfflineNotice()
         if (justSetUp) Notice("You are ready.", "Start with your first stock in.", NoticeKind.Success)
         StockBanner()
         MoneyCards(summary)
@@ -130,7 +132,7 @@ internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions
         Modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BusinessTitle(Modifier.weight(1f))
+        BusinessTitle(Modifier.weight(1f)) { DateAndSync() }
         actions()
     }
 }
@@ -142,45 +144,38 @@ private fun HomeActions() {
     IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
 }
 
-/** "Saturday, 19 December" and the sync dot. Listens to sync status only. */
+/** "Wednesday, 23 Dec" under the business name, with a dot that says whether everything is saved. Listens to sync status only. */
 @Composable
-internal fun DateAndSync(showNotice: Boolean = false) {
+private fun DateAndSync() {
     val repo = useRepo()
     val sync = useLive { repo.sync() }.data
     val router = LocalRouter.current
     val today = LocalDate.now()
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}",
-            Modifier.weight(1f),
-            style = WyType.Muted,
-        )
-        val offline = sync != null && !sync.online
-        val problem = sync?.problem != null
-        Row(
-            Modifier.then(if (problem) Modifier.press { router.push(Route.SyncProblem) } else Modifier),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val dot = when {
-                problem -> Wy.MoneyOut
-                offline -> Wy.Warning
-                else -> Wy.Online
-            }
-            Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-            Text(
-                tr(
-                    when {
-                        problem -> "Not sent"
-                        offline -> "Offline"
-                        else -> "All saved"
-                    },
-                ),
-                style = ts(13, 600, dot),
-            )
-        }
+    val problem = sync?.problem != null
+    val offline = sync != null && !sync.online
+    val dot = when {
+        problem -> Wy.MoneyOut
+        offline -> Wy.Warning
+        else -> Wy.Online
     }
-    if (!showNotice || sync == null || sync.online) return
+    val status = tr(if (problem) "Not sent" else if (offline) "Offline" else "All saved")
+    Row(
+        Modifier.then(if (problem) Modifier.press { router.push(Route.SyncProblem) } else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}", style = WyType.Muted, maxLines = 1)
+        Box(Modifier.size(7.dp).clip(CircleShape).background(dot).semantics { contentDescription = status })
+        if (problem || offline) Text(status, style = ts(13, 600, dot), maxLines = 1)
+    }
+}
+
+/** While there is no internet: how many entries wait on this phone. */
+@Composable
+private fun OfflineNotice() {
+    val repo = useRepo()
+    val sync = useLive { repo.sync() }.data
+    if (sync == null || sync.online) return
     Notice(
         "No internet. ${sync.waiting} entries waiting.",
         "Everything is saved on this phone. It will send by itself when the internet is back.",
@@ -188,13 +183,18 @@ internal fun DateAndSync(showNotice: Boolean = false) {
     )
 }
 
-/** Big green card: total stock, a bar split by warehouse, and the three cities. */
+/** Big green card. One warehouse: what came in and went out today. More: the total and a bar split between them. */
 @Composable
 private fun StockBanner() {
     val repo = useRepo()
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }
     if (warehouses.data == null && warehouses.error == null) return SkeletonBanner()
+    if (warehouses.data?.size == 1) {
+        val today = LocalDate.now()
+        val entries = useLive(today) { repo.entries(today) }.data.orEmpty()
+        return WarehouseBanner(warehouses.data, entries) { router.push(Route.Warehouses) }
+    }
     BannerCard(onClick = { router.push(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
         val total = list.sumOf { it.stockKg }

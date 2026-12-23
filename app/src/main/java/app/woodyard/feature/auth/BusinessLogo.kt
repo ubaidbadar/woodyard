@@ -1,6 +1,7 @@
 package app.woodyard.feature.auth
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -35,14 +36,17 @@ internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
     }
 }
 
-/** The open business's logo and name, at the top of Home. */
+/** The open business's logo and name at the top of Home, with [under] below the name. */
 @Composable
-internal fun BusinessTitle(modifier: Modifier = Modifier) {
+internal fun BusinessTitle(modifier: Modifier = Modifier, under: @Composable () -> Unit = {}) {
     val business = useAuth().business.collectAsState().value
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (business != null) {
             BusinessAvatar(business, 36.dp)
-            Text(business.name, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column {
+                Text(business.name, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                under()
+            }
         }
     }
 }

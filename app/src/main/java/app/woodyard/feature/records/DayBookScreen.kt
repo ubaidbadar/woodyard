@@ -118,9 +118,10 @@ private fun DayEntries(day: LocalDate, entries: Query<List<Entry>>, header: @Com
         list, { it.id }, PaddingValues(16.dp), 16.dp,
         header = {
             header()
-            ScrollRow {
+            val used = listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).filter { m -> all.any { it.detail.contains(m.label, ignoreCase = true) } }
+            if (used.size > 1 || method != null) ScrollRow {
                 Chip("All", method == null, { method = null })
-                listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).forEach { m ->
+                used.forEach { m ->
                     Chip(m.label, method == m, { method = m })
                 }
             }
