@@ -55,7 +55,7 @@ private data object PressFeedback : IndicationNodeFactory {
 }
 
 private class PressNode(private val source: InteractionSource) : Modifier.Node(), DrawModifierNode {
-    private val size = Animatable(1f)
+    private val zoom = Animatable(1f)
 
     override fun onAttach() {
         coroutineScope.launch {
@@ -65,10 +65,10 @@ private class PressNode(private val source: InteractionSource) : Modifier.Node()
                     is PressInteraction.Release, is PressInteraction.Cancel -> 1f
                     else -> return@collect
                 }
-                launch { size.animateTo(target, tween(WyMotion.Press)) }
+                launch { zoom.animateTo(target, tween(WyMotion.Press)) }
             }
         }
     }
 
-    override fun ContentDrawScope.draw() = scale(size.value) { this@draw.drawContent() }
+    override fun ContentDrawScope.draw() = scale(zoom.value) { this@draw.drawContent() }
 }
