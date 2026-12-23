@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.app.AppLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,7 +105,7 @@ internal fun PdfChoices(look: PdfLook, onLook: (PdfLook) -> Unit, language: PdfL
 }
 
 /** A PDF starts in the app's own language, but the person it is sent to may read the other one. */
-internal fun defaultPdfLanguage() = if (app.woodyard.app.AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English
+internal fun defaultPdfLanguage() = if (AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English
 
 /** Period chips of a report or ledger: the quick ranges in [options], then "Pick dates". */
 @Composable

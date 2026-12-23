@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.platform.SystemBackHandler
+import androidx.compose.ui.graphics.Color
+import app.woodyard.data.model.priceOf
 import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.app.money
@@ -124,7 +127,7 @@ fun SendTruckScreen(draft: TruckDraft? = null, startStep: Int = 1) {
             )
         },
     ) {
-        app.woodyard.platform.SystemBackHandler(step > 1 && router.current is Route.SendTruck) { step-- }
+        SystemBackHandler(step > 1 && router.current is Route.SendTruck) { step-- }
         Screen(
             step = step,
             top = {
@@ -297,7 +300,7 @@ private fun FormScope.ProfitCard() {
     val v = form.read("munn", "drops", "loading", "rent", "rentBy", "costs")
     val kg = v.truckKg()
     val sale = v.get<List<TruckDrop>>("drops").sumOf { it.amount }
-    val sawdust = Math.round(kg / Fmt.KG_PER_MUNN * avg)
+    val sawdust = priceOf(kg, avg)
     val costs = v.number("loading").toLong() + rentShare(v.number("rent").toLong(), v.get("rentBy")) +
         v.get<List<Cost>>("costs").sumOf { it.amount }
     val profit = sale - sawdust - costs
@@ -315,7 +318,7 @@ private fun FormScope.ProfitCard() {
 }
 
 @Composable
-private fun ProfitLine(label: String, value: String, size: Int, color: androidx.compose.ui.graphics.Color) {
+private fun ProfitLine(label: String, value: String, size: Int, color: Color) {
     Row {
         Text(label, Modifier.weight(1f), style = ts(size, 400, color))
         Text(value, style = ts(size, 400, color))

@@ -29,7 +29,6 @@ data class PersonDelta(
         balance + o.balance, advanceGiven + o.advanceGiven, advanceUsed + o.advanceUsed,
         wagesEarned + o.wagesEarned, wagesSettled + o.wagesSettled, sold + o.sold, received + o.received,
     )
-    operator fun unaryMinus() = PersonDelta(-balance, -advanceGiven, -advanceUsed, -wagesEarned, -wagesSettled, -sold, -received)
 
     /** Only the fields that change, for the write and for undoing it on cancel. */
     fun asMap(): Map<String, Long> = mapOf(
@@ -326,7 +325,7 @@ object Postings {
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
             payload = mapOf("toWarehouseId" to to.id),
             // The sawdust keeps its cost; the move cost is added to it at the new warehouse.
-            average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / 40.0 * from.avgCostPerMunn + cost)),
+            average = mapOf(to.id to blendAverage(to.stockKg, to.avgCostPerMunn, kg, kg / Fmt.KG_PER_MUNN * from.avgCostPerMunn + cost)),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),
         )
     }

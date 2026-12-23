@@ -44,7 +44,6 @@ object Wy {
 
     val Primary get() = Color(Brand.Green)
     val Primary700 get() = c(Brand.GreenDark, 0xFF9CCC65)
-    val Primary800 get() = c(0xFF2E5E1B, 0xFFB5D98E)
     val Primary900 get() = c(0xFF1F4A12, 0xFFCFE5B8)
     val Primary300 get() = c(0xFFA5CC7E, 0xFF4E7A2A)
     val Primary200 get() = c(0xFFCFE5B8, 0xFF3A5A22)

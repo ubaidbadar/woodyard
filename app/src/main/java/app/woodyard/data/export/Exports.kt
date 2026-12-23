@@ -1,5 +1,9 @@
 package app.woodyard.data.export
 
+import app.woodyard.data.model.LedgerLine
+import app.woodyard.data.StockShareOptions
+import app.woodyard.data.StockReport
+import app.woodyard.data.NOT_RECORDED
 import app.woodyard.data.inLanguage
 import app.woodyard.data.inWords
 import app.woodyard.data.model.Entry
@@ -171,7 +175,7 @@ object Exports {
      * so a shared PDF never carries hidden money. Labourer totals are a second small table (or bars on the phone page).
      */
     fun stockReport(
-        business: String, r: app.woodyard.data.StockReport, period: String, o: app.woodyard.data.StockShareOptions,
+        business: String, r: StockReport, period: String, o: StockShareOptions,
         language: PdfLanguage = PdfLanguage.English,
     ): Report {
         val w = PdfWords(language)
@@ -197,14 +201,14 @@ object Exports {
                 if (r.workshops.size > cash || cash == 0) add(w.count(r.workshops.size - cash, "workshop", "workshops"))
                 if (cash > 0) add(w.count(cash, "cash seller", "cash sellers"))
                 // "Not recorded" stands for stock ins without labourers; it is not a person.
-                val named = r.labourers.count { it.name != app.woodyard.data.NOT_RECORDED }
+                val named = r.labourers.count { it.name != NOT_RECORDED }
                 if (o.who && named > 0) add(w.count(named, "labourer", "labourers"))
             }.joinToString(" \u00b7 "),
             totals = totals.map { it.first to it.second },
             totalTones = totals.map { it.third },
             heroes = if (o.money) listOf(0, 1) else listOf(0),
             chipsTitle = if (o.who) w.t("Collected by labourer") else "",
-            chips = if (o.who) r.labourers.map { (if (it.name == app.woodyard.data.NOT_RECORDED) w.t(it.name) else it.name) to w.munn(it.kg, unit = false) } else emptyList(),
+            chips = if (o.who) r.labourers.map { (if (it.name == NOT_RECORDED) w.t(it.name) else it.name) to w.munn(it.kg, unit = false) } else emptyList(),
             chipsList = true,
             chipsHeader = w.t("Labourer"),
             textColumns = 1,
@@ -212,9 +216,9 @@ object Exports {
             header = header,
             rows = r.workshops.map { ws ->
                 buildList {
-                    val unnamed = ws.collectors.all { it.name == app.woodyard.data.NOT_RECORDED }
+                    val unnamed = ws.collectors.all { it.name == NOT_RECORDED }
                     val who = if (unnamed) w.t("Labourer not recorded") else ws.collectors.joinToString(", ") { c ->
-                        (if (c.name == app.woodyard.data.NOT_RECORDED) w.t("Labourer not recorded") else c.name) + " " + w.munn(c.kg, unit = false)
+                        (if (c.name == NOT_RECORDED) w.t("Labourer not recorded") else c.name) + " " + w.munn(c.kg, unit = false)
                     }
                     add(if (o.who) ws.name + "\n" + who else ws.name)
                     add(w.munn(ws.kg, unit = false))
@@ -247,7 +251,7 @@ object Exports {
 
     /** One person's ledger, oldest first. [range] is the days it covers; without it the first and last line decide. */
     fun ledger(
-        business: String, whose: Person, lines: List<app.woodyard.data.model.LedgerLine>,
+        business: String, whose: Person, lines: List<LedgerLine>,
         range: Pair<LocalDate, LocalDate>? = null, options: LedgerOptions = LedgerOptions(), language: PdfLanguage = PdfLanguage.English,
     ): Report {
         val w = PdfWords(language)

@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -207,7 +208,7 @@ private fun ReportBody(r: StockReport) {
 }
 
 @Composable
-private fun Stat(label: String, value: String, note: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color) {
+private fun Stat(label: String, value: String, note: String, modifier: Modifier, color: Color) {
     Card(modifier, padding = PaddingValues(16.dp)) {
         Text(label, style = ts(13, 500, Wy.Label))
         Text(value, Modifier.padding(top = 2.dp), style = ts(22, 800, color))

@@ -46,7 +46,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
@@ -156,7 +155,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         return Business(
             id, prefs.getString(KEY_BUSINESS_NAME, null).orEmpty(),
             runCatching { Role.valueOf(prefs.getString(KEY_BUSINESS_ROLE, null) ?: "") }.getOrDefault(Role.Assistant), "",
-            kgPerMunn = prefs.getFloat(KEY_BUSINESS_KG, 40f).toDouble(),
+            kgPerMunn = prefs.getFloat(KEY_BUSINESS_KG, Fmt.KG_PER_MUNN.toFloat()).toDouble(),
             logoPhotoId = prefs.getString(KEY_BUSINESS_LOGO, null), cityId = prefs.getString(KEY_BUSINESS_CITY, null).orEmpty(),
         )
     }
@@ -278,18 +277,17 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         Unit
     }
 
-    override suspend fun checkReset(code: String) = resetCall { auth.verifyPasswordResetCode(code).await() }
+    override suspend fun checkReset(code: String) = resetCall { auth.verifyPasswordResetCode(code).await(); Unit }
 
     override suspend fun confirmReset(code: String, newPassword: String) =
-        resetCall { auth.confirmPasswordReset(code, newPassword).await() }
+        resetCall { auth.confirmPasswordReset(code, newPassword).await(); Unit }
 
-    private suspend fun resetCall(call: suspend () -> Any?) = authCall {
+    private suspend fun resetCall(call: suspend () -> Unit) = authCall {
         try {
             call()
         } catch (_: FirebaseAuthActionCodeException) {
             throw UserError("This link is old or was used already. Ask for a new one.")
         }
-        Unit
     }
 
     override suspend fun changePassword(newPassword: String) = authCall {
@@ -381,7 +379,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             "logoPhotoId" to logoPhotoId, "onboardingSkipped" to false,
             "createdAt" to FieldValue.serverTimestamp(),
         ))
-        if (logo != null && logoPhotoId != null) batch.putBusinessPhoto(ref, logoPhotoId, logo)
+        if (logo != null) batch.putBusinessPhoto(ref, logoPhotoId, logo)
         batch.set(ref.collection("staff").document(u.uid), mapOf(
             "name" to (me?.name ?: ""), "login" to (me?.login ?: ""), "role" to Role.Owner.name,
             "warehouseIds" to emptyList<String>(), "permissions" to emptyList<String>(),
@@ -435,7 +433,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             val b = value as? Map<*, *> ?: return@mapNotNull null
             Business(
                 id, b["name"] as? String ?: "", runCatching { Role.valueOf(b["role"] as String) }.getOrDefault(Role.Assistant),
-                b["detail"] as? String ?: "", kgPerMunn = (b["kgPerMunn"] as? Number)?.toDouble() ?: 40.0,
+                b["detail"] as? String ?: "", kgPerMunn = (b["kgPerMunn"] as? Number)?.toDouble() ?: Fmt.KG_PER_MUNN,
                 logoPhotoId = b["logoPhotoId"] as? String, cityId = b["cityId"] as? String ?: "",
             )
         }.sortedBy { it.name }

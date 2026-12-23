@@ -4,8 +4,6 @@ import app.woodyard.ui.components.ScrollRow
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonTiles
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,8 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
@@ -70,10 +66,8 @@ import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
-import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.schema
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
@@ -263,7 +257,7 @@ fun RemindersScreen() {
 @Composable
 private fun ReminderTick(id: String, done: Boolean) {
     val repo = useRepo()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = rememberCoroutineScope()
     Box(Modifier.press { scope.launch { repo.setReminderDone(id, !done) } }) { CheckBox(done) }
 }
 

@@ -1,5 +1,6 @@
 package app.woodyard.ui.theme
 
+import app.woodyard.app.AppLanguage
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -26,7 +27,7 @@ fun isAppDark(): Boolean = when (AppTheme.mode) {
 /** App theme. Light or dark (see [AppTheme]); [rtl] flips the whole screen for Urdu. */
 @Composable
 fun WoodYardTheme(
-    rtl: Boolean = app.woodyard.app.AppLanguage.urdu,
+    rtl: Boolean = AppLanguage.urdu,
     dark: Boolean = isAppDark(),
     content: @Composable () -> Unit,
 ) {

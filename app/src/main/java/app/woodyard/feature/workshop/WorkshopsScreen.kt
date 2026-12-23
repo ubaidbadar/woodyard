@@ -5,11 +5,9 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
-import app.woodyard.app.tr
 import app.woodyard.data.model.Permission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -250,7 +248,7 @@ private fun MoneyCards(list: List<Person>, balance: BalanceFilter) {
 }
 
 @Composable
-private fun MoneyCard(label: String, value: String, note: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color) {
+private fun MoneyCard(label: String, value: String, note: String, modifier: Modifier, color: Color) {
     Card(modifier, padding = WySize.PagePadding) {
         Text(label, style = ts(13, 500, Wy.Label))
         Text(value, Modifier.padding(top = 2.dp), style = ts(24, 800, color))

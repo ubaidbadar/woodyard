@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.util.Fmt
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
@@ -82,7 +83,7 @@ fun buildStockReport(
         val bill = Math.round(billBy[wid] ?: 0.0)
         WorkshopStock(
             wid, sellers[wid] ?: people[wid]?.name ?: "Workshop", kg, bill,
-            if (kg > 0.0) Math.round(bill / (kg / 40.0)) else 0L,
+            if (kg > 0.0) Math.round(bill / (kg / Fmt.KG_PER_MUNN)) else 0L,
             ledgers[wid]?.firstOrNull { !it.cancelled && it.title.startsWith("Stock in") && !it.date.isBefore(from) && !it.date.isAfter(to) }?.balanceAfter,
             mine.map { (k, v) -> Collected(k.second, name(k.second), v) }.sortedWith(compareBy<Collected> { it.name.lowercase() }),
             direct = wid in sellers,

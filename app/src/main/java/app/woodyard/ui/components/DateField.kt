@@ -2,7 +2,6 @@ package app.woodyard.ui.components
 
 import app.woodyard.app.tr
 import app.woodyard.ui.icons.WyIcon
-import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,9 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -44,8 +39,6 @@ import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 
 /** Date picker field: shows "19 Dec", opens the date sheet. */
 @Composable
@@ -77,7 +70,7 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
     Sheet("Choose date", onClose) {
         ChipRow(listOf(today to "Today", today.minusDays(1) to "Yesterday", today.minusDays(2) to "2 days ago"), selected, pick)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            CalendarArrow(WyIcons.Back, if (choosingMonth) "Previous year" else "Previous month") {
+            RoundArrow(if (choosingMonth) "Previous year" else "Previous month", forward = false) {
                 month = if (choosingMonth) month.minusYears(1) else month.minusMonths(1)
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -86,12 +79,12 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(if (choosingMonth) month.year.toString() else tr(month.name(TextStyle.FULL)) + " " + month.year, style = ts(17, 700))
+                    Text(if (choosingMonth) month.year.toString() else tr(Fmt.month(month)) + " " + month.year, style = ts(17, 700))
                     if (!choosingMonth) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
                 }
             }
-            CalendarArrow(
-                WyIcons.ChevronRight, if (choosingMonth) "Next year" else "Next month",
+            RoundArrow(
+                if (choosingMonth) "Next year" else "Next month", forward = true,
                 enabled = if (choosingMonth) month.year < today.year else month < thisMonth,
             ) {
                 // A year ahead may land on a month that has not come yet.
@@ -103,18 +96,6 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
             else MonthDays(month, selected, today, pick)
         }
     }
-}
-
-private fun YearMonth.name(style: TextStyle) = this.month.getDisplayName(style, Locale.ENGLISH)
-
-/** Round button that turns the calendar one month or year. */
-@Composable
-private fun CalendarArrow(icon: WyIconPath, name: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        Modifier.size(44.dp).clip(CircleShape).background(Wy.LineSoft).press(enabled, onClick)
-            .semantics { role = Role.Button; contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(icon, 22.dp, if (enabled) Wy.Text else Wy.Border, 2.2f) }
 }
 
 private const val WEEKS = 6
@@ -184,7 +165,7 @@ private fun MonthPicker(year: Int, selected: YearMonth, thisMonth: YearMonth, on
                             .semantics { this.selected = on },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(m.name(TextStyle.SHORT), style = ts(15, 600, when { on -> Color.White; future -> Wy.Faint; else -> Wy.Label }))
+                        Text(Fmt.monthShort(m), style = ts(15, 600, when { on -> Color.White; future -> Wy.Faint; else -> Wy.Label }))
                     }
                 }
             }

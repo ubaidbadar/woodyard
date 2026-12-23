@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.navigation.BalanceTab
@@ -24,7 +23,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.OutlineButton
-import androidx.compose.foundation.layout.fillMaxWidth
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded

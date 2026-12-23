@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import androidx.compose.ui.platform.UriHandler
+import android.content.ActivityNotFoundException
+import app.woodyard.data.model.priceOf
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.text.style.TextAlign
 import app.woodyard.ui.components.card
@@ -105,7 +108,7 @@ fun WarehousesScreen() {
 private fun TotalCards(list: List<Warehouse>) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         NoteCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), "munn", Fmt.count(list.size, "warehouse"), Modifier.weight(1f))
-        NoteCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { Math.round(it.stockKg / Fmt.KG_PER_MUNN * it.avgCostPerMunn) })), null, "all warehouses", Modifier.weight(1f))
+        NoteCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { priceOf(it.stockKg, it.avgCostPerMunn) })), null, "all warehouses", Modifier.weight(1f))
     }
 }
 
@@ -215,7 +218,7 @@ private fun WarehouseTopBar(w: Warehouse?) {
         subtitle = listOf(w.city, w.address).filter { it.isNotBlank() }.distinct().joinToString(" · ") +
             if (maps != null) " · Map" else "",
         leading = { WarehousePhoto(w, WySize.HeaderPhoto, detail = true) },
-        onSubtitleClick = maps?.let { link -> { runCatching { uri.openUri(link) }; Unit } },
+        onSubtitleClick = maps?.let { link -> { uri.openIfPossible(link) } },
     ) {
         if (can(Permission.MoveStock)) {
             val router = LocalRouter.current
@@ -245,7 +248,7 @@ private fun StockBanner(w: Warehouse) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Stock value", Modifier.weight(1f).alignByBaseline(), style = ts(14, 600, Wy.OnBanner))
                 Text(
-                    money(Permission.SeeMoneyTotals, Fmt.rs(Math.round(w.stockKg / Fmt.KG_PER_MUNN * w.avgCostPerMunn))),
+                    money(Permission.SeeMoneyTotals, Fmt.rs(priceOf(w.stockKg, w.avgCostPerMunn))),
                     Modifier.alignByBaseline(), style = ts(20, 800, Color.White),
                 )
             }
@@ -348,4 +351,9 @@ private fun WarehouseSkeleton() {
         SkeletonBanner()
         SkeletonList(3)
     }
+}
+
+/** Opens a map link; a phone without a maps app simply stays where it is. */
+private fun UriHandler.openIfPossible(link: String) {
+    try { openUri(link) } catch (_: IllegalArgumentException) { } catch (_: ActivityNotFoundException) { }
 }

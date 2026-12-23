@@ -1,23 +1,19 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -37,17 +33,13 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldLabel
-import app.woodyard.ui.components.IconCircle
-import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.PasswordInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
@@ -295,7 +287,7 @@ private fun WarehouseChips(field: Field<List<String>>) {
                 Chip(w.city, on, { field.onChange(if (on) field.value - w.id else field.value + w.id) })
             }
         }
-        field.error?.let { app.woodyard.ui.components.FieldError(it) }
+        field.error?.let { FieldError(it) }
     }
 }
 

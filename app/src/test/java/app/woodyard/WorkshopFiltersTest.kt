@@ -1,10 +1,12 @@
 package app.woodyard
 
+import app.woodyard.data.ordered
+import app.woodyard.data.inCities
+import app.woodyard.data.matches
 import app.woodyard.data.BalanceFilter
 import app.woodyard.data.WorkshopSort
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
-import app.woodyard.data.workshopView
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,7 +20,7 @@ class WorkshopFiltersTest {
     )
 
     private fun ids(b: BalanceFilter = BalanceFilter.All, cities: List<String> = emptyList(), s: WorkshopSort = WorkshopSort.Name) =
-        all.workshopView(b, cities, s).map { it.id }
+        all.filter { it.matches(b) }.inCities(cities).ordered(s).map { it.id }
 
     @Test fun balanceChipsSplitAdvanceOwedAndSettled() {
         assertEquals(listOf("a", "b", "c", "d", "e"), ids())

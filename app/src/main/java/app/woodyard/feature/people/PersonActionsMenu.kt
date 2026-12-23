@@ -5,22 +5,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import app.woodyard.app.can
-import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
-import app.woodyard.data.UserError
-import app.woodyard.data.export.Exports
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.feature.records.AddReminderSheet
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.platform.renderBusinessPdf
-import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MenuRow
@@ -32,10 +26,6 @@ import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.SheetHost
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.overlay.useShow
-import app.woodyard.util.Fmt
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 /** The same contact and ledger actions on every person's detail screen. */
 @Composable
@@ -84,10 +74,4 @@ fun PersonActionsMenu(person: Person) {
     }
     SheetHost(reminder.takeIf { it.state }, portal = true) { AddReminderSheet(it.hide, person.id) }
     SheetHost(ledgerShare.takeIf { it.state }, portal = true) { LedgerShareSheet(person, it.hide) }
-}
-
-internal fun Person.balanceWords(): String = when {
-    balance == 0L -> "all settled"
-    type == PersonType.Buyer || type == PersonType.Workshop -> if (balance > 0) "owes ${Fmt.rs(balance)}" else "we owe ${Fmt.rs(balance)}"
-    else -> if (balance > 0) "we owe ${Fmt.rs(balance)}" else "owes ${Fmt.rs(balance)}"
 }

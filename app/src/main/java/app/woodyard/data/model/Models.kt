@@ -39,7 +39,7 @@ data class Business(
     val name: String,
     val role: Role,
     val detail: String,
-    val kgPerMunn: Double = 40.0,
+    val kgPerMunn: Double = Fmt.KG_PER_MUNN,
     val logoPhotoId: String? = null,
     /** The owner's office city, already chosen in every new form; "" for staff. */
     val cityId: String = "",
@@ -115,8 +115,8 @@ data class Person(
     val rateLabel: String get() = if (dailyWage != null) "Daily wage" else rate.orEmpty()
 
     /** What a labourer earns for carrying [kg] in one run. */
-    fun wageFor(kg: Double, kgPerMunn: Double = 40.0): Long =
-        ratePerMunn?.let { Math.round(kg / kgPerMunn * it) } ?: dailyWage ?: 0
+    fun wageFor(kg: Double, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long =
+        ratePerMunn?.let { priceOf(kg, it, kgPerMunn) } ?: dailyWage ?: 0
 }
 
 /** 20 → "Rs 20 per munn", the way a [Person.rate] is stored. Null when nothing is typed. */
@@ -169,9 +169,9 @@ val Person.owedByMe: Long get() = when (type) {
  */
 fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double): Long {
     if (addKg <= 0 || addCost <= 0) return average
-    val addAverage = addCost / (addKg / 40.0)
+    val addAverage = addCost / (addKg / Fmt.KG_PER_MUNN)
     if (stockKg <= 0 || average <= 0) return Math.round(addAverage)
-    return Math.round((stockKg / 40.0 * average + addCost) / ((stockKg + addKg) / 40.0))
+    return Math.round((stockKg / Fmt.KG_PER_MUNN * average + addCost) / ((stockKg + addKg) / Fmt.KG_PER_MUNN))
 }
 
 enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
@@ -195,7 +195,7 @@ data class Pickup(
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null
-    val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val bill: Long get() = priceOf(kg, ratePerMunn)
     /** Cash given on the spot. */
     val cashPaid: Long get() = if (paidCash) bill else (paidPart ?: 0L).coerceIn(0L, bill)
     /** The rest of the bill: cut from the advance, or owed. */
@@ -261,7 +261,7 @@ data class TruckDrop(
     /** Paid against this drop so far. */
     val paid: Long = 0,
 ) {
-    val amount: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    val amount: Long get() = priceOf(kg, ratePerMunn)
     val status: EntryStatus get() = when {
         paid <= 0 -> EntryStatus.Unpaid
         paid < amount -> EntryStatus.PartPaid
@@ -291,7 +291,7 @@ data class Truck(
 ) {
     val slipPhotos: Int get() = photos.size
     val sale get() = drops.sumOf { it.amount }
-    val sawdustCost get() = Math.round(kg / 40.0 * avgCostPerMunn)
+    val sawdustCost get() = priceOf(kg, avgCostPerMunn)
     val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }
     val profit get() = sale - sawdustCost - costs
 }
@@ -480,3 +480,6 @@ data class Change(
     val to: String? = null,
     val reason: String? = null,
 )
+
+/** What [kg] is worth at a price per munn, to the nearest rupee. The one rule for bills, wages, sales and stock value. */
+fun priceOf(kg: Double, perMunn: Long, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long = Math.round(kg / kgPerMunn * perMunn)

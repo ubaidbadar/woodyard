@@ -1,5 +1,8 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.components.MoneyInput
+import app.woodyard.data.WagesDraft
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
@@ -171,7 +174,7 @@ fun PayWagesScreen(personId: String) {
         },
         onSubmit = {
             val fromAdvance = if (data.bool("useAdvance")) data.number("fromAdvance").toLong() else 0
-            repo.payWages(app.woodyard.data.WagesDraft(data.string("personId"), fromAdvance, data.number("cash").toLong()))
+            repo.payWages(WagesDraft(data.string("personId"), fromAdvance, data.number("cash").toLong()))
             router.back()
         },
     ) {
@@ -185,21 +188,21 @@ fun PayWagesScreen(personId: String) {
             if (p != null) {
                 Card(padding = PaddingValues(14.dp), spacing = 10.dp) {
                     InfoRow("Wages not settled", Fmt.rs(p.wagesDue))
-                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = app.woodyard.ui.theme.Wy.Primary700)
+                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = Wy.Primary700)
                     InfoRow("You owe him", Fmt.rs(p.owedByMe), bold = true)
                 }
                 val use = register<Boolean>("useAdvance")
                 SwitchRow("Cut from advance", use.value, use.onChange, subtitle = "Use his advance to pay the wages")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (use.value) app.woodyard.ui.components.MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
-                    app.woodyard.ui.components.MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
+                    if (use.value) MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
+                    MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
                 }
                 val v = form.read("fromAdvance", "cash")
                 val cut = if (use.value) v.number("fromAdvance").toLong() else 0
                 val cash = v.number("cash").toLong()
                 Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
                     InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
-                    InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = app.woodyard.ui.theme.Wy.Primary700, bold = true)
+                    InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = Wy.Primary700, bold = true)
                 }
             }
         }

@@ -1,5 +1,6 @@
 package app.woodyard.app
 
+import app.woodyard.data.model.Business
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -36,7 +37,7 @@ val LocalAccess = compositionLocalOf { Access.Owner }
 
 /** Reads the open business's role and this login's staff document once, for the whole app. */
 @Composable
-fun ProvideAccess(business: app.woodyard.data.model.Business?, content: @Composable () -> Unit) {
+fun ProvideAccess(business: Business?, content: @Composable () -> Unit) {
     val repo = useRepo()
     val access = when {
         business == null || business.role == Role.Owner -> Access.Owner

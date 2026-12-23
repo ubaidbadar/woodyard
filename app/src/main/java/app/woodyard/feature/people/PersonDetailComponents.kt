@@ -3,7 +3,6 @@ package app.woodyard.feature.people
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.TopBar
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable

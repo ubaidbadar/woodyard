@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.Query
+import app.woodyard.app.LocalAccess
 import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
 import app.woodyard.ui.components.SkeletonBanner
@@ -70,8 +72,8 @@ fun StaffHomeScreen() {
     val router = LocalRouter.current
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
         HomeHeader {
-            Tag(app.woodyard.app.LocalAccess.current.role.label, Tones.Off.copy(fg = Wy.Nav))
-            app.woodyard.ui.components.IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
+            Tag(LocalAccess.current.role.label, Tones.Off.copy(fg = Wy.Nav))
+            IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             StaffOverview()
@@ -133,7 +135,7 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
 
 /** Today's entries in the assistant's warehouse, shown as weight not money. */
 @Composable
-private fun StaffToday(warehouse: Warehouse?, entries: app.woodyard.data.Query<List<Entry>>) {
+private fun StaffToday(warehouse: Warehouse?, entries: Query<List<Entry>>) {
     val router = LocalRouter.current
     SectionHeader("Today, ${warehouse?.city.orEmpty()}", action = "All entries") { router.push(Route.DayBook) }
     QueryView(entries) { all ->

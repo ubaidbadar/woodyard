@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import app.woodyard.data.Query
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Shape
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.Notices
 import androidx.compose.foundation.background
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,7 +78,7 @@ fun IconCircle(
     size: Dp = 36.dp,
     iconSize: Dp = 18.dp,
     stroke: Float = 2f,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    shape: Shape = CircleShape,
 ) {
     Box(Modifier.size(size).clip(shape).background(tone.bg), contentAlignment = Alignment.Center) {
         WyIcon(icon, iconSize, tone.fg, stroke)
@@ -168,7 +170,7 @@ fun ListRow(
     last: Boolean = false,
     onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-    titleStyle: androidx.compose.ui.text.TextStyle = ts(15, 600),
+    titleStyle: TextStyle = ts(15, 600),
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
     /** Small thing right after the title, like a "Default" tag. */
@@ -266,7 +268,7 @@ fun EmptyState(
 /** Shows [Query] states the same way everywhere: a skeleton while loading (grey rows unless the screen passes its own shape), a red box on error. */
 @Composable
 fun <T> QueryView(
-    query: app.woodyard.data.Query<T>,
+    query: Query<T>,
     modifier: Modifier = Modifier,
     loading: @Composable () -> Unit = { SkeletonList(3, modifier) }, // see Skeleton.kt
     content: @Composable (T) -> Unit,

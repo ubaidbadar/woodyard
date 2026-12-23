@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -33,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -156,7 +156,7 @@ private fun NavItem(tab: MainTab, index: Int, active: Boolean, position: State<F
     Layout(
         modifier = Modifier.clip(Pill).press(onClick = onClick).semantics {
             selected = active
-            role = androidx.compose.ui.semantics.Role.Tab
+            role = Role.Tab
             contentDescription = label
         },
         content = {
@@ -215,7 +215,7 @@ private fun PlusButton(onClick: () -> Unit) {
             .clip(CircleShape)
             .background(Wy.Primary)
             .press(onClick = onClick)
-            .semantics { contentDescription = tr("New entry"); role = androidx.compose.ui.semantics.Role.Button },
+            .semantics { contentDescription = tr("New entry"); role = Role.Button },
         contentAlignment = Alignment.Center,
     ) { WyIcon(WyIcons.Plus, 30.dp, Color.White, 2.8f) }
 }

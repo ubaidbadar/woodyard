@@ -1,5 +1,6 @@
 package app.woodyard.ui.form
 
+import app.woodyard.data.UserError
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.focus.focusProperties
@@ -45,7 +46,6 @@ class FormState(private val defaults: Map<String, Any?>, internal val requiredNa
     val errors = mutableStateMapOf<String, String>()
     var status by mutableStateOf(FormStatus())
         internal set
-    val isDirty: Boolean get() = defaults.any { (k, v) -> watch<Any?>(k) != v }
 
     @Suppress("UNCHECKED_CAST")
     fun <T> register(name: String): Field<T> =
@@ -89,7 +89,6 @@ class SubmitScope internal constructor(
     val data: FormValues,
     private val form: FormState,
 ) {
-    fun onProgress(message: String) { form.status = FormStatus(loading = true, message = message) }
     fun onSuccess(message: String? = null) { form.status = FormStatus(message = message) }
     fun onError(error: Throwable) { form.status = FormStatus(error = formErrorMessage(error)) }
     fun onError(message: String) { form.status = FormStatus(error = message) }
@@ -157,7 +156,7 @@ fun Form(
                 if (form.status.loading) form.status = FormStatus()
             } catch (e: Throwable) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
-                val field = (e as? app.woodyard.data.UserError)?.field
+                val field = (e as? UserError)?.field
                 if (field != null) tools.setError(field, e.message.orEmpty()) else tools.onError(e)
             }
         }

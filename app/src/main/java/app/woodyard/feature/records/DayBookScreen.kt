@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import androidx.compose.ui.text.style.TextAlign
+import app.woodyard.ui.components.RoundArrow
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,10 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -42,13 +40,11 @@ import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
-import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -71,12 +67,9 @@ fun DayBookScreen() {
     ) {
         DayEntries(day, entries) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(WyIcons.Back, "Previous day", { day = day.minusDays(1) }, Modifier.clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp)
-                Text(Fmt.dayTitle(day), Modifier.weight(1f), style = ts(16, 600), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                IconButton(
-                    WyIcons.Back, "Next day", { if (day < LocalDate.now()) day = day.plusDays(1) },
-                    Modifier.rotate(180f).clip(CircleShape).background(Wy.Card), Wy.Text, 20.dp,
-                )
+                RoundArrow("Previous day", forward = false, background = Wy.Card) { day = day.minusDays(1) }
+                Text(Fmt.dayTitle(day), Modifier.weight(1f), style = ts(16, 600), textAlign = TextAlign.Center)
+                RoundArrow("Next day", forward = true, enabled = day < LocalDate.now(), background = Wy.Card) { day = day.plusDays(1) }
             }
             CashBanner(day)
         }

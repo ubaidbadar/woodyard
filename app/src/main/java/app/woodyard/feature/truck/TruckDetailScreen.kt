@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.TruckDraft
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
@@ -108,7 +109,7 @@ fun TruckDetailScreen(truckId: String) {
     }
 }
 
-private fun Truck.asDraft() = app.woodyard.data.TruckDraft(
+private fun Truck.asDraft() = TruckDraft(
     warehouseId, number, driver, ownerId, kg, drops, loadingLabour, rent, rentBy, otherCosts, emptyList(), date,
 )
 

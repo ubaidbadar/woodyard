@@ -34,8 +34,5 @@ object WyMotion {
     const val FadeIn = 180
     const val FadeOut = 140
     const val Enter = 240
-    const val Exit = 200
-    const val EnterOpacity = 200
-    const val ExitOpacity = 150
     const val Pulse = 900
 }

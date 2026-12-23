@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -207,7 +208,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
         last = last,
         titleLines = 2,
-        titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else it },
+        titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
@@ -253,7 +254,7 @@ private fun LedgerActions(p: Person) {
             }
             PersonType.Workshop -> {
                 if (can(Permission.AddStockIn)) ChipButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }) // this workshop is already chosen on the pick-ups
-                if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = app.woodyard.ui.components.ButtonSize.Hero)
+                if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = ButtonSize.Hero)
             }
             PersonType.Buyer -> {
                 if (can(Permission.SendTrucks)) ChipButton("+ Truck", { router.push(Route.SendTruck()) })

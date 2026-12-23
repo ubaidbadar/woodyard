@@ -14,7 +14,6 @@ class ShowTools internal constructor(initial: Boolean) {
         private set
     val show: () -> Unit = { state = true }
     val hide: () -> Unit = { state = false }
-    val toggle: () -> Unit = { state = !state }
 }
 
 @Composable

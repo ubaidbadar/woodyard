@@ -82,7 +82,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import app.woodyard.platform.PhotoFiles
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -283,7 +282,7 @@ class FirestoreBusinessRepository(
                     ?: return@mapNotNull null
                 val kg = (doc.get("pickups") as? List<*>).orEmpty().sumOf { pickup ->
                     val fields = pickup as? Map<*, *>
-                    if (fields?.get("workshopId") == workshopId) (fields?.get("kg") as? Number)?.toDouble() ?: 0.0 else 0.0
+                    if (fields?.get("workshopId") == workshopId) (fields["kg"] as? Number)?.toDouble() ?: 0.0 else 0.0
                 }
                 WorkshopPurchase(date, kg, doc.getString("status") == EntryStatus.Cancelled.name)
             }
@@ -389,8 +388,8 @@ class FirestoreBusinessRepository(
             val d = row.document
             val e = row.entry
             val kind = when (e.kind) {
-                app.woodyard.data.model.EntryKind.Truck -> SlipKind.Weighbridge
-                app.woodyard.data.model.EntryKind.StockIn -> SlipKind.StockIn
+                EntryKind.Truck -> SlipKind.Weighbridge
+                EntryKind.StockIn -> SlipKind.StockIn
                 else -> SlipKind.Receipt
             }
             (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().map { Slip(it, kind, titles[e.id] ?: e.title, e.date, it) }
@@ -569,7 +568,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
-        val kgPerMunn = auth.business.value?.kgPerMunn ?: 40.0
+        val kgPerMunn = auth.business.value?.kgPerMunn ?: Fmt.KG_PER_MUNN
         val known = peopleById()
         val into = warehouse(draft.warehouseId)
         val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into) { col("people").document().id }

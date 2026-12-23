@@ -34,7 +34,3 @@ fun List<Person>.ordered(sort: WorkshopSort): List<Person> = when (sort) {
     WorkshopSort.MostAdvance -> sortedWith(compareByDescending<Person> { it.balance }.thenBy { it.name.lowercase() })
     WorkshopSort.MostOwed -> sortedWith(compareBy<Person> { it.balance }.thenBy { it.name.lowercase() })
 }
-
-/** What the list shows: balance chip, then cities, then the order. Search is applied before this. */
-fun List<Person>.workshopView(balance: BalanceFilter, cities: Collection<String>, sort: WorkshopSort): List<Person> =
-    filter { it.matches(balance) }.inCities(cities).ordered(sort)

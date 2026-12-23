@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.components.Notice
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.LocalAccess
@@ -73,8 +76,8 @@ fun DropSheet(
                 if (seeRates) {
                     val amount = Math.round(form.read("munn", "rate").let { it.number("munn") * it.number("rate") })
                     InfoRow("Amount", Fmt.rs(amount), bold = true)
-                } else app.woodyard.ui.components.Notice("Price is set by the owner.", "You only type the weight.", icon = app.woodyard.ui.icons.WyIcons.Lock)
-                Text("Free on truck: ${Fmt.munn(left)}", style = app.woodyard.ui.theme.WyType.Muted)
+                } else Notice("Price is set by the owner.", "You only type the weight.", icon = WyIcons.Lock)
+                Text("Free on truck: ${Fmt.munn(left)}", style = WyType.Muted)
                 PrimaryButton(if (drop == null) "Add buyer" else "Save", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
                 if (drop != null) DangerButton("Remove this buyer", { onRemove(); onClose() }, Modifier.fillMaxWidth())
             }

@@ -3,7 +3,6 @@ package app.woodyard.platform
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.pdf.PdfDocument
-import android.text.StaticLayout
 import android.text.TextPaint
 import app.woodyard.data.export.CellTone
 import app.woodyard.data.export.Report
