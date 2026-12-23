@@ -18,11 +18,11 @@ import app.woodyard.ui.form.FormValues
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
-/** Default values for [WeightFields]: `mapOf(...) + weightDefaults()`. */
-fun weightDefaults(kg: Double? = null, unit: WeightUnit = WeightUnit.Munn): Map<String, Any?> = mapOf(
+/** Default values for [WeightFields]: `mapOf(...) + weightDefaults()`. Kg is chosen first; the others are one tap away. */
+fun weightDefaults(kg: Double? = null, unit: WeightUnit = WeightUnit.Kg): Map<String, Any?> = mapOf(
     "unit" to unit,
-    "munn" to (kg?.let { Fmt.num(it / Fmt.KG_PER_MUNN).replace(",", "") } ?: ""),
-    "kg" to "",
+    "munn" to "",
+    "kg" to (kg?.let { Fmt.num(it).replace(",", "") } ?: ""),
 )
 
 /** The weight typed in [WeightFields], in kg. "120 munn + 30 kg" = 4,830 kg. */

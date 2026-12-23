@@ -99,7 +99,7 @@ class NewOwnerFlowTest {
             tap("Choose labourers"); see("Bashir"); gone("Done")
             // The pick-up is already open: choose the workshop and type the weight in place.
             tap("Choose"); see("New workshop"); tap("Ali Workshop")
-            type("Munn", "100"); shot("pickup")
+            type("Kg", "4000"); shot("pickup")
             tap("Save"); see("Saved")
             assertEquals(50_000L - 40_000L, person("Ali Workshop").balance) // advance minus the Rs 40,000 bill
 

@@ -78,7 +78,7 @@ class StockInPickersTest {
             tap("Add workshop")
             gone("Add workshop")
             see("Ali Workshop")
-            type("Munn", "10")
+            type("Kg", "400")
             shot("workshop-chosen")
         }
         val people = runBlocking { repo.people().first() }
