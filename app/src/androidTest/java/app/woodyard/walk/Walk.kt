@@ -115,7 +115,9 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
             val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
             t.runOnUiThread { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
-            if (layouts.any { it.hasVisualOverflow }) { shot("FAIL-fits"); throw AssertionError("'$text' is cut off.") }
+            // The one-line width the words need, against the width they got (hasVisualOverflow is also true for rounding).
+            val needs = layouts.maxOfOrNull { it.multiParagraph.intrinsics.maxIntrinsicWidth } ?: 0f
+            if (needs > node.size.width + 1f) { shot("FAIL-fits"); throw AssertionError("'$text' is cut off: needs $needs px, has ${node.size.width}.") }
         }
     }
 
