@@ -957,4 +957,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "all cities" to "تمام شہر",
     "+ Add city" to "+ شہر شامل کریں",
     "The new name shows on every person, workshop and warehouse there." to "نیا نام وہاں کے ہر شخص، ورکشاپ اور گودام پر آ جائے گا۔",
+    "person" to "شخص",
+    "people" to "لوگ",
+    "Workshop name, phone or city" to "آرے کا نام، فون یا شہر",
 )

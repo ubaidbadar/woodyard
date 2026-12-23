@@ -122,8 +122,8 @@ private fun FormScope.CityRows(cities: List<City>, chosen: String, onPick: (Stri
 }
 
 /** "3 workshops · 1 person", or "". */
-internal fun uses(c: City) = listOfNotNull(
-    c.workshops.takeIf { it > 0 }?.let { tr("$it workshop" + if (it > 1) "s" else "") },
-    c.people.takeIf { it > 0 }?.let { tr("$it " + if (it > 1) "people" else "person") },
-    c.warehouses.takeIf { it > 0 }?.let { tr("$it warehouse" + if (it > 1) "s" else "") },
-).joinToString(" · ")
+internal fun uses(c: City) = listOf(
+    c.workshops to if (c.workshops == 1) "workshop" else "workshops",
+    c.people to if (c.people == 1) "person" else "people",
+    c.warehouses to if (c.warehouses == 1) "warehouse" else "warehouses",
+).filter { it.first > 0 }.joinToString(" · ") { (n, word) -> "$n ${tr(word)}" }
