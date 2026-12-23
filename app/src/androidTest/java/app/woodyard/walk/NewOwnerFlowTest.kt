@@ -65,7 +65,7 @@ class NewOwnerFlowTest {
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()
             t.onNodeWithText("Log out").assertIsDisplayed()
-            type("Business name", "Test Traders"); type("City", "Lahore"); type("Office address", "12 Timber Market")
+            type("Business name", "Test Traders"); pickCity("Lahore"); type("Office address", "12 Timber Market")
             shot("setup"); tap("Next")
             see("Who works for you?"); tap("Skip")
             see("Where do you keep the sawdust?"); type("Warehouse name", "Main warehouse"); shot("setup-warehouse"); tap("Next")
@@ -73,7 +73,7 @@ class NewOwnerFlowTest {
 
             fun addPerson(name: String, type: String?, city: String, extra: () -> Unit = {}) {
                 go(Route.Home); open(if (type == null) Route.WorkshopForm() else Route.PersonForm())
-                type("Name", name); if (type != null) tap(type); pickCity(city); extra()
+                type(if (type == null) "Workshop name (English)" else "Name", name); if (type != null) tap(type); pickCity(city); extra()
                 shot("person-$name"); tap("Save")
                 ui.saved({ "person $name (people now: ${runBlocking { repo.people().first() }.map { "'${it.name}' ${it.type}" }})" }) {
                     runBlocking { repo.people().first() }.any { it.name == name }

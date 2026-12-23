@@ -23,7 +23,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
+import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
+import app.woodyard.feature.common.FirstCityField
 import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.model.Business
 import app.woodyard.data.useLive
@@ -155,7 +157,7 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
 
 private val setupSchema = schema {
     required("name", "Type the business name.")
-    required("city", "Type the city.")
+    rule("city") { v -> "Choose the city".takeIf { v.get<Names>("city").isBlank } }
 }
 
 /** Setup step 1, with the same questions as the web. A new owner lands here; staff without a business of their own come from the picker. */
@@ -166,11 +168,11 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
     val phone = auth.session.collectAsState().value?.phone.orEmpty()
     var preparingLogo by remember { mutableStateOf(false) }
     Form(
-        defaultValues = mapOf("name" to "", "phone" to phone, "city" to "", "address" to "", "logo" to null),
+        defaultValues = mapOf("name" to "", "phone" to phone, "city" to Names(), "address" to "", "logo" to null),
         schema = setupSchema,
         onSubmit = {
             if (preparingLogo) return@Form
-            auth.createBusiness(NewBusiness(data.string("name"), data.string("city"), data.string("address"), data.string("phone"), data.get("logo")))
+            auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), data.string("phone"), data.get("logo")))
             // Home asks for labourers, warehouses and workshops next (SetupScreen).
             router.reset(Route.Home)
         },
@@ -185,7 +187,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             TextInput(register("name"), "Business name")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
-                TextInput(register("city"), "City", Modifier.weight(1f))
+                FirstCityField(register("city"), Modifier.weight(1f))
             }
             TextInput(register("address"), "Office address", placeholder = "Street, area, city")
             AuthError(this@Form)

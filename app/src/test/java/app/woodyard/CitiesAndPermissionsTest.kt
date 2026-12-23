@@ -1,7 +1,8 @@
 package app.woodyard
 
 import app.woodyard.data.UserError
-import app.woodyard.data.checkNewCity
+import app.woodyard.data.Names
+import app.woodyard.data.checkCity
 import app.woodyard.data.cityList
 import app.woodyard.data.inCities
 import app.woodyard.data.model.City
@@ -20,28 +21,36 @@ class CitiesAndPermissionsTest {
         Person("w2", "Hamid Furniture", PersonType.Workshop, "faisalabad "),
         Person("b1", "Bashir", PersonType.Labourer, "Lahore"),
     )
+    private val saved = listOf(
+        City("lahore", Names("Lahore", "لاہور")), City("faisalabad", Names("Faisalabad")), City("multan", Names("Multan"), hidden = true),
+    )
     private val warehouses = listOf(Warehouse("l", "Lahore warehouse", "Lahore", 0.0))
 
     @Test fun listHasSavedAndUsedCitiesWithCounts() {
-        val list = cityList(listOf(City("c1", "Faisalabad"), City("c2", "Multan", hidden = true)), people, warehouses)
+        val list = cityList(saved, people, warehouses)
         assertEquals(listOf("Faisalabad", "Lahore", "Multan"), list.map { it.name })
         val lahore = list.first { it.name == "Lahore" }
         assertEquals(Triple(1, 1, 1), Triple(lahore.workshops, lahore.people, lahore.warehouses))
-        assertNull(lahore.id)
-        assertEquals(1, list.first { it.name == "Faisalabad" }.workshops) // case and spaces ignored
+        assertEquals(1, list.first { it.name == "Faisalabad" }.workshops)
+        assertEquals(0, list.first { it.name == "Multan" }.inUse)
     }
 
     @Test(expected = UserError::class) fun sameCityTwiceIsRefused() {
-        checkNewCity(" lahore", cityList(emptyList(), people, warehouses))
+        checkCity(Names(" lahore"), saved)
+    }
+
+    @Test(expected = UserError::class) fun sameCityInUrduIsRefused() {
+        // Typed with an Arabic keyboard's letters.
+        checkCity(Names(ur = "لاهور"), saved)
     }
 
     @Test fun hiddenCityComesBack() {
-        val same = checkNewCity("Multan", listOf(City("c2", "Multan", hidden = true)))
-        assertEquals("c2", same?.id)
+        assertEquals("multan", checkCity(Names("Multan"), saved)?.id)
+        assertNull(checkCity(Names("Kasur"), saved))
     }
 
     @Test fun staffSeeOnlyTheirCities() {
-        assertEquals(listOf("w1", "b1"), people.inCities(listOf("Lahore")).map { it.id })
+        assertEquals(listOf("w1", "b1"), people.inCities(listOf("lahore")).map { it.id })
         assertEquals(3, people.inCities(emptyList()).size)
     }
 

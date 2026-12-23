@@ -7,9 +7,13 @@ import app.woodyard.data.ONE_BUSINESS
 import app.woodyard.data.NewBusiness
 import app.woodyard.data.AuthRepository
 import app.woodyard.data.BusinessRepository
-import app.woodyard.data.checkNewCity
+import androidx.compose.runtime.snapshotFlow
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.Language
+import app.woodyard.data.Names
+import app.woodyard.data.checkCity
+import app.woodyard.data.placed
 import app.woodyard.data.cityList
-import app.woodyard.data.sameCity
 import app.woodyard.data.model.kgShare
 import app.woodyard.data.model.City
 import app.woodyard.data.ExpenseDraft
@@ -174,12 +178,12 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun createBusiness(details: NewBusiness) {
         delay(latency)
         if (_businesses.value.hasOwnBusiness()) throw UserError(ONE_BUSINESS)
-        val city = details.city.trim()
-        val b = Business(id(), details.name.trim(), Role.Owner, "Owner · $city", logoPhotoId = details.logoPhotoId)
+        val city = City(cityKey(details.city), details.city.tidy())
+        val b = Business(id(), details.name.trim(), Role.Owner, "", logoPhotoId = details.logoPhotoId, cityId = city.id)
         _businesses.update { it + b }
         contact.value = details.phone.trim() to details.officeAddress.trim()
         _warehouses.value = emptyList()
-        _cities.value = listOf(City(id(), city))
+        _cities.value = listOf(city)
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
         _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap(); _stockIns.value = emptyList()
         cash = 0; cashMoves.clear()
@@ -202,7 +206,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _types = MutableStateFlow(SampleData.expenseTypes)
     private val _units = MutableStateFlow(SampleData.units)
     private val _staff = MutableStateFlow(SampleData.staff)
-    private val _cities = MutableStateFlow<List<City>>(emptyList())
+    private val _cities = MutableStateFlow(SampleData.cities)
     private val _changes = MutableStateFlow(SampleData.changes)
     private val _settings = MutableStateFlow(AppSettings())
     private val _waiting = MutableStateFlow(emptyList<WaitingEntry>())
@@ -254,9 +258,18 @@ class SampleRepository : AuthRepository, BusinessRepository {
         if (role != null) _business.update { it?.copy(role = role) }
     }
 
-    override fun warehouses(): Flow<List<Warehouse>> = _warehouses
-    override fun people(): Flow<List<Person>> = _people
-    override fun person(id: String): Flow<Person?> = _people.map { list -> list.firstOrNull { it.id == id } }
+    private val language = snapshotFlow { AppLanguage.current == Language.Urdu }
+    /** Sample ids are the folded name, which is also what `Person(..., city = "Lahore")` gets by itself. */
+    private fun cityKey(names: Names) = Names.fold(names.en.ifBlank { names.ur })
+    override fun warehouses(): Flow<List<Warehouse>> = combine(_warehouses, _cities, language) { list, cities, urdu ->
+        val names = cities.associate { it.id to it.names }
+        list.map { it.placed(names, urdu) }
+    }
+    override fun people(): Flow<List<Person>> = combine(_people, _cities, language) { list, cities, urdu ->
+        val names = cities.associate { it.id to it.names }
+        list.map { it.placed(names, urdu) }
+    }
+    override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
 
     override fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals> =
@@ -379,13 +392,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
         )
     }
     private fun changePerson(id: String, f: (Person) -> Person) = _people.update { list -> list.map { if (it.id == id) f(it) else it } }
-    private fun warehouse(id: String) = _warehouses.value.first { it.id == id }
-    private fun findPerson(id: String?) = _people.value.firstOrNull { it.id == id }
+    private fun cityNames() = _cities.value.associate { it.id to it.names }
+    private fun placedPeople() = cityNames().let { names -> _people.value.map { it.placed(names, AppLanguage.urdu) } }
+    private fun warehouse(id: String) = _warehouses.value.first { it.id == id }.placed(cityNames(), AppLanguage.urdu)
+    private fun findPerson(id: String?) = placedPeople().firstOrNull { it.id == id }
 
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
         val into = warehouse(draft.warehouseId)
-        val (resolved, sellers) = app.woodyard.data.Postings.resolveSellers(draft, _people.value, into.city) { id() }
+        val (resolved, sellers) = app.woodyard.data.Postings.resolveSellers(draft, _people.value, into) { id() }
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
         val posting = app.woodyard.data.Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, 40.0)
         _people.update { it + sellers }
@@ -479,8 +494,8 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         delay(latency)
-        if (person.name.isBlank()) throw UserError("Type a name.", "name")
-        app.woodyard.data.Postings.checkDuplicate(person, _people.value)
+        if (person.names.isBlank) throw UserError("Type a name.", "name")
+        app.woodyard.data.Postings.checkDuplicate(person, placedPeople())
         val saved = person.copy(
             id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
             extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
@@ -569,9 +584,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val id = idOf(login)
         val user = id.authEmail
         if (user in accounts) throw UserError("Someone already uses this phone or email.", "login")
-        val names = _warehouses.value.filter { it.id in warehouseIds }.joinToString { it.name }
-        val where = if (warehouseIds.size == 1) "$names warehouse" else names.ifBlank { "No warehouse" }
-        _staff.update { it + StaffMember(id(), name.trim(), id.display, role, where, warehouseIds = warehouseIds, permissions = permissions) }
+        _staff.update { it + StaffMember(id(), name.trim(), id.display, role, warehouseIds = warehouseIds, permissions = permissions) }
         accounts[user] = password
     }
 
@@ -581,37 +594,27 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun setStaffScope(staffId: String, warehouseIds: List<String>?, cities: List<String>?) =
         _staff.update { list ->
             list.map { m ->
-                if (m.id != staffId) m else {
-                    val ids = warehouseIds ?: m.warehouseIds
-                    val names = _warehouses.value.filter { it.id in ids }.joinToString { it.city }
-                    m.copy(warehouseIds = ids, cities = cities ?: m.cities, warehouses = if (ids.size == 1) "$names warehouse" else names)
-                }
+                if (m.id == staffId) m.copy(warehouseIds = warehouseIds ?: m.warehouseIds, cities = cities ?: m.cities) else m
             }
         }
 
-    override suspend fun addCity(name: String): String {
+    override suspend fun addCity(names: Names): String {
         delay(latency)
-        val same = checkNewCity(name, cities().first())
-        val clean = name.trim()
-        _cities.update { list ->
-            if (same != null) list.filterNot { sameCity(it.name, clean) } + same.copy(id = same.id ?: id(), hidden = false)
-            else list + City(id(), clean)
-        }
-        return same?.name ?: clean
+        val same = checkCity(names, _cities.value)
+        val city = same?.copy(hidden = false, names = Names(same.names.en.ifBlank { names.en }, same.names.ur.ifBlank { names.ur }))
+            ?: City(cityKey(names), names.tidy())
+        _cities.update { list -> list.filterNot { it.id == city.id } + city }
+        return city.id
     }
 
-    override suspend fun renameCity(city: City, name: String) {
+    override suspend fun renameCity(city: City, names: Names) {
         delay(latency)
-        val clean = name.trim()
-        if (clean.length < 2) throw UserError("Type the city name.", "name")
-        if (cities().first().any { !sameCity(it.name, city.name) && sameCity(it.name, clean) }) throw UserError("You already have this city.", "name")
-        _cities.update { list -> list.filterNot { sameCity(it.name, city.name) } + City(city.id ?: id(), clean, city.hidden) }
-        _people.update { list -> list.map { if (sameCity(it.city, city.name)) it.copy(city = clean) else it } }
-        _warehouses.update { list -> list.map { if (sameCity(it.city, city.name)) it.copy(city = clean) else it } }
+        checkCity(names, _cities.value, except = city.id)
+        _cities.update { list -> list.map { if (it.id == city.id) it.copy(names = names.tidy()) else it } }
     }
 
     override suspend fun setCityHidden(city: City, hidden: Boolean) =
-        _cities.update { list -> list.filterNot { sameCity(it.name, city.name) } + City(city.id ?: id(), city.name, hidden) }
+        _cities.update { list -> list.map { if (it.id == city.id) it.copy(hidden = hidden) else it } }
 
     override suspend fun setPermission(staffId: String, permission: Permission, on: Boolean) =
         _staff.update { list -> list.map { if (it.id == staffId) it.copy(permissions = if (on) it.permissions + permission else it.permissions - permission) else it } }

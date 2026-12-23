@@ -56,7 +56,7 @@ private fun BusinessLink() {
     Card {
         ListRow(
             current.name,
-            subtitle = if (several) "Switch business" else current.detail.ifBlank { null },
+            subtitle = if (several) "Switch business" else current.detail.ifBlank { current.role.label },
             last = true,
             onClick = open,
             leading = { BusinessAvatar(current, 38.dp) },

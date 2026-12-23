@@ -86,7 +86,7 @@ private class SetupItem(val name: String, val detail: String, val edit: Route)
 fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    val city = useAuth().business.collectAsState().value?.city.orEmpty()
+    val city = useAuth().business.collectAsState().value?.cityId.orEmpty()
     // Opens on the last step that has something in it.
     var index by rememberSaveable {
         mutableStateOf(when {
@@ -119,7 +119,7 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
         fun move(change: () -> Unit) { form.reset(); change() }
         SystemBackHandler(index > 0) { move { index-- } }
         val items = setupItems(step)
-        val typed = watch<String>("name").isNotBlank()
+        val typed = watch<String>("name").isNotBlank() || watch<String>("urdu").isNotBlank()
         AuthFrame(
             step.title, step.hint,
             onBack = if (index > 0) ({ move { index-- } }) else null,
@@ -149,7 +149,7 @@ private suspend fun BusinessRepository.add(step: SetupStep, data: FormValues) {
         SetupStep.Labourers -> addQuickPerson(PersonType.Labourer, data)
         SetupStep.Workshops -> addQuickPerson(PersonType.Workshop, data)
         SetupStep.Warehouses -> saveWarehouse(
-            Warehouse("", data.string("name"), data.string("city"), 0.0, inCharge = data.string("inCharge").ifBlank { null }),
+            Warehouse("", data.string("name"), "", 0.0, cityId = data.string("city"), inCharge = data.string("inCharge").ifBlank { null }),
             data.number("stock") * Fmt.KG_PER_MUNN,
         )
     }

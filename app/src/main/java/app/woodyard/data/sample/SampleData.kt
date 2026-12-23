@@ -1,10 +1,13 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.Names
 import app.woodyard.data.StockInRecord
+import app.woodyard.data.completeCity
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
+import app.woodyard.data.model.City
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
@@ -40,6 +43,9 @@ internal object SampleData {
         Business("b2", "Rehan and Sons Wood", Role.Assistant, "Staff · Faisalabad warehouse"),
     )
 
+    /** Their ids are the folded names, as every sample record gets by itself. */
+    val cities = listOf("Lahore", "Faisalabad", "Gujranwala", "Kasur", "Multan", "Sheikhupura").map { City(Names.fold(it), completeCity(Names(it))) }
+
     val warehouses = listOf(
         Warehouse("lahore", "Lahore warehouse", "Lahore", 1200 * M, "Shahdara", "Imran", 25_000, avgCostPerMunn = 365),
         Warehouse("faisalabad", "Faisalabad warehouse", "Faisalabad", 850 * M, "", "Tariq", 22_800, avgCostPerMunn = 360),
@@ -48,9 +54,9 @@ internal object SampleData {
 
     val people = listOf(
         Person("ali", "Ali Workshop", PersonType.Workshop, "Lahore", "Shahdara", "0300 1112233", balance = 37_737,
-            advanceGiven = 80_000, advanceUsed = 42_263, rate = "Rs 350 per munn"),
+            advanceGiven = 80_000, advanceUsed = 42_263, rate = "Rs 350 per munn", names = Names("Ali Workshop", "علی ورکشاپ")),
         Person("hamid", "Hamid Furniture", PersonType.Workshop, "Faisalabad", phone = "0301 2223344", balance = 3_200,
-            advanceGiven = 50_000, advanceUsed = 46_800, rate = "Rs 340 per munn"),
+            advanceGiven = 50_000, advanceUsed = 46_800, rate = "Rs 340 per munn", names = Names("Hamid Furniture", "حامد فرنیچر")),
         Person("rana", "Rana Furniture", PersonType.Workshop, "Faisalabad", balance = 12_000, advanceGiven = 40_000, advanceUsed = 28_000),
         Person("noor-ww", "Noor Wood Works", PersonType.Workshop, "Faisalabad"),
         Person("rahim", "Rahim Saw Mill", PersonType.Workshop, "Kasur", balance = -10_500, lastActivity = "bill, no advance left", rate = "Rs 350 per munn"),
@@ -161,9 +167,9 @@ internal object SampleData {
     )
 
     val staff = listOf(
-        StaffMember("me", "You", "0300 1234567", Role.Owner, "All warehouses · everything", isYou = true),
-        StaffMember("imran", "Imran", "0301 7654321", Role.Assistant, "Lahore warehouse", warehouseIds = listOf("lahore"), cities = listOf("Lahore")),
-        StaffMember("tariq", "Tariq", "0333 4455667", Role.Manager, "Faisalabad warehouse", warehouseIds = listOf("faisalabad")),
+        StaffMember("me", "You", "0300 1234567", Role.Owner, isYou = true),
+        StaffMember("imran", "Imran", "0301 7654321", Role.Assistant, warehouseIds = listOf("lahore"), cities = listOf("lahore")),
+        StaffMember("tariq", "Tariq", "0333 4455667", Role.Manager, warehouseIds = listOf("faisalabad")),
     )
 
     val waiting = listOf(

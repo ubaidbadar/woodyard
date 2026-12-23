@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.sp
 import app.woodyard.app.AppLanguage
 import app.woodyard.platform.JakartaSans
 import app.woodyard.platform.NastaliqUrdu
+import app.woodyard.util.hasUrdu
 
 /**
  * Shorthand for a text style: `ts(14, 600)` reads like the CSS in the design.
@@ -41,11 +42,6 @@ val CenteredLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeight
 /** Urdu lines are twice as tall as the letter size, as on the web; English names and numbers between them need less. */
 private const val URDU_LINE = 2f
 private const val LATIN_LINE = 1.5f
-
-private fun Char.isUrdu() = this in '\u0600'..'\u06FF' || this in '\u0750'..'\u077F' || this in '\uFB50'..'\uFDFF' || this in '\uFE70'..'\uFEFF'
-
-/** True when [text] has any Urdu letter in it. */
-fun hasUrdu(text: String) = text.any { it.isUrdu() }
 
 /**
  * The style that fits what is written, not the app's language. Urdu words always get Nastaliq and its tall line, also in

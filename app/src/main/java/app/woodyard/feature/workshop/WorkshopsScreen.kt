@@ -31,7 +31,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
-import app.woodyard.data.sameCity
 import app.woodyard.data.workshopCitySummaries
 import app.woodyard.data.useQuery
 import app.woodyard.navigation.LocalRouter
@@ -70,6 +69,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import app.woodyard.data.BalanceFilter
+import app.woodyard.data.WorkshopCitySummary
 import app.woodyard.data.WorkshopSort
 import app.woodyard.data.inCities
 import app.woodyard.data.matches
@@ -117,7 +117,7 @@ fun WorkshopsScreen() {
                 }
             }
             BalanceChips(balance) { balance = it }
-            WorkshopList(shown, balance, cities, anyFilter = text.isNotBlank() || balance != BalanceFilter.All || cities.isNotEmpty(),
+            WorkshopList(shown, balance, workshopCitySummaries(all).filter { it.id in cities }, anyFilter = text.isNotBlank() || balance != BalanceFilter.All || cities.isNotEmpty(),
                 onRemoveCity = { c -> cities = ArrayList(cities - c) },
                 onClear = { text = ""; balance = BalanceFilter.All; cities = ArrayList(); sort = WorkshopSort.Name })
         }
@@ -183,8 +183,8 @@ private fun FilterSheet(
     Sheet("Filters", onClose, gap = 16.dp, maxHeight = 640.dp) {
         if (counts.size > 1) FilterGroup("City", "Choose one or more") {
             counts.forEach { c ->
-                val on = cities.any { sameCity(it, c.name) }
-                Chip("${c.name}  ${c.count}", on, { onCities(if (on) cities.filterNot { sameCity(it, c.name) } else cities + c.name) })
+                val on = c.id in cities
+                Chip("${c.name}  ${c.count}", on, { onCities(if (on) cities - c.id else cities + c.id) })
             }
         }
         FilterGroup("Sort by", "Choose one") {
@@ -214,7 +214,7 @@ private fun FilterGroup(title: String, hint: String, chips: @Composable () -> Un
 private fun WorkshopList(
     list: List<Person>,
     balance: BalanceFilter,
-    cities: List<String>,
+    cities: List<WorkshopCitySummary>,
     anyFilter: Boolean,
     onRemoveCity: (String) -> Unit,
     onClear: () -> Unit,
@@ -223,7 +223,7 @@ private fun WorkshopList(
     Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         MoneyCards(list, balance)
         if (cities.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            cities.forEach { c -> Chip("$c  ×", true, { onRemoveCity(c) }) }
+            cities.forEach { c -> Chip("${c.name}  ×", true, { onRemoveCity(c.id) }) }
         }
         Text(Fmt.count(list.size, "workshop"), style = WyType.Muted)
         when {

@@ -1,6 +1,7 @@
 package app.woodyard.data.model
 
 import androidx.compose.runtime.Immutable
+import app.woodyard.data.Names
 import app.woodyard.ui.theme.Tone
 import app.woodyard.ui.theme.Tones
 import app.woodyard.util.Fmt
@@ -40,10 +41,9 @@ data class Business(
     val detail: String,
     val kgPerMunn: Double = 40.0,
     val logoPhotoId: String? = null,
-) {
-    /** The office city, for the owner: [detail] is "Owner · Lahore" for them. */
-    val city get() = if (role == Role.Owner) detail.substringAfter(" · ", "") else ""
-}
+    /** The owner's office city, already chosen in every new form; "" for staff. */
+    val cityId: String = "",
+)
 
 enum class PersonType(val label: String, val plural: String, private val toneOf: () -> Tone) {
     Workshop("Workshop", "Workshops", { Tones.Workshop }),
@@ -93,6 +93,11 @@ data class Person(
     val whatsapp: Boolean = true,
     val photo: String? = null,
     val cnicPhoto: String? = null,
+    /** What is saved. [name] and [city] are these in the chosen language (Names.kt). */
+    val names: Names = Names(name),
+    /** The saved city. Sample data and tests, which only give the name, get an id made from it. */
+    val cityId: String = Names.fold(city),
+    val cityNames: Names = Names.of(city),
 ) {
     val types get() = setOf(type) + extraTypes
 
@@ -136,6 +141,9 @@ data class Warehouse(
     /** Map pin as "lat,lng" ("" if none). */
     val pin: String = "",
     val photo: String? = null,
+    /** The saved city; [city] is its name in the chosen language (Names.kt). */
+    val cityId: String = Names.fold(city),
+    val cityNames: Names = Names.of(city),
 )
 
 /**
@@ -233,6 +241,7 @@ data class Entry(
     val refId: String? = null,
     /** Move stock: the warehouse it went to (same field as the web portal), so both warehouses list the move. */
     val toWarehouseId: String? = null,
+    val personIds: List<String> = emptyList(),
 ) {
     /** How this entry looks in [warehouseId]'s stock list: a move arrives there as plus stock. */
     fun seenFrom(warehouseId: String): Entry =
@@ -399,29 +408,27 @@ data class StaffMember(
     /** Phone or email the owner gave them to log in with. */
     val login: String,
     val role: Role,
-    val warehouses: String,
     val isYou: Boolean = false,
     val warehouseIds: List<String> = emptyList(),
     val permissions: Set<Permission> = Permission.defaultsFor(role),
-    /** Cities whose workshops and people they see; empty = all cities. */
+    /** Ids of the cities whose workshops and people they see; empty = all cities. */
     val cities: List<String> = emptyList(),
 ) {
     fun can(p: Permission) = role == Role.Owner || p in permissions
 }
 
-/**
- * One city of Settings › Cities (businesses/{bid}/cities/{id}: name, nameLower, hidden). Cities that
- * people or warehouses use but that have no document yet are listed too, with [id] null.
- */
+/** One city of Settings › Cities (businesses/{bid}/cities/{id}: name, urdu, nameLower, hidden), with how many use it. */
 @Immutable
 data class City(
-    val id: String?,
-    val name: String,
+    val id: String,
+    val names: Names,
     val hidden: Boolean = false,
     val workshops: Int = 0,
     val people: Int = 0,
     val warehouses: Int = 0,
 ) {
+    /** In the chosen language. */
+    val name get() = names.shown()
     val inUse get() = workshops + people + warehouses
 }
 

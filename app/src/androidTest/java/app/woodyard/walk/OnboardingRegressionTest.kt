@@ -1,5 +1,6 @@
 package app.woodyard.walk
 
+import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -401,7 +402,7 @@ class OnboardingRegressionTest {
             shot("warehouses")
             tap("Next")
             see("Which workshops do you buy from?")
-            type("Workshop name", "Ali Workshop")
+            type("Workshop name (English)", "Ali Workshop")
             type("Rate per munn", "400")
             type("Advance given now", "50000")
             tap("Add workshop")
@@ -411,10 +412,7 @@ class OnboardingRegressionTest {
             tap("Ali Workshop")
             see("Edit workshop")
             tap("Lahore")
-            tap("Add new city")
-            type("City name", "Kasur", touch = true)
-            tap("Add")
-            gone("Add new city")
+            searchCity("Kasur")
             see("Kasur")
             tap("More details (optional)")
             type("Owner name", "Ali", touch = true)
@@ -454,7 +452,7 @@ class OnboardingRegressionTest {
         val repo = SampleRepository()
         runBlocking {
             repo.signInWithGoogle("new")
-            repo.createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+            repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
         }
         t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.Home)) }
         with(Ui(t, "warehouse-needed")) {
@@ -561,12 +559,12 @@ class OnboardingRegressionTest {
     /** A new owner in the middle of setup: a business and one warehouse. */
     private suspend fun SampleRepository.newYard() {
         signInWithGoogle("new")
-        createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+        createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
         saveWarehouse(app.woodyard.data.model.Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
     }
 
     private fun Ui.officeDetails() {
-        type("City", "Lahore")
+        pickCity("Lahore")
         type("Office address", "12 Timber Market")
     }
 

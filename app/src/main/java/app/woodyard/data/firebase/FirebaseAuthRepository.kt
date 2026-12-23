@@ -157,14 +157,14 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             id, prefs.getString(KEY_BUSINESS_NAME, null).orEmpty(),
             runCatching { Role.valueOf(prefs.getString(KEY_BUSINESS_ROLE, null) ?: "") }.getOrDefault(Role.Assistant), "",
             kgPerMunn = prefs.getFloat(KEY_BUSINESS_KG, 40f).toDouble(),
-            logoPhotoId = prefs.getString(KEY_BUSINESS_LOGO, null),
+            logoPhotoId = prefs.getString(KEY_BUSINESS_LOGO, null), cityId = prefs.getString(KEY_BUSINESS_CITY, null).orEmpty(),
         )
     }
 
     private fun clearSavedBusiness() {
         prefs.edit {
             remove(KEY_BUSINESS); remove(KEY_BUSINESS_UID); remove(KEY_BUSINESS_NAME)
-            remove(KEY_BUSINESS_ROLE); remove(KEY_BUSINESS_KG); remove(KEY_BUSINESS_LOGO)
+            remove(KEY_BUSINESS_ROLE); remove(KEY_BUSINESS_KG); remove(KEY_BUSINESS_LOGO); remove(KEY_BUSINESS_CITY)
         }
     }
 
@@ -194,7 +194,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             putString(KEY_BUSINESS_UID, uid).putString(KEY_BUSINESS, b.id)
             putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
             putFloat(KEY_BUSINESS_KG, b.kgPerMunn.toFloat())
-            putString(KEY_BUSINESS_LOGO, b.logoPhotoId)
+            putString(KEY_BUSINESS_LOGO, b.logoPhotoId).putString(KEY_BUSINESS_CITY, b.cityId)
         }
     }
 
@@ -365,9 +365,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val profileData = Paths.user(u.uid).get(Source.SERVER).await().data
         if (profileData.businessList().hasOwnBusiness()) throw UserError(ONE_BUSINESS)
         val name = details.name.trim()
-        val city = details.city.trim()
         val logoPhotoId = details.logoPhotoId
-        val detail = "Owner · $city"
         val logo = logoPhotoId?.let { id ->
             withContext(Dispatchers.IO) { PhotoFiles.read(id) }
                 ?.takeIf { it.isNotEmpty() && it.size <= 700_000 }
@@ -378,7 +376,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val batch = Fire.db.batch()
         batch.set(ref, mapOf(
             "name" to name, "ownerUid" to u.uid, "kgPerMunn" to Fmt.KG_PER_MUNN,
-            "city" to city, "phone" to details.phone.trim(), "officeAddress" to details.officeAddress.trim(),
+            "cityId" to FIRST_CITY, "phone" to details.phone.trim(), "officeAddress" to details.officeAddress.trim(),
             "cash" to 0L, "entryCount" to 0L, "photoCount" to (if (logo == null) 0L else 1L), "settings" to emptyMap<String, Any>(),
             "logoPhotoId" to logoPhotoId, "onboardingSkipped" to false,
             "createdAt" to FieldValue.serverTimestamp(),
@@ -389,9 +387,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             "warehouseIds" to emptyList<String>(), "permissions" to emptyList<String>(),
         ))
         // The office city is ready to pick when the first warehouse is added next.
-        batch.set(ref.collection("cities").document(), mapOf(
-            "name" to city, "nameLower" to city.lowercase(), "hidden" to false, "createdAt" to FieldValue.serverTimestamp(),
-        ))
+        batch.set(ref.collection("cities").document(FIRST_CITY), details.city.fields() + mapOf("hidden" to false, "createdAt" to FieldValue.serverTimestamp()))
         Defaults.expenseTypes.forEachIndexed { i, (key, en, ur) ->
             batch.set(ref.collection("expenseTypes").document(key), mapOf("name" to en, "urdu" to ur, "icon" to key, "shown" to true, "order" to i))
         }
@@ -399,13 +395,13 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             batch.set(ref.collection("units").document(key), mapOf("name" to unitName, "kg" to kg, "main" to (key == "munn")))
         }
         batch.set(Paths.user(u.uid), mapOf("businesses" to mapOf(ref.id to mapOf(
-            "name" to name, "role" to Role.Owner.name, "detail" to detail,
+            "name" to name, "role" to Role.Owner.name, "detail" to "", "cityId" to FIRST_CITY,
             "kgPerMunn" to Fmt.KG_PER_MUNN, "logoPhotoId" to logoPhotoId,
         ))), SetOptions.merge())
         // A new workspace needs server-confirmed membership before its first listeners start.
         // Normal stock/entry writes remain offline-first.
         batch.commit().await()
-        selectBusiness(Business(ref.id, name, Role.Owner, detail, kgPerMunn = Fmt.KG_PER_MUNN, logoPhotoId = logoPhotoId), u.uid)
+        selectBusiness(Business(ref.id, name, Role.Owner, "", kgPerMunn = Fmt.KG_PER_MUNN, logoPhotoId = logoPhotoId, cityId = FIRST_CITY), u.uid)
     }
 
     /**
@@ -440,7 +436,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             Business(
                 id, b["name"] as? String ?: "", runCatching { Role.valueOf(b["role"] as String) }.getOrDefault(Role.Assistant),
                 b["detail"] as? String ?: "", kgPerMunn = (b["kgPerMunn"] as? Number)?.toDouble() ?: 40.0,
-                logoPhotoId = b["logoPhotoId"] as? String,
+                logoPhotoId = b["logoPhotoId"] as? String, cityId = b["cityId"] as? String ?: "",
             )
         }.sortedBy { it.name }
 
@@ -450,6 +446,9 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         const val KEY_BUSINESS_KG = "businessKg"
         const val KEY_BUSINESS_NAME = "businessName"
         const val KEY_BUSINESS_LOGO = "businessLogo"
+        const val KEY_BUSINESS_CITY = "businessCity"
+        /** The office city's id in a new business, the same as the web gives it. */
+        const val FIRST_CITY = "first"
         const val KEY_BUSINESS_ROLE = "businessRole"
         const val KEY_STAY = "stay"
     }

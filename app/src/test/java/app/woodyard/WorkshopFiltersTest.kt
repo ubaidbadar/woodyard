@@ -27,11 +27,11 @@ class WorkshopFiltersTest {
         assertEquals(listOf("c"), ids(BalanceFilter.Settled))
     }
 
-    @Test fun citiesCombineWithBalanceAndIgnoreCaseAndSpaces() {
-        assertEquals(listOf("a", "c"), ids(cities = listOf("Lahore")))
-        assertEquals(listOf("b", "d", "e"), ids(cities = listOf("faisalabad", "Multan")))
-        assertEquals(listOf("d"), ids(BalanceFilter.AdvanceLeft, listOf("Faisalabad")))
-        assertEquals(emptyList<String>(), ids(BalanceFilter.Settled, listOf("Multan")))
+    @Test fun citiesCombineWithBalance() {
+        assertEquals(listOf("a", "c"), ids(cities = listOf("lahore")))
+        assertEquals(listOf("b", "d", "e"), ids(cities = listOf("faisalabad", "multan")))
+        assertEquals(listOf("d"), ids(BalanceFilter.AdvanceLeft, listOf("faisalabad")))
+        assertEquals(emptyList<String>(), ids(BalanceFilter.Settled, listOf("multan")))
     }
 
     @Test fun sortPutsTheBiggestAdvanceOrDebtFirst() {

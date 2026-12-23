@@ -218,7 +218,7 @@ private fun StockBanner() {
                 Column(Modifier.weight(1f)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(barShade(i)))
-                        Text(tr(w.city), style = WyType.BannerLabel, maxLines = 1)
+                        Text(w.city, style = WyType.BannerLabel, maxLines = 1)
                     }
                     Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = WyType.BannerValue)
                 }

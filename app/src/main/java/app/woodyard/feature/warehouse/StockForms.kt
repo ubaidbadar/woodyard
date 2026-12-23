@@ -15,6 +15,7 @@ import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.platform.useCurrentLocation
+import app.woodyard.feature.common.CityField
 import app.woodyard.feature.common.PhotoCircle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -231,7 +232,7 @@ private fun WarehouseForm(existing: Warehouse?) {
     var photoError by remember { mutableStateOf<String?>(null) }
     Form(
         defaultValues = mapOf(
-            "name" to existing?.name.orEmpty(), "city" to existing?.city.orEmpty(),
+            "name" to existing?.name.orEmpty(), "city" to existing?.cityId.orEmpty(),
             "rent" to (existing?.rent?.takeIf { it > 0 }?.toString().orEmpty()),
             "inCharge" to existing?.inCharge.orEmpty(), "opening" to "",
             "address" to existing?.address.orEmpty(), "pin" to existing?.pin.orEmpty(),
@@ -246,7 +247,7 @@ private fun WarehouseForm(existing: Warehouse?) {
             val base = existing ?: Warehouse("", "", "", 0.0)
             repo.saveWarehouse(
                 base.copy(
-                    name = data.string("name"), city = data.string("city"),
+                    name = data.string("name"), cityId = data.string("city"),
                     address = data.string("address"), pin = data.string("pin"), photo = data.get("photo"),
                     inCharge = data.string("inCharge").ifBlank { null },
                     rent = data.number("rent").toLong(), active = data.bool("active"),
@@ -279,7 +280,7 @@ private fun WarehouseForm(existing: Warehouse?) {
             )
             TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
+                CityField(register("city"), Modifier.weight(1f))
                 MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
             }
             InChargeField(register("inCharge"))

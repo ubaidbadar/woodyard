@@ -7,6 +7,7 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
+import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -40,7 +41,7 @@ class CashPurchaseTest {
         val repo = SampleRepository()
         runBlocking {
             repo.signInWithGoogle("new")
-            repo.createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+            repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
             repo.saveWarehouse(Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
             repo.savePerson(Person("", "Ali Workshop", PersonType.Workshop, "Lahore"), setOf(PersonType.Workshop), 0)
             repo.finishSetup()

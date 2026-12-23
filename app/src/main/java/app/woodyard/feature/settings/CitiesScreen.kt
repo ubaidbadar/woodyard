@@ -15,11 +15,20 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
+import app.woodyard.data.Names
+import app.woodyard.data.completeCity
 import app.woodyard.data.model.City
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
+import app.woodyard.feature.common.NameFields
+import app.woodyard.feature.common.citySchema
+import app.woodyard.feature.common.nameValues
+import app.woodyard.feature.common.names
+import app.woodyard.feature.common.uses
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.DashedButton
+import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -29,15 +38,15 @@ import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.Switch
-import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import kotlinx.coroutines.launch
 
@@ -59,35 +68,20 @@ fun CitiesScreen() {
     }
 }
 
-/** "New city name" + Add, its own small form. */
 @Composable
 private fun AddCityRow() {
-    val repo = useRepo()
-    Form(
-        defaultValues = mapOf("name" to ""),
-        schema = schema { minLength("name", 2, "Type the city name.") },
-        onSubmit = { repo.addCity(data.string("name")); setValue("name", "") },
-    ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-            TextInput(register("name"), null, Modifier.weight(1f), placeholder = "New city name")
-            PrimaryButton("Add", submit, loading = loading)
-        }
-    }
+    Overlay(trigger = { tools -> DashedButton("+ Add city", tools.show, height = 52.dp, radius = 999.dp, fontSize = 15) }) { tools -> CityNamesSheet(null, tools.hide) }
 }
 
 @Composable
 private fun CityRow(c: City, last: Boolean) {
-    val counts = listOfNotNull(
-        c.workshops.takeIf { it > 0 }?.let { "$it workshop" + if (it > 1) "s" else "" },
-        c.people.takeIf { it > 0 }?.let { "$it " + if (it > 1) "people" else "person" },
-        c.warehouses.takeIf { it > 0 }?.let { "$it warehouse" + if (it > 1) "s" else "" },
-    ).joinToString(" · ").ifBlank { "Not used yet" }
+    val counts = uses(c).ifBlank { tr("Not used yet") }
     val mayEdit = can(Permission.AddCities)
     val repo = useRepo()
     val scope = rememberCoroutineScope()
     Overlay(trigger = { tools ->
         ListRow(
-            c.name, subtitle = if (c.hidden) "${tr("Inactive")} · ${tr(counts)}" else counts, last = last,
+            c.name, subtitle = listOf(c.names.alsoCalled(), if (c.hidden) tr("Inactive") else "", counts).filter { it.isNotBlank() }.joinToString(" · "), last = last,
             onClick = if (mayEdit) tools.show else null,
             titleStyle = ts(15, 600, if (c.hidden) Wy.Muted else Wy.Text),
             leading = { IconCircle(WyIcons.Pin, if (c.hidden) Tones.Off else Tones.Green, 40.dp, 20.dp) },
@@ -102,22 +96,27 @@ private fun CityRow(c: City, last: Boolean) {
                 }
             }) else null,
         )
-    }) { tools -> EditCitySheet(c, tools.hide) }
+    }) { tools -> CityNamesSheet(c, tools.hide) }
 }
 
-/** Rename only; active or inactive is the switch on the row. */
+/** Add a city, or change the names of [city]; active or inactive is the switch on the row. */
 @Composable
-private fun EditCitySheet(c: City, onClose: () -> Unit) {
+private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
     val repo = useRepo()
-    Sheet("Edit ${c.name}", onClose) {
+    Sheet(if (city == null) "Add city" else "Edit city", onClose) {
         Form(
-            defaultValues = mapOf("name" to c.name),
-            schema = schema { minLength("name", 2, "Type the city name.") },
-            onSubmit = { repo.renameCity(c, data.string("name")); onClose() },
+            defaultValues = nameValues(city?.names ?: Names()),
+            schema = citySchema,
+            onSubmit = {
+                if (city == null) repo.addCity(completeCity(data.names())) else repo.renameCity(city, data.names())
+                onClose()
+            },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(register("name"), "City name", hint = "Everyone in this city moves to the new name.")
-                PrimaryButton("Save city", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                NameFields("City name", known = city == null)
+                if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
+                error?.let { FieldError(it) }
+                PrimaryButton(if (city == null) "Add city" else "Save city", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
             }
         }
     }

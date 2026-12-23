@@ -43,9 +43,10 @@ internal object Fire {
  * logins/{phoneAuthEmail}             uid, authEmail (a phone that added an email; get only)
  * businesses/{bid}                    name, ownerUid, kgPerMunn, cash, entryCount, photoCount, settings{}
  *   staff/{uid}                       name, login, role, warehouseIds[], permissions[]
- *   people/{id}                       name, type, city ... balance, advanceGiven ... (running totals)
+ *   cities/{id}                       name, urdu, nameLower, hidden
+ *   people/{id}, workshops/{id}       name, urdu, type, cityId ... balance, advanceGiven ... (running totals)
  *     lines/{id}                      one ledger line: title, change, measure, createdAt
- *   warehouses/{id}                   name, city, stockKg (running), avgCostPerMunn
+ *   warehouses/{id}                   name, cityId, stockKg (running), avgCostPerMunn
  *   entries/{id}                      day book: kind, day "2026-12-19", month "2026-12", amount, effects{}
  *   trucks/{id}                       number, drops[], costs, step
  *   months/{yyyy-MM}                  counters for Reports: sales, profit, byCity{}, topBuyers{}...

@@ -1,5 +1,7 @@
 package app.woodyard.data.export
 
+import app.woodyard.data.inLanguage
+import app.woodyard.data.inWords
 import app.woodyard.data.model.Entry
 import app.woodyard.data.moneyIn
 import app.woodyard.data.moneyOut
@@ -83,12 +85,12 @@ object Exports {
                 listOf(it.date.toString(), it.time, it.kind.name, it.title, it.detail, it.warehouseId?.let(whName::get).orEmpty(),
                     round2(it.weightKg / kgPerMunn), round2(it.weightKg), it.amount, it.status.label, it.by)
             })
-        val peopleSheet = Sheet("People", listOf(listOf("Name", "Type", "City", "Phone", "Balance (Rs)", "Advance given", "Advance used", "Wages earned", "Wages paid", "Sold", "Received")) +
+        val peopleSheet = Sheet("People", listOf(listOf("Name", "Name (Urdu)", "Type", "City", "City (Urdu)", "Phone", "Balance (Rs)", "Advance given", "Advance used", "Wages earned", "Wages paid", "Sold", "Received")) +
             people.sortedBy { it.name }.map {
-                listOf(it.name, it.type.name, it.city, it.phone, it.balance, it.advanceGiven, it.advanceUsed, it.wagesEarned, it.wagesSettled, it.sold, it.received)
+                listOf(it.names.en, it.names.ur, it.type.name, it.cityNames.en, it.cityNames.ur, it.phone, it.balance, it.advanceGiven, it.advanceUsed, it.wagesEarned, it.wagesSettled, it.sold, it.received)
             })
-        val stockSheet = Sheet("Warehouses", listOf(listOf("Warehouse", "City", "Stock (munn)", "Stock (kg)", "Average cost per munn (Rs)")) +
-            warehouses.map { listOf(it.name, it.city, round2(it.stockKg / kgPerMunn), round2(it.stockKg), it.avgCostPerMunn) })
+        val stockSheet = Sheet("Warehouses", listOf(listOf("Warehouse", "City", "City (Urdu)", "Stock (munn)", "Stock (kg)", "Average cost per munn (Rs)")) +
+            warehouses.map { listOf(it.name, it.cityNames.en, it.cityNames.ur, round2(it.stockKg / kgPerMunn), round2(it.stockKg), it.avgCostPerMunn) })
         return Xlsx.build(listOf(entrySheet, peopleSheet, stockSheet))
     }
 
@@ -108,9 +110,13 @@ object Exports {
     fun report(
         business: String, from: LocalDate, to: LocalDate, entries: List<Entry>, warehouses: List<Warehouse>, warehouseIds: Set<String>,
         money: Boolean = true, stockNowKg: Double? = null, language: PdfLanguage = PdfLanguage.English,
+        people: List<Person> = emptyList(),
     ): Report {
         val w = PdfWords(language)
-        val chosen = if (warehouseIds.isEmpty()) entries else entries.filter { it.warehouseId in warehouseIds || it.warehouseId == null }
+        val byId = people.associateBy { it.id }
+        val places = warehouses.associateBy { it.id }
+        val worded = entries.map { it.inWords(byId, places, w.urdu) }
+        val chosen = if (warehouseIds.isEmpty()) worded else worded.filter { it.warehouseId in warehouseIds || it.warehouseId == null }
         val live = chosen.filter { it.status != EntryStatus.Cancelled }
         val whNames = if (warehouseIds.isEmpty()) w.t("All warehouses") else warehouses.filter { it.id in warehouseIds }.joinToString(", ") { it.name }
         val moneyIn = live.moneyIn()
@@ -235,10 +241,11 @@ object Exports {
 
     /** One person's ledger, oldest first. [range] is the days it covers; without it the first and last line decide. */
     fun ledger(
-        business: String, person: Person, lines: List<app.woodyard.data.model.LedgerLine>,
+        business: String, whose: Person, lines: List<app.woodyard.data.model.LedgerLine>,
         range: Pair<LocalDate, LocalDate>? = null, options: LedgerOptions = LedgerOptions(), language: PdfLanguage = PdfLanguage.English,
     ): Report {
         val w = PdfWords(language)
+        val person = whose.inLanguage(w.urdu)
         val sorted = lines.sortedBy { it.date }
         val live = sorted.filter { !it.cancelled }
         val added = live.filter { it.change > 0 }.sumOf { it.change }
@@ -250,7 +257,7 @@ object Exports {
         return Report(
             businessName = business,
             title = person.name,
-            subtitle = listOf(w.t(person.type.label), person.city.let { w.t(it) }, person.phone, span?.let { w.period(it.first, it.second) }.orEmpty())
+            subtitle = listOf(w.t(person.type.label), person.city, person.phone, span?.let { w.period(it.first, it.second) }.orEmpty())
                 .filter { it.isNotBlank() }.joinToString(" \u00b7 "),
             totals = listOf(
                 w.t("Opening balance") to w.rsSigned(opening), w.t("Added") to w.plusRs(added),

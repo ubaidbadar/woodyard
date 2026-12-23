@@ -30,7 +30,10 @@ import app.woodyard.data.Collected
 import app.woodyard.data.StockReport
 import app.woodyard.data.StockShareOptions
 import app.woodyard.data.WorkshopStock
+import app.woodyard.app.AppLanguage
 import app.woodyard.data.buildStockReport
+import app.woodyard.data.export.PdfLanguage
+import app.woodyard.data.inLanguage
 import app.woodyard.data.export.Exports
 import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
@@ -108,13 +111,16 @@ fun StockReportScreen() {
         val byId = people.orEmpty().associateBy { it.id }
         val records = repo.stockIns(start, end)
         val ledgers = records.flatMap { r -> r.pickups.filterNot { it.isDirect }.map { it.workshopId } }.distinct().associateWith { repo.ledger(it).first() }
-        buildStockReport(start, end, records, byId, ledgers, chosen.toSet())
+        // A PDF can be in another language than the app, so the names are filled in when it is asked for.
+        fun(urdu: Boolean) = buildStockReport(start, end, records, byId.mapValues { it.value.inLanguage(urdu) }, ledgers, chosen.toSet())
     }
     val title = if (start == end) Fmt.dayTitle(start) else "${Fmt.dayMonth(start)} to ${Fmt.dayMonth(end)} ${end.year}"
-    val data = report.data.takeIf { people != null }
+    val build = report.data.takeIf { people != null }
+    val urdu = AppLanguage.urdu
+    val data = remember(build, urdu) { build?.invoke(urdu) }
 
     Screen(
-        top = { TopBar("Stock report") { if (data != null) ShareReport(title, data) } },
+        top = { TopBar("Stock report") { if (build != null && data != null) ShareReport(title, data, build) } },
         spacing = 12.dp,
     ) {
         PeriodChips(period, from, to, { period = it }, { from = it; to = it }, { f, t -> from = f; to = t })
@@ -244,7 +250,7 @@ private fun Pill(text: String) {
 
 /** Share button in the header: pick WhatsApp text or PDF and what to include, see the text, send. */
 @Composable
-private fun ShareReport(title: String, report: StockReport) {
+private fun ShareReport(title: String, report: StockReport, inLanguage: (urdu: Boolean) -> StockReport) {
     val canMoney = can(Permission.SeeRates) && can(Permission.SeeMoneyTotals)
     val canAdvance = can(Permission.SeeAdvance)
     val canPdf = can(Permission.Export)
@@ -271,7 +277,7 @@ private fun ShareReport(title: String, report: StockReport) {
                 WhatsAppButton(text, tools.hide)
             } else {
                 SharePdfButton(look, { "Stock-report-${report.from}" }, tools.hide) { business ->
-                    Exports.stockReport(business.name, report, title, options, language)
+                    Exports.stockReport(business.name, inLanguage(language == PdfLanguage.Urdu), title, options, language)
                 }
             }
         }

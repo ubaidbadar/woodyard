@@ -8,7 +8,7 @@ enum class Language(val label: String) { English("English"), Urdu("اردو") }
 
 /**
  * App language. Urdu flips the whole screen right to left and uses Noto Nastaliq Urdu.
- * Names people type stay as typed; only labels are translated.
+ * People, workshops and cities show the name saved for the language (Names.kt); only labels are translated.
  */
 object AppLanguage {
     var current by mutableStateOf(Language.English)
@@ -34,9 +34,6 @@ object AppLanguage {
         "Warehouses" to "گودام",
         "People" to "لوگ",
         "Reports" to "رپورٹس",
-        "Lahore" to "لاہور",
-        "Faisalabad" to "فیصل آباد",
-        "Gujranwala" to "گوجرانوالہ",
     )
 
     fun tr(en: String): String = if (urdu) ur[en] ?: urduStrings[en] ?: en else en

@@ -12,9 +12,14 @@ import androidx.core.content.edit
 import android.content.Context
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.BusinessRepository
-import app.woodyard.data.checkNewCity
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.Language
+import app.woodyard.data.Names
+import app.woodyard.data.checkCity
+import app.woodyard.data.inWords
+import app.woodyard.data.placed
 import app.woodyard.data.cityList
-import app.woodyard.data.sameCity
+import androidx.compose.runtime.snapshotFlow
 import app.woodyard.data.model.City
 import app.woodyard.data.CashDay
 import app.woodyard.data.ExpenseDraft
@@ -67,6 +72,7 @@ import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
@@ -80,7 +86,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.tasks.await
 import java.time.LocalDate
@@ -155,19 +163,49 @@ class FirestoreBusinessRepository(
      */
     override fun people(): Flow<List<Person>> = shared("people") {
         combine(
-            col("people").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson() }.filter { it.type != PersonType.Workshop } },
-            col("workshops").orderBy("nameLower").live().map { s -> s.documents.map { it.toPerson().copy(type = PersonType.Workshop, extraTypes = emptySet()) } },
-        ) { people, workshops ->
+            col("people").orderBy("nameLower").live().map { s -> converted(s).map { it.toPerson() }.filter { it.type != PersonType.Workshop } },
+            col("workshops").orderBy("nameLower").live().map { s -> converted(s).map { it.toPerson().copy(type = PersonType.Workshop, extraTypes = emptySet()) } },
+            savedCities(), language,
+        ) { people, workshops, cities, language ->
             workshopIds = workshops.mapTo(HashSet()) { it.id }
-            (people + workshops).sortedBy { it.name.lowercase() }
+            val names = cities.associate { it.id to it.names }
+            (people + workshops).map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name.lowercase() }
         }
     }
+
+    /** Names follow the chosen language on every screen at once. */
+    private val language = snapshotFlow { AppLanguage.current }
+
+    private fun savedCities(): Flow<List<City>> = shared("cities") { col("cities").live().map { s -> s.documents.map { it.toCity() } } }
+
+    /** Records from before December 2026 hold a city's name instead of its id; the owner's phone changes them once (CityConversion.kt). */
+    private val convertedBusinesses = ConcurrentHashMap.newKeySet<String>()
+    private fun converted(snapshot: QuerySnapshot): List<DocumentSnapshot> {
+        val open = auth.business.value
+        if (open?.role == Role.Owner && snapshot.documents.any { it.contains("city") } && convertedBusinesses.add(open.id)) scope.launch {
+            // Without internet nothing changes now, and the next start does it.
+            runCatching { convertCities(open.id, auth.session.value?.userId.orEmpty()) }.onFailure { convertedBusinesses.remove(open.id) }
+        }
+        return snapshot.documents
+    }
+
+    /** The saved words of entries, with everyone's name as it is now. */
+    private fun worded(entries: Flow<List<Entry>>): Flow<List<Entry>> = combine(entries, people(), warehouses(), language) { list, people, warehouses, language ->
+        val byId = people.associateBy { it.id }
+        val places = warehouses.associateBy { it.id }
+        list.map { it.inWords(byId, places, language == Language.Urdu) }
+    }.flowOn(Dispatchers.Default)
 
     /** Filled by [people]; every write path reads people first, so it is up to date when a posting is written. */
     @Volatile private var workshopIds: Set<String> = emptySet()
     private fun personDoc(id: String) = col(if (id in workshopIds) "workshops" else "people").document(id)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
-    override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") { col("warehouses").live().map { s -> s.documents.map { it.toWarehouse() }.sortedBy { it.name } } }
+    override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") {
+        combine(col("warehouses").live().map { s -> converted(s).map { it.toWarehouse() } }, savedCities(), language) { warehouses, cities, language ->
+            val names = cities.associate { it.id to it.names }
+            warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }
+        }
+    }
     override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live().map { s -> s.documents.map { it.toTruck() } } }
     override fun truck(id: String): Flow<Truck?> = shared("truck/$id") { col("trucks").document(id).live().map { if (it.exists()) it.toTruck() else null } }
     override fun reminders(): Flow<List<Reminder>> = shared("reminders") { col("reminders").orderBy("day").live().map { s -> s.documents.map { it.toReminder() } } }
@@ -186,17 +224,21 @@ class FirestoreBusinessRepository(
             .map { snapshot -> snapshot.documents.map(::RecentRow) }
     }
 
-    override fun entries(day: LocalDate?): Flow<List<Entry>> =
+    override fun entries(day: LocalDate?): Flow<List<Entry>> = worded(savedEntries(day))
+
+    private fun savedEntries(day: LocalDate?): Flow<List<Entry>> =
         if (day == null || day >= LocalDate.now().minusDays(7)) {
             recent().map { rows ->
                 rows.mapNotNull { row -> row.entry.takeIf { day == null || it.date == day } }
             }.flowOn(Dispatchers.Default)
         } else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
 
-    override fun entry(id: String): Flow<Entry?> = shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) it.toEntry() else null } }
+    override fun entry(id: String): Flow<Entry?> = worded(
+        shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) listOf(it.toEntry()) else emptyList() } },
+    ).map { it.firstOrNull() }
 
     /** Entries of this warehouse plus moves that came in from another one (toWarehouseId, same as the portal). */
-    override fun movements(warehouseId: String): Flow<List<Entry>> = shared("moves/$warehouseId") {
+    override fun movements(warehouseId: String): Flow<List<Entry>> = worded(shared("moves/$warehouseId") {
         val own = col("entries").whereEqualTo("warehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
         // If the toWarehouseId index is not deployed yet, this query fails: show the warehouse's own list anyway.
         val movedIn = col("entries").whereEqualTo("toWarehouseId", warehouseId).orderBy("createdAt", Query.Direction.DESCENDING).limit(50).live()
@@ -204,9 +246,9 @@ class FirestoreBusinessRepository(
         combine(own, movedIn) { a, b ->
             (a.documents + b).distinctBy { it.id }
                 .sortedByDescending { it.getTimestamp("createdAt", com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
-                .map { it.toEntry().seenFrom(warehouseId) }.filter { it.weightKg != 0.0 }
+                .map { it.toEntry() }.filter { it.weightKg != 0.0 }
         }
-    }
+    }).map { list -> list.map { it.seenFrom(warehouseId) } }
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {
         // Which collection holds the lines is only known once people (and so the workshop ids) are read.
@@ -310,12 +352,13 @@ class FirestoreBusinessRepository(
     override suspend fun monthReport(month: YearMonth): MonthReport {
         val d = col("months").document(month.toString()).get().await()
         fun n(k: String) = (d.get(k) as? Number)?.toDouble() ?: 0.0
+        val cities = savedCities().first().associate { it.id to it.names.shown() }
         fun pairs(k: String) = (d.get(k) as? Map<String, Number>).orEmpty().map { it.key to it.value.toDouble() }.sortedByDescending { it.second }
         return MonthReport(
             month, sales = n("sales").toLong(), profit = n("profit").toLong(), costs = n("costs").toLong(),
             boughtKg = n("boughtKg"), soldKg = n("soldKg"), trucks = n("trucks").toInt(),
             weekly = (0..3).map { (pairs("weekly").firstOrNull { p -> p.first == "$it" }?.second ?: 0.0).toLong() },
-            byCity = pairs("byCity"), topBuyers = pairs("topBuyers").take(5).map { it.first to it.second.toLong() },
+            byCity = pairs("byCity").map { (cities[it.first] ?: it.first) to it.second }, topBuyers = pairs("topBuyers").take(5).map { it.first to it.second.toLong() },
             costsByType = pairs("costsByType").map { it.first to it.second.toLong() },
             bought = n("bought").toLong(), expenses = n("expenses").toLong(), wages = n("wages").toLong(),
         )
@@ -325,7 +368,7 @@ class FirestoreBusinessRepository(
     override suspend fun search(text: String): List<Entry> {
         val q = text.trim()
         if (q.isEmpty()) return emptyList()
-        return recent().first().asSequence().map { it.entry }.filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }.toList()
+        return entries(null).first().filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }
     }
 
     /**
@@ -334,13 +377,14 @@ class FirestoreBusinessRepository(
      */
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
         col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
-            .get().await().documents.map { it.toEntry() }
+            .get().await().documents.map { it.toEntry() }.let { found -> worded(flowOf(found)).first() }
 
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> =
         col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
             .get().await().documents.mapNotNull { it.toStockInRecord() }
 
-    override fun slips(): Flow<List<Slip>> = combine(recent(), people(), looseSlips()) { docs, people, loose ->
+    override fun slips(): Flow<List<Slip>> = combine(recent(), entries(null), people(), looseSlips()) { docs, worded, people, loose ->
+        val titles = worded.associate { it.id to it.title }
         val fromEntries = docs.flatMap { row ->
             val d = row.document
             val e = row.entry
@@ -349,7 +393,7 @@ class FirestoreBusinessRepository(
                 app.woodyard.data.model.EntryKind.StockIn -> SlipKind.StockIn
                 else -> SlipKind.Receipt
             }
-            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().map { Slip(it, kind, e.title, e.date, it) }
+            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().map { Slip(it, kind, titles[e.id] ?: e.title, e.date, it) }
         }
         val fromPeople = people.flatMap { p ->
             listOfNotNull(p.photo?.let { Slip(it, SlipKind.Person, p.name, null, it) }, p.cnicPhoto?.let { Slip(it, SlipKind.Cnic, p.name, null, it) })
@@ -528,7 +572,7 @@ class FirestoreBusinessRepository(
         val kgPerMunn = auth.business.value?.kgPerMunn ?: 40.0
         val known = peopleById()
         val into = warehouse(draft.warehouseId)
-        val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into.city) { col("people").document().id }
+        val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into) { col("people").document().id }
         // Worked out before anything is written, so a refused stock in saves no seller either.
         val posting = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn)
         // A new seller is saved in the same batch, so the two arrive together even offline.
@@ -570,7 +614,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
-        if (person.name.isBlank()) throw UserError("Type a name.", "name")
+        if (person.names.isBlank) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
         Postings.checkDuplicate(saved, peopleById().values)
         if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
@@ -611,7 +655,7 @@ class FirestoreBusinessRepository(
         batch.putPhotos(listOfNotNull(warehouse.photo))
         batch.set(ref, mapOf(
             "pin" to warehouse.pin, "photo" to warehouse.photo,
-            "name" to warehouse.name.trim(), "city" to warehouse.city.trim(), "address" to warehouse.address,
+            "name" to warehouse.name.trim(), "cityId" to warehouse.cityId, "address" to warehouse.address,
             "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
         ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L) else emptyMap(), SetOptions.merge())
         batch.commit()
@@ -690,51 +734,29 @@ class FirestoreBusinessRepository(
         val id = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, "login")
         val business = auth.business.value ?: throw UserError("Open a business first.")
         val uid = auth.createStaffLogin(id, password, name.trim(), business.id, business.name, role)
-        val names = warehouses().first().filter { it.id in warehouseIds }.joinToString { it.city }
         col("staff").document(uid).set(mapOf(
             "name" to name.trim(), "login" to id.display, "role" to role.name, "warehouseIds" to warehouseIds,
-            "warehouses" to if (warehouseIds.size == 1) "$names warehouse" else names, "permissions" to permissions.map { it.name },
+            "permissions" to permissions.map { it.name },
         ))
     }
 
-    override fun cities(): Flow<List<City>> = shared("cities") {
-        combine(col("cities").live().map { s -> s.documents.map { it.toCity() } }, people(), warehouses()) { saved, people, warehouses ->
-            cityList(saved, people, warehouses)
-        }
+    override fun cities(): Flow<List<City>> = combine(savedCities(), people(), warehouses()) { saved, people, warehouses -> cityList(saved, people, warehouses) }
+
+    override suspend fun addCity(names: Names): String {
+        val same = checkCity(names, savedCities().first())
+        val ref = if (same != null) col("cities").document(same.id) else col("cities").document()
+        if (same != null) ref.update(Names(same.names.en.ifBlank { names.en }, same.names.ur.ifBlank { names.ur }).fields() + ("hidden" to false))
+        else ref.set(names.fields() + mapOf("hidden" to false, "createdAt" to FieldValue.serverTimestamp()))
+        return ref.id
     }
 
-    override suspend fun addCity(name: String): String {
-        val same = checkNewCity(name, cities().first())
-        val clean = name.trim()
-        if (same?.id != null) col("cities").document(same.id).update("hidden", false)
-        else col("cities").document().set(mapOf(
-            "name" to (same?.name ?: clean), "nameLower" to (same?.name ?: clean).lowercase(), "hidden" to false, "createdAt" to FieldValue.serverTimestamp(),
-        ))
-        return same?.name ?: clean
-    }
-
-    /** One batch: the list, then every person, workshop and warehouse in that city (same as the web). */
-    override suspend fun renameCity(city: City, name: String) {
-        val clean = name.trim()
-        if (clean.length < 2) throw UserError("Type the city name.", "name")
-        if (cities().first().any { !sameCity(it.name, city.name) && sameCity(it.name, clean) }) throw UserError("You already have this city.", "name")
-        val people = people().first()
-        val warehouses = warehouses().first()
-        val batch = Fire.db.batch()
-        batch.set(
-            if (city.id != null) col("cities").document(city.id) else col("cities").document(),
-            mapOf("name" to clean, "nameLower" to clean.lowercase(), "hidden" to city.hidden), SetOptions.merge(),
-        )
-        people.filter { sameCity(it.city, city.name) }.forEach { batch.update(personDoc(it.id), "city", clean) }
-        warehouses.filter { sameCity(it.city, city.name) }.forEach { batch.update(col("warehouses").document(it.id), "city", clean) }
-        batch.commit()
+    override suspend fun renameCity(city: City, names: Names) {
+        checkCity(names, savedCities().first(), except = city.id)
+        col("cities").document(city.id).update(names.fields())
     }
 
     override suspend fun setCityHidden(city: City, hidden: Boolean) {
-        if (city.id != null) col("cities").document(city.id).update("hidden", hidden)
-        else col("cities").document().set(mapOf(
-            "name" to city.name, "nameLower" to city.name.lowercase(), "hidden" to hidden, "createdAt" to FieldValue.serverTimestamp(),
-        ))
+        col("cities").document(city.id).update("hidden", hidden)
     }
 
     override suspend fun setPermissions(staffId: String, permissions: Set<Permission>) {
@@ -743,11 +765,7 @@ class FirestoreBusinessRepository(
 
     override suspend fun setStaffScope(staffId: String, warehouseIds: List<String>?, cities: List<String>?) {
         val changes = buildMap<String, Any> {
-            if (warehouseIds != null) {
-                val names = warehouses().first().filter { it.id in warehouseIds }.joinToString { it.city }
-                put("warehouseIds", warehouseIds)
-                put("warehouses", if (warehouseIds.size == 1) "$names warehouse" else names)
-            }
+            if (warehouseIds != null) put("warehouseIds", warehouseIds)
             if (cities != null) put("cities", cities)
         }
         if (changes.isNotEmpty()) col("staff").document(staffId).update(changes)
