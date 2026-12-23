@@ -157,6 +157,7 @@ object Postings {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
         if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")
         if (d.pickups.any { !it.paidCash && it.workshopId.isBlank() }) throw UserError("Type the seller's name to pay later.")
+        if (d.pickups.any { p -> p.paidPart?.let { it <= 0 || it >= p.bill } == true }) throw UserError("The part paid now must be less than the bill.")
         notFuture(d.date)
         val kg = d.pickups.sumOf { it.kg }
         val deltas = mutableMapOf<String, PersonDelta>()
@@ -168,13 +169,13 @@ object Postings {
             val measure = if (workshop) Measure.AdvanceLeft else Measure.Balance
             val title = "Stock in · ${Fmt.munn(list.sumOf { it.kg })}"
             val slip = d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() }
-            val owed = list.filterNot { it.paidCash }.sumOf { it.bill }
-            val paid = list.filter { it.paidCash }.sumOf { it.bill }
+            val owed = list.sumOf { it.onAccount }
+            val paid = list.sumOf { it.cashPaid }
             // A workshop's balance is its advance with us; anyone else's is what we owe them.
             val change = if (workshop) -owed else owed
             deltas[id] = PersonDelta(balance = change, advanceUsed = if (workshop) owed else 0)
-            if (list.any { !it.paidCash }) lines += LedgerPost(id, title, collectors, change, measure, slip)
-            if (paid > 0) lines += LedgerPost(id, title, "paid in cash", 0, measure, slip, paid)
+            val how = if (paid == 0L) "" else if (owed > 0) "part paid in cash" else "paid in cash"
+            lines += LedgerPost(id, title, listOf(collectors, how).filter { it.isNotEmpty() }.joinToString(" · "), change, measure, slip, paid)
         }
         var wages = 0L
         val share = d.pickups.kgShare(d.labourerIds.size)
@@ -185,7 +186,7 @@ object Postings {
             lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(share), wage, Measure.Balance)
         }
         val bills = d.pickups.sumOf { it.bill }
-        val cashBills = d.pickups.filter { it.paidCash }.sumOf { it.bill }
+        val cashBills = d.pickups.sumOf { it.cashPaid }
         val costs = d.costs.sumOf { it.amount }
         val workshops = d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct()
         val byCity = d.pickups.groupBy { people[it.workshopId]?.city ?: "Other" }
@@ -216,6 +217,7 @@ object Postings {
         seller?.let { put("seller", it.trim()) }
         if (sellerPhone.isNotBlank()) put("sellerPhone", sellerPhone.trim())
         if (paidCash) put("paidCash", true)
+        paidPart?.let { put("paidPart", it) }
     }
 
     fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse): Posting {

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -64,29 +65,27 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     } catch (e: Throwable) { shot("FAIL-saved"); throw AssertionError("${what()} was not saved. Screen:\n" + dump().take(4000), e) }
 
     /**
-     * Hide only a visible IME. Espresso.closeSoftKeyboard() waits for a focused root even
-     * when there is no keyboard, which can fail on the headless Compose test activity.
-     * Insets also tell us when the keyboard animation has finished before the next tap.
+     * Hides the keyboard before a tap. The hide is asked for even when no keyboard shows yet: typing asks for one,
+     * and it can slide up a moment later, moving the page under the tap ("Pay later" was missed that way).
+     * Insets tell when it is gone. (Espresso.closeSoftKeyboard() needs a focused root, which this test activity may lack.)
      */
     private fun hideKeyboard() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val ime = WindowInsetsCompat.Type.ime()
-        var showing = false
-        fun checkIme(hide: Boolean) {
+        fun <T> onActivity(use: (android.app.Activity) -> T): T? {
+            var result: T? = null
             instrumentation.runOnMainSync {
-                val activity = ActivityLifecycleMonitorRegistry.getInstance()
-                    .getActivitiesInStage(Stage.RESUMED).firstOrNull()
-                val view = activity?.window?.decorView
-                showing = view?.let { ViewCompat.getRootWindowInsets(it)?.isVisible(ime) } == true
-                if (hide && showing && activity != null && view != null) {
-                    WindowCompat.getInsetsController(activity.window, view).hide(ime)
-                }
+                result = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()?.let(use)
             }
+            return result
         }
-        checkIme(hide = true)
-        if (showing) t.waitUntil(8_000) {
-            checkIme(hide = false)
-            !showing
+        t.waitForIdle()
+        onActivity { activity ->
+            val view = activity.window.decorView
+            activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0)
+            WindowCompat.getInsetsController(activity.window, view).hide(WindowInsetsCompat.Type.ime())
+        }
+        t.waitUntil(8_000) {
+            onActivity { ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) } != true
         }
         t.waitForIdle()
     }
@@ -101,6 +100,23 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
         nodes.onLast().scroll().performClick(); t.waitForIdle()
+    }
+
+    /** Taps a tab and waits until it is the chosen one. */
+    fun choose(tab: String) {
+        tap(tab)
+        try {
+            t.waitUntil(3000) { t.onAllNodes(hasText(tab) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: Throwable) { shot("FAIL-choose"); throw AssertionError("'$tab' was tapped but is not chosen.\n" + dump().take(5000), e) }
+    }
+
+    /** Fails when any of [texts] is cut off in its box. */
+    fun fits(vararg texts: String) = texts.forEach { text ->
+        t.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+            val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            t.runOnUiThread { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
+            if (layouts.any { it.hasVisualOverflow }) { shot("FAIL-fits"); throw AssertionError("'$text' is cut off.") }
+        }
     }
 
     /** City fields are pickers now: choose [name] from the list, or add it when it is not there yet. */

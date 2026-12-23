@@ -268,7 +268,9 @@ object Exports {
                 buildList {
                     add(w.dayMonth(it.date))
                     val title = w.t(it.title) + if (it.cancelled) " " + w.t("(cancelled)") else ""
-                    add(if (options.details && it.detail.isNotBlank()) title + "\n" + it.detail else title)
+                    // Cash given on the spot does not move the balance, so its amount is said in words.
+                    val detail = listOf(it.detail, if (it.paid > 0) w.rs(it.paid) else "").filter(String::isNotBlank).joinToString(" \u00b7 ")
+                    add(if (options.details && detail.isNotBlank()) title + "\n" + detail else title)
                     add(if (it.change > 0) w.rs(it.change) else "")
                     add(if (it.change < 0) w.rs(-it.change) else "")
                     if (options.balance) add(w.rsSigned(it.balanceAfter))

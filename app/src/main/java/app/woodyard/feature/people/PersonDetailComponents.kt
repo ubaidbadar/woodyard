@@ -71,7 +71,7 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
         line.balanceLabel == "Wages due" -> tr("Due")
         else -> tr(line.balanceLabel)
     }
-    val detail = listOfNotNull(Fmt.dayMonth(line.date), line.detail.takeIf { it.isNotBlank() },
+    val detail = listOfNotNull(Fmt.dayMonth(line.date), line.detail.takeIf { it.isNotBlank() }, line.partPaid?.let { money(Permission.SeeAdvance, it) },
         tr("Cancelled").takeIf { line.cancelled }).joinToString(" · ")
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
@@ -81,9 +81,10 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 // Paid on the spot: the balance did not move, so show what was handed over.
-                Text(if (line.paid > 0) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
+                val onlyCash = line.paid > 0 && line.change == 0L
+                Text(if (onlyCash) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
                     style = ts(14, 700, when {
-                        !visible || line.cancelled || line.paid > 0 -> Wy.Muted
+                        !visible || line.cancelled || onlyCash -> Wy.Muted
                         earned -> Wy.Text
                         line.change >= 0 -> Wy.MoneyIn
                         else -> Wy.MoneyOut

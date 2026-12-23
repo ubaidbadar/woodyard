@@ -85,7 +85,7 @@ internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
         val workshop = m["workshopId"] as? String ?: if (seller != null) "" else return@mapIndexedNotNull null
         Pickup(
             "$id-$i", workshop, m.num("kg")?.toDouble() ?: 0.0, m.num("rate")?.toLong() ?: 0,
-            seller = seller, paidCash = m["paidCash"] == true,
+            seller = seller, paidCash = m["paidCash"] == true, paidPart = m.num("paidPart")?.toLong(),
         )
     }
     if (pickups.isEmpty()) return null

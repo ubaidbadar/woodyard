@@ -918,4 +918,9 @@ internal val urduStrings: Map<String, String> = mapOf(
     "cash purchases" to "نقد خریداریاں",
     "cash seller" to "نقد بیچنے والا",
     "cash sellers" to "نقد بیچنے والے",
+    "Bill" to "بل",
+    "Part cash" to "کچھ نقد",
+    "Type how much you paid now" to "لکھیں ابھی کتنا دیا",
+    "It must be less than the bill" to "یہ بل سے کم ہونا چاہیے",
+    "The part paid now must be less than the bill." to "ابھی دی گئی رقم بل سے کم ہونی چاہیے۔",
 )

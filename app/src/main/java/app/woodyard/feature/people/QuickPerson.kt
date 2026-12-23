@@ -78,7 +78,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
         schema = quickPersonSchema,
         onSubmit = { onAdded(repo.addQuickPerson(type, data)) },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.SheetGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             QuickPersonFields(type)
             FormErrorNotice()
             PrimaryButton(if (type == PersonType.Workshop) "Add workshop" else "Add labourer", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)

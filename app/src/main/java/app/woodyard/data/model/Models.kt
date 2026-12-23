@@ -3,6 +3,7 @@ package app.woodyard.data.model
 import androidx.compose.runtime.Immutable
 import app.woodyard.ui.theme.Tone
 import app.woodyard.ui.theme.Tones
+import app.woodyard.util.Fmt
 import java.time.LocalDate
 
 /*
@@ -182,10 +183,16 @@ data class Pickup(
     val sellerPhone: String = "",
     /** true: paid in cash on the spot. false: on the seller's account (cut from advance, or paid later). */
     val paidCash: Boolean = false,
+    /** Part payment: the cash given now, the rest goes on the account. Null when all of it is on one side. */
+    val paidPart: Long? = null,
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null
     val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
+    /** Cash given on the spot. */
+    val cashPaid: Long get() = if (paidCash) bill else (paidPart ?: 0L).coerceIn(0L, bill)
+    /** The rest of the bill: cut from the advance, or owed. */
+    val onAccount: Long get() = bill - cashPaid
     val slipPhotos: Int get() = photos.size
 }
 
@@ -307,7 +314,10 @@ data class LedgerLine(
     val balanceLabel: String = "Bal",
     /** Cash handed over for this line on the spot; it does not move the balance. */
     val paid: Long = 0,
-)
+) {
+    /** How much was cash, when the rest went on the account. Null otherwise. */
+    val partPaid: String? get() = if (paid > 0 && change != 0L) Fmt.rs(paid) else null
+}
 
 enum class SlipKind(val label: String) { StockIn("Stock in slip"), Weighbridge("Weighbridge slip"), Receipt("Receipt"), Person("Person"), Cnic("CNIC") }
 
