@@ -14,6 +14,17 @@ for try in 1 2 3; do
   break
 done
 adb pull /sdcard/Android/data/pk.woodyard/files/walk "$out" || true
+# TEMPORARY (removed before merge): small copies of the pictures in the log, for review.
+pip install -q --break-system-packages pillow >/dev/null 2>&1 || pip install -q pillow >/dev/null 2>&1
+python3 - "$out" <<'PY'
+import base64, glob, io, os, sys
+from PIL import Image
+for p in sorted(glob.glob(sys.argv[1] + '/**/*.png', recursive=True)):
+    if not any(k in p for k in ('/sign-in', '/reset/', '/urdu/', 'FAIL', '/names', 'new-owner', 'onboarding-regressions', 'workshop-navigation')): continue
+    im = Image.open(p).convert('RGB'); im = im.resize((420, int(im.height * 420 / im.width)))
+    b = io.BytesIO(); im.save(b, 'JPEG', quality=62)
+    print('SHOT ' + '/'.join(p.split('/')[-2:]) + ' ' + base64.b64encode(b.getvalue()).decode())
+PY
 if [ "$code" != 0 ]; then
   # Print the test's own message (what was or wasn't on screen) into the job log.
   grep -h -A80 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml 2>/dev/null | head -200

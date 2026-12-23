@@ -128,10 +128,8 @@ private fun Segment(
     ) {
         val base = ts(fontSize, if (on) 700 else 600, textColor)
         val style = overrideStyle?.let { base.merge(it) } ?: base
-        // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
-        val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
-        if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-        else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        if (translate) Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        else androidx.compose.material3.Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 

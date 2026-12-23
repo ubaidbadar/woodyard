@@ -48,6 +48,7 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.forText
 import app.woodyard.ui.theme.ts
 
 /** Height and corner of the boxes: normal ones, and the larger ones of the sign-in pages. */
@@ -136,7 +137,7 @@ fun TextInput(
             value = value,
             onValueChange = onChange,
             singleLine = true,
-            textStyle = textStyle,
+            textStyle = textStyle.forText(value),
             cursorBrush = SolidColor(Wy.Primary),
             interactionSource = source,
             keyboardOptions = KeyboardOptions(
@@ -160,7 +161,7 @@ fun TextInput(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     leading?.invoke()
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Wy.Icon))
                         inner()
                     }
@@ -259,7 +260,7 @@ fun SearchBar(
     bordered: Boolean = true,
 ) {
     BasicTextField(
-        value, onChange, singleLine = true, textStyle = ts(15), cursorBrush = SolidColor(Wy.Primary),
+        value, onChange, singleLine = true, textStyle = ts(15).forText(value), cursorBrush = SolidColor(Wy.Primary),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Row(
@@ -272,7 +273,7 @@ fun SearchBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WyIcon(WyIcons.Search, 20.dp, Wy.Muted)
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, style = ts(15, color = Wy.Icon))
                     inner()
                 }

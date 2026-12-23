@@ -3,6 +3,7 @@ package app.woodyard.ui.components
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -16,6 +17,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import app.woodyard.app.tr
+import app.woodyard.platform.NastaliqUrdu
+import app.woodyard.ui.theme.forText
+import app.woodyard.ui.theme.withLatinWords
 
 /**
  * The app's Text: Material's Text, but every label is looked up in the Urdu list when Urdu is on.
@@ -40,12 +44,18 @@ fun Text(
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
-) = androidx.compose.material3.Text(
-    text = tr(text), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-    fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
-    textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-    minLines = minLines, onTextLayout = onTextLayout, style = style,
-)
+) {
+    val shown = tr(text)
+    val fitted = style.forText(shown)
+    // Numbers and English words inside Urdu keep the Latin font.
+    val parts = remember(shown, fitted.fontFamily) { if (fitted.fontFamily == NastaliqUrdu) withLatinWords(shown) else AnnotatedString(shown) }
+    androidx.compose.material3.Text(
+        text = parts, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
+        minLines = minLines, onTextLayout = onTextLayout ?: {}, style = fitted,
+    )
+}
 
 /** Rich text (coloured parts) is shown as built; translate its parts with `tr` when building it. */
 @Composable
@@ -72,5 +82,5 @@ fun Text(
     text = text, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
     fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
     textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-    minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = style,
+    minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = style.forText(text.text),
 )

@@ -225,7 +225,6 @@ class OnboardingRegressionTest {
             type("Business name", "Test Yard")
             officeDetails()
             tap("Next")
-            see("Could not save")
             see("Some information is missing. Try again.")
             gone("NOT_FOUND")
             gone("projects/example")

@@ -66,7 +66,7 @@ fun UnitsScreen() {
         }
         Text(
             "The app saves every weight in kg inside, so changing a unit later never breaks old records.",
-            style = WyType.Muted.copy(lineHeight = 1.5.em),
+            style = ts(13, 400, Wy.Muted, lineHeight = 1.5.em),
         )
     }
 }
