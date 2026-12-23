@@ -15,11 +15,15 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
+import app.woodyard.ui.components.DateSheet
+import app.woodyard.ui.theme.WoodYardTheme
 import app.woodyard.util.Fmt
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +40,24 @@ class PaymentDateTest {
             val i = InstrumentationRegistry.getInstrumentation()
             i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         }
+    }
+
+    @After fun reset() { AppLanguage.current = Language.English }
+
+    /** Six weeks of August 2026, in Urdu: the longest day names fit and the last day can be chosen. */
+    @Test fun sixWeekMonthInUrdu() {
+        AppLanguage.current = Language.Urdu
+        var picked: LocalDate? = null
+        t.setContent {
+            WoodYardTheme { DateSheet(LocalDate.of(2026, 8, 14), { picked = it }, {}, today = LocalDate.of(2026, 12, 23)) }
+        }
+        with(Ui(t, "calendar-urdu")) {
+            see("اگست 2026")
+            fits("پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار", "اگست 2026")
+            shot("six-weeks")
+            tap("31")
+        }
+        t.runOnIdle { assertEquals(LocalDate.of(2026, 8, 31), picked) }
     }
 
     @Test fun moneyOutCanBeSavedForYesterday() {
@@ -60,10 +82,27 @@ class PaymentDateTest {
             shot("today")
             tap(Fmt.dayMonth(today))
             see("Choose date")
+            shot("calendar")
+            // Back a month, then to February of the year before by the month list.
+            val before = YearMonth.from(today).minusMonths(1)
+            tapIcon("Previous month")
+            see(Fmt.monthYear(before))
+            tap(Fmt.monthYear(before))
+            tapIcon("Previous year")
+            shot("months")
+            tap("Feb")
+            see("February ${before.year - 1}")
+            tap("14")
+            gone("Choose date")
+            see("Saved for 14 Feb ${before.year - 1}")
+            shot("far-back")
+            tap("14 Feb")
+            see("February ${before.year - 1}")
             tap("Yesterday")
             gone("Choose date")
             see(Fmt.dayMonth(yesterday))
             shot("yesterday")
+            see("Saved for " + Fmt.date(yesterday))
             tap("Save")
             saved({ "The payment" }) { paid(yesterday).isNotEmpty() }
         }

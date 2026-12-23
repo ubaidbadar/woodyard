@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.model.PayMethod
@@ -92,18 +95,20 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
         val isIn = watch<Boolean>("moneyIn")
         Screen(
             top = { TopBar(if (advance) "Give advance" else "Payment") },
-            bottom = { MoneySaveBar("Saved with date and time") },
+            bottom = { MoneySaveBar(savedFor(watch("date"))) },
             spacing = if (advance) 12.dp else 14.dp,
         ) {
             FormErrorNotice()
             val inOut = register<Boolean>("moneyIn")
             SegmentedTabs(listOf(true to "Money in", false to "Money out"), inOut.value, inOut.onChange)
-            SelectField(
-                register<String>("personId"), if (isIn) "Take from" else "Give to", if (isIn) "Take from" else "Give to",
-                people.asChoices { "${it.type.label} · ${it.place}" },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Top) {
+                SelectField(
+                    register<String>("personId"), if (isIn) "Take from" else "Give to", if (isIn) "Take from" else "Give to",
+                    people.asChoices { "${it.type.label} · ${it.place}" }, Modifier.weight(1f),
+                )
+                DateField(register("date"), Modifier.width(96.dp))
+            }
             BigAmountInput(register("amount"))
-            DateField(register("date"))
             MethodChips()
             if (!isIn) {
                 val adv = register<Boolean>("isAdvance")
@@ -114,6 +119,10 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
         }
     }
 }
+
+/** Says the day before saving, so a wrong date is seen in time. */
+private fun savedFor(date: LocalDate) =
+    if (date == LocalDate.now()) "Saved for today" else tr("Saved for {date}").replace("{date}", Fmt.date(date))
 
 @Composable
 private fun FormScope.MethodChips() {
