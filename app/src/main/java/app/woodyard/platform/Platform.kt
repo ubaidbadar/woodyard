@@ -1,5 +1,14 @@
 package app.woodyard.platform
 
+import java.util.Locale
+import java.security.MessageDigest
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import android.os.CancellationSignal
+import android.location.LocationManager
+import android.content.pm.PackageManager
+import android.annotation.SuppressLint
 import app.woodyard.data.DeviceLock
 import app.woodyard.app.tr
 import androidx.credentials.exceptions.NoCredentialException
@@ -122,10 +131,10 @@ fun useContactPicker(onPicked: (name: String, phone: String) -> Unit): () -> Uni
 fun useShareText(): (String) -> Unit {
     val context = LocalContext.current
     return { text ->
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+        val send = Intent(Intent.ACTION_SEND)
             .setType("text/plain")
-            .putExtra(android.content.Intent.EXTRA_TEXT, text)
-        context.startActivity(android.content.Intent.createChooser(send, null))
+            .putExtra(Intent.EXTRA_TEXT, text)
+        context.startActivity(Intent.createChooser(send, null))
     }
 }
 
@@ -139,7 +148,7 @@ fun useShareText(): (String) -> Unit {
  * With [silent] it only offers the used-before accounts and never shows an error (used when Log
  * in opens). The web client id comes from `google-services.json`.
  */
-@android.annotation.SuppressLint("DiscouragedApi")
+@SuppressLint("DiscouragedApi")
 @Composable
 fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
     val context = LocalContext.current
@@ -158,11 +167,11 @@ fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
                 val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
                 val credential = manager.getCredential(context, request).credential
                 return if (credential is CustomCredential &&
-                    credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) GoogleIdTokenCredential.createFrom(credential.data).idToken
                 else throw IllegalStateException("Google sign-in did not work. Try again.")
             }
-            fun oneTap(usedBefore: Boolean) = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+            fun oneTap(usedBefore: Boolean) = GetGoogleIdOption.Builder()
                 .setServerClientId(clientId)
                 .setFilterByAuthorizedAccounts(usedBefore)
                 .setAutoSelectEnabled(false)
@@ -175,7 +184,7 @@ fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
                     try {
                         ask(oneTap(usedBefore = false))
                     } catch (_: NoCredentialException) {
-                        ask(com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build())
+                        ask(GetSignInWithGoogleOption.Builder(clientId).build())
                     }
                 }
             } catch (_: GetCredentialCancellationException) {
@@ -209,7 +218,7 @@ class PrefsDeviceLock(context: Context) : DeviceLock {
     }
 
     private fun hash(salt: String, pin: String) =
-        java.security.MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray())
+        MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray())
             .joinToString("") { "%02x".format(it) }
 }
 
@@ -247,10 +256,10 @@ fun useShareFile(): (name: String, mime: String, bytes: ByteArray) -> Unit {
         val file = File(context.cacheDir, "exports").apply { mkdirs() }.let { File(it, name) }
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
-        val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime)
-            .putExtra(android.content.Intent.EXTRA_STREAM, uri)
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(android.content.Intent.createChooser(send, name))
+        val send = Intent(Intent.ACTION_SEND).setType(mime)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(send, name))
     }
 }
 
@@ -263,16 +272,16 @@ fun useCurrentLocation(onFound: (String?) -> Unit): () -> Unit {
     val context = LocalContext.current
     val latest by rememberUpdatedState(onFound)
     fun find() {
-        val lm = context.getSystemService(android.location.LocationManager::class.java)
+        val lm = context.getSystemService(LocationManager::class.java)
         val granted = ContextCompatGranted(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ||
             ContextCompatGranted(context, android.Manifest.permission.ACCESS_COARSE_LOCATION)
         if (lm == null || !granted) { latest(null); return }
-        val provider = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
             .firstOrNull { lm.isProviderEnabled(it) } ?: run { latest(null); return }
         try {
             LocationManagerCompat.getCurrentLocation(
-                lm, provider, null as android.os.CancellationSignal?, ContextCompat.getMainExecutor(context),
-            ) { loc -> latest(loc?.let { "%.6f,%.6f".format(java.util.Locale.US, it.latitude, it.longitude) }) }
+                lm, provider, null as CancellationSignal?, ContextCompat.getMainExecutor(context),
+            ) { loc -> latest(loc?.let { "%.6f,%.6f".format(Locale.US, it.latitude, it.longitude) }) }
         } catch (_: SecurityException) {
             latest(null)
         }
@@ -284,4 +293,4 @@ fun useCurrentLocation(onFound: (String?) -> Unit): () -> Unit {
 }
 
 private fun ContextCompatGranted(context: Context, permission: String) =
-    ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

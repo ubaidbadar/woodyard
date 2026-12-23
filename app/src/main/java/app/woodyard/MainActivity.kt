@@ -1,5 +1,6 @@
 package app.woodyard
 
+import android.graphics.Color
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
             val greenTop = AppTheme.greenTops > 0
             LaunchedEffect(dark, greenTop) {
                 fun bars(light: Boolean) =
-                    SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { light }
+                    SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { light }
                 enableEdgeToEdge(bars(dark || greenTop), bars(dark))
             }
             // Remember the Settings choice for next time.

@@ -50,10 +50,9 @@ android {
             if (ciRelease.storeFile?.isFile == true && !ciRelease.storePassword.isNullOrBlank()) {
                 signingConfig = ciRelease
             }
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-            }
+            // Removes unused code from the whole app, Firebase included, and shortens what is left.
+            optimization { enable = true }
+            proguardFiles("keep-rules.pro")
         }
     }
     compileOptions {

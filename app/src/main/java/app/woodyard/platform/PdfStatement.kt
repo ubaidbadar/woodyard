@@ -1,5 +1,10 @@
 package app.woodyard.platform
 
+import android.text.style.StyleSpan
+import android.text.style.ForegroundColorSpan
+import android.text.SpannableString
+import android.text.Spannable
+import android.graphics.Typeface
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Path
@@ -160,9 +165,9 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         if (report.chipsList || report.chips.isEmpty()) return
         val width = CONTENT / report.chips.size
         val layouts = report.chips.map { (name, value) ->
-            val text = android.text.SpannableString("$name $value")
-            text.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), name.length + 1, text.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text.setSpan(android.text.style.ForegroundColorSpan(INK), name.length + 1, text.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            val text = SpannableString("$name $value")
+            text.setSpan(StyleSpan(Typeface.BOLD), name.length + 1, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text.setSpan(ForegroundColorSpan(INK), name.length + 1, text.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             ink.layout(text, ink.paint(10f, color = MUTED), width, Edge.Start, 2)
         }
         layouts.forEachIndexed { i, l -> ink.draw(canvas, l, (M + i * width).toFloat(), y, W) }

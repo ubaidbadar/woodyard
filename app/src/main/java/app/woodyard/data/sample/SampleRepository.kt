@@ -285,9 +285,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
         _entries.map { list -> list.filter { (it.warehouseId == warehouseId || it.toWarehouseId == warehouseId) && it.weightKg != 0.0 }.map { it.seenFrom(warehouseId) } }
-    override fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth> =
+    override fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth> =
         _entries.map { list ->
-            val mine = list.filter { it.warehouseId == warehouseId && java.time.YearMonth.from(it.date) == month }
+            val mine = list.filter { it.warehouseId == warehouseId && YearMonth.from(it.date) == month }
             // Lahore shows the design's month; the others add up the sample entries.
             if (warehouseId == "lahore") WarehouseMonth(1_850 * Fmt.KG_PER_MUNN, 1_550 * Fmt.KG_PER_MUNN, 64_200)
             else WarehouseMonth(

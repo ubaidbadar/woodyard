@@ -1,14 +1,10 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.InputTransformation
 import app.woodyard.app.tr
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.focus.FocusDirection
-import app.woodyard.ui.form.LocalImeDone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -35,12 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.form.Field
@@ -123,34 +115,30 @@ fun TextInput(
     hint: String? = null,
     height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
-    password: Boolean = false,
+    /** null = ordinary text; for a password, true hides it and false shows it. */
+    password: Boolean? = null,
     textStyle: TextStyle = ts(16),
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
-    visual: VisualTransformation = VisualTransformation.None,
+    input: InputTransformation? = null,
+    output: OutputTransformation? = null,
     required: Boolean = false,
 ) {
     LabeledField(label, modifier, error, hint, required) {
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
         val radius = LocalFieldSize.current.radius
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = textStyle.forText(value),
-            cursorBrush = SolidColor(Wy.Primary),
-            interactionSource = source,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = if (password && keyboard != KeyboardType.NumberPassword) KeyboardType.Password else keyboard,
+        TextBox(
+            value, onChange, textStyle.forText(value),
+            source = source, input = input, output = output, secret = password,
+            keyboard = KeyboardOptions(
+                keyboardType = if (password == true && keyboard != KeyboardType.NumberPassword) KeyboardType.Password else keyboard,
                 imeAction = ImeAction.Next,
             ),
-            keyboardActions = imeNext(),
-            visualTransformation = if (password) PasswordVisualTransformation() else visual,
             modifier = Modifier.fillMaxWidth().then(
                 if (label == null) Modifier else Modifier.semantics { contentDescription = tr(label) },
             ),
-            decorationBox = { inner ->
+            decoration = { inner ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -195,8 +183,8 @@ fun TextInput(
 @Composable
 fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height) =
     TextInput(
-        field.value, { v -> field.value = v.filter(Char::isDigit).take(12) }, modifier, label, null, field.error, hint, height,
-        KeyboardType.Number, visual = ThousandsTransformation, required = field.required,
+        field.value, field.onChange, modifier, label, null, field.error, hint, height,
+        KeyboardType.Number, input = Rupees, output = Thousands, required = field.required,
         leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
     )
 
@@ -204,27 +192,10 @@ fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifi
 @Composable
 fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, unit: String = "munn", hint: String? = null) =
     TextInput(
-        field.value, { v -> field.value = v.filter { it.isDigit() || it == '.' } }, modifier, label, null, field.error, hint,
-        keyboard = KeyboardType.Decimal, required = field.required,
+        field.value, field.onChange, modifier, label, null, field.error, hint,
+        keyboard = KeyboardType.Decimal, input = Decimals, required = field.required,
         trailing = if (unit.isBlank()) null else ({ Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) }),
     )
-
-/** Shows 18000 as 18,000 while typing; the stored value stays plain digits. */
-internal object ThousandsTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val raw = text.text
-        val out = raw.reversed().chunked(3).joinToString(",").reversed()
-        val map = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int {
-                val after = raw.length - offset
-                return out.length - (after + (after - 1).coerceAtLeast(0) / 3)
-            }
-            override fun transformedToOriginal(offset: Int): Int =
-                (offset - out.take(offset).count { it == ',' }).coerceIn(0, raw.length)
-        }
-        return TransformedText(AnnotatedString(out), map)
-    }
-}
 
 /** Password field with the eye icon. The show/hide state lives only here. */
 @Composable
@@ -260,10 +231,9 @@ fun SearchBar(
     modifier: Modifier = Modifier,
     bordered: Boolean = true,
 ) {
-    BasicTextField(
-        value, onChange, singleLine = true, textStyle = ts(15).forText(value), cursorBrush = SolidColor(Wy.Primary),
-        modifier = modifier.fillMaxWidth(),
-        decorationBox = { inner ->
+    TextBox(
+        value, onChange, ts(15).forText(value), modifier.fillMaxWidth(), next = false,
+        decoration = { inner ->
             Row(
                 Modifier
                     .height(48.dp)
@@ -290,19 +260,3 @@ fun SheetSearch(value: String, onChange: (String) -> Unit, placeholder: String) 
         value, onChange, placeholder = placeholder, textStyle = ts(15),
         leading = { WyIcon(WyIcons.Search, 22.dp, Wy.Muted) },
     )
-
-/**
- * Keyboard "Next": jump to the next box; after the last box of the form, submit it (or do what
- * the screen set in [LocalImeDone]). Works for every [TextInput], so no form needs its own code.
- */
-@Composable
-internal fun imeNext(): KeyboardActions {
-    val focus = LocalFocusManager.current
-    val done = LocalImeDone.current
-    return KeyboardActions(onNext = {
-        if (!focus.moveFocus(FocusDirection.Next)) {
-            focus.clearFocus()
-            done?.invoke()
-        }
-    })
-}

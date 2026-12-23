@@ -4,7 +4,6 @@ import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.ListRow
 import app.woodyard.feature.auth.BusinessAvatar
 import app.woodyard.data.model.Role
-import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.auth.LanguageTabs
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonForm
@@ -35,7 +34,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.FieldLabel
-import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
@@ -71,10 +69,14 @@ import app.woodyard.data.model.Permission
 fun SettingsScreen() {
     val router = LocalRouter.current
     Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
-        BusinessDetailsCard()
-        AccountCard()
-        LanguageCard()
-        ThemeCard()
+        Card {
+            BusinessDetailsRow()
+            AccountRow()
+        }
+        Card {
+            LanguageRow()
+            ThemeRow()
+        }
         // Owner tools: staff with "Manage staff" see them too (same switch as the web).
         val owner = can(Permission.ManageStaff)
         if (owner || can(Permission.SeeRates)) Group("Business setup") {
@@ -112,60 +114,40 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 
 /** Only the owner changes what the business is called and shows on PDFs. */
 @Composable
-private fun BusinessDetailsCard() {
+private fun BusinessDetailsRow() {
     val router = LocalRouter.current
     val business = useAuth().business.collectAsState().value ?: return
     if (business.role != Role.Owner) return
-    Card {
-        ListRow(
-            business.name, subtitle = "Name, phone, address and logo", last = true,
-            onClick = { router.push(Route.BusinessDetails) },
-            leading = { BusinessAvatar(business, 38.dp) },
-            trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
-        )
-    }
+    ListRow(
+        business.name, subtitle = "Name, phone, address and logo",
+        onClick = { router.push(Route.BusinessDetails) },
+        leading = { BusinessAvatar(business, 38.dp) },
+        trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
+    )
 }
 
 @Composable
-private fun AccountCard() {
+private fun AccountRow() {
     val router = LocalRouter.current
     val session by useAuth().session.collectAsState()
-    Card {
-        MenuRow(
-            WyIcons.Person, "Account",
-            listOfNotNull(session?.name, session?.login).joinToString(" · "),
-            { router.push(Route.Account) }, last = true, titleSize = 14,
-        )
-    }
+    Row(WyIcons.Person, "Account", listOfNotNull(session?.name, session?.login).joinToString(" · "), last = true) { router.push(Route.Account) }
 }
 
 /** English | اردو on a white track. Switching flips the whole app right to left. */
 @Composable
-private fun LanguageCard() {
-    Card(padding = WySize.PagePadding) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconCircle(WyIcons.Globe, Tones.Plain, 38.dp)
-            Text("Language", Modifier.weight(1f), style = WyType.Body)
-            LanguageTabs(Modifier.width(176.dp), height = 36.dp)
-        }
-    }
-}
+private fun LanguageRow() = MenuRow(WyIcons.Globe, "Language", tone = Tones.Plain, titleSize = 14, trailing = {
+    LanguageTabs(Modifier.width(186.dp), height = 36.dp)
+})
 
 /** Auto | Light | Dark. Auto follows the phone's own dark mode setting. */
 @Composable
-private fun ThemeCard() {
-    Card(padding = WySize.PagePadding) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconCircle(WyIcons.Moon, Tones.Plain, 38.dp)
-            Text("Dark mode", Modifier.weight(1f), style = WyType.Body)
-            SegmentedTabs(
-                listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
-                AppTheme.mode, { AppTheme.mode = it },
-                Modifier.width(186.dp), height = 34.dp, fontSize = 13,
-            )
-        }
-    }
-}
+private fun ThemeRow() = MenuRow(WyIcons.Moon, "Dark mode", last = true, tone = Tones.Plain, titleSize = 14, trailing = {
+    SegmentedTabs(
+        listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
+        AppTheme.mode, { AppTheme.mode = it },
+        Modifier.width(186.dp), height = 36.dp, fontSize = 13,
+    )
+})
 
 @Composable
 private fun UnitsRow() {

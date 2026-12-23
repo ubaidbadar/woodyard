@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import kotlin.math.abs
 import app.woodyard.ui.form.Field
 import androidx.compose.runtime.key
 import app.woodyard.data.model.priceOf
@@ -192,11 +193,11 @@ private fun FormScope.Difference(list: List<Warehouse>) {
             Text("Difference", Modifier.weight(1f), style = WyType.BodyRegular)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    Fmt.sign(diff >= 0) + Fmt.munn(kotlin.math.abs(diff)),
+                    Fmt.sign(diff >= 0) + Fmt.munn(abs(diff)),
                     style = ts(18, 700, if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text(
-                    "about ${Fmt.rs(priceOf(kotlin.math.abs(diff), w.avgCostPerMunn))}",
+                    "about ${Fmt.rs(priceOf(abs(diff), w.avgCostPerMunn))}",
                     style = WyType.Muted, textAlign = TextAlign.End,
                 )
             }

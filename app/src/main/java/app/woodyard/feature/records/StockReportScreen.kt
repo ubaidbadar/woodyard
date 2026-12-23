@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.feature.common.rememberPdfChoice
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import app.woodyard.feature.common.PdfChoices
 import app.woodyard.feature.common.RangeSheet
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
-import app.woodyard.feature.common.defaultPdfLanguage
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
@@ -254,20 +254,19 @@ private fun ShareReport(title: String, report: StockReport, inLanguage: (urdu: B
     var money by rememberSaveable { mutableStateOf(true) }
     var advance by rememberSaveable { mutableStateOf(true) }
     var who by rememberSaveable { mutableStateOf(true) }
-    var look by rememberSaveable { mutableStateOf(PdfLook.Phone) }
-    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
+    val pdf = rememberPdfChoice(PdfLook.Phone)
     val options = StockShareOptions(money && canMoney, advance && canAdvance, who)
 
     Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", tools.show, iconSize = 20.dp) }) { tools ->
         Sheet("Share report", tools.hide) {
-            PdfChoices(look, { look = it }, language, { language = it })
+            PdfChoices(pdf)
             Text("Include", style = WyType.BodyStrong)
             ShareOption("Munn collected", "Always included", true, locked = true)
             if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
             if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
             ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
-            SharePdfButton(look, { "Stock-report-${report.from}" }, tools.hide) { business ->
-                Exports.stockReport(business.name, inLanguage(language == PdfLanguage.Urdu), title, options, language)
+            SharePdfButton(pdf.look, { "Stock-report-${report.from}" }, tools.hide) { business ->
+                Exports.stockReport(business.name, inLanguage(pdf.language == PdfLanguage.Urdu), title, options, pdf.language)
             }
         }
     }
