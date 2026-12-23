@@ -181,7 +181,7 @@ private fun FilterSheet(
 ) {
     val counts = remember(base) { workshopCitySummaries(base).filter { it.name.isNotBlank() } }
     Sheet("Filters", onClose, gap = 16.dp, maxHeight = 640.dp) {
-        if (counts.isNotEmpty()) FilterGroup("City", "Choose one or more") {
+        if (counts.size > 1) FilterGroup("City", "Choose one or more") {
             counts.forEach { c ->
                 val on = cities.any { sameCity(it, c.name) }
                 Chip("${c.name}  ${c.count}", on, { onCities(if (on) cities.filterNot { sameCity(it, c.name) } else cities + c.name) })

@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -187,8 +188,8 @@ private fun WhereCard(m: StaffMember) {
     val cities = useLive { repo.cities() }.data.orEmpty().filter { !it.hidden }
     Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
         Text("Where they can work", style = WyType.Button)
-        FieldLabel("Warehouses")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (warehouses.size > 1) FieldLabel("Warehouses")
+        if (warehouses.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             warehouses.forEach { w ->
                 val on = w.id in m.warehouseIds
                 Chip(w.city, on, { scope.launch { repo.setStaffScope(m.id, warehouseIds = if (on) m.warehouseIds - w.id else m.warehouseIds + w.id) } })
@@ -276,6 +277,9 @@ private fun RoleTabs(field: Field<Role>) {
 private fun WarehouseChips(field: Field<List<String>>) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    // The only warehouse is ticked by itself.
+    LaunchedEffect(warehouses) { if (warehouses.size == 1 && field.value.isEmpty()) field.onChange(listOf(warehouses.first().id)) }
+    if (warehouses.size == 1) return
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Warehouses they can use", required = true)
         ScrollRow {

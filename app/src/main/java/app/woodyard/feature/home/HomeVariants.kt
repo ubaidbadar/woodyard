@@ -32,6 +32,7 @@ import app.woodyard.ui.components.GlassBox
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
@@ -73,7 +74,6 @@ fun StaffHomeScreen() {
             app.woodyard.ui.components.IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { DateAndSync() }
             StaffOverview()
         }
     }
@@ -97,20 +97,20 @@ private fun StaffOverview() {
     }
 }
 
-/** Banner for the assistant's own warehouse, with today's in and out. */
+/** Banner of the only warehouse, or the assistant's own, with today's in and out. */
 @Composable
-private fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>) {
+internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>, onClick: (() -> Unit)? = null) {
     if (warehouses == null) return SkeletonBanner()
     val warehouse = warehouses.firstOrNull() ?: return
     val (inKg, outKg) = remember(entries, warehouse.id) {
         var incoming = 0.0
         var outgoing = 0.0
-        for (entry in entries) if (entry.warehouseId == warehouse.id) {
+        for (entry in entries) if (entry.warehouseId == warehouse.id && entry.status != EntryStatus.Cancelled) {
             if (entry.weightKg > 0) incoming += entry.weightKg else outgoing -= entry.weightKg
         }
         incoming to outgoing
     }
-    BannerCard(spacing = 12.dp) {
+    BannerCard(onClick = onClick, spacing = 12.dp) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text("Sawdust in ${warehouse.name}", style = WyType.BannerLabel)
@@ -125,7 +125,7 @@ private fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>) 
             GlassPill("= ${Fmt.num(warehouse.stockKg)} kg")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-            GlassBox("Came in today", "+" + Fmt.munn(inKg), Modifier.weight(1f))
+            GlassBox("Came in today", (if (inKg > 0) "+" else "") + Fmt.munn(inKg), Modifier.weight(1f))
             GlassBox("Went out today", Fmt.munn(outKg), Modifier.weight(1f))
         }
     }
