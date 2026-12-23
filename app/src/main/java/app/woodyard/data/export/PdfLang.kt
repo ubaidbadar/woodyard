@@ -28,7 +28,7 @@ class PdfWords(val language: PdfLanguage) {
     /** Money with + or − by sign, and nothing for zero. */
     fun rsFlow(v: Long): String = if (v >= 0) plusRs(v) else minusRs(-v)
 
-    fun munn(kg: Double, unit: Boolean = true): String = Fmt.munn(kg, unit = false) + if (unit) " " + t("munn") else ""
+    fun munn(kg: Double, unit: Boolean = true): String = Fmt.munnExact(kg) + if (unit) " " + t("munn") else ""
 
     fun count(n: Int, one: String, many: String): String = "$n " + t(if (n == 1) one else many)
 
@@ -53,7 +53,7 @@ class PdfWords(val language: PdfLanguage) {
             "STATEMENT OF ACCOUNT" to "کھاتے کا گوشوارہ",
             "BUSINESS REPORT" to "کاروبار کی رپورٹ",
             "STOCK REPORT" to "مال کی رپورٹ",
-            "Printed on" to "تاریخ",
+            "Printed on" to "پرنٹ کی تاریخ",
             "This statement is made by the WoodYard app and needs no signature." to "یہ گوشوارہ ووڈ یارڈ ایپ نے بنایا ہے، دستخط کی ضرورت نہیں۔",
             "Made with WoodYard" to "ووڈ یارڈ سے بنایا گیا",
             "Page" to "صفحہ",
@@ -99,6 +99,7 @@ class PdfWords(val language: PdfLanguage) {
             "labourers" to "مزدور",
             "(cancelled)" to "(منسوخ)",
             "Not recorded" to "درج نہیں",
+            "Labourer not recorded" to "مزدور درج نہیں",
             "Weight" to "وزن",
             "Truck owner" to "ٹرک مالک",
             "Driver" to "ڈرائیور",

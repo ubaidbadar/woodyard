@@ -99,6 +99,15 @@ class StockReportTest {
         assertTrue(plain.chips.isEmpty())
     }
 
+    @Test fun pdfShowsAnExactWeightAndDoesNotCountAnUnrecordedLabourer() {
+        val r = buildStockReport(day, day, listOf(StockInRecord("x", day, emptyList(), listOf(Pickup("1", "ali", 35.0, 381)))), people, emptyMap())
+        val pdf = Exports.stockReport("Biz", r, "x", StockShareOptions())
+        assertEquals("0.875", pdf.rows.single()[1])
+        assertEquals("Ali Workshop\nLabourer not recorded", pdf.rows.single()[0])
+        assertFalse(pdf.subtitle.contains("labourer"))
+        assertEquals(pdf.rows.single()[3], pdf.totals.first { it.first == "Charged" }.second)
+    }
+
     @Test fun cashSellersAreListedByName() {
         val pickups = listOf(
             Pickup("1", "", 400.0, 350, seller = "Akram", paidCash = true),

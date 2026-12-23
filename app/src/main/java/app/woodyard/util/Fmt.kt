@@ -15,6 +15,7 @@ import kotlin.math.abs
 object Fmt {
     private val whole = DecimalFormat("#,##0")
     private val dec = DecimalFormat("#,##0.##")
+    private val exact = DecimalFormat("#,##0.###")
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val full = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
@@ -39,6 +40,9 @@ object Fmt {
 
     /** Weight is kept in kg inside; shown in munn. */
     fun munn(kg: Double, unit: Boolean = true): String = num(kg / KG_PER_MUNN) + if (unit) " munn" else ""
+
+    /** Munn for a printed record, to three places, so 35 kg reads 0.875 and agrees with its charge. */
+    fun munnExact(kg: Double): String = exact.format(if (abs(kg / KG_PER_MUNN) < 0.0005) 0.0 else kg / KG_PER_MUNN)
 
     fun dayMonth(d: LocalDate): String = dayMonth.format(d)
     fun date(d: LocalDate): String = full.format(d)
