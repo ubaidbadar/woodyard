@@ -107,7 +107,7 @@ fun StockReportScreen() {
     val report = useQuery(start, end, chosen, people) {
         val byId = people.orEmpty().associateBy { it.id }
         val records = repo.stockIns(start, end)
-        val ledgers = records.flatMap { r -> r.pickups.map { it.workshopId } }.distinct().associateWith { repo.ledger(it).first() }
+        val ledgers = records.flatMap { r -> r.pickups.filterNot { it.isDirect }.map { it.workshopId } }.distinct().associateWith { repo.ledger(it).first() }
         buildStockReport(start, end, records, byId, ledgers, chosen.toSet())
     }
     val title = if (start == end) Fmt.dayTitle(start) else "${Fmt.dayMonth(start)} to ${Fmt.dayMonth(end)} ${end.year}"
@@ -178,14 +178,19 @@ private fun LabourerPicker(labourers: List<Person>, chosen: List<String>, onChan
 @Composable
 private fun ReportBody(r: StockReport) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Stat("Collected", Fmt.munn(r.kg), "from ${Fmt.count(r.workshops.size, "workshop")}", Modifier.weight(1f).fillMaxHeight(), Wy.Primary700)
-        Stat("Workshops charged", money(Permission.SeeMoneyTotals, Fmt.rs(r.bill)), "for this stock", Modifier.weight(1f).fillMaxHeight(), Wy.Text)
+        val cash = r.workshops.count { it.direct }
+        val from = listOfNotNull(
+            (r.workshops.size - cash).takeIf { it > 0 || cash == 0 }?.let { Fmt.count(it, "workshop") },
+            cash.takeIf { it > 0 }?.let { Fmt.count(it, "cash seller") },
+        ).joinToString(" and ")
+        Stat("Collected", Fmt.munn(r.kg), "from $from", Modifier.weight(1f).fillMaxHeight(), Wy.Primary700)
+        Stat(if (cash > 0) "Sawdust bills" else "Workshops charged", money(Permission.SeeMoneyTotals, Fmt.rs(r.bill)), "for this stock", Modifier.weight(1f).fillMaxHeight(), Wy.Text)
     }
     if (r.workshops.isEmpty()) {
         EmptyState(WyIcons.StockIn, "No stock collected", "Nothing was collected in this period.")
         return
     }
-    Text("By workshop", style = WyType.BodyStrong)
+    Text(if (r.workshops.any { it.direct }) "By seller" else "By workshop", style = WyType.BodyStrong)
     r.workshops.forEach { WorkshopCard(it) }
     Text("By labourer", style = WyType.BodyStrong)
     Card {

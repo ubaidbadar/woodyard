@@ -81,8 +81,12 @@ internal fun DocumentSnapshot.toEntry() = Entry(
 internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
     if (getString("kind") != EntryKind.StockIn.name || getString("status") == EntryStatus.Cancelled.name) return null
     val pickups = maps("pickups").mapIndexedNotNull { i, m ->
-        val workshop = m["workshopId"] as? String ?: return@mapIndexedNotNull null
-        Pickup("$id-$i", workshop, m.num("kg")?.toDouble() ?: 0.0, m.num("rate")?.toLong() ?: 0)
+        val seller = m["seller"] as? String
+        val workshop = m["workshopId"] as? String ?: if (seller != null) "" else return@mapIndexedNotNull null
+        Pickup(
+            "$id-$i", workshop, m.num("kg")?.toDouble() ?: 0.0, m.num("rate")?.toLong() ?: 0,
+            seller = seller, paidCash = m["paidCash"] == true,
+        )
     }
     if (pickups.isEmpty()) return null
     return StockInRecord(id, day("day"), (get("labourerIds") as? List<*>).orEmpty().filterIsInstance<String>(), pickups)

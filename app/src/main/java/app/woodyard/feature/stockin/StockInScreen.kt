@@ -41,7 +41,7 @@ internal object F {
     const val Note = "note"
     /** Workshop chosen before Stock in opened (from its ledger); new pick-ups start with it. */
     const val Workshop = "presetWorkshopId"
-    /** Save was pressed with something missing: the pick-ups show what. */
+    /** Save was pressed with something missing: the purchases show what. */
     const val Tried = "pickupsTried"
     /** The one pick-up shown in full; the others are a line each. */
     const val Open = "openPickupId"
@@ -65,8 +65,8 @@ private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = map
 )
 
 /**
- * Stock in = one collection run: the chosen labourers collect together from one or more
- * workshops and bring the sawdust to one warehouse. One page, one form, one save.
+ * Stock in = sawdust bought for one warehouse, from one or more workshops or as cash purchases,
+ * with the labourers who collected it, if any. One page, one form, one save.
  */
 @Composable
 fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
@@ -94,7 +94,11 @@ fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
                 Route.Saved(
                     body = "Stock in is added to $city warehouse. The balances are updated.",
                     rows = listOf(
-                        "What" to "Stock in · ${Fmt.count(d.pickups.map { it.workshopId }.distinct().size, "workshop")}",
+                        "What" to listOfNotNull(
+                            "Stock in",
+                            d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct().size.takeIf { it > 0 }?.let { Fmt.count(it, "workshop") },
+                            d.pickups.count { it.isDirect }.takeIf { it > 0 }?.let { Fmt.count(it, "cash purchase") },
+                        ).joinToString(" · "),
                         "Weight" to Fmt.munn(d.pickups.sumOf { it.kg }),
                         "Warehouse" to city,
                         "Total cost" to Fmt.rs(total),
@@ -138,11 +142,9 @@ private fun FormScope.checkRun(): Boolean {
     errors.clear()
     if (watch<String>(F.Warehouse).isBlank()) form.setError(F.Warehouse, "Choose a warehouse")
     val pickups = watch<List<Pickup>>(F.Pickups)
-    if (watch<List<String>>(F.Labourers).isEmpty()) {
-        form.setError(F.Labourers, "Choose at least one labourer")
-    } else if (pickups.isEmpty() || pickups.any { !it.isComplete(watch(F.NeedRate)) }) {
+    if (pickups.isEmpty() || pickups.any { !it.isComplete(watch(F.NeedRate)) }) {
         form.setValue(F.Tried, true)
-        form.setError(F.Pickups, "Fill in the workshop, weight and rate in red")
+        form.setError(F.Pickups, "Fill in the boxes in red")
         pickups.firstOrNull { !it.isComplete(watch(F.NeedRate)) }?.let { form.setValue(F.Open, it.id) }
     }
     return errors.isEmpty()

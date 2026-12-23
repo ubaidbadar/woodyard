@@ -80,9 +80,10 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
         leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
-                Text(money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
+                // Paid on the spot: the balance did not move, so show what was handed over.
+                Text(if (line.paid > 0) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
                     style = ts(14, 700, when {
-                        !visible || line.cancelled -> Wy.Muted
+                        !visible || line.cancelled || line.paid > 0 -> Wy.Muted
                         earned -> Wy.Text
                         line.change >= 0 -> Wy.MoneyIn
                         else -> Wy.MoneyOut

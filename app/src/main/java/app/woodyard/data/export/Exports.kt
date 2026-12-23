@@ -187,7 +187,9 @@ object Exports {
             title = w.t("Stock report"),
             subtitle = buildList {
                 add(when_)
-                add(w.count(r.workshops.size, "workshop", "workshops"))
+                val cash = r.workshops.count { it.direct }
+                if (r.workshops.size > cash || cash == 0) add(w.count(r.workshops.size - cash, "workshop", "workshops"))
+                if (cash > 0) add(w.count(cash, "cash seller", "cash sellers"))
                 if (o.who) add(w.count(r.labourers.size, "labourer", "labourers"))
             }.joinToString(" \u00b7 "),
             totals = totals.map { it.first to it.second },
