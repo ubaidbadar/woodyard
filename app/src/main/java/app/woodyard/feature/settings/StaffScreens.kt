@@ -21,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.LoginId
 import androidx.compose.ui.text.input.KeyboardType
@@ -62,13 +64,13 @@ import app.woodyard.ui.theme.ts
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.PermissionGroup
-import app.woodyard.data.sameCity
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.Switch
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.util.Fmt
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** Who can use this business (design "Staff"). Tap a person to set what they can see and do. */
@@ -77,30 +79,35 @@ fun StaffScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
     Screen(top = { TopBar("Staff") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
-        QueryView(useLive { repo.staff() }, loading = { SkeletonList(3) }) { staff ->
-            Card { staff.forEachIndexed { i, m -> StaffRow(m, i == staff.lastIndex) { router.push(Route.StaffPermissions(m.id)) } } }
+        val rows = useLive {
+            combine(repo.staff(), repo.warehouses(), repo.cities()) { staff, warehouses, cities ->
+                staff.map { m -> Triple(m, warehouses.filter { it.id in m.warehouseIds }.map { it.name }, cities.filter { it.id in m.cities }.map { it.name }) }
+            }
+        }
+        QueryView(rows, loading = { SkeletonList(3) }) { staff ->
+            Card { staff.forEachIndexed { i, (m, warehouses, cities) -> StaffRow(m, whereLine(m, warehouses, cities), i == staff.lastIndex) { router.push(Route.StaffPermissions(m.id)) } } }
         }
         DashedButton("+ Add staff", { router.push(Route.AddStaff) }, height = 52.dp, radius = 999.dp, fontSize = 15)
         Notice("Tap a person to set what they can see and do.", "Every entry shows who added it. Staff log in with the phone or email and password you give them.", icon = null)
     }
 }
 
-/** "Lahore warehouse · Lahore only" or "All warehouses · all cities". */
-private fun whereLine(m: StaffMember) = listOf(
-    if (m.role == Role.Owner) "All warehouses" else m.warehouses.ifBlank { "No warehouse" },
+/** "Main warehouse · Lahore only" or "All warehouses · all cities". */
+private fun whereLine(m: StaffMember, warehouses: List<String>, cities: List<String>) = listOf(
+    if (m.role == Role.Owner) tr("All warehouses") else warehouses.joinToString().ifBlank { tr("No warehouse") },
     when {
-        m.role == Role.Owner || m.cities.isEmpty() -> "all cities"
-        m.cities.size == 1 -> "${m.cities.first()} only"
-        else -> m.cities.joinToString()
+        m.role == Role.Owner || m.cities.isEmpty() -> tr("all cities")
+        cities.size == 1 -> if (AppLanguage.urdu) "صرف ${cities.first()}" else "${cities.first()} only"
+        else -> cities.joinToString()
     },
 ).joinToString(" · ")
 
 @Composable
-private fun StaffRow(m: StaffMember, last: Boolean, onPick: () -> Unit) {
+private fun StaffRow(m: StaffMember, where: String, last: Boolean, onPick: () -> Unit) {
     val seesMoney = m.role == Role.Owner || m.permissions.any { it.group == PermissionGroup.Money }
     ListRow(
         if (m.isYou) "You (${m.role.label.lowercase()})" else "${m.name} (${m.role.label.lowercase()})",
-        subtitle = whereLine(m), last = last, titleStyle = ts(15, 600), titleLines = 2,
+        subtitle = where, last = last, titleStyle = ts(15, 600), titleLines = 2,
         onClick = if (m.role == Role.Owner) null else onPick,
         leading = { Avatar(Fmt.initials(m.name), if (m.role == Role.Owner) Tones.Green else Tones.Labour, 40.dp) },
         trailing = {
@@ -201,16 +208,16 @@ private fun WhereCard(m: StaffMember) {
             listOf(false to "All cities", true to "Only these"), only,
             { pick ->
                 if (pick != only) scope.launch {
-                    repo.setStaffScope(m.id, cities = if (pick) listOfNotNull(cities.firstOrNull()?.name) else emptyList())
+                    repo.setStaffScope(m.id, cities = if (pick) listOfNotNull(cities.firstOrNull()?.id) else emptyList())
                 }
             },
             height = 44.dp, fontSize = 15,
         )
         if (only) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cities.forEach { c ->
-                val on = m.cities.any { sameCity(it, c.name) }
+                val on = c.id in m.cities
                 Chip(c.name, on, {
-                    val next = if (on) m.cities.filterNot { sameCity(it, c.name) } else m.cities + c.name
+                    val next = if (on) m.cities - c.id else m.cities + c.id
                     // Keep at least one city; none would mean "all cities".
                     if (next.isNotEmpty()) scope.launch { repo.setStaffScope(m.id, cities = next) }
                 })

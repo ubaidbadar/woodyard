@@ -54,9 +54,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark = isAppDark()
             // Light or dark status/navigation bar icons to match the app.
-            LaunchedEffect(dark) {
-                val bars = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
-                enableEdgeToEdge(bars, bars)
+            val greenTop = AppTheme.greenTops > 0
+            LaunchedEffect(dark, greenTop) {
+                fun bars(light: Boolean) =
+                    SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { light }
+                enableEdgeToEdge(bars(dark || greenTop), bars(dark))
             }
             // Remember the Settings choice for next time.
             LaunchedEffect(Unit) { snapshotFlow { AppTheme.mode }.collect { prefs.edit { putString("theme", it.name) } } }

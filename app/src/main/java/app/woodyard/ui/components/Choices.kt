@@ -67,15 +67,17 @@ fun <T> SegmentedTabs(
     labelStyle: (T) -> TextStyle? = { null },
     /** false for labels that are already in their own language (English | اردو). */
     translate: Boolean = true,
+    /** White pill on grey, for a choice inside a white page; otherwise a green pill on white. */
+    soft: Boolean = false,
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     Box(
         modifier
-            .softShadow(Pill)
-            .background(Wy.Card, Pill)
+            .then(if (soft) Modifier.background(Wy.Page, Pill) else Modifier.softShadow(Pill).background(Wy.Card, Pill))
             .padding(4.dp),
     ) {
+        val pill = if (soft) Wy.Card else Wy.Primary
         // One pill behind all the names; it travels to the chosen one.
         Box(
             Modifier.matchParentSize().drawBehind {
@@ -84,7 +86,7 @@ fun <T> SegmentedTabs(
                 val width = (size.width - gap * options.lastIndex) / options.size
                 val start = position.value * (width + gap)
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
-                drawRoundRect(Wy.Primary, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+                drawRoundRect(pill, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
             },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(SegmentGap)) {
@@ -92,7 +94,7 @@ fun <T> SegmentedTabs(
                 // How much of this name the pill covers, which is what turns it white.
                 val covered = if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f)
                 Segment(
-                    label, value == selected, covered, Modifier.weight(1f), height, fontSize, labelStyle(value), translate,
+                    label, value == selected, covered, Modifier.weight(1f), height, fontSize, labelStyle(value), translate, soft,
                 ) { onSelect(value) }
             }
         }
@@ -111,9 +113,10 @@ private fun Segment(
     fontSize: Int,
     overrideStyle: TextStyle?,
     translate: Boolean,
+    soft: Boolean,
     onSelect: () -> Unit,
 ) {
-    val textColor = lerp(Wy.Label, Color.White, covered)
+    val textColor = lerp(if (soft) Wy.Muted else Wy.Label, if (soft) Wy.Text else Color.White, covered)
     Box(
         modifier
             .height(height)
@@ -125,10 +128,8 @@ private fun Segment(
     ) {
         val base = ts(fontSize, if (on) 700 else 600, textColor)
         val style = overrideStyle?.let { base.merge(it) } ?: base
-        // Nastaliq letters hang low; lift them so اردو sits in the middle like English (rehan).
-        val lift = if (style.fontFamily == app.woodyard.platform.NastaliqUrdu) Modifier.offset(y = (-style.fontSize.value * 0.2f).dp) else Modifier
-        if (translate) Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
-        else androidx.compose.material3.Text(label, lift, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        if (translate) Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        else androidx.compose.material3.Text(label, Modifier.urduLine(style), style = style, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 
@@ -237,6 +238,19 @@ fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
             .border(2.dp, if (checked) Wy.Primary else Wy.Border, rounded(8)),
         contentAlignment = Alignment.Center,
     ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }
+}
+
+/** A tick box with its words; both can be tapped. */
+@Composable
+fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.heightIn(min = 44.dp).press { onChange(!checked) }.semantics { role = Role.Checkbox; this.selected = checked },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CheckBox(checked, Modifier)
+        Text(label, style = ts(14))
+    }
 }
 
 /** Round tick used on the right of sheet rows. */

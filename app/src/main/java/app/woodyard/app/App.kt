@@ -61,7 +61,7 @@ import app.woodyard.feature.stockin.StockInScreen
 import app.woodyard.feature.common.SavedScreen
 import app.woodyard.feature.home.NewEntrySheet
 import app.woodyard.feature.auth.ForgotPasswordScreen
-import app.woodyard.feature.auth.IntroScreen
+import app.woodyard.feature.auth.WelcomeScreen
 import app.woodyard.feature.auth.LoginScreen
 import app.woodyard.feature.settings.AccountScreen
 import app.woodyard.feature.settings.AddStaffScreen
@@ -115,7 +115,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router =
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
             } else PortalHost { ProvideAccess(activeBusiness) {
-                val secondaryTab = router.root == Route.More || router.root == Route.People
+                val secondaryTab = router.root == Route.More || router.root == Route.Reports
                 SystemBackHandler(router.canGoBack || secondaryTab) {
                     if (router.canGoBack) router.back() else router.reset(Route.Home)
                 }
@@ -223,8 +223,8 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
     // The outgoing header belongs to its visit even after the stack has popped.
     val canGoBack = visit.depth > 0
     when (route) {
-        Route.Intro -> IntroScreen()
-        Route.Login -> LoginScreen(canGoBack)
+        Route.Intro -> WelcomeScreen()
+        Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
         Route.ForgotPassword -> ForgotPasswordScreen()
         is Route.ResetPassword -> ResetPasswordScreen(route.code)

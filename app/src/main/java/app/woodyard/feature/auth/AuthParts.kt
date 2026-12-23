@@ -3,24 +3,25 @@ package app.woodyard.feature.auth
 import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.icons.WyLogo
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.icons.GoogleMark
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIconPath
+import app.woodyard.ui.icons.WyIcons
 import app.woodyard.app.useAuth
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -42,7 +43,6 @@ import app.woodyard.data.LoginId
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.ts
 
 /**
  * English | اردو tabs: the ONE language switch (Intro, Log in, Set up business, Settings).
@@ -66,52 +66,42 @@ fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp
     }
 }
 
-/** Logo + green "WoodYard" word mark. */
+/** Grey icon at the start of a box. */
 @Composable
-fun BrandRow(modifier: Modifier = Modifier, size: Int = 52, textSize: Int = 26) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (size < 40) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        WyLogo(size.dp)
-        Text("WoodYard", style = ts(textSize, 800, Wy.Primary700), maxLines = 1)
-    }
-}
+internal fun BoxIcon(icon: WyIconPath) = WyIcon(icon, 20.dp, Wy.Muted, 1.8f)
 
-/** Big page title with a grey line under it ("Log in" / "Use your phone or email..."). */
+/** What went wrong on the last try, when it is not about one box. */
 @Composable
-fun PageTitle(title: String, body: String) {
-    Column {
-        Text(title, style = ts(30, 800, lineHeight = 1.15.em))
-        Text(body, Modifier.padding(top = 6.dp), style = ts(16, 400, Wy.Muted))
-    }
+internal fun AuthError(form: FormScope) {
+    val text = form.error ?: return
+    if (form.errors.isEmpty()) Notice(text, kind = NoticeKind.Error)
 }
-
-/** Body paragraph at 16 px (Forgot password). */
-@Composable
-fun Lead(text: String) = Text(text, style = ts(16, 400, Wy.Label, lineHeight = 1.5.em))
 
 /**
  * Phone | Email tabs over one "login" field. The tab is this component's own state: it only
  * changes the label and keyboard (and clears the field), so the Form keeps a single value.
  */
 @Composable
-fun LoginField(form: FormScope, hint: String? = null) {
+fun LoginField(form: FormScope) {
     var email by rememberSaveable { mutableStateOf(LoginId.parse(form.watch<String>("login")) is LoginId.Email) }
     SegmentedTabs(
         options = listOf(false to "Phone", true to "Email"),
         selected = email,
         onSelect = { if (it != email) { email = it; form.setValue("login", "") } },
         modifier = Modifier.fillMaxWidth(),
-        fontSize = 15,
+        height = 44.dp,
+        soft = true,
     )
     TextInput(
         form.register("login"),
         if (email) "Email" else "Phone number",
         placeholder = if (email) "name@gmail.com" else "0300 1234567",
         keyboard = if (email) KeyboardType.Email else KeyboardType.Phone,
-        hint = hint,
+        leading = { BoxIcon(if (email) WyIcons.Mail else WyIcons.Phone) },
     )
 }
 
-/** Thin line with "or" in the middle (Create account). */
+/** Thin line with "or" in the middle. */
 @Composable
 fun OrDivider() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {

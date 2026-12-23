@@ -3,7 +3,15 @@ package app.woodyard.ui.components
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
@@ -16,6 +24,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import app.woodyard.app.tr
+import app.woodyard.platform.NastaliqUrdu
+import app.woodyard.ui.theme.forText
+import app.woodyard.ui.theme.withLatinWords
 
 /**
  * The app's Text: Material's Text, but every label is looked up in the Urdu list when Urdu is on.
@@ -40,11 +51,11 @@ fun Text(
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
-) = androidx.compose.material3.Text(
-    text = tr(text), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
+) = Text(
+    text = AnnotatedString(tr(text)), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
     fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
     textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-    minLines = minLines, onTextLayout = onTextLayout, style = style,
+    minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style,
 )
 
 /** Rich text (coloured parts) is shown as built; translate its parts with `tr` when building it. */
@@ -68,9 +79,35 @@ fun Text(
     inlineContent: Map<String, InlineTextContent> = mapOf(),
     onTextLayout: (TextLayoutResult) -> Unit = {},
     style: TextStyle = LocalTextStyle.current,
-) = androidx.compose.material3.Text(
-    text = text, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-    fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
-    textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-    minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = style,
-)
+) {
+    val fitted = style.forText(text.text)
+    // Numbers and English words inside Urdu keep the Latin font.
+    val parts = remember(text, fitted.fontFamily) { if (fitted.fontFamily == NastaliqUrdu) withLatinWords(text) else text }
+    androidx.compose.material3.Text(
+        text = parts, modifier = modifier.urduLine(fitted), color = color, fontSize = fontSize, fontStyle = fontStyle,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
+        minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = fitted,
+    )
+}
+
+/** How far the baseline is under the middle of a line, in letter sizes: the place a browser gives both fonts. */
+private const val BASELINE = 0.408f
+
+/**
+ * Puts Urdu in the middle of its line. Nastaliq's own box is 2.5 times the letter size, nearly all of it above the letters,
+ * and Android adds back whatever a shorter line height takes away, so in a button or a row the words end up too low.
+ * This measures the text and keeps only the line height that was asked for, with the baseline where the Latin font has it.
+ * The tall letters may stand out of the line; nothing is cut off.
+ */
+internal fun Modifier.urduLine(style: TextStyle): Modifier = if (style.fontFamily != NastaliqUrdu) this else layout { measurable, constraints ->
+    val letter = style.fontSize.toPx()
+    val line = if (style.lineHeight.isEm) style.lineHeight.value * letter else style.lineHeight.toPx()
+    val tall = if (constraints.hasBoundedHeight) constraints.maxHeight + letter.roundToInt() else Constraints.Infinity
+    val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = tall))
+    val first = text[FirstBaseline]
+    if (first == AlignmentLine.Unspecified) return@layout layout(text.width, text.height) { text.place(0, 0) }
+    val above = (line / 2 + BASELINE * letter).roundToInt()
+    val below = (line / 2 - BASELINE * letter).roundToInt()
+    layout(text.width, constraints.constrainHeight(above + text[LastBaseline] - first + below)) { text.place(0, above - first) }
+}

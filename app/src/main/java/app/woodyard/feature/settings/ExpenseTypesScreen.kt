@@ -30,7 +30,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.iconPath
-import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
@@ -73,7 +72,7 @@ fun ExpenseTypesScreen() {
     ) {
         Text(
             "Drag to change the order. Turn off a type to hide it. Past entries are never lost.",
-            style = WyType.Muted.copy(lineHeight = 1.5.em),
+            style = ts(13, 400, Wy.Muted, lineHeight = 1.5.em),
         )
         QueryView(useLive { repo.expenseTypes() }) { DragList(it) }
     }
@@ -139,7 +138,7 @@ private fun TypeRow(t: ExpenseType, last: Boolean, grip: Modifier) {
             Box(grip.padding(vertical = 8.dp)) { WyIcon(WyIcons.Grip, 20.dp, Wy.Icon) }
             IconCircle(t.iconPath(), Tones.Off.copy(fg = Wy.Label), 38.dp)
         },
-        subtitleContent = { if (t.urdu.isNotBlank()) Text(t.urdu, style = WyType.Muted.copy(fontFamily = NastaliqUrdu, lineHeight = 22.sp)) },
+        subtitleContent = { if (t.urdu.isNotBlank()) Text(t.urdu, style = WyType.Muted) },
         trailing = { Switch(t.shown, { on -> scope.launch { repo.setExpenseTypeShown(t.id, on) } }) },
     )
 }

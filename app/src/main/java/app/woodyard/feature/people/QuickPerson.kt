@@ -12,11 +12,16 @@ import app.woodyard.app.can
 import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
 import app.woodyard.data.BusinessRepository
+import app.woodyard.data.Names
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.feature.common.CityField
+import app.woodyard.feature.common.NameFields
+import app.woodyard.feature.common.nameValues
+import app.woodyard.feature.common.names
+import app.woodyard.feature.common.setNames
 import app.woodyard.platform.useContactPicker
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.IconButton
@@ -37,26 +42,26 @@ import app.woodyard.ui.theme.WySize
  * setup and inside the pick lists of Stock in. Photo, CNIC and the rest are on the full form.
  */
 
-internal fun quickPersonValues(city: String) = mapOf("name" to "", "phone" to "", "city" to city, "rate" to "", "advance" to "")
+/** [cityId] is already chosen: the office city. */
+internal fun quickPersonValues(cityId: String) = nameValues() + mapOf("phone" to "", "city" to cityId, "rate" to "", "advance" to "")
 
 internal val quickPersonSchema = schema {
-    required("name", "Type a name")
+    rule("name") { v -> "Type a name".takeIf { v.names().isBlank } }
     required("city", "Choose the city")
 }
 
 internal suspend fun BusinessRepository.addQuickPerson(type: PersonType, data: FormValues) = savePerson(
-    Person("", data.string("name"), type, data.string("city"), phone = data.string("phone"), rate = ratePerMunnText(data.string("rate"))),
+    Person("", data.names().shown(), type, "", names = data.names(), cityId = data.string("city"), phone = data.string("phone"), rate = ratePerMunnText(data.string("rate"))),
     setOf(type), openingBalance = 0, initialAdvance = data.number("advance").toLong(),
 )
 
 @Composable
 internal fun FormScope.QuickPersonFields(type: PersonType, nameModifier: Modifier = Modifier) {
     val workshop = type == PersonType.Workshop
-    val pick = useContactPicker { name, phone -> setValue("name", name); setValue("phone", phone) }
-    TextInput(
-        register("name"), if (workshop) "Workshop name" else "Name", nameModifier,
-        trailing = { IconButton(WyIcons.People, "From contacts", pick, color = Wy.Primary700) },
-    )
+    val pick = useContactPicker { name, phone -> if (workshop) setNames(Names.of(name)) else setValue("name", name); setValue("phone", phone) }
+    val contacts = @Composable { IconButton(WyIcons.People, "From contacts", pick, color = Wy.Primary700) }
+    if (workshop) NameFields("Workshop name", nameModifier, trailing = contacts)
+    else TextInput(register("name"), "Name", nameModifier, trailing = contacts)
     Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         TextInput(register("phone"), "Phone", Modifier.weight(1f), placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
         CityField(register("city"), Modifier.weight(1f))
@@ -72,7 +77,7 @@ internal fun FormScope.QuickPersonFields(type: PersonType, nameModifier: Modifie
 @Composable
 internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
     val repo = useRepo()
-    val city = useAuth().business.collectAsState().value?.city.orEmpty()
+    val city = useAuth().business.collectAsState().value?.cityId.orEmpty()
     Form(
         defaultValues = quickPersonValues(city),
         schema = quickPersonSchema,

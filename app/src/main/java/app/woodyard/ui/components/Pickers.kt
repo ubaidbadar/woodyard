@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.data.Names
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,6 +47,8 @@ data class Choice<T>(
     val tone: Tone? = null,
     /** Used by the city chips in long lists. */
     val group: String? = null,
+    /** More words that find this row, such as its name in the other language. */
+    val find: String = "",
 )
 
 @Composable
@@ -209,9 +212,10 @@ private fun <T> ChoiceRows(choices: List<Choice<T>>, searchHint: String, row: @C
     if (long && groups.size > 1) {
         ChipRow(listOf<Pair<String?, String>>(null to "All cities") + groups.map { it to it }, group, { group = it })
     }
+    val words = Names.fold(query)
     choices
         .filter { group == null || it.group == group }
-        .filter { query.isBlank() || it.title.contains(query, true) || it.subtitle.orEmpty().contains(query, true) }
+        .filter { words.isEmpty() || words in Names.fold("${it.title} ${it.subtitle.orEmpty()} ${it.find}") }
         .forEach { row(it) }
 }
 

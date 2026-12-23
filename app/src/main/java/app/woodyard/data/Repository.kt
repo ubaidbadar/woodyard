@@ -41,15 +41,12 @@ interface AuthRepository {
     suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
     /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
     suspend fun signInWithGoogle(idToken: String): Boolean
-    /**
-     * Phone is required, email optional. With an email, Firebase signs in with the email (so the
-     * reset link works) and logins/{phone} points the phone to it; nothing is sent either way.
-     */
-    suspend fun createAccount(name: String, phone: String, email: String?, password: String)
-    /** Google accounts add their phone once, on Set up business. */
-    suspend fun setPhone(phone: String)
+    /** [login] is a phone number or an email, as on the web. Nothing is sent and nothing has to be confirmed. */
+    suspend fun createAccount(name: String, login: LoginId, password: String)
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
+    /** Throws when the reset link is old, used or wrong, so nobody types a new password for nothing. */
+    suspend fun checkReset(code: String)
     /** [code] is the one-time code from the reset link (oobCode). */
     suspend fun confirmReset(code: String, newPassword: String)
     suspend fun changePassword(newPassword: String)
@@ -71,9 +68,9 @@ interface AuthRepository {
 /** What the owner types to set up the business. */
 data class NewBusiness(
     val name: String,
-    val city: String,
+    val city: Names,
     val officeAddress: String,
-    val kgPerMunn: Double = 40.0,
+    val phone: String = "",
     val logoPhotoId: String? = null,
 )
 
@@ -195,7 +192,7 @@ interface BusinessRepository {
     fun expenseTypes(): Flow<List<ExpenseType>>
     fun units(): Flow<List<MeasureUnit>>
     fun staff(): Flow<List<StaffMember>>
-    /** Settings › Cities plus every city a person, workshop or warehouse uses, A to Z, with counts. */
+    /** Settings › Cities, A to Z, with how many use each. */
     fun cities(): Flow<List<City>>
     fun changes(): Flow<List<Change>>
     fun settings(): Flow<AppSettings>
@@ -239,12 +236,12 @@ interface BusinessRepository {
     suspend fun setPermission(staffId: String, permission: Permission, on: Boolean)
     /** A preset (Assistant / Manager) sets all switches at once. */
     suspend fun setPermissions(staffId: String, permissions: Set<Permission>)
-    /** Where a staff member works: warehouses, and the cities whose people they see (empty = all). Null = unchanged. */
+    /** Where a staff member works: warehouses, and the ids of the cities whose people they see (empty = all). Null = unchanged. */
     suspend fun setStaffScope(staffId: String, warehouseIds: List<String>? = null, cities: List<String>? = null)
-    /** Adds a city to Settings › Cities (a hidden one with the same name comes back). Returns its name as saved. */
-    suspend fun addCity(name: String): String
-    /** Renames a city everywhere: the list, people, workshops and warehouses. */
-    suspend fun renameCity(city: City, name: String)
+    /** Adds a city to Settings › Cities (a hidden one with the same name comes back). Returns its id. */
+    suspend fun addCity(names: Names): String
+    /** People, workshops and warehouses keep the city's id, so the new names show everywhere at once. */
+    suspend fun renameCity(city: City, names: Names)
     suspend fun setCityHidden(city: City, hidden: Boolean)
     suspend fun saveSettings(settings: AppSettings)
     suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String)

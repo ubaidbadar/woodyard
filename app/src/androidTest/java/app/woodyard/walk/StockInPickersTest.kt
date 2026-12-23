@@ -7,6 +7,7 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
+import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -39,7 +40,7 @@ class StockInPickersTest {
         val repo = SampleRepository()
         runBlocking {
             repo.signInWithGoogle("new")
-            repo.createBusiness(NewBusiness("Test Yard", "Lahore", "12 Timber Market"))
+            repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
             repo.saveWarehouse(Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
             repo.savePerson(Person("", "Mithu", PersonType.Labourer, "Lahore"), setOf(PersonType.Labourer), 0)
             repo.finishSetup()
@@ -71,7 +72,7 @@ class StockInPickersTest {
             // A new workshop is chosen and the sheet closes.
             tap("Choose")
             tap("New workshop")
-            type("Workshop name", "Ali Workshop")
+            type("Workshop name (English)", "Ali Workshop")
             type("Rate per munn", "400")
             shot("new-workshop")
             tap("Add workshop")

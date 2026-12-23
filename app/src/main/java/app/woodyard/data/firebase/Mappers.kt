@@ -3,6 +3,7 @@ package app.woodyard.data.firebase
 import app.woodyard.util.Fmt
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Change
+import app.woodyard.data.Names
 import app.woodyard.data.model.City
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Cost
@@ -44,30 +45,39 @@ private fun DocumentSnapshot.maps(k: String) = (get(k) as? List<Map<String, Any?
 private fun Map<String, Any?>.num(k: String) = (this[k] as? Number)
 
 internal fun DocumentSnapshot.toPerson() = Person(
-    id = id, name = str("name"), type = enum("type", PersonType.Other), city = str("city"), area = str("area"),
+    id = id, name = str("name"), type = enum("type", PersonType.Other), city = "", area = str("area"),
     phone = str("phone"), fatherName = str("fatherName"), rate = getString("rate"),
     balance = long("balance"), advanceGiven = long("advanceGiven"), advanceUsed = long("advanceUsed"),
     wagesEarned = long("wagesEarned"), wagesSettled = long("wagesSettled"), sold = long("sold"), received = long("received"),
     note = str("note"),
     extraTypes = (get("extraTypes") as? List<*>).orEmpty().mapNotNull { t -> PersonType.entries.firstOrNull { it.name == t } }.toSet(),
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
-    cnicPhoto = getString("cnicPhoto"),
+    cnicPhoto = getString("cnicPhoto"), names = names(), cityId = cityId(), cityNames = oldCity(),
 )
+
+/** Until the owner's phone has changed the old records (CityConversion.kt), a city's name stands in for its id, also in a staff member's cities. */
+private fun DocumentSnapshot.cityId() = str("cityId").ifBlank { str("city") }
+private fun DocumentSnapshot.oldCity() = if (str("cityId").isBlank()) Names.of(str("city")) else Names()
+
+private fun DocumentSnapshot.names() = Names(str("name"), str("urdu"))
+
+/** How a name is saved. Lists are read in the order of `nameLower`, so it is never missing. */
+internal fun Names.fields(): Map<String, Any?> =
+    mapOf("name" to en.trim(), "urdu" to ur.trim(), "nameLower" to en.ifBlank { ur }.trim().lowercase())
 
 /** Only what the person form owns; running totals are changed by entries, never here. */
 internal fun Person.formFields(): Map<String, Any?> = mapOf(
-    "name" to name.trim(), "type" to type.name, "extraTypes" to extraTypes.map { it.name }, "city" to city.trim(),
+    "type" to type.name, "extraTypes" to extraTypes.map { it.name }, "cityId" to cityId,
     "area" to area.trim(), "phone" to phone.trim(), "fatherName" to fatherName.trim(), "rate" to rate, "note" to note,
     "cnic" to cnic, "phone2" to phone2, "whatsapp" to whatsapp, "photo" to photo, "cnicPhoto" to cnicPhoto,
-    "nameLower" to name.trim().lowercase(),
-)
+) + names.fields()
 
 internal fun DocumentSnapshot.toWarehouse() = Warehouse(
-    id = id, name = str("name"), city = str("city"), stockKg = dbl("stockKg"), address = str("address"),
+    id = id, name = str("name"), city = "", stockKg = dbl("stockKg"), address = str("address"),
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
     avgCostPerMunn = long("avgCostPerMunn"),
     active = getBoolean("active") ?: true,
-    pin = str("pin"), photo = getString("photo"),
+    pin = str("pin"), photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
 )
 
 internal fun DocumentSnapshot.toEntry() = Entry(
@@ -75,6 +85,7 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     amount = long("amount"), weightKg = dbl("weightKg"), date = day("day"), time = str("time"), by = str("by"),
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
     photos = (get("photos") as? List<*>)?.size ?: 0, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
+    personIds = (get("personIds") as? List<*>).orEmpty().filterIsInstance<String>(),
 )
 
 /** A saved, not cancelled stock in with its pick-ups and labourers; null for any other entry. */
@@ -125,7 +136,7 @@ internal fun DocumentSnapshot.toUnit() = MeasureUnit(id, str("name"), dbl("kg"),
 
 internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assistant).let { role ->
     StaffMember(
-        id = id, name = str("name"), login = str("login"), role = role, warehouses = str("warehouses"),
+        id = id, name = str("name"), login = str("login"), role = role,
         isYou = id == myUid,
         warehouseIds = (get("warehouseIds") as? List<*>).orEmpty().filterIsInstance<String>(),
         permissions = (get("permissions") as? List<*>)?.mapNotNull { p -> Permission.entries.firstOrNull { it.name == p } }?.toSet()
@@ -134,7 +145,7 @@ internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assist
     )
 }
 
-internal fun DocumentSnapshot.toCity() = City(id, str("name"), getBoolean("hidden") ?: false)
+internal fun DocumentSnapshot.toCity() = City(id, names(), getBoolean("hidden") ?: false)
 
 internal fun DocumentSnapshot.toChange() = Change(
     id, str("what"), enum("kind", ChangeKind.Edited), str("who"),

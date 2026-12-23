@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.withStyle
@@ -47,7 +48,18 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.forText
 import app.woodyard.ui.theme.ts
+
+/** Height and corner of the boxes: normal ones, and the larger ones of the sign-in pages. */
+data class FieldSize(val height: Dp, val radius: Int) {
+    companion object {
+        val Normal = FieldSize(48.dp, 14)
+        val Large = FieldSize(54.dp, 16)
+    }
+}
+
+val LocalFieldSize = compositionLocalOf { FieldSize.Normal }
 
 /** Label above a field (`.lbl`). */
 @Composable
@@ -108,7 +120,7 @@ fun TextInput(
     placeholder: String? = null,
     error: String? = null,
     hint: String? = null,
-    height: Dp = 48.dp,
+    height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
     password: Boolean = false,
     textStyle: androidx.compose.ui.text.TextStyle = ts(16),
@@ -120,11 +132,12 @@ fun TextInput(
     LabeledField(label, modifier, error, hint, required) {
         val source = remember { MutableInteractionSource() }
         val focused by source.collectIsFocusedAsState()
+        val radius = LocalFieldSize.current.radius
         BasicTextField(
             value = value,
             onValueChange = onChange,
             singleLine = true,
-            textStyle = textStyle,
+            textStyle = textStyle.forText(value),
             cursorBrush = SolidColor(Wy.Primary),
             interactionSource = source,
             keyboardOptions = KeyboardOptions(
@@ -141,16 +154,16 @@ fun TextInput(
                     Modifier
                         .fillMaxWidth()
                         .height(height)
-                        .fieldBorder(focused, error != null, 14.dp)
-                        .background(Wy.Card, rounded(14))
+                        .fieldBorder(focused, error != null, radius.dp)
+                        .background(Wy.Card, rounded(radius))
                         .padding(start = if (leading != null) 12.dp else 14.dp, end = if (trailing != null) 2.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     leading?.invoke()
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Wy.Icon))
-                        inner()
+                        Box(Modifier.urduLine(textStyle.forText(value))) { inner() }
                     }
                     trailing?.invoke()
                 }
@@ -167,7 +180,7 @@ fun TextInput(
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     hint: String? = null,
-    height: Dp = 48.dp,
+    height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
     textStyle: androidx.compose.ui.text.TextStyle = ts(16),
     leading: (@Composable () -> Unit)? = null,
@@ -179,7 +192,7 @@ fun TextInput(
 
 /** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
 @Composable
-fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = 48.dp) =
+fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height) =
     TextInput(
         field.value, { v -> field.value = v.filter(Char::isDigit).take(12) }, modifier, label, null, field.error, hint, height,
         KeyboardType.Number, visual = ThousandsTransformation, required = field.required,
@@ -221,10 +234,11 @@ fun PasswordInput(
     hint: String? = null,
     startVisible: Boolean = false,
     keyboard: KeyboardType = KeyboardType.Password,
+    leading: (@Composable () -> Unit)? = null,
 ) {
     var visible by remember { mutableStateOf(startVisible) }
     TextInput(
-        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible, keyboard = keyboard, required = field.required,
+        field.value, field.onChange, modifier, label, error = field.error, hint = hint, password = !visible, keyboard = keyboard, required = field.required, leading = leading,
         trailing = {
             IconButton(
                 if (visible) WyIcons.EyeOff else WyIcons.Eye,
@@ -246,7 +260,7 @@ fun SearchBar(
     bordered: Boolean = true,
 ) {
     BasicTextField(
-        value, onChange, singleLine = true, textStyle = ts(15), cursorBrush = SolidColor(Wy.Primary),
+        value, onChange, singleLine = true, textStyle = ts(15).forText(value), cursorBrush = SolidColor(Wy.Primary),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Row(
@@ -259,9 +273,9 @@ fun SearchBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WyIcon(WyIcons.Search, 20.dp, Wy.Muted)
-                Box(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, style = ts(15, color = Wy.Icon))
-                    inner()
+                    Box(Modifier.urduLine(ts(15).forText(value))) { inner() }
                 }
             }
         },

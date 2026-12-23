@@ -1,18 +1,24 @@
 package app.woodyard.ui.theme
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.woodyard.app.AppLanguage
 import app.woodyard.platform.JakartaSans
 import app.woodyard.platform.NastaliqUrdu
+import app.woodyard.util.hasUrdu
 
 /**
  * Shorthand for a text style: `ts(14, 600)` reads like the CSS in the design.
- * In Urdu it switches to Noto Nastaliq with the extra line height the design asks for.
+ * In Urdu it switches to Noto Nastaliq with the extra line height the design asks for; [forText] then fits it to the words.
  */
 fun ts(
     size: Int,
@@ -26,13 +32,45 @@ fun ts(
     fontWeight = FontWeight(weight),
     color = color,
     letterSpacing = if (AppLanguage.urdu) TextUnit.Unspecified else letterSpacing,
-    lineHeight = if (AppLanguage.urdu) (size * 2).sp else lineHeight,
-    // Nastaliq's tall letters sit low in their line; this keeps text in the middle of tabs and buttons.
+    lineHeight = if (AppLanguage.urdu) URDU_LINE.em else lineHeight,
     lineHeightStyle = CenteredLines,
 )
 
-/** Text sits in the middle of its line height, in both languages. */
+/** Text sits in the middle of its line height; [app.woodyard.ui.components.urduLine] does the rest for Urdu. */
 val CenteredLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** Urdu lines are twice as tall as the letter size, as on the web; English names and numbers between them need less. */
+private const val URDU_LINE = 2f
+private const val LATIN_LINE = 1.5f
+
+/**
+ * The style that fits what is written, not the app's language. Urdu words always get Nastaliq and its tall line, also in
+ * the English app. Plain numbers and English names keep the Latin font and read left to right in the Urdu app, at the side
+ * where the line starts ("0300 1234567", not "1234567 0300").
+ */
+fun TextStyle.forText(text: String): TextStyle {
+    val urdu = hasUrdu(text)
+    fun side(start: TextAlign) = if (textAlign == TextAlign.Unspecified) start else textAlign
+    return when {
+        urdu && fontFamily != NastaliqUrdu -> copy(
+            fontFamily = NastaliqUrdu, lineHeight = URDU_LINE.em, lineHeightStyle = CenteredLines, letterSpacing = TextUnit.Unspecified,
+            textDirection = TextDirection.Content, textAlign = side(if (AppLanguage.urdu) TextAlign.Right else TextAlign.Left),
+        )
+        !urdu && fontFamily == NastaliqUrdu -> copy(
+            fontFamily = JakartaSans, lineHeight = LATIN_LINE.em, textDirection = TextDirection.Ltr,
+            textAlign = side(if (AppLanguage.urdu) TextAlign.Right else TextAlign.Left),
+        )
+        else -> this
+    }
+}
+
+/** Numbers and English words inside Urdu text, which keep the Latin font, as on the web. */
+private val latinWords = Regex("[A-Za-z0-9]+(?:[.,:/-][A-Za-z0-9]+)*")
+
+fun withLatinWords(text: AnnotatedString): AnnotatedString = buildAnnotatedString {
+    append(text)
+    latinWords.findAll(text.text).forEach { addStyle(SpanStyle(fontFamily = JakartaSans), it.range.first, it.range.last + 1) }
+}
 
 /** Type scale from the Design system board, section 03. */
 object WyType {
@@ -59,6 +97,6 @@ object WyType {
         fontFamily = if (urdu) NastaliqUrdu else JakartaSans,
         fontSize = if (urdu) 16.sp else 15.sp,
         lineHeight = 22.sp,
-        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+        lineHeightStyle = CenteredLines,
     )
 }

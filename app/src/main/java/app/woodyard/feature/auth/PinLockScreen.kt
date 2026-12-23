@@ -6,24 +6,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import app.woodyard.ui.components.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.runtime.rememberCoroutineScope
-import app.woodyard.app.useAuth
-import app.woodyard.app.useLock
-import app.woodyard.platform.useBiometricUnlock
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,17 +24,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.useAuth
+import app.woodyard.app.useLock
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
+import app.woodyard.platform.useBiometricUnlock
 import app.woodyard.ui.components.LinkText
+import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Locks only this phone. The typed digits are checked against the hash kept on the phone and
@@ -65,23 +62,18 @@ fun PinLockScreen() {
         }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
+    AuthFrame(
+        "Enter your 4 digit PIN", promise = null,
+        mark = { BusinessTitle(Modifier.weight(1f), Color.White) },
     ) {
-        WyLogo(72.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("WoodYard", style = ts(24, 800))
-            Text(
-                if (wrong) "Wrong PIN. Try again." else "Enter your 4 digit PIN",
-                Modifier.padding(top = 4.dp), style = ts(14, if (wrong) 600 else 400, if (wrong) Wy.MoneyOut else Wy.Muted),
-            )
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            Text(if (wrong) "Wrong PIN. Try again." else "This PIN locks only this phone.",
+                Modifier.fillMaxWidth(), style = ts(15, if (wrong) 600 else 400, if (wrong) Wy.MoneyOut else Wy.Muted))
+            PinDots(pin.length)
+            Keypad(onDigit = { if (pin.length < 4) { wrong = false; pin += it } }, onDelete = { pin = pin.dropLast(1) }, onFingerprint = fingerprint)
+            // Forgot PIN: log in again with the password; the PIN is turned off.
+            LinkText("Forgot PIN?", { scope.launch { lock.setPin(null); auth.logout(); router.reset(Route.Login) } })
         }
-        PinDots(pin.length)
-        Keypad(onDigit = { if (pin.length < 4) { wrong = false; pin += it } }, onDelete = { pin = pin.dropLast(1) }, onFingerprint = fingerprint)
-        // Forgot PIN: log in again with the password; the PIN is turned off.
-        LinkText("Forgot PIN?", { scope.launch { lock.setPin(null); auth.logout(); router.reset(Route.Login) } }, weight = 600)
     }
 }
 

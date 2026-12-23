@@ -25,9 +25,9 @@ fun Person.matches(filter: BalanceFilter) = when (filter) {
     BalanceFilter.Settled -> balance == 0L
 }
 
-/** An empty [cities] means every city. */
+/** [cities] are ids; none means every city. */
 fun List<Person>.inCities(cities: Collection<String>): List<Person> =
-    if (cities.isEmpty()) this else filter { p -> cities.any { sameCity(p.city, it) } }
+    if (cities.isEmpty()) this else filter { it.cityId in cities }
 
 fun List<Person>.ordered(sort: WorkshopSort): List<Person> = when (sort) {
     WorkshopSort.Name -> sortedBy { it.name.lowercase() }

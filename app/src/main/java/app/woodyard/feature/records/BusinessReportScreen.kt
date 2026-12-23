@@ -29,6 +29,7 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.WyType
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 /**
@@ -74,10 +75,11 @@ fun BusinessReportScreen() {
         SharePdfButton(look, { "${safeFileName(it.name)}-$start-to-$end" }) { business ->
             val ids = chosen.toSet()
             val entries = repo.entriesBetween(start, end)
+            val people = repo.people().first()
             // Stock now is only true today, so it is shown only when the report runs up to today.
             val stockNow = if (end == LocalDate.now()) warehouses.filter { ids.isEmpty() || it.id in ids }.sumOf { it.stockKg } else null
             withContext(Dispatchers.Default) {
-                Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language)
+                Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language, people)
             }
         }
     }

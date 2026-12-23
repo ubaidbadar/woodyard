@@ -27,7 +27,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
+import app.woodyard.data.Names
 import app.woodyard.data.model.Person
+import app.woodyard.feature.common.CityField
+import app.woodyard.feature.common.NameFields
+import app.woodyard.feature.common.nameValues
+import app.woodyard.feature.common.names
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.useLive
@@ -68,12 +73,11 @@ private val typeChoices = listOf(
     PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
 )
 
-private fun Person?.asValues(): Map<String, Any?> = mapOf(
-    "name" to (this?.name ?: ""),
+private fun Person?.asValues(): Map<String, Any?> = nameValues(this?.names ?: Names()) + mapOf(
     "phone" to (this?.phone ?: ""),
     "types" to (this?.types ?: emptySet<PersonType>()),
     "whatsapp" to (this?.whatsapp ?: true),
-    "city" to (this?.city ?: ""),
+    "city" to (this?.cityId ?: ""),
     "photo" to this?.photo,
     "cnicPhoto" to this?.cnicPhoto,
     "fatherName" to (this?.fatherName ?: ""),
@@ -126,7 +130,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             else -> emptyMap()
         },
         schema = schema {
-            required("name", "Type a name")
+            rule("name") { v -> "Type a name".takeIf { v.names().isBlank } }
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
             required("city", "Choose the city")
         },
@@ -135,7 +139,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             val base = existing.data ?: Person("", "", types.first(), "")
             repo.savePerson(
                 base.copy(
-                    name = data.string("name"), phone = data.string("phone"), city = data.string("city"),
+                    name = data.names().shown(), names = data.names(), cityId = data.string("city"), phone = data.string("phone"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
                     note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate,
@@ -164,12 +168,12 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             // Photo on top, centred (rehan), then the fields at full width.
             val photo = register<String?>("photo")
             PhotoCircle(photo.value, photo.onChange)
-            TextInput(register("name"), "Name")
+            if (isWorkshop) NameFields("Workshop name") else TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             if (!isWorkshop) TypeChips()
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
-            app.woodyard.feature.common.CityField(register("city"))
+            CityField(register("city"))
             // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
             if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))

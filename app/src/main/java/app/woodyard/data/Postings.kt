@@ -85,7 +85,7 @@ data class Posting(
     val average: Map<String, Long> = emptyMap(),
     /** Cash in hand change. */
     val cash: Long = 0,
-    /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.Lahore`). */
+    /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.{city id}`). */
     val month: Map<String, Double> = emptyMap(),
     /** Extra fields kept on the entry document (pick-ups, drops, costs). */
     val payload: Map<String, Any?> = emptyMap(),
@@ -97,10 +97,9 @@ data class Posting(
 object Postings {
     /** Stops a second copy of a person: same name in the same city, or the same phone. */
     fun checkDuplicate(person: Person, others: Collection<Person>) {
-        val name = person.name.trim()
         val phone = person.phone.filter(Char::isDigit).takeLast(10)
         others.filter { it.id != person.id }.forEach { o ->
-            if (o.name.trim().equals(name, true) && o.city.trim().equals(person.city.trim(), true))
+            if (o.names.sameAs(person.names) && o.cityId == person.cityId)
                 throw UserError("${o.name} in ${o.city} is already added. Open them from People.", "name")
             if (phone.length == 10 && o.phone.filter(Char::isDigit).takeLast(10) == phone)
                 throw UserError("This phone is already saved for ${o.name}.", "phone")
@@ -128,7 +127,7 @@ object Postings {
      * A cash purchase paid later needs a saved person to owe. Finds that seller among "Others" by name or
      * phone, or makes a new one. Returns the draft pointing at them and the people still to be saved.
      */
-    fun resolveSellers(d: StockInDraft, people: Collection<Person>, city: String, newId: () -> String): Pair<StockInDraft, List<Person>> {
+    fun resolveSellers(d: StockInDraft, people: Collection<Person>, into: Warehouse, newId: () -> String): Pair<StockInDraft, List<Person>> {
         val added = mutableListOf<Person>()
         fun digits(s: String) = s.filter(Char::isDigit).takeLast(10)
         val pickups = d.pickups.map { p ->
@@ -138,10 +137,10 @@ object Postings {
             val phone = digits(p.sellerPhone)
             val all = people + added
             val known = all.firstOrNull {
-                it.type == PersonType.Other && (it.name.trim().equals(name, true) || (phone.length == 10 && digits(it.phone) == phone))
+                it.type == PersonType.Other && (it.names.sameAs(Names(name)) || (phone.length == 10 && digits(it.phone) == phone))
             }
-            val seller = known ?: Person(newId(), name, PersonType.Other, city, phone = p.sellerPhone.trim()).also { new ->
-                all.firstOrNull { it.name.trim().equals(name, true) && it.city.trim().equals(city.trim(), true) }?.let {
+            val seller = known ?: Person(newId(), name, PersonType.Other, into.city, phone = p.sellerPhone.trim(), cityId = into.cityId, cityNames = into.cityNames).also { new ->
+                all.firstOrNull { it.names.sameAs(Names(name)) && it.cityId == into.cityId }?.let {
                     throw UserError("${it.name} is already saved as a ${it.type.label.lowercase()}. Add a surname or area to the seller's name.")
                 }
                 // Without a field, so the message shows above Save.
@@ -189,7 +188,7 @@ object Postings {
         val cashBills = d.pickups.sumOf { it.cashPaid }
         val costs = d.costs.sumOf { it.amount }
         val workshops = d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct()
-        val byCity = d.pickups.groupBy { people[it.workshopId]?.city ?: "Other" }
+        val byCity = d.pickups.groupBy { people[it.workshopId]?.cityId?.ifBlank { null } ?: "Other" }
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
             EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
