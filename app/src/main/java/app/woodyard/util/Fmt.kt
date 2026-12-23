@@ -1,5 +1,6 @@
 package app.woodyard.util
 
+import app.woodyard.app.AppLanguage
 import java.time.ZoneId
 import java.time.LocalDateTime
 import java.time.Instant
@@ -19,6 +20,8 @@ object Fmt {
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val full = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
+    private val month = DateTimeFormatter.ofPattern("MMMM", Locale.ENGLISH)
+    private val monthShort = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
     private val weekday = DateTimeFormatter.ofPattern("EEEE", Locale.ENGLISH)
     private val clock = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
 
@@ -36,7 +39,7 @@ object Fmt {
     fun signedRs(v: Long): String = ltr(sign(v >= 0) + rs(v))
 
     /** Keeps "−Rs 500" in that order inside right-to-left (Urdu) text. */
-    private fun ltr(s: String) = if (app.woodyard.app.AppLanguage.urdu) "\u2066$s\u2069" else s
+    private fun ltr(s: String) = if (AppLanguage.urdu) "\u2066$s\u2069" else s
 
     /** Weight is kept in kg inside; shown in munn. */
     fun munn(kg: Double, unit: Boolean = true): String = num(kg / KG_PER_MUNN) + if (unit) " munn" else ""
@@ -47,6 +50,9 @@ object Fmt {
     fun dayMonth(d: LocalDate): String = dayMonth.format(d)
     fun date(d: LocalDate): String = full.format(d)
     fun monthYear(m: YearMonth): String = monthYear.format(m)
+    /** "December" and "Dec". */
+    fun month(m: YearMonth): String = month.format(m)
+    fun monthShort(m: YearMonth): String = monthShort.format(m)
     fun weekday(d: LocalDate): String = weekday.format(d)
     /** "Tuesday, 22 Dec 2026". */
     fun dayTitle(d: LocalDate): String = weekday(d) + ", " + date(d)

@@ -7,12 +7,8 @@ import app.woodyard.data.model.Role
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.auth.LanguageTabs
 import app.woodyard.app.tr
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import app.woodyard.ui.components.SkeletonForm
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
@@ -37,20 +32,17 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.components.PasswordInput
@@ -273,7 +265,7 @@ private fun PinRow() {
         Sheet("PIN and fingerprint", tools.hide) {
             if (on) {
                 // Its own small Form for the button's loading state.
-                Form(onSubmit = { lock.setPin(null); settings?.let { repo.saveSettings(it.copy(pinOn = false)) }; tools.hide() }) {
+                Form(onSubmit = { lock.setPin(null); repo.saveSettings(settings.copy(pinOn = false)); tools.hide() }) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
                         DangerButton("Turn off PIN", submit, Modifier.fillMaxWidth())

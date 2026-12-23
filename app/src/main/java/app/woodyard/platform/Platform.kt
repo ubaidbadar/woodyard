@@ -1,5 +1,21 @@
 package app.woodyard.platform
 
+import app.woodyard.data.DeviceLock
+import app.woodyard.app.tr
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.CustomCredential
+import androidx.credentials.CredentialOption
+import androidx.credentials.CredentialManager
+import androidx.core.location.LocationManagerCompat
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.runtime.remember
+import androidx.biometric.compose.rememberAuthenticationLauncher
+import androidx.biometric.BiometricManager
+import androidx.biometric.AuthenticationResult
+import androidx.biometric.AuthenticationRequest
 import androidx.core.content.edit
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -96,7 +112,7 @@ fun useContactPicker(onPicked: (name: String, phone: String) -> Unit): () -> Uni
         try {
             launcher.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, app.woodyard.app.tr("This phone has no contacts app."), Toast.LENGTH_LONG).show()
+            Toast.makeText(context, tr("This phone has no contacts app."), Toast.LENGTH_LONG).show()
         }
     }
 }
@@ -104,7 +120,7 @@ fun useContactPicker(onPicked: (name: String, phone: String) -> Unit): () -> Uni
 /** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */
 @Composable
 fun useShareText(): (String) -> Unit {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     return { text ->
         val send = android.content.Intent(android.content.Intent.ACTION_SEND)
             .setType("text/plain")
@@ -127,59 +143,54 @@ fun useShareText(): (String) -> Unit {
 @Composable
 fun useGoogleIdToken(silent: Boolean = false): suspend () -> String? {
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
-    val clientId = androidx.compose.runtime.remember(resources) {
+    val resources = LocalResources.current
+    val clientId = remember(resources) {
         resources.getIdentifier("default_web_client_id", "string", context.packageName).takeIf { it != 0 }?.let(resources::getString)
             // The google-services plugin does not always generate default_web_client_id
             // (CI builds missed it, breaking Google sign-in). The web client id is public
             // client config, same value as in google-services.json.
             ?: "279778828871-22cm93s65fufjh22od39tiig2kbq4e6m.apps.googleusercontent.com"
     }
-    return androidx.compose.runtime.remember(context, clientId, silent) {
+    return remember(context, clientId, silent) {
         suspend {
-            if (clientId == null) {
-                if (silent) null
-                else throw IllegalStateException("Google sign-in is not set up in Firebase yet: turn on Google in Authentication, add the app's SHA-1, then download google-services.json again.")
-            } else {
-                val manager = androidx.credentials.CredentialManager.create(context)
-                suspend fun ask(option: androidx.credentials.CredentialOption): String? {
-                    val request = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(option).build()
-                    val credential = manager.getCredential(context, request).credential
-                    return if (credential is androidx.credentials.CustomCredential &&
-                        credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                    ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    else throw IllegalStateException("Google sign-in did not work. Try again.")
-                }
-                fun oneTap(usedBefore: Boolean) = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
-                    .setServerClientId(clientId)
-                    .setFilterByAuthorizedAccounts(usedBefore)
-                    .setAutoSelectEnabled(false)
-                    .build()
+            val manager = CredentialManager.create(context)
+            suspend fun ask(option: CredentialOption): String? {
+                val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+                val credential = manager.getCredential(context, request).credential
+                return if (credential is CustomCredential &&
+                    credential.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                ) com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(credential.data).idToken
+                else throw IllegalStateException("Google sign-in did not work. Try again.")
+            }
+            fun oneTap(usedBefore: Boolean) = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                .setServerClientId(clientId)
+                .setFilterByAuthorizedAccounts(usedBefore)
+                .setAutoSelectEnabled(false)
+                .build()
+            try {
                 try {
+                    ask(oneTap(usedBefore = true))
+                } catch (e: NoCredentialException) {
+                    if (silent) throw e
                     try {
-                        ask(oneTap(usedBefore = true))
-                    } catch (e: androidx.credentials.exceptions.NoCredentialException) {
-                        if (silent) throw e
-                        try {
-                            ask(oneTap(usedBefore = false))
-                        } catch (_: androidx.credentials.exceptions.NoCredentialException) {
-                            ask(com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build())
-                        }
+                        ask(oneTap(usedBefore = false))
+                    } catch (_: NoCredentialException) {
+                        ask(com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(clientId).build())
                     }
-                } catch (_: androidx.credentials.exceptions.GetCredentialCancellationException) {
-                    null
-                } catch (e: androidx.credentials.exceptions.NoCredentialException) {
-                    if (silent) null else throw IllegalStateException("No Google account on this phone. Add one in the phone's Settings, then try again.")
-                } catch (e: androidx.credentials.exceptions.GetCredentialException) {
-                    if (silent) null else throw IllegalStateException("Google sign-in did not open: ${e.message ?: e.type}")
                 }
+            } catch (_: GetCredentialCancellationException) {
+                null
+            } catch (e: NoCredentialException) {
+                if (silent) null else throw IllegalStateException("No Google account on this phone. Add one in the phone's Settings, then try again.")
+            } catch (e: GetCredentialException) {
+                if (silent) null else throw IllegalStateException("Google sign-in did not open: ${e.message ?: e.type}")
             }
         }
     }
 }
 
 /** The phone's PIN, kept as a salted SHA-256 hash in the app's private settings. */
-class PrefsDeviceLock(context: Context) : app.woodyard.data.DeviceLock {
+class PrefsDeviceLock(context: Context) : DeviceLock {
     private val prefs = context.getSharedPreferences("woodyard-device", Context.MODE_PRIVATE)
     override val pinOn get() = prefs.getBoolean("pinOn", false) && prefs.contains("pinHash")
 
@@ -210,17 +221,17 @@ class PrefsDeviceLock(context: Context) : app.woodyard.data.DeviceLock {
 fun useBiometricUnlock(onSuccess: () -> Unit): (() -> Unit)? {
     val context = LocalContext.current
     val latest by rememberUpdatedState(onSuccess)
-    val launcher = androidx.biometric.compose.rememberAuthenticationLauncher { result ->
-        if (result is androidx.biometric.AuthenticationResult.Success) latest()
+    val launcher = rememberAuthenticationLauncher { result ->
+        if (result is AuthenticationResult.Success) latest()
     }
-    val available = androidx.biometric.BiometricManager.from(context)
-        .canAuthenticate(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS
+    val available = BiometricManager.from(context)
+        .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS
     if (!available) return null
     return {
         launcher.launch(
-            androidx.biometric.AuthenticationRequest.biometricRequest(
-                "Unlock WoodYard", androidx.biometric.AuthenticationRequest.Biometric.Fallback.CustomOption("Use PIN"),
-            ) { setMinStrength(androidx.biometric.AuthenticationRequest.Biometric.Strength.Class2) },
+            AuthenticationRequest.biometricRequest(
+                "Unlock WoodYard", AuthenticationRequest.Biometric.Fallback.CustomOption("Use PIN"),
+            ) { setMinStrength(AuthenticationRequest.Biometric.Strength.Class2) },
         )
     }
 }
@@ -259,7 +270,7 @@ fun useCurrentLocation(onFound: (String?) -> Unit): () -> Unit {
         val provider = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
             .firstOrNull { lm.isProviderEnabled(it) } ?: run { latest(null); return }
         try {
-            androidx.core.location.LocationManagerCompat.getCurrentLocation(
+            LocationManagerCompat.getCurrentLocation(
                 lm, provider, null as android.os.CancellationSignal?, ContextCompat.getMainExecutor(context),
             ) { loc -> latest(loc?.let { "%.6f,%.6f".format(java.util.Locale.US, it.latitude, it.longitude) }) }
         } catch (_: SecurityException) {

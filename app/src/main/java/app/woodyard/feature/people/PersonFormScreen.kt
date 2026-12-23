@@ -23,7 +23,6 @@ import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
@@ -64,7 +63,6 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 
 private enum class Opening(val label: String) { TheyOwe("They owe me"), IOwe("I owe them"), None("None") }
 

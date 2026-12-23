@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,7 +44,7 @@ fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: S
                             textStyle = style,
                             singleLine = true,
                             cursorBrush = SolidColor(Wy.Primary),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                             keyboardActions = imeNext(),
                             visualTransformation = ThousandsTransformation,
                             decorationBox = { inner ->

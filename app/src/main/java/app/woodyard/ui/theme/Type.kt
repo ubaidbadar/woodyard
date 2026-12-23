@@ -1,5 +1,6 @@
 package app.woodyard.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -23,7 +24,7 @@ import app.woodyard.util.hasUrdu
 fun ts(
     size: Int,
     weight: Int = 400,
-    color: androidx.compose.ui.graphics.Color = Wy.Text,
+    color: Color = Wy.Text,
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = TextUnit.Unspecified,
 ) = TextStyle(
@@ -75,7 +76,6 @@ fun withLatinWords(text: AnnotatedString): AnnotatedString = buildAnnotatedStrin
 /** Type scale from the Design system board, section 03. */
 object WyType {
     // These read the language each time, so they are getters.
-    val Display get() = ts(36, 800, letterSpacing = (-0.02).em)
     val Amount get() = ts(40, 800, letterSpacing = (-0.02).em)
     val TabTitle get() = ts(22, 800)
     val TopBar get() = ts(20, 700)
@@ -85,7 +85,7 @@ object WyType {
     val BodyLabel get() = ts(14, 400, Wy.Label)
     val BodyMuted get() = ts(14, 400, Wy.Muted)
     val BannerLabel get() = ts(13, 400, Wy.OnBanner)
-    val BannerValue get() = ts(16, 700, androidx.compose.ui.graphics.Color.White)
+    val BannerValue get() = ts(16, 700, Color.White)
     val Action get() = ts(13, 700, Wy.Primary700)
     val Body get() = ts(14, 600)
     val Label get() = ts(13, 600, Wy.Label)

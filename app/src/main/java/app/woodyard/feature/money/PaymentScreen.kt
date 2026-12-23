@@ -1,5 +1,8 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.components.MoneyInput
+import app.woodyard.data.WagesDraft
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
@@ -8,10 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.model.PayMethod
@@ -25,6 +31,7 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.BigAmountInput
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.DateField
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.Notice
@@ -70,6 +77,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
             "moneyIn" to moneyIn, "personId" to (personId ?: ""), "amount" to "",
             "method" to PayMethod.Cash, // Advance is on only from "Give advance". A plain payment must never turn into advance by itself.
             "isAdvance" to advance,
+            "date" to LocalDate.now(),
             "photos" to emptyList<String>(),
         ),
         schema = schema {
@@ -81,7 +89,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 PaymentDraft(
                     personId = data.string("personId"), moneyIn = data.bool("moneyIn"), amount = data.number("amount").toLong(),
                     method = data.get("method"), isAdvance = !data.bool("moneyIn") && data.bool("isAdvance"),
-                    linkTo = null, photos = data.get("photos"), date = LocalDate.now(),
+                    linkTo = null, photos = data.get("photos"), date = data.get("date"),
                 ),
             )
             router.back()
@@ -90,27 +98,34 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
         val isIn = watch<Boolean>("moneyIn")
         Screen(
             top = { TopBar(if (advance) "Give advance" else "Payment") },
-            bottom = { MoneySaveBar("Saved with date and time") },
+            bottom = { MoneySaveBar(savedFor(watch("date"))) },
             spacing = if (advance) 12.dp else 14.dp,
         ) {
             FormErrorNotice()
             val inOut = register<Boolean>("moneyIn")
             SegmentedTabs(listOf(true to "Money in", false to "Money out"), inOut.value, inOut.onChange)
-            SelectField(
-                register<String>("personId"), if (isIn) "Take from" else "Give to", if (isIn) "Take from" else "Give to",
-                people.asChoices { "${it.type.label} · ${it.place}" },
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Top) {
+                SelectField(
+                    register<String>("personId"), if (isIn) "Take from" else "Give to", if (isIn) "Take from" else "Give to",
+                    people.asChoices { "${it.type.label} · ${it.place}" }, Modifier.weight(1f),
+                )
+                DateField(register("date"), Modifier.width(96.dp))
+            }
             BigAmountInput(register("amount"))
             MethodChips()
             if (!isIn) {
                 val adv = register<Boolean>("isAdvance")
                 SwitchRow("This is advance", adv.value, adv.onChange)
             }
-            AdvanceNote(people.firstOrNull { it.id == watch<String>("personId") }, advance)
+            AdvanceNote(people, advance)
             SlipPhotoButton(register("photos"), label = if (advance) "Add photo" else "Add receipt photo")
         }
     }
 }
+
+/** Says the day before saving, so a wrong date is seen in time. */
+private fun savedFor(date: LocalDate) =
+    if (date == LocalDate.now()) "Saved for today" else tr("Saved for {date}").replace("{date}", Fmt.date(date))
 
 @Composable
 private fun FormScope.MethodChips() {
@@ -125,8 +140,9 @@ private fun FormScope.MethodChips() {
 
 /** "Advance with them: Rs 37,737 → Rs 137,737", live while typing. */
 @Composable
-private fun FormScope.AdvanceNote(p: Person?, big: Boolean) {
-    p ?: return
+private fun FormScope.AdvanceNote(people: List<Person>, big: Boolean) {
+    val id = watch<String>("personId")
+    val p = people.firstOrNull { it.id == id } ?: return
     val v = form.read("moneyIn", "isAdvance", "amount")
     if (v.bool("moneyIn") || !v.bool("isAdvance")) return
     val after = p.advanceLeft + v.number("amount").toLong()
@@ -159,7 +175,7 @@ fun PayWagesScreen(personId: String) {
         },
         onSubmit = {
             val fromAdvance = if (data.bool("useAdvance")) data.number("fromAdvance").toLong() else 0
-            repo.payWages(app.woodyard.data.WagesDraft(data.string("personId"), fromAdvance, data.number("cash").toLong()))
+            repo.payWages(WagesDraft(data.string("personId"), fromAdvance, data.number("cash").toLong()))
             router.back()
         },
     ) {
@@ -173,23 +189,29 @@ fun PayWagesScreen(personId: String) {
             if (p != null) {
                 Card(padding = PaddingValues(14.dp), spacing = 10.dp) {
                     InfoRow("Wages not settled", Fmt.rs(p.wagesDue))
-                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = app.woodyard.ui.theme.Wy.Primary700)
+                    InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = Wy.Primary700)
                     InfoRow("You owe him", Fmt.rs(p.owedByMe), bold = true)
                 }
                 val use = register<Boolean>("useAdvance")
                 SwitchRow("Cut from advance", use.value, use.onChange, subtitle = "Use his advance to pay the wages")
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (use.value) app.woodyard.ui.components.MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
-                    app.woodyard.ui.components.MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
+                    if (use.value) MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
+                    MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
                 }
-                val v = form.read("fromAdvance", "cash")
-                val cut = if (use.value) v.number("fromAdvance").toLong() else 0
-                val cash = v.number("cash").toLong()
-                Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
-                    InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
-                    InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = app.woodyard.ui.theme.Wy.Primary700, bold = true)
-                }
+                AfterWages(p)
             }
         }
+    }
+}
+
+/** What is left after paying, live while typing. On its own, so typing redraws only this card. */
+@Composable
+private fun FormScope.AfterWages(p: Person) {
+    val v = form.read("useAdvance", "fromAdvance", "cash")
+    val cut = if (v.bool("useAdvance")) v.number("fromAdvance").toLong() else 0
+    val cash = v.number("cash").toLong()
+    Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
+        InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
+        InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = Wy.Primary700, bold = true)
     }
 }

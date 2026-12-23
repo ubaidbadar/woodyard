@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,7 +28,7 @@ fun PortalHost(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPortal provides portal) {
         Box(Modifier.fillMaxSize()) {
             content()
-            portal.slots.forEach { slot -> androidx.compose.runtime.key(slot) { slot.content.value() } }
+            portal.slots.forEach { slot -> key(slot) { slot.content.value() } }
         }
     }
 }

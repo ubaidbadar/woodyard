@@ -1,5 +1,6 @@
 package app.woodyard.data.export
 
+import java.time.YearMonth
 import app.woodyard.app.urduStrings
 import app.woodyard.util.Fmt
 import java.time.LocalDate
@@ -44,12 +45,11 @@ class PdfWords(val language: PdfLanguage) {
     private fun dayMonthYearless(from: LocalDate, to: LocalDate) = if (from.year == to.year) dayMonth(from) else date(from)
 
     companion object {
-        val MONTHS = listOf("جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر")
-        val WEEKDAYS = listOf("پیر", "منگل", "بدھ", "جمعرات", "جمعہ", "ہفتہ", "اتوار")
+        private val MONTHS = (1..12).map { urduStrings.getValue(Fmt.month(YearMonth.of(2000, it))) }
+        private val WEEKDAYS = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su").map(urduStrings::getValue)
 
-        /** Words the PDFs need; they win over the app's own labels so the wording matches the design. */
+        /** Words only the PDFs use, or word differently; they win over the app's own labels so the wording matches the design. */
         private val OWN = mapOf(
-            "munn" to "من",
             "STATEMENT OF ACCOUNT" to "کھاتے کا گوشوارہ",
             "BUSINESS REPORT" to "کاروبار کی رپورٹ",
             "STOCK REPORT" to "مال کی رپورٹ",
@@ -67,28 +67,16 @@ class PdfWords(val language: PdfLanguage) {
             "Reduced" to "کمی",
             "Balance" to "بیلنس",
             "Description" to "تفصیل",
-            "Date" to "تاریخ",
             "Money in" to "آنے والی رقم",
             "Money out" to "جانے والی رقم",
             "Net cash" to "کل نقد",
-            "Bought" to "خریدا",
-            "Sold" to "بیچا",
             "In stock now" to "اب گودام میں",
-            "Business report" to "کاروبار کی رپورٹ",
-            "Stock report" to "مال کی رپورٹ",
             "Munn collected" to "جمع کیا ہوا مال",
             "Charged" to "ورکشاپ کا بل",
             "Workshops" to "ورکشاپس",
             "Workshop" to "ورکشاپ",
-            "Labourers" to "مزدور",
-            "Labourer" to "مزدور",
-            "Munn" to "من",
-            "Rate per munn" to "ریٹ فی من",
             "Advance left" to "پیشگی باقی",
             "Collected by labourer" to "مزدور کے حساب سے",
-            "By workshop" to "ورکشاپ کے حساب سے",
-            "By labourer" to "مزدور کے حساب سے",
-            "All warehouses" to "تمام گودام",
             "entry" to "اندراج",
             "entries" to "اندراج",
             "line" to "اندراج",
@@ -100,12 +88,6 @@ class PdfWords(val language: PdfLanguage) {
             "(cancelled)" to "(منسوخ)",
             "Not recorded" to "درج نہیں",
             "Labourer not recorded" to "مزدور درج نہیں",
-            "Weight" to "وزن",
-            "Truck owner" to "ٹرک مالک",
-            "Driver" to "ڈرائیور",
-            "Staff" to "عملہ",
-            "Other" to "دیگر",
-            "Buyer" to "خریدار",
         )
     }
 }

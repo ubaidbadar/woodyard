@@ -1,5 +1,9 @@
 package app.woodyard.ui.components
 
+import app.woodyard.app.tr
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalFocusManager
@@ -18,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.text.font.FontWeight
@@ -32,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,7 +45,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.icons.WyIcon
-import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
@@ -64,8 +65,8 @@ val LocalFieldSize = compositionLocalOf { FieldSize.Normal }
 /** Label above a field (`.lbl`). */
 @Composable
 fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false) = Text(
-    if (!required) AnnotatedString(app.woodyard.app.tr(text)) else buildAnnotatedString {
-        append(app.woodyard.app.tr(text))
+    if (!required) AnnotatedString(tr(text)) else buildAnnotatedString {
+        append(tr(text))
         withStyle(SpanStyle(color = Wy.MoneyOut, fontWeight = FontWeight.Bold)) { append(" *") }
     },
     modifier, style = WyType.Label,
@@ -123,7 +124,7 @@ fun TextInput(
     height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
     password: Boolean = false,
-    textStyle: androidx.compose.ui.text.TextStyle = ts(16),
+    textStyle: TextStyle = ts(16),
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     visual: VisualTransformation = VisualTransformation.None,
@@ -147,7 +148,7 @@ fun TextInput(
             keyboardActions = imeNext(),
             visualTransformation = if (password) PasswordVisualTransformation() else visual,
             modifier = Modifier.fillMaxWidth().then(
-                if (label == null) Modifier else Modifier.semantics { contentDescription = app.woodyard.app.tr(label) },
+                if (label == null) Modifier else Modifier.semantics { contentDescription = tr(label) },
             ),
             decorationBox = { inner ->
                 Row(
@@ -182,7 +183,7 @@ fun TextInput(
     hint: String? = null,
     height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
-    textStyle: androidx.compose.ui.text.TextStyle = ts(16),
+    textStyle: TextStyle = ts(16),
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) = TextInput(
@@ -210,10 +211,10 @@ fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modif
 
 /** Shows 18000 as 18,000 while typing; the stored value stays plain digits. */
 internal object ThousandsTransformation : VisualTransformation {
-    override fun filter(text: androidx.compose.ui.text.AnnotatedString): androidx.compose.ui.text.input.TransformedText {
+    override fun filter(text: AnnotatedString): TransformedText {
         val raw = text.text
         val out = raw.reversed().chunked(3).joinToString(",").reversed()
-        val map = object : androidx.compose.ui.text.input.OffsetMapping {
+        val map = object : OffsetMapping {
             override fun originalToTransformed(offset: Int): Int {
                 val after = raw.length - offset
                 return out.length - (after + (after - 1).coerceAtLeast(0) / 3)
@@ -221,7 +222,7 @@ internal object ThousandsTransformation : VisualTransformation {
             override fun transformedToOriginal(offset: Int): Int =
                 (offset - out.take(offset).count { it == ',' }).coerceIn(0, raw.length)
         }
-        return androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(out), map)
+        return TransformedText(AnnotatedString(out), map)
     }
 }
 
@@ -289,19 +290,6 @@ fun SheetSearch(value: String, onChange: (String) -> Unit, placeholder: String) 
         value, onChange, placeholder = placeholder, textStyle = ts(15),
         leading = { WyIcon(WyIcons.Search, 22.dp, Wy.Muted) },
     )
-
-/** Photo button: dashed green box with a camera icon. */
-@Composable
-fun PhotoButton(onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 56.dp, icon: WyIconPath = WyIcons.Camera) {
-    Box(
-        modifier
-            .height(height)
-            .background(Wy.Card, rounded(16))
-            .dashedBorder(Wy.Primary, 16.dp)
-            .press(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(icon, 22.dp, Wy.Primary700) }
-}
 
 /**
  * Keyboard "Next": jump to the next box; after the last box of the form, submit it (or do what

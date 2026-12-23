@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.runtime.key
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
 import app.woodyard.ui.theme.WyMotion
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -142,7 +142,7 @@ fun Screen(
                 .weight(1f)
                 .fillMaxWidth()
                 .then(if (step == null) Modifier else stepMotion(step))
-                .then(if (scroll) androidx.compose.runtime.key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
+                .then(if (scroll) key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
                 .padding(contentPadding)
                 // Lists that scroll themselves (scroll = false) add this in RecordList.
                 .padding(bottom = if (scroll) LocalBottomBarSpace.current else 0.dp),
@@ -189,15 +189,6 @@ fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
         repeat(total) { i ->
             Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
         }
-    }
-}
-
-/** Small green dot + word, e.g. "All saved". */
-@Composable
-fun StatusDot(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 13, dot: Dp = 8.dp) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(dot).clip(androidx.compose.foundation.shape.CircleShape).background(color))
-        Text(text, style = ts(size, 600, color))
     }
 }
 

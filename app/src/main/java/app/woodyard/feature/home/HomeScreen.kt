@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import androidx.compose.ui.text.style.TextOverflow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.app.LocalAccess
@@ -116,7 +117,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
 }
 
 @Composable
-private fun LoadingHome(summary: app.woodyard.data.Query<app.woodyard.data.HomeSummary> = app.woodyard.data.Query()) {
+private fun LoadingHome(summary: Query<HomeSummary> = Query()) {
     Screen(top = { HomeHeader(actions = {}) }) {
         QueryView(summary, loading = {
             SkeletonBanner()
@@ -306,7 +307,7 @@ internal fun QuickActions(actions: List<QuickAction> = homeActions) {
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
             ) {
                 WyIcon(a.icon, 22.dp, Wy.Primary700)
-                Text(tr(a.label), style = ts(13, 600), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(tr(a.label), style = ts(13, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

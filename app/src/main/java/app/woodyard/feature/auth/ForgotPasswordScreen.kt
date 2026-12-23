@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.form.live
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +55,7 @@ fun ForgotPasswordScreen() {
         },
     ) {
         // Typing another email starts over.
-        val sent = sentTo != null && sentTo == watch<String>("email").trim()
+        val sent = live { sentTo != null && sentTo == watch<String>("email").trim() }
         AuthFrame("Forgot password", "Type the email you used to sign up. We send you a link to make a new password.", onBack = router::back) {
             TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email, leading = { BoxIcon(WyIcons.Mail) })
             if (sent) Notice("Check your email", "If an account exists, check your email for a reset link.")

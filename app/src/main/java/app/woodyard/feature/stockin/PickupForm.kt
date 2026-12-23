@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.data.model.priceOf
 import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -68,7 +69,7 @@ private fun FormValues.kg() = weightKg()
 
 private fun FormValues.rate() = number("rate").toLong()
 
-private fun FormValues.bill() = Math.round(kg() / Fmt.KG_PER_MUNN * rate())
+private fun FormValues.bill() = priceOf(kg(), rate())
 
 private val FormScope.values get() = form.snapshot()
 

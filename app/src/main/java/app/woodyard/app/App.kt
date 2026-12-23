@@ -1,5 +1,11 @@
 package app.woodyard.app
 
+import app.woodyard.feature.workshop.WorkshopsScreen
+import app.woodyard.feature.workshop.WorkshopDetailScreen
+import app.woodyard.feature.settings.StaffPermissionsScreen
+import app.woodyard.feature.settings.CitiesScreen
+import app.woodyard.feature.settings.BusinessDetailsScreen
+import app.woodyard.feature.home.MoreScreen
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.components.bottomBarSpace
 import app.woodyard.ui.components.LocalBottomBarSpace
@@ -22,7 +28,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -237,10 +242,10 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.SendTruck -> SendTruckScreen(route.draft, route.step)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()
-        Route.Workshops -> app.woodyard.feature.workshop.WorkshopsScreen()
-        is Route.WorkshopDetail -> app.woodyard.feature.workshop.WorkshopDetailScreen(route.workshopId)
+        Route.Workshops -> WorkshopsScreen()
+        is Route.WorkshopDetail -> WorkshopDetailScreen(route.workshopId)
         is Route.WorkshopForm -> PersonFormScreen(route.workshopId, workshop = true)
-        Route.More -> app.woodyard.feature.home.MoreScreen()
+        Route.More -> MoreScreen()
         Route.People -> PeopleScreen()
         is Route.PersonForm -> PersonFormScreen(route.personId, preset = route.type)
         is Route.Ledger -> LedgerScreen(route.personId)
@@ -263,13 +268,13 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
         Route.Settings -> SettingsScreen()
         Route.Account -> AccountScreen()
-        Route.BusinessDetails -> app.woodyard.feature.settings.BusinessDetailsScreen()
+        Route.BusinessDetails -> BusinessDetailsScreen()
         Route.Units -> UnitsScreen()
         Route.ExpenseTypes -> ExpenseTypesScreen()
         Route.Staff -> StaffScreen()
         Route.AddStaff -> AddStaffScreen()
-        is Route.StaffPermissions -> app.woodyard.feature.settings.StaffPermissionsScreen(route.staffId)
-        Route.Cities -> app.woodyard.feature.settings.CitiesScreen()
+        is Route.StaffPermissions -> StaffPermissionsScreen(route.staffId)
+        Route.Cities -> CitiesScreen()
         Route.Backup -> BackupScreen()
         Route.ChangeLog -> ChangeLogScreen()
         Route.SyncProblem -> SyncProblemScreen()

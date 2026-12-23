@@ -1,5 +1,9 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.Postings
+import app.woodyard.data.Posting
+import app.woodyard.data.PersonDelta
+import app.woodyard.data.Measure
 import app.woodyard.data.BusinessDetails
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.hasOwnBusiness
@@ -14,7 +18,6 @@ import app.woodyard.data.Names
 import app.woodyard.data.checkCity
 import app.woodyard.data.placed
 import app.woodyard.data.cityList
-import app.woodyard.data.model.kgShare
 import app.woodyard.data.model.City
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
@@ -37,7 +40,6 @@ import app.woodyard.data.model.Business
 import app.woodyard.data.model.Slip
 import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.Permission
-import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
@@ -287,7 +289,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _entries.map { list ->
             val mine = list.filter { it.warehouseId == warehouseId && java.time.YearMonth.from(it.date) == month }
             // Lahore shows the design's month; the others add up the sample entries.
-            if (warehouseId == "lahore") WarehouseMonth(1_850 * 40.0, 1_550 * 40.0, 64_200)
+            if (warehouseId == "lahore") WarehouseMonth(1_850 * Fmt.KG_PER_MUNN, 1_550 * Fmt.KG_PER_MUNN, 64_200)
             else WarehouseMonth(
                 mine.filter { it.weightKg > 0 }.sumOf { it.weightKg },
                 -mine.filter { it.weightKg < 0 }.sumOf { it.weightKg },
@@ -331,9 +333,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (_business.value?.id != "b1") return builtReport(month)
         return MonthReport(
-            month, sales = 1_787_100, profit = 374_350, costs = 153_500, boughtKg = 3_900 * 40.0, soldKg = 3_450 * 40.0, trucks = 11,
+            month, sales = 1_787_100, profit = 374_350, costs = 153_500, boughtKg = 3_900 * Fmt.KG_PER_MUNN, soldKg = 3_450 * Fmt.KG_PER_MUNN, trucks = 11,
             weekly = listOf(62_000, 101_000, 78_000, 133_350),
-            byCity = listOf("Lahore" to 1_480 * 40.0, "Faisalabad" to 960 * 40.0, "Kasur" to 420 * 40.0, "Multan" to 260 * 40.0),
+            byCity = listOf("Lahore" to 1_480 * Fmt.KG_PER_MUNN, "Faisalabad" to 960 * Fmt.KG_PER_MUNN, "Kasur" to 420 * Fmt.KG_PER_MUNN, "Multan" to 260 * Fmt.KG_PER_MUNN),
             topBuyers = listOf("Al-Madina Bricks" to 593_600, "Ghazi Bricks" to 300_000, "Noor Bricks" to 226_000),
             costsByType = listOf("Truck rent" to 36_000, "Loading labour" to 14_200, "Warehouse rent" to 52_800, "Tea and food" to 4_100),
             bought = 1_380_000, expenses = 92_000, wages = 61_500, labourers = 31,
@@ -384,7 +386,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
                 else it.copy(stockKg = it.stockKg + kg, avgCostPerMunn = blendAverage(it.stockKg, it.avgCostPerMunn, kg, addCost))
             }
         }
-    private fun applyDelta(id: String, d: app.woodyard.data.PersonDelta) = changePerson(id) {
+    private fun applyDelta(id: String, d: PersonDelta) = changePerson(id) {
         it.copy(
             balance = it.balance + d.balance, advanceGiven = it.advanceGiven + d.advanceGiven, advanceUsed = it.advanceUsed + d.advanceUsed,
             wagesEarned = it.wagesEarned + d.wagesEarned, wagesSettled = it.wagesSettled + d.wagesSettled,
@@ -400,9 +402,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
         val into = warehouse(draft.warehouseId)
-        val (resolved, sellers) = app.woodyard.data.Postings.resolveSellers(draft, _people.value, into) { id() }
+        val (resolved, sellers) = Postings.resolveSellers(draft, _people.value, into) { id() }
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
-        val posting = app.woodyard.data.Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, 40.0)
+        val posting = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN)
         _people.update { it + sellers }
         val before = _people.value.associateBy { it.id }
         posting.people.forEach { (pid, d) -> applyDelta(pid, d) }
@@ -414,9 +416,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
         )
         _purchaseWeights.update { it + (e.id to resolved.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
         // Mirror the sellers' ledgers so their screens update in the sample app too.
-        posting.ledger.filter { it.measure != app.woodyard.data.Measure.Balance || before[it.personId]?.type == PersonType.Other }.forEach { l ->
+        posting.ledger.filter { it.measure != Measure.Balance || before[it.personId]?.type == PersonType.Other }.forEach { l ->
             val person = findPerson(l.personId) ?: return@forEach
-            val advance = l.measure == app.woodyard.data.Measure.AdvanceLeft
+            val advance = l.measure == Measure.AdvanceLeft
             val line = LedgerLine(
                 id(), l.title, l.detail, l.change, if (advance) person.advanceLeft else person.balance, draft.date,
                 l.hasSlip, balanceLabel = l.measure.label, paid = l.paid,
@@ -455,10 +457,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (draft.amount <= 0) throw UserError("Type how much you are giving.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        recordPayment(app.woodyard.data.Postings.payment(draft, p), p)
+        recordPayment(Postings.payment(draft, p), p)
     }
 
-    private fun recordPayment(post: app.woodyard.data.Posting, p: Person) {
+    private fun recordPayment(post: Posting, p: Person) {
         applyDelta(p.id, post.people.getValue(p.id))
         if (post.cash != 0L) moveCash(post.date, post.cash)
         val line = post.ledger.first()
@@ -474,7 +476,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
         if (draft.fromAdvance > p.advanceLeft) throw UserError("He has only ${Fmt.rs(p.advanceLeft)} advance.", "fromAdvance")
-        applyDelta(p.id, app.woodyard.data.Postings.wages(draft, p).people.getValue(p.id))
+        applyDelta(p.id, Postings.wages(draft, p).people.getValue(p.id))
         moveCash(LocalDate.now(), -draft.cash)
         addEntry(Entry(id(), EntryKind.Wages, "Wages paid · ${p.name}", if (draft.fromAdvance > 0) "cut from advance" else "cash",
             -draft.cash, 0.0, LocalDate.now(), now(), "You"))
@@ -487,7 +489,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         val to = findPerson(draft.paidToId)?.name?.substringBefore(' ')
         if (draft.paidNow) moveCash(draft.date, -draft.amount)
         // Pay later: we owe them, so it goes on their balance (same rule as the real app).
-        app.woodyard.data.Postings.expense(draft, type, findPerson(draft.paidToId)).people.forEach { (id, d) -> applyDelta(id, d) }
+        Postings.expense(draft, type, findPerson(draft.paidToId)).people.forEach { (id, d) -> applyDelta(id, d) }
         addEntry(Entry(id(), EntryKind.Expense, listOfNotNull(type, to).joinToString(" · "), if (draft.paidNow) "cash" else "pay later",
             -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid))
     }
@@ -495,16 +497,16 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         delay(latency)
         if (person.names.isBlank) throw UserError("Type a name.", "name")
-        app.woodyard.data.Postings.checkDuplicate(person, placedPeople())
+        Postings.checkDuplicate(person, placedPeople())
         val saved = person.copy(
             id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
             extraTypes = types.drop(1).toSet(), balance = if (person.id.isBlank()) openingBalance else person.balance,
         )
         if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
-        val advance = app.woodyard.data.Postings.initialWorkshopAdvance(saved, initialAdvance)
+        val advance = Postings.initialWorkshopAdvance(saved, initialAdvance)
         _people.update { list -> if (list.any { it.id == saved.id }) list.map { if (it.id == saved.id) saved else it } else list + saved }
         if (person.id.isBlank() && openingBalance != 0L) {
-            val line = app.woodyard.data.Postings.openingLine(saved.id, openingBalance)
+            val line = Postings.openingLine(saved.id, openingBalance)
             _ledgers.update { it + (saved.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, openingBalance, LocalDate.now(), false))) }
         }
         if (advance != null) recordPayment(advance, saved)
@@ -533,7 +535,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (fromId == toId) throw UserError("Choose two different warehouses.", "toId")
         if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}.", "munn")
-        changeStock(fromId, -kg); changeStock(toId, kg, kg / 40.0 * warehouse(fromId).avgCostPerMunn + cost)
+        changeStock(fromId, -kg); changeStock(toId, kg, kg / Fmt.KG_PER_MUNN * warehouse(fromId).avgCostPerMunn + cost)
         if (cost > 0) moveCash(LocalDate.now(), -cost)
         addEntry(Entry(id(), EntryKind.Move, "Moved to ${warehouse(toId).city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), now(), "You", fromId, toWarehouseId = toId))

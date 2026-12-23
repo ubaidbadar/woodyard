@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.form.Field
+import androidx.compose.runtime.key
+import app.woodyard.data.model.priceOf
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -193,7 +196,7 @@ private fun FormScope.Difference(list: List<Warehouse>) {
                     style = ts(18, 700, if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text(
-                    "about ${Fmt.rs(Math.round(kotlin.math.abs(diff) / Fmt.KG_PER_MUNN * w.avgCostPerMunn))}",
+                    "about ${Fmt.rs(priceOf(kotlin.math.abs(diff), w.avgCostPerMunn))}",
                     style = WyType.Muted, textAlign = TextAlign.End,
                 )
             }
@@ -214,7 +217,7 @@ fun AddWarehouseScreen(warehouseId: String? = null) {
     val query = useLive(warehouseId) { repo.warehouses() }
     val warehouse = query.data?.firstOrNull { it.id == warehouseId }
     if (warehouse != null) {
-        androidx.compose.runtime.key(warehouseId) { WarehouseForm(warehouse) }
+        key(warehouseId) { WarehouseForm(warehouse) }
     } else {
         Screen(top = { TopBar("Edit warehouse") }) {
             QueryView(query, loading = { SkeletonForm(5) }) {
@@ -312,7 +315,7 @@ private fun FormScope.AddressRow() {
 
 /** "Pin where I am": saves the phone's location now, so the warehouse opens in Maps later. */
 @Composable
-private fun MapPinButton(pin: app.woodyard.ui.form.Field<String>, modifier: Modifier) {
+private fun MapPinButton(pin: Field<String>, modifier: Modifier) {
     var finding by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val locate = useCurrentLocation { found ->

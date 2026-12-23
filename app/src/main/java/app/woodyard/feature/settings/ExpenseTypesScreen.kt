@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,13 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.ExpenseType
@@ -111,7 +110,7 @@ private fun DragList(types: List<ExpenseType>) {
                 Modifier
                     .onSizeChanged { rowPx = it.height }
                     .zIndex(if (dragging) 1f else 0f)
-                    .then(if (dragging) Modifier.offset { IntOffset(0, dragY.roundToInt()) }.card(app.woodyard.ui.components.rounded(12)) else Modifier),
+                    .then(if (dragging) Modifier.offset { IntOffset(0, dragY.roundToInt()) }.card(rounded(12)) else Modifier),
             ) {
                 TypeRow(
                     t, last = i == order.lastIndex || dragging,

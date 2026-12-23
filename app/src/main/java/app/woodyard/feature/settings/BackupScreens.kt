@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.icons.WyIconPath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,7 +34,6 @@ import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
@@ -48,19 +48,12 @@ import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.app.useAuth
-import app.woodyard.data.UserError
 import app.woodyard.data.export.Exports
-import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
-import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.overlay.Sheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.time.YearMonth
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
@@ -148,7 +141,7 @@ private fun BackUpNowButton() {
 
 @Composable
 private fun DataRow(
-    icon: app.woodyard.ui.icons.WyIconPath, title: String, subtitle: String, last: Boolean = false, onClick: (() -> Unit)? = null,
+    icon: WyIconPath, title: String, subtitle: String, last: Boolean = false, onClick: (() -> Unit)? = null,
 ) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, titleStyle = WyType.Body, leading = { IconCircle(icon, Tones.Green, 40.dp) })
 
 /** Makes one Excel file of everything and opens the share menu. Its own Form gives the row a loading state. */
@@ -162,7 +155,7 @@ private fun DownloadExcelRow() {
         val bytes = withContext(Dispatchers.Default) {
             Exports.workbook(
                 repo.entriesBetween(LocalDate.of(2000, 1, 1), LocalDate.now()), repo.people().first(), repo.warehouses().first(),
-                business?.kgPerMunn ?: 40.0,
+                business?.kgPerMunn ?: Fmt.KG_PER_MUNN,
             )
         }
         share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes)

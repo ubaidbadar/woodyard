@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import androidx.compose.ui.unit.Dp
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,8 +65,8 @@ fun Sheet(
     background: Color = Wy.Card,
     titleSize: Int = 18,
     closeButton: Boolean = true,
-    gap: androidx.compose.ui.unit.Dp = 8.dp,
-    maxHeight: androidx.compose.ui.unit.Dp = 560.dp,
+    gap: Dp = 8.dp,
+    maxHeight: Dp = 560.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var drag by remember { mutableFloatStateOf(0f) }

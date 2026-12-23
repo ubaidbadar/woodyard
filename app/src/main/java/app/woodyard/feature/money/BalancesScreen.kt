@@ -1,18 +1,15 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.Tones
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonBanner
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +36,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
@@ -50,7 +46,6 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import androidx.compose.ui.draw.clip
 
 private val tabs = listOf(BalanceTab.ToTake to "To take", BalanceTab.Advance to "Advance", BalanceTab.ToGive to "To give")
 
@@ -230,7 +225,7 @@ private fun ToGiveList(people: List<Person>) {
                 subtitle = "Monthly rent · reminder, not in total",
                 last = i == rents.lastIndex,
                 onClick = if (mayExpense) ({ router.push(Route.Expense) }) else null,
-                leading = { Avatar(Fmt.initials(w.name), app.woodyard.ui.theme.Tones.Green, 40.dp) },
+                leading = { Avatar(Fmt.initials(w.name), Tones.Green, 40.dp) },
                 trailing = { Text(Fmt.rs(w.rent), style = ts(15, 700, Wy.MoneyOut)) },
             )
         }

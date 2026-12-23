@@ -41,7 +41,6 @@ import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.TabHeader
-import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath

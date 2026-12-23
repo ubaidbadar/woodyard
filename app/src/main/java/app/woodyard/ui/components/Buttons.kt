@@ -1,5 +1,12 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.woodyard.ui.icons.WyIcons
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +58,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: WyIconPath? = null,
-    shape: androidx.compose.ui.graphics.Shape = Pill,
+    shape: Shape = Pill,
     padding: Dp = 24.dp,
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
@@ -86,7 +92,7 @@ fun OutlineButton(
     height: Dp = 52.dp,
     padding: Dp = 24.dp,
     fontSize: Int = 16,
-    shape: androidx.compose.ui.graphics.Shape = Pill,
+    shape: Shape = Pill,
     weight: Int = 700,
     leading: (@Composable () -> Unit)? = null,
 ) {
@@ -108,11 +114,6 @@ fun OutlineButton(
     }
 }
 
-/** Grey-bordered "Back" button next to a main button. */
-@Composable
-fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier, text: String = "Back") =
-    OutlineButton(text, onClick, modifier, color = Wy.Label, border = Wy.Border, padding = 20.dp)
-
 /** Red outlined button for "Cancel entry" and other undo-able destructive actions. */
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false, loading: Boolean = false) {
@@ -126,21 +127,6 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = foreground, strokeWidth = 2.5.dp)
         else Text(text, style = ts(16, 700, foreground), maxLines = 1)
     }
-}
-
-/** White pill with shadow: the quiet "Cancel" button. */
-@Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 52.dp) {
-    Box(
-        modifier
-            .height(height)
-            .softShadow(Pill)
-            .clip(Pill)
-            .background(Wy.Card)
-            .press(onClick = onClick)
-            .padding(horizontal = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = ts(16, 600, Wy.Label)) }
 }
 
 /** Dashed green "+ Add ..." button. */
@@ -167,9 +153,9 @@ fun DashedButton(
             .padding(top = gap)
             .fillMaxWidth()
             .height(height)
-            .background(background, androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .background(background, RoundedCornerShape(radius))
             .dashedBorder(border, radius)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .clip(RoundedCornerShape(radius))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, if (center) Alignment.CenterHorizontally else Alignment.Start),
@@ -186,8 +172,8 @@ fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 1.5.dp) = drawBe
     val w = width.toPx()
     drawRoundRect(
         color = color,
-        topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
-        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+        topLeft = Offset(w / 2, w / 2),
+        size = Size(size.width - w, size.height - w),
         cornerRadius = CornerRadius(radius.toPx()),
         style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.5f * density, 3f * density))),
     )
@@ -212,6 +198,16 @@ fun IconButton(
             .semantics { role = Role.Button; this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) { WyIcon(icon, iconSize, color, stroke) }
+}
+
+/** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */
+@Composable
+fun RoundArrow(name: String, forward: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, background: Color = Wy.LineSoft, onClick: () -> Unit) {
+    Box(
+        modifier.size(44.dp).clip(CircleShape).background(background).press(enabled, onClick)
+            .semantics { role = Role.Button; contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) { WyIcon(WyIcons.Back, 22.dp, if (enabled) Wy.Text else Wy.Border, 2.2f, Modifier.rotate(if (forward) 180f else 0f)) }
 }
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */

@@ -1,5 +1,7 @@
 package app.woodyard.feature.common
 
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.ExpenseType
 import androidx.compose.ui.graphics.Color
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Person
@@ -26,7 +28,7 @@ fun EntryKind.visual(): Pair<WyIconPath, Tone> = when (this) {
 
 /** "Words say who owes whom." Text and colour for a person's balance. */
 /** Which switch shows this person's balance: buyers' "What buyers owe you", everyone else's "Advance and what you owe". */
-val Person.balancePermission get() = if (type == PersonType.Buyer) app.woodyard.data.model.Permission.SeeBuyerBalances else app.woodyard.data.model.Permission.SeeAdvance
+val Person.balancePermission get() = if (type == PersonType.Buyer) Permission.SeeBuyerBalances else Permission.SeeAdvance
 
 fun Person.balanceLabel(): Pair<String, Color>? {
     val b = balance
@@ -47,7 +49,7 @@ fun Person.pickerLine(): String = when (type) {
 }
 
 /** Icon saved with an expense type (a short name, so it can live in Firestore). */
-fun app.woodyard.data.model.ExpenseType.iconPath(): WyIconPath = when (icon) {
+fun ExpenseType.iconPath(): WyIconPath = when (icon) {
     "truck" -> WyIcons.Truck
     "cash" -> WyIcons.Cash
     "warehouse" -> WyIcons.Warehouse
