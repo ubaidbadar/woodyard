@@ -115,7 +115,7 @@ class NewOwnerFlowTest {
             go(Route.Home); open(Route.Expense); see("Paid to")
             tap("Diesel"); typeAmount("2000"); tap("Save"); gone("Paid to")
             go(Route.Home); open(Route.Expense); see("Paid to")
-            tap("Tea and food"); typeAmount("1500"); tap("Pay later"); tap("Save")
+            tap("Tea and food"); typeAmount("1500"); choose("Pay later"); tap("Save")
             see("Choose who you will pay later."); shot("pay-later-needs-person")
             tap("Choose a person"); see("Bashir"); tap("Bashir"); tap("Save"); gone("Pay to")
             assert(person("Bashir").owedByMe >= 1_500L)

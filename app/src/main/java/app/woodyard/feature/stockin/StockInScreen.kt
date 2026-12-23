@@ -27,6 +27,7 @@ import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
+import app.woodyard.ui.theme.WySize
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
@@ -126,7 +127,7 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>) {
                 SaveBar { PrimaryButton("Save", save, Modifier.weight(1f), loading = loading) }
             }
         },
-        spacing = 12.dp,
+        spacing = WySize.FormGap,
     ) {
         // Keyboard Next on the last box saves, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {

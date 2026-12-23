@@ -258,4 +258,29 @@ class PostingsTest {
         assertEquals(0L, p.ledger.single().change)
         assertEquals(listOf("ali"), p.personIds)
     }
+
+    private fun partPaid(pickup: Pickup) = StockInDraft("lahore", LocalDate.of(2026, 12, 19), listOf("bashir"), listOf(pickup), emptyList(), emptyList(), "")
+
+    @Test fun partCashCutsOnlyTheRestFromTheAdvance() {
+        val p = Postings.stockIn(partPaid(Pickup("p1", "ali", 100.0 * 40, 400, paidPart = 10_000)), people, lahore, 40.0)
+        assertEquals(-30_000L, p.people.getValue("ali").balance)
+        assertEquals(30_000L, p.people.getValue("ali").advanceUsed)
+        assertEquals(-10_000L, p.cash)
+        assertEquals(-40_000L, p.amount)
+        val line = p.ledger.first { it.personId == "ali" }
+        assertEquals(-30_000L, line.change)
+        assertEquals(10_000L, line.paid)
+        assertEquals("1 labourer \u00b7 part paid in cash", line.detail)
+    }
+
+    @Test fun partCashToASellerOwesTheRest() {
+        val (draft, added) = Postings.resolveSellers(partPaid(Pickup("p1", "", 100.0 * 40, 400, seller = "Akram", paidPart = 10_000)), people.values, "Lahore") { "new" }
+        val p = Postings.stockIn(draft, people + (added.single().id to added.single()), lahore, 40.0)
+        assertEquals(30_000L, p.people.getValue("new").balance)
+        assertEquals(-10_000L, p.cash)
+    }
+
+    @Test(expected = UserError::class) fun partCashMustBeLessThanTheBill() {
+        Postings.stockIn(partPaid(Pickup("p1", "ali", 100.0 * 40, 400, paidPart = 40_000)), people, lahore, 40.0)
+    }
 }

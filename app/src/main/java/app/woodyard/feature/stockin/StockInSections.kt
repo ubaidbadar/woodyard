@@ -108,7 +108,6 @@ internal fun FormScope.Pickups() {
     val tried = watch<Boolean>(F.Tried)
     val preset = watch<String>(F.Workshop)
     val needRate = watch<Boolean>(F.NeedRate)
-    val workshops = runWorkshops()
     fun blank(workshopId: String) = Pickup(
         UUID.randomUUID().toString(), workshopId, 0.0,
         people.firstOrNull { it.id == workshopId }?.ratePerMunn ?: 0,
@@ -212,8 +211,10 @@ internal fun FormScope.RunTotals() {
             Text(Fmt.munn(pickups.sumOf { it.kg }), style = WyType.BodyStrong)
         }
         CostLine("Sawdust bills", bills)
-        val cashNow = pickups.filter { it.paidCash }.sumOf { it.bill }
+        val cashNow = pickups.sumOf { it.cashPaid }
         if (cashNow > 0) CostLine("Paid in cash now", cashNow)
+        val later = pickups.filter { it.isDirect }.sumOf { it.onAccount }
+        if (later > 0) CostLine("To pay later", later)
         if (wages.isNotEmpty()) CostLine("Labour wages (${wages.size}), unpaid", wages.values.sum())
         costs.value.forEach { CostLine(it.label, it.amount) }
         Overlay(trigger = {

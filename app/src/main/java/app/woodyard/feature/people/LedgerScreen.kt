@@ -204,7 +204,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
     val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(kotlin.math.abs(l.change)))
     ListRow(
         l.title,
-        subtitle = l.detail.ifBlank { null },
+        subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
         last = last,
         titleLines = 2,
         titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else it },

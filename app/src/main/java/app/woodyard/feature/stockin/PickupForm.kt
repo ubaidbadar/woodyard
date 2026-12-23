@@ -3,6 +3,7 @@ package app.woodyard.feature.stockin
 import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.app.can
 import app.woodyard.app.money
+import app.woodyard.app.tr
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.PersonType
 import app.woodyard.ui.components.Notice
@@ -58,9 +59,16 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
+/** How one purchase is paid: all on the account (cut from the advance, or owed), some cash now, or all cash now. */
+private enum class Pay { Account, Part, Cash }
+
+private val Pickup.pay get() = if (paidCash) Pay.Cash else if (paidPart != null) Pay.Part else Pay.Account
+
 private fun FormValues.kg() = weightKg()
 
 private fun FormValues.rate() = number("rate").toLong()
+
+private fun FormValues.bill() = Math.round(kg() / Fmt.KG_PER_MUNN * rate())
 
 private val FormScope.values get() = form.snapshot()
 
@@ -92,7 +100,8 @@ internal fun InlinePickup(
             "direct" to p.isDirect,
             "seller" to p.seller.orEmpty(),
             "phone" to p.sellerPhone,
-            "paidCash" to p.paidCash,
+            "pay" to p.pay,
+            "part" to (p.paidPart?.takeIf { it > 0 }?.toString() ?: ""),
             "rate" to (p.ratePerMunn.takeIf { it > 0 }?.toString() ?: ""),
         ) + weightDefaults(p.kg.takeIf { it > 0 }),
         imeSubmits = false,
@@ -101,19 +110,21 @@ internal fun InlinePickup(
         LaunchedEffect(Unit) {
             snapshotFlow { values to tried }.collect { (v, on) ->
                 val direct = v.get<Boolean>("direct")
+                val pay = v.get<Pay>("pay")
                 latest(
                     Pickup(
                         p.id, if (direct) "" else v.get("workshopId"), v.kg(), v.rate(), p.photos,
                         seller = if (direct) v.string("seller") else null,
-                        sellerPhone = if (direct && !v.get<Boolean>("paidCash")) v.string("phone") else "",
-                        paidCash = v.get("paidCash"),
+                        sellerPhone = if (direct && pay != Pay.Cash) v.string("phone") else "",
+                        paidCash = pay == Pay.Cash,
+                        paidPart = if (pay == Pay.Part) v.number("part").toLong() else null,
                     ),
                 )
                 errors.clear()
                 if (on) problems(v, seeRates).forEach { (field, message) -> form.setError(field, message) }
             }
         }
-        if (open) Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (open) Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             val direct = watch<Boolean>("direct")
             // A cash purchase has no usual rate, so only someone who may see rates can record one.
             if (seeRates && !locked) SourceTabs(direct)
@@ -131,15 +142,19 @@ internal fun InlinePickup(
 }
 
 /** What is still missing in one purchase; empty when it can be saved. */
-internal fun Pickup.isComplete(needRate: Boolean = true) = kg > 0 && (!needRate || ratePerMunn > 0) &&
+internal fun Pickup.isComplete(needRate: Boolean = true) = kg > 0 && (!needRate || ratePerMunn > 0) && (paidPart == null || paidPart in 1 until bill) &&
     if (isDirect) paidCash || !seller.isNullOrBlank() else workshopId.isNotBlank()
 
 private fun problems(v: FormValues, needRate: Boolean): Map<String, String> = buildMap {
     if (!v.get<Boolean>("direct")) {
         if (v.get<String>("workshopId").isBlank()) put("workshopId", "Choose the workshop")
-    } else if (!v.get<Boolean>("paidCash") && v.string("seller").isBlank()) put("seller", "Type the seller's name")
+    } else if (v.get<Pay>("pay") != Pay.Cash && v.string("seller").isBlank()) put("seller", "Type the seller's name")
     if (v.kg() <= 0) put(v.weightField(), "Type the weight")
     if (needRate && v.rate() <= 0) put("rate", "Type the rate")
+    if (v.get<Pay>("pay") == Pay.Part) {
+        if (v.number("part") <= 0) put("part", "Type how much you paid now")
+        else if (v.bill() > 0 && v.number("part") >= v.bill()) put("part", "It must be less than the bill")
+    }
 }
 
 /** A workshop, or a cash purchase from anyone else (who is usually paid on the spot). */
@@ -149,32 +164,34 @@ private fun FormScope.SourceTabs(direct: Boolean) {
         FieldLabel("Bought from")
         SegmentedTabs(listOf(false to "Workshop", true to "Cash purchase"), direct, {
             setValue("direct", it)
-            setValue("paidCash", it)
+            setValue("pay", if (it) Pay.Cash else Pay.Account)
         })
     }
 }
 
 @Composable
 private fun FormScope.SellerFields() {
-    val later = !watch<Boolean>("paidCash")
+    val later = watch<Pay>("pay") != Pay.Cash
     TextInput(register("seller"), if (later) "Seller name" else "Seller name (optional)", placeholder = "Akram")
     if (later) TextInput(register("phone"), "Phone (optional)", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
 }
 
-/** On the account (cut from the advance, or paid later) or cash on the spot. */
+/** On the account (cut from the advance, or paid later), part of it in cash, or all in cash. */
 @Composable
 private fun FormScope.PaymentTabs(direct: Boolean) {
-    val paidCash = watch<Boolean>("paidCash")
+    val pay = watch<Pay>("pay")
     val workshopId = watch<String>("workshopId")
     val advance = LocalRunPeople.current.data?.firstOrNull { it.id == workshopId }?.advanceLeft ?: 0
     // Owing someone who is not a workshop means saving them, which needs "Edit people".
-    if (direct && !can(Permission.EditPeople) && paidCash) return
-    val options = if (direct) listOf(true to "Cash now", false to "Pay later")
-    else listOf(false to if (advance > 0) "From advance" else "Pay later", true to "Cash now")
+    if (direct && !can(Permission.EditPeople) && pay == Pay.Cash) return
+    val account = Pay.Account to if (!direct && advance > 0) "Advance" else "Pay later"
+    val part = Pay.Part to "Part cash"
+    val cash = Pay.Cash to "Cash now"
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         FieldLabel("Payment")
-        SegmentedTabs(options, paidCash, { setValue("paidCash", it) })
+        SegmentedTabs(if (direct) listOf(cash, part, account) else listOf(account, part, cash), pay, { setValue("pay", it) })
     }
+    if (pay == Pay.Part) MoneyInput(register("part"), "Paid now")
 }
 
 /** Workshop picker (any city). Choosing one fills its usual rate. */
@@ -199,43 +216,35 @@ private fun FormScope.WorkshopPick(taken: Set<String>, locked: Boolean, onUnlock
     }
 }
 
-/** "Bill Rs 24,588 from advance · Left Rs 12,512" in one soft line, under the weight and rate. */
+/** "Bill Rs 24,588 · Left Rs 12,512" in one soft line under the payment: the bill, and what it leaves. */
 @Composable
 private fun FormScope.BillLine() {
     val direct = watch<Boolean>("direct")
-    val paidCash = watch<Boolean>("paidCash")
+    val pay = watch<Pay>("pay")
     val workshopId = watch<String>("workshopId")
-    val workshop = LocalRunPeople.current.data?.firstOrNull { it.id == workshopId }.takeIf { !direct }
-    val bill = form.read("unit", "munn", "kg", "rate").let { Math.round(it.kg() / Fmt.KG_PER_MUNN * it.rate()) }
+    val workshop = LocalRunPeople.current.data?.firstOrNull { it.id == workshopId }
+    val typed = form.read("unit", "munn", "kg", "rate", "part")
+    val bill = typed.bill()
     if (bill <= 0) return
-    if (paidCash || direct) {
-        Row(
-            Modifier.fillMaxWidth().background(Wy.Primary50, rounded(12)).padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                buildAnnotatedString { append("Bill "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) } },
-                Modifier.weight(1f), style = WyType.BodyRegular,
-            )
-            if (paidCash) Text("Paid in cash", style = ts(13, 500, Wy.Muted))
-            else Text("To pay later", style = ts(13, 600, Wy.MoneyOut))
-        }
-        return
+    // Too much typed as the part paid shows its own error; the line then says nothing is left.
+    val rest = if (pay == Pay.Part) (bill - typed.number("part").toLong()).coerceAtLeast(0L) else bill
+    val left = (workshop?.advanceLeft?.coerceAtLeast(0L) ?: 0L) - rest
+    val (text, owing) = when {
+        pay == Pay.Cash -> tr("Paid in cash") to false
+        direct -> "${tr("To pay later")} ${Fmt.rs(rest)}" to true
+        left >= 0 -> "${tr("Left")} ${money(Permission.SeeAdvance, Fmt.rs(left))}" to false
+        else -> "${tr("You owe")} ${money(Permission.SeeAdvance, Fmt.rs(-left))}" to true
     }
-    val advance = workshop?.advanceLeft?.coerceAtLeast(0) ?: 0
     Row(
         Modifier.fillMaxWidth().background(Wy.Primary50, rounded(12)).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            buildAnnotatedString {
-                append("Bill "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) }
-                append(if (advance > 0) " from advance" else "")
-            },
+            buildAnnotatedString { append("${tr("Bill")} "); withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(Fmt.rs(bill)) } },
             Modifier.weight(1f), style = WyType.BodyRegular,
         )
-        if (advance - bill >= 0) Text("Left ${money(Permission.SeeAdvance, Fmt.rs(advance - bill))}", style = ts(13, 500, Wy.Muted))
-        else Text("You owe ${money(Permission.SeeAdvance, Fmt.rs(bill - advance))}", style = ts(13, 600, Wy.MoneyOut))
+        Text(text, style = ts(13, if (owing) 600 else 500, if (owing) Wy.MoneyOut else Wy.Muted))
     }
 }
 
@@ -251,7 +260,7 @@ fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             },
             onSubmit = { onAdd(Cost(data.string("label"), data.number("amount").toLong())); onClose() },
         ) {
-            androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("label"), "What for", placeholder = "Loader rickshaw rent")
                 MoneyInput(register("amount"), "Amount")
                 Text("It is added to the cost of this stock in.", style = WyType.Muted)
