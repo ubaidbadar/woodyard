@@ -2,7 +2,6 @@ package app.woodyard.feature.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.data.PeriodChoice
@@ -27,7 +25,6 @@ import app.woodyard.data.model.Business
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DateSheet
@@ -43,7 +40,6 @@ import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import java.net.URLEncoder
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -165,24 +161,3 @@ internal fun SharePdfButton(look: PdfLook, fileName: (Business) -> String, onSha
 
 /** Letters, digits and dashes only, so every app that receives the file can keep its name. */
 internal fun safeFileName(name: String): String = name.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').ifBlank { "WoodYard" }
-
-/** The message as it will be sent. */
-@Composable
-internal fun TextPreview(text: String) {
-    Text("Preview", style = WyType.BodyStrong)
-    Card(padding = PaddingValues(14.dp)) { Text(text, style = ts(13, 400)) }
-}
-
-/** Opens WhatsApp with [text] ready to send. */
-@Composable
-internal fun WhatsAppButton(text: String, onShared: () -> Unit) {
-    val uri = LocalUriHandler.current
-    PrimaryButton(
-        "Share on WhatsApp",
-        {
-            uri.openUri("https://wa.me/?text=" + URLEncoder.encode(text, "UTF-8"))
-            onShared()
-        },
-        Modifier.fillMaxWidth(), ButtonSize.Block,
-    )
-}

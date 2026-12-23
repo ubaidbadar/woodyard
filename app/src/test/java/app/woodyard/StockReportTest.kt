@@ -7,7 +7,6 @@ import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
-import app.woodyard.data.stockReportText
 import java.time.LocalDate
 import app.woodyard.data.export.Exports
 import org.junit.Assert.assertEquals
@@ -81,18 +80,6 @@ class StockReportTest {
         assertEquals(0, buildStockReport(day, day, listOf(StockInRecord("x", day, emptyList(), listOf(Pickup("1", "ali", 400.0, 350)))), people, emptyMap(), setOf("imran")).workshops.size)
     }
 
-    @Test fun shareTextFollowsTheOptions() {
-        val full = stockReportText("Tuesday, 22 Dec 2026", report(), StockShareOptions())
-        assertTrue(full.startsWith("Stock report Tuesday, 22 Dec 2026"))
-        assertTrue(full.contains("Rs 350 per munn"))
-        assertTrue(full.contains("Advance left after: Rs 37,737"))
-        assertTrue(full.contains("Imran 40, Bilal 40") || full.contains("Bilal 40"))
-        val plain = stockReportText("Tuesday, 22 Dec 2026", report(), StockShareOptions(money = false, advance = false, who = false))
-        assertFalse(plain.contains("Rs"))
-        assertFalse(plain.contains("Advance"))
-        assertTrue(plain.contains("120 munn"))
-        assertTrue(stockReportText("x", report(setOf("rafiq")), StockShareOptions()).contains("No stock collected."))
-    }
     @Test fun pdfColumnsFollowTheOptions() {
         val full = Exports.stockReport("Biz", report(), "Tuesday, 22 Dec 2026", StockShareOptions())
         assertEquals(listOf("Workshop", "Munn", "Rate per munn", "Charged", "Advance left"), full.header)

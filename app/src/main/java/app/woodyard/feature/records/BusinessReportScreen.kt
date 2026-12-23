@@ -10,6 +10,7 @@ import app.woodyard.app.can
 import app.woodyard.app.useRepo
 import app.woodyard.data.PeriodChoice
 import app.woodyard.data.export.Exports
+import app.woodyard.data.export.PdfLanguage
 import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
@@ -72,15 +73,25 @@ fun BusinessReportScreen() {
         Text("Include", style = WyType.BodyStrong)
         ShareOption("Stock bought and sold", "Always included", true, locked = true)
         if (canMoney) ShareOption("Money in and out", "Totals and an amount on each entry", money) { money = !money }
-        SharePdfButton(look, { "${safeFileName(it.name)}-$start-to-$end" }) { business ->
-            val ids = chosen.toSet()
-            val entries = repo.entriesBetween(start, end)
-            val people = repo.people().first()
-            // Stock now is only true today, so it is shown only when the report runs up to today.
-            val stockNow = if (end == LocalDate.now()) warehouses.filter { ids.isEmpty() || it.id in ids }.sumOf { it.stockKg } else null
-            withContext(Dispatchers.Default) {
-                Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language, people)
-            }
+        BusinessPdfButton(start, end, chosen.toSet(), money, look, language)
+    }
+}
+
+/** "Share PDF" with the entries of these days, for the Business report and the Day book. No [ids] means every warehouse. */
+@Composable
+internal fun BusinessPdfButton(
+    start: LocalDate, end: LocalDate, ids: Set<String>, money: Boolean, look: PdfLook, language: PdfLanguage, onShared: () -> Unit = {},
+) {
+    val repo = useRepo()
+    val canMoney = can(Permission.SeeMoneyTotals)
+    SharePdfButton(look, { "${safeFileName(it.name)}-$start-to-$end" }, onShared) { business ->
+        val entries = repo.entriesBetween(start, end)
+        val warehouses = repo.warehouses().first()
+        val people = repo.people().first()
+        // Stock now is only true today, so it is shown only when the report runs up to today.
+        val stockNow = if (end == LocalDate.now()) warehouses.filter { ids.isEmpty() || it.id in ids }.sumOf { it.stockKg } else null
+        withContext(Dispatchers.Default) {
+            Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language, people)
         }
     }
 }

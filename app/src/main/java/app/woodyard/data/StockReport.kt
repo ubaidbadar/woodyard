@@ -3,7 +3,6 @@ package app.woodyard.data
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
-import app.woodyard.util.Fmt
 import java.time.LocalDate
 
 /** One saved stock in, as the report needs it: who collected together and each pick-up. */
@@ -95,30 +94,9 @@ fun buildStockReport(
     return StockReport(from, to, kgBy.values.sum(), workshops.sumOf { it.bill }, workshops, labourers)
 }
 
-/** What the shared message holds besides munn, which is always in. */
+/** What the shared PDF holds besides munn, which is always in. */
 data class StockShareOptions(
     val money: Boolean = true,
     val advance: Boolean = true,
     val who: Boolean = true,
 )
-
-/** The WhatsApp text. [title] is the period, like "Tuesday, 22 Dec 2026". */
-fun stockReportText(title: String, r: StockReport, o: StockShareOptions): String = buildString {
-    append("Stock report ").append(title)
-    if (r.workshops.isEmpty()) {
-        append("\n\nNo stock collected.")
-        return@buildString
-    }
-    append("\nCollected: ").append(Fmt.munn(r.kg))
-    if (o.money) append(" · ").append(Fmt.rs(r.bill))
-    r.workshops.forEach { w ->
-        append("\n\n").append(w.name).append(" · ").append(Fmt.munn(w.kg))
-        if (o.money) append(" · ").append(Fmt.rs(w.bill)).append(" · ").append(Fmt.rs(w.ratePerMunn)).append(" per munn")
-        if (o.who) append("\n").append(w.collectors.joinToString(", ") { it.name + " " + Fmt.munn(it.kg, unit = false) }).append(" munn")
-        if (o.advance && w.advanceLeftAfter != null) append("\nAdvance left after: ").append(Fmt.rsMinus(w.advanceLeftAfter))
-    }
-    if (o.who) {
-        append("\n\nBy labourer")
-        r.labourers.forEach { append("\n").append(it.name).append(" · ").append(Fmt.munn(it.kg)) }
-    }
-}

@@ -125,6 +125,10 @@ class NewOwnerFlowTest {
             go(Route.Reports); see("Profit"); see("Stock report"); see("Business report"); shot("reports")
             go(Route.BusinessReport); see("Money in and out"); shot("business-report")
             go(Route.Home); open(Route.DayBook); see("Day book"); shot("daybook")
+            // Both reports are shared as a PDF only.
+            tapIcon("Share day book"); see("Money in and out"); see("Share PDF"); gone("WhatsApp"); shot("daybook-share")
+            go(Route.Home); open(Route.StockReport); see("By workshop")
+            tapIcon("Share report"); see("Munn collected"); see("Share PDF"); gone("WhatsApp"); shot("stock-report-share")
 
             // Dark mode and Urdu
             go(Route.Home); open(Route.Settings); see("Dark mode"); tap("Dark"); shot("settings-dark")

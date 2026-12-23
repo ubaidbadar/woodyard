@@ -39,15 +39,12 @@ import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
-import app.woodyard.data.stockReportText
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
 import app.woodyard.feature.common.PdfChoices
 import app.woodyard.feature.common.RangeSheet
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
-import app.woodyard.feature.common.TextPreview
-import app.woodyard.feature.common.WhatsAppButton
 import app.woodyard.feature.common.defaultPdfLanguage
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
@@ -65,7 +62,6 @@ import app.woodyard.ui.components.PickButton
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.ScrollRow
-import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SheetRow
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.Text
@@ -87,7 +83,7 @@ private enum class Period { Today, Yesterday, Day, Range }
 /**
  * Stock report (design "Stock report"): how much sawdust was collected on a day or range, from which
  * workshop, at what rate and cost, how much advance the workshop has left, and who collected how much.
- * It can be limited to some labourers and shared as a WhatsApp text or a PDF.
+ * It can be limited to some labourers and shared as a PDF.
  */
 @Composable
 fun StockReportScreen() {
@@ -248,13 +244,12 @@ private fun Pill(text: String) {
     Text(text, Modifier.clip(rounded(14)).background(Wy.Page).padding(horizontal = 10.dp, vertical = 5.dp), style = ts(13, 600, Wy.Label))
 }
 
-/** Share button in the header: pick WhatsApp text or PDF and what to include, see the text, send. */
+/** Share button in the header: pick the look, the language and what to include, then send the PDF. */
 @Composable
 private fun ShareReport(title: String, report: StockReport, inLanguage: (urdu: Boolean) -> StockReport) {
+    if (!can(Permission.Export)) return
     val canMoney = can(Permission.SeeRates) && can(Permission.SeeMoneyTotals)
     val canAdvance = can(Permission.SeeAdvance)
-    val canPdf = can(Permission.Export)
-    var asText by rememberSaveable { mutableStateOf(true) }
     var money by rememberSaveable { mutableStateOf(true) }
     var advance by rememberSaveable { mutableStateOf(true) }
     var who by rememberSaveable { mutableStateOf(true) }
@@ -264,21 +259,14 @@ private fun ShareReport(title: String, report: StockReport, inLanguage: (urdu: B
 
     Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", tools.show, iconSize = 20.dp) }) { tools ->
         Sheet("Share report", tools.hide) {
-            if (canPdf) SegmentedTabs(listOf(true to "WhatsApp text", false to "PDF"), asText, { asText = it }, Modifier.fillMaxWidth())
-            if (!asText) PdfChoices(look, { look = it }, language, { language = it })
+            PdfChoices(look, { look = it }, language, { language = it })
             Text("Include", style = WyType.BodyStrong)
             ShareOption("Munn collected", "Always included", true, locked = true)
             if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
             if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
             ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
-            if (asText) {
-                val text = stockReportText(title, report, options)
-                TextPreview(text)
-                WhatsAppButton(text, tools.hide)
-            } else {
-                SharePdfButton(look, { "Stock-report-${report.from}" }, tools.hide) { business ->
-                    Exports.stockReport(business.name, inLanguage(language == PdfLanguage.Urdu), title, options, language)
-                }
+            SharePdfButton(look, { "Stock-report-${report.from}" }, tools.hide) { business ->
+                Exports.stockReport(business.name, inLanguage(language == PdfLanguage.Urdu), title, options, language)
             }
         }
     }
