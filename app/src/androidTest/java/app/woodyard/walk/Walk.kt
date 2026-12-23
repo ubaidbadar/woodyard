@@ -102,6 +102,12 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         nodes.onLast().scroll().performClick(); t.waitForIdle()
     }
 
+    /** Taps a button that shows only an icon, by the name a screen reader says. */
+    fun tapIcon(name: String) {
+        t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }
+        t.onAllNodes(hasContentDescription(name)).onLast().performClick(); t.waitForIdle()
+    }
+
     /** Taps a tab and waits until it is the chosen one. */
     fun choose(tab: String) {
         tap(tab)

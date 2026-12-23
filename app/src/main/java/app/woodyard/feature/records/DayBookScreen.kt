@@ -64,9 +64,7 @@ fun DayBookScreen() {
     val entries = useLive(day) { repo.entries(day) }
     Screen(
         top = {
-            TopBar("Day book") {
-                DayBookShareButton(Fmt.dayTitle(day), entries.data.orEmpty())
-            }
+            TopBar("Day book") { DayBookShareButton(day) }
         },
         contentPadding = PaddingValues(0.dp),
         scroll = false,
