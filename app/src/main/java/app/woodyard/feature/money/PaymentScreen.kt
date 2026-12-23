@@ -25,6 +25,7 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.BigAmountInput
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.DateField
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.Notice
@@ -70,6 +71,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
             "moneyIn" to moneyIn, "personId" to (personId ?: ""), "amount" to "",
             "method" to PayMethod.Cash, // Advance is on only from "Give advance". A plain payment must never turn into advance by itself.
             "isAdvance" to advance,
+            "date" to LocalDate.now(),
             "photos" to emptyList<String>(),
         ),
         schema = schema {
@@ -81,7 +83,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 PaymentDraft(
                     personId = data.string("personId"), moneyIn = data.bool("moneyIn"), amount = data.number("amount").toLong(),
                     method = data.get("method"), isAdvance = !data.bool("moneyIn") && data.bool("isAdvance"),
-                    linkTo = null, photos = data.get("photos"), date = LocalDate.now(),
+                    linkTo = null, photos = data.get("photos"), date = data.get("date"),
                 ),
             )
             router.back()
@@ -101,6 +103,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 people.asChoices { "${it.type.label} · ${it.place}" },
             )
             BigAmountInput(register("amount"))
+            DateField(register("date"))
             MethodChips()
             if (!isIn) {
                 val adv = register<Boolean>("isAdvance")
