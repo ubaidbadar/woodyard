@@ -1,11 +1,13 @@
 package app.woodyard.walk
 
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.woodyard.app.AppLanguage
@@ -41,22 +43,17 @@ class UrduLooksTest {
     }
     @After fun english() { AppLanguage.current = Language.English }
 
-    /** How far the baseline is under the middle of the line, in letter sizes. */
-    private fun baseline(text: String): Float {
-        val layouts = mutableListOf<TextLayoutResult>()
-        val node = t.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
-        t.runOnUiThread { node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts) }
-        val layout = layouts.single()
-        val size = with(t.density) { layout.layoutInput.style.fontSize.toPx() }
-        return (layout.firstBaseline - layout.size.height / 2f) / size
-    }
-
     @Test fun wordsAndNumbersShareTheMiddleOfTheirLine() {
+        val texts = listOf("محفوظ کریں", "Rs 1,890", "1,890 من")
         t.setContent {
-            WoodYardTheme { androidx.compose.foundation.layout.Column { listOf("محفوظ کریں", "Rs 1,890", "1,890 من").forEach { Text(it, style = ts(30, 700)) } } }
+            WoodYardTheme { Column { texts.forEach { Text(it, Modifier.testTag(it), style = ts(30, 700)) } } }
         }
-        // A browser puts Urdu 0.408 letter sizes under the middle, exactly where the Latin font puts numbers.
-        listOf("محفوظ کریں", "Rs 1,890", "1,890 من").forEach { assertEquals(it, 0.408f, baseline(it), 0.04f) }
+        val letter = with(t.density) { 30.sp.toPx() }
+        texts.forEach {
+            val node = t.onNodeWithTag(it).fetchSemanticsNode()
+            // A browser puts the baseline 0.408 letter sizes under the middle, for Urdu and for numbers alike.
+            assertEquals(it, 0.408f, (node.getAlignmentLinePosition(FirstBaseline) - node.size.height / 2f) / letter, 0.04f)
+        }
     }
 
     @Test fun everyMainScreenInUrdu() {

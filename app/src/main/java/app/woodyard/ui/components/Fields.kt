@@ -163,7 +163,7 @@ fun TextInput(
                     leading?.invoke()
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Wy.Icon))
-                        inner()
+                        Box(Modifier.urduLine(textStyle.forText(value))) { inner() }
                     }
                     trailing?.invoke()
                 }
@@ -275,7 +275,7 @@ fun SearchBar(
                 WyIcon(WyIcons.Search, 20.dp, Wy.Muted)
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (value.isEmpty()) Text(placeholder, style = ts(15, color = Wy.Icon))
-                    inner()
+                    Box(Modifier.urduLine(ts(15).forText(value))) { inner() }
                 }
             }
         },

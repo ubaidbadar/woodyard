@@ -19,12 +19,13 @@ import androidx.compose.ui.unit.em
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.forText
 import app.woodyard.ui.theme.ts
 
 /** The big "Amount  Rs 100,000" card on money forms. Typing goes straight into the number. */
 @Composable
 fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: String = "Amount") {
-    val style = ts(36, 800, if (field.error != null) Wy.MoneyOut else Wy.Text, letterSpacing = (-0.02).em)
+    val style = ts(36, 800, if (field.error != null) Wy.MoneyOut else Wy.Text, letterSpacing = (-0.02).em).forText("")
     Column(modifier) {
         Card(padding = PaddingValues(14.dp)) {
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {

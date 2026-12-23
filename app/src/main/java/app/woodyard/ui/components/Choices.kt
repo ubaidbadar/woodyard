@@ -129,7 +129,7 @@ private fun Segment(
         val base = ts(fontSize, if (on) 700 else 600, textColor)
         val style = overrideStyle?.let { base.merge(it) } ?: base
         if (translate) Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
-        else androidx.compose.material3.Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
+        else androidx.compose.material3.Text(label, Modifier.urduLine(style), style = style, maxLines = 1, textAlign = TextAlign.Center)
     }
 }
 
