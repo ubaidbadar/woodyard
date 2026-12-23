@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import kotlin.math.abs
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
@@ -103,7 +104,7 @@ private fun ShareEntry(entryId: String) {
     LinkText("Share on WhatsApp", {
         entry?.let { e ->
             share(listOfNotNull(
-                e.title, e.detail.ifBlank { null }, if (e.weightKg != 0.0) Fmt.munn(kotlin.math.abs(e.weightKg)) else null,
+                e.title, e.detail.ifBlank { null }, if (e.weightKg != 0.0) Fmt.munn(abs(e.weightKg)) else null,
                 if (e.amount != 0L) Fmt.rs(e.amount) else null, Fmt.date(e.date), "WoodYard",
             ).joinToString("\n"))
         }

@@ -29,6 +29,8 @@ object Fmt {
 
     fun num(v: Double): String = dec.format(if (abs(v) < 0.005) 0.0 else v)
     fun int(v: Long): String = whole.format(v)
+    /** "18000" → "18,000", for digits as they are typed. */
+    fun grouped(digits: String): String = digits.reversed().chunked(3).joinToString(",").reversed()
     fun rs(v: Long): String = "Rs ${whole.format(abs(v))}"
     /** Rs with a minus sign when below zero (cash in hand can go negative). */
     fun rsMinus(v: Long): String = ltr((if (v < 0) "−" else "") + rs(v))

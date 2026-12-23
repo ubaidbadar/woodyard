@@ -1,5 +1,8 @@
 package app.woodyard.feature.common
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import app.woodyard.app.AppLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -88,24 +91,35 @@ internal fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, Loca
 }
 
 /** Look and language of a PDF, chosen each time it is shared. */
+@Stable
+internal class PdfChoice(look: MutableState<PdfLook>, language: MutableState<PdfLanguage>) {
+    var look by look
+    var language by language
+}
+
+/** Starts in [look] and the app's own language, but the person it is sent to may read the other one. */
 @Composable
-internal fun PdfChoices(look: PdfLook, onLook: (PdfLook) -> Unit, language: PdfLanguage, onLanguage: (PdfLanguage) -> Unit) {
+internal fun rememberPdfChoice(look: PdfLook): PdfChoice {
+    val chosenLook = rememberSaveable { mutableStateOf(look) }
+    val language = rememberSaveable { mutableStateOf(if (AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English) }
+    return remember(chosenLook, language) { PdfChoice(chosenLook, language) }
+}
+
+@Composable
+internal fun PdfChoices(pdf: PdfChoice) {
     Text("Look", style = WyType.BodyStrong)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PdfLook.entries.forEach { Chip(it.label, look == it, { onLook(it) }) }
+        PdfLook.entries.forEach { Chip(it.label, pdf.look == it, { pdf.look = it }) }
     }
     Text(
-        if (look == PdfLook.Statement) "A formal page for printing and for partners." else "One long page that reads well on a phone.",
+        if (pdf.look == PdfLook.Statement) "A formal page for printing and for partners." else "One long page that reads well on a phone.",
         style = WyType.Muted,
     )
     Text("Language", style = WyType.BodyStrong)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PdfLanguage.entries.forEach { Chip(it.label, language == it, { onLanguage(it) }) }
+        PdfLanguage.entries.forEach { Chip(it.label, pdf.language == it, { pdf.language = it }) }
     }
 }
-
-/** A PDF starts in the app's own language, but the person it is sent to may read the other one. */
-internal fun defaultPdfLanguage() = if (AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English
 
 /** Period chips of a report or ledger: the quick ranges in [options], then "Pick dates". */
 @Composable

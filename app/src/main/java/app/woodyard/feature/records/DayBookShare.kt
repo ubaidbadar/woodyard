@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.feature.common.rememberPdfChoice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,7 +12,6 @@ import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
 import app.woodyard.feature.common.PdfChoices
 import app.woodyard.feature.common.ShareOption
-import app.woodyard.feature.common.defaultPdfLanguage
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.icons.WyIcons
@@ -25,15 +25,14 @@ import java.time.LocalDate
 fun DayBookShareButton(day: LocalDate) {
     if (!can(Permission.Export)) return
     var money by rememberSaveable { mutableStateOf(false) }
-    var look by rememberSaveable { mutableStateOf(PdfLook.Phone) }
-    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
+    val pdf = rememberPdfChoice(PdfLook.Phone)
     Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share day book", tools.show, iconSize = 20.dp) }) { tools ->
         Sheet("Share day book", tools.hide) {
-            PdfChoices(look, { look = it }, language, { language = it })
+            PdfChoices(pdf)
             Text("Include", style = WyType.BodyStrong)
             ShareOption("Stock bought and sold", "Always included", true, locked = true)
             if (can(Permission.SeeMoneyTotals)) ShareOption("Money in and out", "Totals and an amount on each entry", money) { money = !money }
-            BusinessPdfButton(day, day, emptySet(), money, look, language, tools.hide)
+            BusinessPdfButton(day, day, emptySet(), money, pdf, tools.hide)
         }
     }
 }

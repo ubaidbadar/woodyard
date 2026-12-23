@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import kotlin.math.abs
 import app.woodyard.data.BusinessDetails
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.retryWhen
@@ -244,7 +245,7 @@ class FirestoreBusinessRepository(
             .map { it.documents }.catch { emit(emptyList()) }
         combine(own, movedIn) { a, b ->
             (a.documents + b).distinctBy { it.id }
-                .sortedByDescending { it.getTimestamp("createdAt", com.google.firebase.firestore.DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
+                .sortedByDescending { it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
                 .map { it.toEntry() }.filter { it.weightKg != 0.0 }
         }
     }).map { list -> list.map { it.seenFrom(warehouseId) } }
@@ -367,7 +368,7 @@ class FirestoreBusinessRepository(
     override suspend fun search(text: String): List<Entry> {
         val q = text.trim()
         if (q.isEmpty()) return emptyList()
-        return entries(null).first().filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(kotlin.math.abs(it.amount)).contains(q) }
+        return entries(null).first().filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(abs(it.amount)).contains(q) }
     }
 
     /**
@@ -541,12 +542,12 @@ class FirestoreBusinessRepository(
         stock.forEach { (wid, kg) ->
             batch.update(col("warehouses").document(wid), "stockKg", FieldValue.increment(sign * kg))
             batch.set(col("warehouseMonths").document("${wid}_$ym"),
-                mapOf((if (kg > 0) "inKg" else "outKg") to FieldValue.increment(sign * kotlin.math.abs(kg))), SetOptions.merge())
+                mapOf((if (kg > 0) "inKg" else "outKg") to FieldValue.increment(sign * abs(kg))), SetOptions.merge())
         }
         if (cash != 0L) {
             batch.update(biz, "cash", FieldValue.increment(sign * cash))
             batch.set(col("days").document(date.toString()),
-                mapOf((if (cash > 0) "moneyIn" else "moneyOut") to FieldValue.increment(sign * kotlin.math.abs(cash))), SetOptions.merge())
+                mapOf((if (cash > 0) "moneyIn" else "moneyOut") to FieldValue.increment(sign * abs(cash))), SetOptions.merge())
         }
         if (month.isNotEmpty()) batch.set(col("months").document(ym.toString()), nested(month.mapValues { FieldValue.increment(sign * it.value) }), SetOptions.merge())
     }

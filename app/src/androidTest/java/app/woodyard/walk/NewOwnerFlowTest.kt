@@ -131,7 +131,7 @@ class NewOwnerFlowTest {
             tapIcon("Share report"); see("Munn collected"); see("Share PDF"); gone("WhatsApp"); shot("stock-report-share")
 
             // Dark mode and Urdu
-            go(Route.Home); open(Route.Settings); see("Dark mode"); tap("Dark"); shot("settings-dark")
+            go(Route.Home); open(Route.Settings); see("Dark mode"); fits("Language", "Dark mode", "Account"); tap("Dark"); shot("settings-dark")
             tap("Light"); tap("اردو"); shot("settings-urdu")
             go(Route.Home); shot("home-urdu")
         }

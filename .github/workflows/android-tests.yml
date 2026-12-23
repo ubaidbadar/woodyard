@@ -55,6 +55,12 @@ jobs:
       - name: Unit tests and build the test app
         run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
+      # The shrunk build is what people install, so it is opened on the phone too (see qa/emulator_tests.sh).
+      - name: Build the shrunk release app
+        run: |
+          ./gradlew :app:assembleRelease --no-daemon
+          ls -l app/build/outputs/apk/release/
+
       - name: Run the walkthrough on Android 15
         uses: reactivecircus/android-emulator-runner@v2
         with:

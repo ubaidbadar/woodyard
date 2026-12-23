@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import java.time.YearMonth
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
 import app.woodyard.data.model.Business
@@ -146,7 +147,7 @@ data class HomeSummary(
 data class WarehouseMonth(val inKg: Double = 0.0, val outKg: Double = 0.0, val costs: Long = 0)
 
 data class MonthReport(
-    val month: java.time.YearMonth,
+    val month: YearMonth,
     val sales: Long,
     val profit: Long,
     val costs: Long,
@@ -180,11 +181,11 @@ interface BusinessRepository {
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
     fun ledger(personId: String): Flow<List<LedgerLine>>
-    fun workshopPurchases(workshopId: String, month: java.time.YearMonth): Flow<WorkshopPurchaseTotals>
+    fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>
-    fun warehouseMonth(warehouseId: String, month: java.time.YearMonth): Flow<WarehouseMonth>
+    fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth>
     fun trucks(): Flow<List<Truck>>
     fun truck(id: String): Flow<Truck?>
     fun slips(): Flow<List<Slip>>
@@ -200,7 +201,7 @@ interface BusinessRepository {
     /** Entries saved on this phone that the server has not received yet. */
     fun waiting(): Flow<List<WaitingEntry>>
     fun cashDay(day: LocalDate): Flow<CashDay>
-    suspend fun monthReport(month: java.time.YearMonth): MonthReport
+    suspend fun monthReport(month: YearMonth): MonthReport
     suspend fun search(text: String): List<Entry>
     /** Every entry between two days (for downloads). One query; works from the phone's copy offline. */
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>

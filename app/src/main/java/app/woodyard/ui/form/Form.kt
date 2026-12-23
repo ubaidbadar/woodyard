@@ -1,5 +1,6 @@
 package app.woodyard.ui.form
 
+import kotlinx.coroutines.CancellationException
 import app.woodyard.data.UserError
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -155,7 +156,7 @@ fun Form(
                 currentOnSubmit(tools)
                 if (form.status.loading) form.status = FormStatus()
             } catch (e: Throwable) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
+                if (e is CancellationException) throw e
                 val field = (e as? UserError)?.field
                 if (field != null) tools.setError(field, e.message.orEmpty()) else tools.onError(e)
             }

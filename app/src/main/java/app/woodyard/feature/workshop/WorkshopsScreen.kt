@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import kotlin.math.abs
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
@@ -268,7 +269,7 @@ internal fun WorkshopRow(w: Person, last: Boolean, onClick: () -> Unit) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(if (w.balance >= 0) "Advance left" else "You owe", style = WyType.Muted)
-                Text(money(Permission.SeeAdvance, Fmt.rs(kotlin.math.abs(w.balance))), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
+                Text(money(Permission.SeeAdvance, Fmt.rs(abs(w.balance))), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
             }
         },
     )

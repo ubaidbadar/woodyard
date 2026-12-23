@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import kotlinx.coroutines.delay
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonList
@@ -179,7 +180,7 @@ private fun SearchResults(text: String) {
     val all = useLive { repo.people() }.data.orEmpty()
     val visible = remember(access, all) { access.visible(all) }
     val people = remember(visible, text) { visible.matchingPeople(text) }
-    val entries = useQuery(text) { kotlinx.coroutines.delay(250); repo.search(text) }
+    val entries = useQuery(text) { delay(250); repo.search(text) }
     val photos = useLive { repo.slips() }.data.orEmpty()
     val slips = remember(photos, text) { photos.filter { it.title.contains(text, true) } }
     if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> key(p.type, p.id) { PersonRow(p, i == people.lastIndex) } } }

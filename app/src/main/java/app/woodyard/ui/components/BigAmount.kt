@@ -1,13 +1,15 @@
 package app.woodyard.ui.components
 
+import app.woodyard.util.Fmt
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,7 +17,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -37,17 +38,16 @@ fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: S
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Rs ", style = style)
-                        BasicTextField(
-                            field.value,
-                            { v -> field.value = v.filter(Char::isDigit).take(12) },
-                            Modifier.width(IntrinsicSize.Min).widthIn(min = 28.dp),
-                            textStyle = style,
-                            singleLine = true,
-                            cursorBrush = SolidColor(Wy.Primary),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                            keyboardActions = imeNext(),
-                            visualTransformation = ThousandsTransformation,
-                            decorationBox = { inner ->
+                        // As wide as the number, so "Rs" and the figure stay together in the middle.
+                        val shown = Fmt.grouped(field.value).ifEmpty { "0" }
+                        val measurer = rememberTextMeasurer()
+                        val width = remember(shown, style) { measurer.measure(shown, style, maxLines = 1).size.width }
+                        TextBox(
+                            field.value, field.onChange, style,
+                            Modifier.width(with(LocalDensity.current) { width.toDp() } + 4.dp).widthIn(min = 28.dp),
+                            input = Rupees, output = Thousands,
+                            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                            decoration = { inner ->
                                 if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
                                 inner()
                             },

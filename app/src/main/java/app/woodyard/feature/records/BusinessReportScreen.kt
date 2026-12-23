@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.feature.common.rememberPdfChoice
+import app.woodyard.feature.common.PdfChoice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,7 +12,6 @@ import app.woodyard.app.can
 import app.woodyard.app.useRepo
 import app.woodyard.data.PeriodChoice
 import app.woodyard.data.export.Exports
-import app.woodyard.data.export.PdfLanguage
 import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
@@ -18,7 +19,6 @@ import app.woodyard.feature.common.PdfChoices
 import app.woodyard.feature.common.PeriodRow
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
-import app.woodyard.feature.common.defaultPdfLanguage
 import app.woodyard.feature.common.safeFileName
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
@@ -47,8 +47,7 @@ fun BusinessReportScreen() {
     var to by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var chosen by rememberSaveable { mutableStateOf<List<String>>(ArrayList()) }
     var money by rememberSaveable { mutableStateOf(true) }
-    var look by rememberSaveable { mutableStateOf(PdfLook.Statement) }
-    var language by rememberSaveable { mutableStateOf(defaultPdfLanguage()) }
+    val pdf = rememberPdfChoice(PdfLook.Statement)
     // Every choice of this screen has both ends, so the range is never null.
     val (start, end) = period.range(LocalDate.now(), from, to) ?: (from to to)
 
@@ -69,29 +68,29 @@ fun BusinessReportScreen() {
                 Chip(w.name, w.id in chosen, { chosen = ArrayList(if (w.id in chosen) chosen - w.id else chosen + w.id) })
             }
         }
-        PdfChoices(look, { look = it }, language, { language = it })
+        PdfChoices(pdf)
         Text("Include", style = WyType.BodyStrong)
         ShareOption("Stock bought and sold", "Always included", true, locked = true)
         if (canMoney) ShareOption("Money in and out", "Totals and an amount on each entry", money) { money = !money }
-        BusinessPdfButton(start, end, chosen.toSet(), money, look, language)
+        BusinessPdfButton(start, end, chosen.toSet(), money, pdf)
     }
 }
 
 /** "Share PDF" with the entries of these days, for the Business report and the Day book. No [ids] means every warehouse. */
 @Composable
 internal fun BusinessPdfButton(
-    start: LocalDate, end: LocalDate, ids: Set<String>, money: Boolean, look: PdfLook, language: PdfLanguage, onShared: () -> Unit = {},
+    start: LocalDate, end: LocalDate, ids: Set<String>, money: Boolean, pdf: PdfChoice, onShared: () -> Unit = {},
 ) {
     val repo = useRepo()
     val canMoney = can(Permission.SeeMoneyTotals)
-    SharePdfButton(look, { "${safeFileName(it.name)}-$start-to-$end" }, onShared) { business ->
+    SharePdfButton(pdf.look, { "${safeFileName(it.name)}-$start-to-$end" }, onShared) { business ->
         val entries = repo.entriesBetween(start, end)
         val warehouses = repo.warehouses().first()
         val people = repo.people().first()
         // Stock now is only true today, so it is shown only when the report runs up to today.
         val stockNow = if (end == LocalDate.now()) warehouses.filter { ids.isEmpty() || it.id in ids }.sumOf { it.stockKg } else null
         withContext(Dispatchers.Default) {
-            Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, language, people)
+            Exports.report(business.name, start, end, entries, warehouses, ids, money && canMoney, stockNow, pdf.language, people)
         }
     }
 }

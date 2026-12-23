@@ -1,5 +1,6 @@
 package app.woodyard.data.export
 
+import kotlin.math.abs
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.StockShareOptions
 import app.woodyard.data.StockReport
@@ -136,7 +137,7 @@ object Exports {
         val sorted = chosen.sortedWith(compareBy({ it.date }, { it.time }))
         fun description(e: Entry): String {
             val title = w.t(e.title) + if (e.status == EntryStatus.Cancelled) " " + w.t("(cancelled)") else ""
-            val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(kotlin.math.abs(e.weightKg)) else "").filter { it.isNotBlank() }.joinToString(" \u00b7 ")
+            val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(abs(e.weightKg)) else "").filter { it.isNotBlank() }.joinToString(" \u00b7 ")
             return if (detail.isNotBlank()) title + "\n" + detail else title
         }
         return Report(

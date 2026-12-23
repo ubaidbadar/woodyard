@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import kotlin.math.abs
 import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -202,7 +203,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         l.change > 0 -> if (type == PersonType.Buyer) Wy.MoneyIn else Wy.Primary700
         else -> Wy.MoneyOut
     }
-    val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(kotlin.math.abs(l.change)))
+    val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(abs(l.change)))
     ListRow(
         l.title,
         subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
@@ -213,7 +214,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(amount, style = ts(14, 700, color))
-                Text("${l.balanceLabel} ${Fmt.int(kotlin.math.abs(l.balanceAfter))}", style = WyType.Muted, textAlign = TextAlign.End)
+                Text("${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", style = WyType.Muted, textAlign = TextAlign.End)
             }
         },
     )

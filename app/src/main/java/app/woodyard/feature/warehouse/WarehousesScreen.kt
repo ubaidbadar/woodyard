@@ -1,5 +1,7 @@
 package app.woodyard.feature.warehouse
 
+import kotlin.math.abs
+import java.net.URLEncoder
 import androidx.compose.ui.platform.UriHandler
 import android.content.ActivityNotFoundException
 import app.woodyard.data.model.priceOf
@@ -210,7 +212,7 @@ private fun WarehouseTopBar(w: Warehouse?) {
     val uri = LocalUriHandler.current
     val maps = when {
         w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
-        w.address.isNotBlank() -> "geo:0,0?q=" + java.net.URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
+        w.address.isNotBlank() -> "geo:0,0?q=" + URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
         else -> null
     }
     TopBar(
@@ -327,7 +329,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         trailing = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    Fmt.sign(plus) + Fmt.munn(kotlin.math.abs(e.weightKg), unit = false),
+                    Fmt.sign(plus) + Fmt.munn(abs(e.weightKg), unit = false),
                     style = ts(14, 700, if (plus) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text("munn", style = WyType.Muted)
