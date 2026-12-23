@@ -237,10 +237,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         if (workshop) {
             TextInput(register("fatherName"), "Owner name")
             TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
-        } else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextInput(register("fatherName"), "Father's name", Modifier.weight(1f))
-            app.woodyard.feature.common.CityField(register("city"), Modifier.weight(1f))
-        }
+        } else TextInput(register("fatherName"), "Father's name")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")
             CnicPhoto()
