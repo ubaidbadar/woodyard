@@ -111,4 +111,16 @@ class StockReportTest {
         assertTrue(plain.totals.none { it.first == "Charged" })
         assertTrue(plain.chips.isEmpty())
     }
+
+    @Test fun cashSellersAreListedByName() {
+        val pickups = listOf(
+            Pickup("1", "", 400.0, 350, seller = "Akram", paidCash = true),
+            Pickup("2", "", 800.0, 350, seller = "akram ", paidCash = true),
+            Pickup("3", "", 400.0, 300, seller = "", paidCash = true),
+        )
+        val r = buildStockReport(day, day, listOf(StockInRecord("x", day, emptyList(), pickups)), people, emptyMap())
+        assertEquals(listOf("akram", "Cash purchase"), r.workshops.map { it.name })
+        assertEquals(listOf(true, true), r.workshops.map { it.direct })
+        assertEquals(1_200.0, r.workshops.first().kg, 0.0)
+    }
 }

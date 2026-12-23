@@ -6,6 +6,7 @@ import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.PayMethod
+import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
@@ -56,6 +57,8 @@ data class LedgerPost(
     val change: Long,
     val measure: Measure = Measure.Balance,
     val hasSlip: Boolean = false,
+    /** Cash handed over on the spot (the balance does not move). */
+    val paid: Long = 0,
 )
 
 /**
@@ -113,21 +116,65 @@ object Postings {
     private fun week(d: LocalDate) = ((d.dayOfMonth - 1) / 7).coerceAtMost(3)
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
-    /** Day book line under a stock in: where it went, how many workshops, and who collected. */
-    fun stockInDetail(city: String, workshops: Int, labourers: List<String>) =
-        "$city · ${plural(workshops, "workshop")} · ${labourers.joinToString(", ")}"
+    /** Day book line under a stock in: where it went, what it was bought from, and who collected. */
+    fun stockInDetail(city: String, workshops: Int, labourers: List<String>, cashPurchases: Int = 0) = listOfNotNull(
+        city,
+        plural(workshops, "workshop").takeIf { workshops > 0 },
+        plural(cashPurchases, "cash purchase").takeIf { cashPurchases > 0 },
+        labourers.joinToString(", ").ifEmpty { null },
+    ).joinToString(" · ")
+
+    /**
+     * A cash purchase paid later needs a saved person to owe. Finds that seller among "Others" by name or
+     * phone, or makes a new one. Returns the draft pointing at them and the people still to be saved.
+     */
+    fun resolveSellers(d: StockInDraft, people: Collection<Person>, city: String, newId: () -> String): Pair<StockInDraft, List<Person>> {
+        val added = mutableListOf<Person>()
+        fun digits(s: String) = s.filter(Char::isDigit).takeLast(10)
+        val pickups = d.pickups.map { p ->
+            if (!p.isDirect || p.paidCash) return@map p
+            val name = p.seller.orEmpty().trim()
+            if (name.isEmpty()) throw UserError("Type the seller's name to pay later.")
+            val phone = digits(p.sellerPhone)
+            val all = people + added
+            val known = all.firstOrNull {
+                it.type == PersonType.Other && (it.name.trim().equals(name, true) || (phone.length == 10 && digits(it.phone) == phone))
+            }
+            val seller = known ?: Person(newId(), name, PersonType.Other, city, phone = p.sellerPhone.trim()).also { new ->
+                all.firstOrNull { it.name.trim().equals(name, true) && it.city.trim().equals(city.trim(), true) }?.let {
+                    throw UserError("${it.name} is already saved as a ${it.type.label.lowercase()}. Add a surname or area to the seller's name.")
+                }
+                // Without a field, so the message shows above Save.
+                try { checkDuplicate(new, all) } catch (e: UserError) { throw UserError(e.message.orEmpty()) }
+                added += new
+            }
+            p.copy(workshopId = seller.id)
+        }
+        return d.copy(pickups = pickups) to added
+    }
 
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
-        if (d.labourerIds.isEmpty()) throw UserError("Choose at least one labourer")
+        if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")
+        if (d.pickups.any { !it.paidCash && it.workshopId.isBlank() }) throw UserError("Type the seller's name to pay later.")
         notFuture(d.date)
         val kg = d.pickups.sumOf { it.kg }
         val deltas = mutableMapOf<String, PersonDelta>()
         val lines = mutableListOf<LedgerPost>()
-        d.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
-            val bill = list.sumOf { it.bill }
-            deltas[wid] = (deltas[wid] ?: PersonDelta()) + PersonDelta(balance = -bill, advanceUsed = bill)
-            lines += LedgerPost(wid, "Stock in · ${Fmt.munn(list.sumOf { it.kg })}", plural(d.labourerIds.size, "labourer"), -bill, Measure.AdvanceLeft, d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() })
+        val collectors = if (d.labourerIds.isEmpty()) "" else plural(d.labourerIds.size, "labourer")
+        d.pickups.filter { it.workshopId.isNotBlank() }.groupBy { it.workshopId }.forEach { (id, list) ->
+            val seller = people[id]
+            val workshop = seller == null || seller.type == PersonType.Workshop
+            val measure = if (workshop) Measure.AdvanceLeft else Measure.Balance
+            val title = "Stock in · ${Fmt.munn(list.sumOf { it.kg })}"
+            val slip = d.slipPhotos.isNotEmpty() || list.any { it.photos.isNotEmpty() }
+            val owed = list.filterNot { it.paidCash }.sumOf { it.bill }
+            val paid = list.filter { it.paidCash }.sumOf { it.bill }
+            // A workshop's balance is its advance with us; anyone else's is what we owe them.
+            val change = if (workshop) -owed else owed
+            deltas[id] = PersonDelta(balance = change, advanceUsed = if (workshop) owed else 0)
+            if (list.any { !it.paidCash }) lines += LedgerPost(id, title, collectors, change, measure, slip)
+            if (paid > 0) lines += LedgerPost(id, title, "paid in cash", 0, measure, slip, paid)
         }
         var wages = 0L
         val share = d.pickups.kgShare(d.labourerIds.size)
@@ -138,24 +185,37 @@ object Postings {
             lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(share), wage, Measure.Balance)
         }
         val bills = d.pickups.sumOf { it.bill }
+        val cashBills = d.pickups.filter { it.paidCash }.sumOf { it.bill }
         val costs = d.costs.sumOf { it.amount }
-        val workshops = d.pickups.map { it.workshopId }.distinct()
+        val workshops = d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct()
         val byCity = d.pickups.groupBy { people[it.workshopId]?.city ?: "Other" }
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
             EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
-            stockInDetail(warehouse.city, workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }),
+            stockInDetail(warehouse.city, workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect }),
             -(bills + costs), kg, d.date, warehouse.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = mapOf(warehouse.id to kg),
-            // What the workshops charged for this sawdust, per munn, mixed into the warehouse's average.
-            average = mapOf(warehouse.id to blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills.toDouble())), cash = -costs,
+            // What was charged for this sawdust, per munn, mixed into the warehouse's average.
+            average = mapOf(warehouse.id to blendAverage(warehouse.stockKg, warehouse.avgCostPerMunn, kg, bills.toDouble())),
+            cash = -(costs + cashBills),
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
-                "pickups" to d.pickups.map { mapOf("workshopId" to it.workshopId, "kg" to it.kg, "rate" to it.ratePerMunn, "photos" to it.photos) },
+                "pickups" to d.pickups.map { it.asMap() },
                 "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
                 "labourerIds" to d.labourerIds, "note" to d.note,
             ),
         )
+    }
+
+    /** A cash seller who was paid on the spot has no id: the key is left out, so older app versions skip it. */
+    private fun Pickup.asMap(): Map<String, Any?> = buildMap {
+        if (workshopId.isNotBlank()) put("workshopId", workshopId)
+        put("kg", kg)
+        put("rate", ratePerMunn)
+        put("photos", photos)
+        seller?.let { put("seller", it.trim()) }
+        if (sellerPhone.isNotBlank()) put("sellerPhone", sellerPhone.trim())
+        if (paidCash) put("paidCash", true)
     }
 
     fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse): Posting {

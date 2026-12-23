@@ -209,4 +209,53 @@ class PostingsTest {
     @Test(expected = UserError::class) fun sameNameAndCityTwiceIsRefused() {
         Postings.checkDuplicate(Person("", "qa buyer", PersonType.Buyer, "Multan"), listOf(Person("x", "QA Buyer", PersonType.Buyer, "Multan")))
     }
+
+    private fun cashPurchase(seller: String, paidCash: Boolean, workshopId: String = "") = StockInDraft(
+        "lahore", LocalDate.of(2026, 12, 19), emptyList(),
+        listOf(Pickup("p1", workshopId, 100.0 * 40, 400, seller = seller, paidCash = paidCash)), emptyList(), emptyList(), "",
+    )
+
+    @Test fun cashPurchasePaidNowTakesCashAndOwesNobody() {
+        val (draft, added) = Postings.resolveSellers(cashPurchase("Akram", paidCash = true), people.values, "Lahore") { "new" }
+        val p = Postings.stockIn(draft, people, lahore, 40.0)
+        assertEquals(0, added.size)
+        assertEquals(-40_000L, p.cash)
+        assertEquals(-40_000L, p.amount)
+        assertEquals(4_000.0, p.stock.getValue("lahore"), 0.0)
+        assertEquals(emptyMap<String, Any>(), p.people)
+        assertEquals("Lahore \u00b7 1 cash purchase", p.detail)
+    }
+
+    @Test fun cashPurchasePaidLaterSavesTheSellerAndOwesThem() {
+        val (draft, added) = Postings.resolveSellers(cashPurchase("Akram", paidCash = false), people.values, "Lahore") { "new" }
+        val akram = added.single()
+        assertEquals(PersonType.Other, akram.type)
+        val p = Postings.stockIn(draft, people + (akram.id to akram), lahore, 40.0)
+        assertEquals(40_000L, p.people.getValue("new").balance)
+        assertEquals(0L, p.people.getValue("new").advanceUsed)
+        assertEquals(0L, p.cash)
+        assertEquals(40_000L, akram.copy(balance = 40_000).owedByMe)
+        // The next time, the same name is the same person.
+        val again = Postings.resolveSellers(cashPurchase("akram ", paidCash = false), people.values + akram, "Lahore") { "other" }
+        assertEquals(0, again.second.size)
+        assertEquals("new", again.first.pickups.single().workshopId)
+    }
+
+    @Test(expected = UserError::class) fun payingLaterNeedsTheSellersName() {
+        Postings.resolveSellers(cashPurchase(" ", paidCash = false), people.values, "Lahore") { "new" }
+    }
+
+    @Test fun workshopPaidInCashKeepsItsAdvance() {
+        val draft = StockInDraft(
+            "lahore", LocalDate.of(2026, 12, 19), emptyList(),
+            listOf(Pickup("p1", "ali", 50.0 * 40, 350, paidCash = true)), emptyList(), emptyList(), "",
+        )
+        val p = Postings.stockIn(draft, people, lahore, 40.0)
+        assertEquals(0L, p.people.getValue("ali").balance)
+        assertEquals(0L, p.people.getValue("ali").advanceUsed)
+        assertEquals(-17_500L, p.cash)
+        assertEquals(17_500L, p.ledger.single().paid)
+        assertEquals(0L, p.ledger.single().change)
+        assertEquals(listOf("ali"), p.personIds)
+    }
 }

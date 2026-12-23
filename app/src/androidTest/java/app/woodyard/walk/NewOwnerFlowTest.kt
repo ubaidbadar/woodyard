@@ -94,7 +94,8 @@ class NewOwnerFlowTest {
 
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
             go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Choose labourers")
-            tap("Choose labourers"); tap("Bashir"); tap("Done")
+            // Bashir is the only labourer, so one tap chooses him without opening the list.
+            tap("Choose labourers"); see("Bashir"); gone("Done")
             // The pick-up is already open: choose the workshop and type the weight in place.
             tap("Choose"); see("New workshop"); tap("Ali Workshop")
             type("Munn", "100"); shot("pickup")

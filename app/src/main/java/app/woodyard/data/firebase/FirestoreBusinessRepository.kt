@@ -226,7 +226,7 @@ class FirestoreBusinessRepository(
                 val after = now.getValue(measure)
                 if (!cancelled) now[measure] = after - change
                 LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), change, after,
-                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label)
+                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label, d.getLong("paid") ?: 0)
             }
         }
     }
@@ -462,7 +462,7 @@ class FirestoreBusinessRepository(
             batch.set(ref, mapOf(
                 "entryId" to entryRef.id, "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
                 "hasSlip" to l.hasSlip, "day" to p.date.toString(), "createdAt" to FieldValue.serverTimestamp(),
-            ))
+            ) + if (l.paid > 0) mapOf("paid" to l.paid) else emptyMap())
         }
         batch.set(entryRef, mapOf(
             "kind" to p.kind.name, "title" to p.title, "detail" to p.detail, "amount" to p.amount, "weightKg" to p.weightKg,
@@ -526,7 +526,16 @@ class FirestoreBusinessRepository(
 
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         val kgPerMunn = auth.business.value?.kgPerMunn ?: 40.0
-        return post(Postings.stockIn(draft, peopleById(), warehouse(draft.warehouseId), kgPerMunn))
+        val known = peopleById()
+        val into = warehouse(draft.warehouseId)
+        val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into.city) { col("people").document().id }
+        // Worked out before anything is written, so a refused stock in saves no seller either.
+        val posting = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn)
+        // A new seller is saved in the same batch, so the two arrive together even offline.
+        val batch = Fire.db.batch()
+        val refs = sellers.associate { it.id to col("people").document(it.id) }
+        sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
+        return post(posting, batch, refs)
     }
 
     override suspend fun sendTruck(draft: TruckDraft): Truck {

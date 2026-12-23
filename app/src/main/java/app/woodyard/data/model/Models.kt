@@ -168,7 +168,7 @@ fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double)
 
 enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
 
-/** One labourer's pick-up from one workshop, inside a collection run. */
+/** One purchase of sawdust inside a stock in: from a workshop, or a cash purchase from anyone else. */
 @Immutable
 data class Pickup(
     val id: String,
@@ -177,7 +177,14 @@ data class Pickup(
     val ratePerMunn: Long,
     /** Photo ids (see PhotoThumb). */
     val photos: List<String> = emptyList(),
+    /** Null for a workshop. For a cash purchase, the seller's name ("" when not given). */
+    val seller: String? = null,
+    val sellerPhone: String = "",
+    /** true: paid in cash on the spot. false: on the seller's account (cut from advance, or paid later). */
+    val paidCash: Boolean = false,
 ) {
+    /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
+    val isDirect: Boolean get() = seller != null
     val bill: Long get() = Math.round(kg / 40.0 * ratePerMunn)
     val slipPhotos: Int get() = photos.size
 }
@@ -298,6 +305,8 @@ data class LedgerLine(
     val cancelled: Boolean = false,
     /** Words before the running balance: "Bal", "Advance left", "Wages due". */
     val balanceLabel: String = "Bal",
+    /** Cash handed over for this line on the spot; it does not move the balance. */
+    val paid: Long = 0,
 )
 
 enum class SlipKind(val label: String) { StockIn("Stock in slip"), Weighbridge("Weighbridge slip"), Receipt("Receipt"), Person("Person"), Cnic("CNIC") }

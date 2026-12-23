@@ -389,38 +389,31 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
-        if (draft.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
-        if (draft.labourerIds.isEmpty()) throw UserError("Choose at least one labourer")
-        val kg = draft.pickups.sumOf { it.kg }
-        draft.pickups.groupBy { it.workshopId }.forEach { (wid, list) ->
-            val bill = list.sumOf { it.bill }
-            changePerson(wid) { it.copy(advanceUsed = it.advanceUsed + bill, balance = it.balance - bill) }
-        }
-        val share = draft.pickups.kgShare(draft.labourerIds.size)
-        draft.labourerIds.forEach { lid ->
-            val wage = findPerson(lid)?.wageFor(share) ?: 0L
-            changePerson(lid) { it.copy(wagesEarned = it.wagesEarned + wage, balance = it.balance + wage) }
-        }
-        changeStock(draft.warehouseId, kg, draft.pickups.sumOf { it.bill }.toDouble())
-        val workshops = draft.pickups.map { it.workshopId }.distinct().size
-        val total = draft.pickups.sumOf { it.bill } + draft.costs.sumOf { it.amount }
+        val into = warehouse(draft.warehouseId)
+        val (resolved, sellers) = app.woodyard.data.Postings.resolveSellers(draft, _people.value, into.city) { id() }
+        // Same rules as the real app; the sample applies the parts of the posting its screens show.
+        val posting = app.woodyard.data.Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, 40.0)
+        _people.update { it + sellers }
+        val before = _people.value.associateBy { it.id }
+        posting.people.forEach { (pid, d) -> applyDelta(pid, d) }
+        changeStock(draft.warehouseId, posting.stock.getValue(draft.warehouseId), resolved.pickups.sumOf { it.bill }.toDouble())
+        if (posting.cash != 0L) moveCash(draft.date, posting.cash)
         val e = Entry(
-            id(), EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
-            app.woodyard.data.Postings.stockInDetail(warehouse(draft.warehouseId).city, workshops, draft.labourerIds.map { findPerson(it)?.name ?: "Labourer" }),
-            -total, kg, draft.date, now(), "You", draft.warehouseId, photos = draft.slipPhotos.size + draft.pickups.sumOf { it.photos.size },
+            id(), EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
+            draft.warehouseId, photos = posting.photos.size,
         )
-        _purchaseWeights.update { it + (e.id to draft.pickups.groupBy { pickup -> pickup.workshopId }.mapValues { (_, pickups) -> pickups.sumOf { pickup -> pickup.kg } }) }
-        // Mirror the workshop's cash/stock ledger so the detail screen updates in the sample app too.
-        draft.pickups.groupBy { it.workshopId }.forEach { (wid, pickups) ->
-            val person = findPerson(wid) ?: return@forEach
+        _purchaseWeights.update { it + (e.id to resolved.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
+        // Mirror the sellers' ledgers so their screens update in the sample app too.
+        posting.ledger.filter { it.measure != app.woodyard.data.Measure.Balance || before[it.personId]?.type == PersonType.Other }.forEach { l ->
+            val person = findPerson(l.personId) ?: return@forEach
+            val advance = l.measure == app.woodyard.data.Measure.AdvanceLeft
             val line = LedgerLine(
-                id(), "Stock in · ${Fmt.munn(pickups.sumOf { it.kg })}", Fmt.count(draft.labourerIds.size, "labourer"),
-                -pickups.sumOf { it.bill }, person.advanceLeft, draft.date,
-                draft.slipPhotos.isNotEmpty() || pickups.any { it.photos.isNotEmpty() }, balanceLabel = "Advance left",
+                id(), l.title, l.detail, l.change, if (advance) person.advanceLeft else person.balance, draft.date,
+                l.hasSlip, balanceLabel = l.measure.label, paid = l.paid,
             )
-            _ledgers.update { it + (wid to (listOf(line) + it[wid].orEmpty())) }
+            _ledgers.update { it + (l.personId to (listOf(line) + it[l.personId].orEmpty())) }
         }
-        _stockIns.update { it + StockInRecord(e.id, draft.date, draft.labourerIds, draft.pickups) }
+        _stockIns.update { it + StockInRecord(e.id, draft.date, draft.labourerIds, resolved.pickups) }
         addEntry(e)
         return e
     }
