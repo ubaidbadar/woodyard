@@ -90,6 +90,7 @@ internal fun PhotoCircle(
     onSaving: (Boolean) -> Unit = {},
     onFailed: () -> Unit = {},
     onRemove: (() -> Unit)? = null,
+    remote: suspend (String) -> ByteArray? = { null },
 ) {
     val logo = kind == PhotoKind.Logo
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
@@ -106,8 +107,8 @@ internal fun PhotoCircle(
                 .press(enabled = enabled && !busy, onClick = open)
             if (id != null) {
                 if (logo) {
-                    // Shown from the phone only: no business is open yet during setup.
-                    PhotoImage(id, action, CircleShape) {
+                    // During setup no business is open yet, so it comes from the phone only.
+                    PhotoImage(id, action, CircleShape, remote = remote) {
                         WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700)
                     }
                 } else {

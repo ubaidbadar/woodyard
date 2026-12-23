@@ -1,5 +1,9 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.components.ListRow
+import app.woodyard.feature.auth.BusinessAvatar
+import app.woodyard.data.model.Role
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.auth.LanguageTabs
 import app.woodyard.app.tr
@@ -75,6 +79,7 @@ import app.woodyard.data.model.Permission
 fun SettingsScreen() {
     val router = LocalRouter.current
     Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
+        BusinessDetailsCard()
         AccountCard()
         LanguageCard()
         ThemeCard()
@@ -110,6 +115,22 @@ private fun Group(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldLabel(title, Modifier.padding(start = 4.dp))
         Card { content() }
+    }
+}
+
+/** Only the owner changes what the business is called and shows on PDFs. */
+@Composable
+private fun BusinessDetailsCard() {
+    val router = LocalRouter.current
+    val business = useAuth().business.collectAsState().value ?: return
+    if (business.role != Role.Owner) return
+    Card {
+        ListRow(
+            business.name, subtitle = "Name, phone, address and logo", last = true,
+            onClick = { router.push(Route.BusinessDetails) },
+            leading = { BusinessAvatar(business, 38.dp) },
+            trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
+        )
     }
 }
 

@@ -263,6 +263,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.StockCorrection -> StockCorrectionScreen(route.warehouseId)
         Route.Settings -> SettingsScreen()
         Route.Account -> AccountScreen()
+        Route.BusinessDetails -> app.woodyard.feature.settings.BusinessDetailsScreen()
         Route.Units -> UnitsScreen()
         Route.ExpenseTypes -> ExpenseTypesScreen()
         Route.Staff -> StaffScreen()

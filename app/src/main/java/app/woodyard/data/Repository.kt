@@ -77,6 +77,9 @@ data class NewBusiness(
     val logoPhotoId: String? = null,
 )
 
+/** What the owner can change later; also what shows on every PDF. */
+data class BusinessDetails(val name: String, val phone: String, val officeAddress: String, val logoPhotoId: String?)
+
 /** Sync state shown at the top of Home ("All saved", "Sending 3 entries", "Offline, 3 waiting"). */
 data class SyncStatus(val online: Boolean = true, val waiting: Int = 0, val problem: String? = null)
 
@@ -174,6 +177,8 @@ interface BusinessRepository {
     fun home(): Flow<HomeSummary>
     /** The owner is past the last setup step. */
     suspend fun finishSetup()
+    fun businessDetails(): Flow<BusinessDetails>
+    suspend fun saveBusiness(details: BusinessDetails)
     fun warehouses(): Flow<List<Warehouse>>
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
