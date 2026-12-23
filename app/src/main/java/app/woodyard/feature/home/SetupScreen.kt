@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.form.live
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -119,7 +120,7 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
         fun move(change: () -> Unit) { form.reset(); change() }
         SystemBackHandler(index > 0) { move { index-- } }
         val items = setupItems(step)
-        val typed = watch<String>("name").isNotBlank() || watch<String>("urdu").isNotBlank()
+        val typed = live { watch<String>("name").isNotBlank() || watch<String>("urdu").isNotBlank() }
         AuthFrame(
             step.title, step.hint,
             onBack = if (index > 0) ({ move { index-- } }) else null,

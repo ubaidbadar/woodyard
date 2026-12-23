@@ -117,7 +117,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 val adv = register<Boolean>("isAdvance")
                 SwitchRow("This is advance", adv.value, adv.onChange)
             }
-            AdvanceNote(people.firstOrNull { it.id == watch<String>("personId") }, advance)
+            AdvanceNote(people, advance)
             SlipPhotoButton(register("photos"), label = if (advance) "Add photo" else "Add receipt photo")
         }
     }
@@ -140,8 +140,9 @@ private fun FormScope.MethodChips() {
 
 /** "Advance with them: Rs 37,737 → Rs 137,737", live while typing. */
 @Composable
-private fun FormScope.AdvanceNote(p: Person?, big: Boolean) {
-    p ?: return
+private fun FormScope.AdvanceNote(people: List<Person>, big: Boolean) {
+    val id = watch<String>("personId")
+    val p = people.firstOrNull { it.id == id } ?: return
     val v = form.read("moneyIn", "isAdvance", "amount")
     if (v.bool("moneyIn") || !v.bool("isAdvance")) return
     val after = p.advanceLeft + v.number("amount").toLong()
@@ -197,14 +198,20 @@ fun PayWagesScreen(personId: String) {
                     if (use.value) MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
                     MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
                 }
-                val v = form.read("fromAdvance", "cash")
-                val cut = if (use.value) v.number("fromAdvance").toLong() else 0
-                val cash = v.number("cash").toLong()
-                Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
-                    InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
-                    InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = Wy.Primary700, bold = true)
-                }
+                AfterWages(p)
             }
         }
+    }
+}
+
+/** What is left after paying, live while typing. On its own, so typing redraws only this card. */
+@Composable
+private fun FormScope.AfterWages(p: Person) {
+    val v = form.read("useAdvance", "fromAdvance", "cash")
+    val cut = if (v.bool("useAdvance")) v.number("fromAdvance").toLong() else 0
+    val cash = v.number("cash").toLong()
+    Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
+        InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
+        InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = Wy.Primary700, bold = true)
     }
 }

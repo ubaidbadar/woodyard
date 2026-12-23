@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.form.FormScope
+import app.woodyard.data.model.priceOf
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.components.Notice
@@ -73,14 +75,18 @@ fun DropSheet(
                     WeightInput(register("munn"), "Weight", Modifier.weight(1f))
                     if (seeRates) MoneyInput(register("rate"), "Rate per munn", Modifier.weight(1f))
                 }
-                if (seeRates) {
-                    val amount = Math.round(form.read("munn", "rate").let { it.number("munn") * it.number("rate") })
-                    InfoRow("Amount", Fmt.rs(amount), bold = true)
-                } else Notice("Price is set by the owner.", "You only type the weight.", icon = WyIcons.Lock)
+                if (seeRates) DropAmount() else Notice("Price is set by the owner.", "You only type the weight.", icon = WyIcons.Lock)
                 Text("Free on truck: ${Fmt.munn(left)}", style = WyType.Muted)
                 PrimaryButton(if (drop == null) "Add buyer" else "Save", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
                 if (drop != null) DangerButton("Remove this buyer", { onRemove(); onClose() }, Modifier.fillMaxWidth())
             }
         }
     }
+}
+
+/** Weight times rate, live while typing. On its own, so typing redraws only this row. */
+@Composable
+private fun FormScope.DropAmount() {
+    val v = form.read("munn", "rate")
+    InfoRow("Amount", Fmt.rs(priceOf(v.number("munn") * Fmt.KG_PER_MUNN, v.number("rate").toLong())), bold = true)
 }

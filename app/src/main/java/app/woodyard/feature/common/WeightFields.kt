@@ -52,8 +52,14 @@ fun FormScope.WeightFields(label: String, extra: (@Composable RowScope.() -> Uni
         if (unit.value != WeightUnit.Mixed) extra?.invoke(this)
     }
     if (unit.value == WeightUnit.Mixed) {
-        val kg = form.read("unit", "munn", "kg").weightKg()
-        if (kg > 0) Text("= ${Fmt.munn(kg)}", style = WyType.Muted)
+        MixedTotal()
         if (extra != null) Row(content = extra)
     }
+}
+
+/** "= 120.55 munn", live while typing. On its own, so typing redraws only this line. */
+@Composable
+private fun FormScope.MixedTotal() {
+    val kg = form.read("unit", "munn", "kg").weightKg()
+    if (kg > 0) Text("= ${Fmt.munn(kg)}", style = WyType.Muted)
 }

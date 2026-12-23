@@ -277,10 +277,10 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         Unit
     }
 
-    override suspend fun checkReset(code: String) = resetCall { auth.verifyPasswordResetCode(code).await(); Unit }
+    override suspend fun checkReset(code: String) = resetCall { auth.verifyPasswordResetCode(code).await() }
 
     override suspend fun confirmReset(code: String, newPassword: String) =
-        resetCall { auth.confirmPasswordReset(code, newPassword).await(); Unit }
+        resetCall { auth.confirmPasswordReset(code, newPassword).await() }
 
     private suspend fun resetCall(call: suspend () -> Unit) = authCall {
         try {

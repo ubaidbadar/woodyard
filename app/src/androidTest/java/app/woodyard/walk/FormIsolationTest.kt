@@ -12,7 +12,9 @@ import app.woodyard.ui.components.RecordList
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.woodyard.ui.form.Field
+import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormState
+import app.woodyard.ui.form.live
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -35,6 +37,21 @@ class FormIsolationTest {
             assertTrue(amounts > before.first)
             assertEquals(before.second, notes)
         }
+    }
+
+    /** "Is anything typed?" redraws its reader when the answer changes, not on every letter. */
+    @Test fun aLiveAnswerIgnoresLettersThatDoNotChangeIt() {
+        lateinit var state: FormState
+        var drawn = 0
+        rule.setContent {
+            Form(mapOf("name" to ""), onSubmit = {}) {
+                state = form
+                val typed = live { watch<String>("name").isNotBlank() }
+                SideEffect { if (typed) drawn++ }
+            }
+        }
+        listOf("A", "Al", "Ali").forEach { text -> rule.runOnIdle { state.setValue("name", text) } }
+        rule.runOnIdle { assertEquals(1, drawn) }
     }
 
     @Test fun longListDefersOffscreenRowsUntilScroll() {

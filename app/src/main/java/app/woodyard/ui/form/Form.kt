@@ -177,6 +177,16 @@ fun Form(
 }
 
 /**
+ * An answer worked out from typed values ("is anything typed?"). The caller is drawn again only when the
+ * answer changes, not on every letter.
+ */
+@Composable
+fun <T> FormScope.live(answer: FormState.() -> T): T {
+    val current by rememberUpdatedState(answer)
+    return remember(form) { derivedStateOf { form.current() } }.value
+}
+
+/**
  * What the keyboard's Next does after the last box: the nearest [Form]'s submit, unless a screen
  * swaps it (Stock in checks first; Send truck goes to its next step). See `ImeNext` in Fields.kt.
  */
