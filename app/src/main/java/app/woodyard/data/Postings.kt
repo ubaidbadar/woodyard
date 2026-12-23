@@ -30,6 +30,8 @@ data class PersonDelta(
         wagesEarned + o.wagesEarned, wagesSettled + o.wagesSettled, sold + o.sold, received + o.received,
     )
 
+    operator fun unaryMinus() = PersonDelta(-balance, -advanceGiven, -advanceUsed, -wagesEarned, -wagesSettled, -sold, -received)
+
     /** Only the fields that change, for the write and for undoing it on cancel. */
     fun asMap(): Map<String, Long> = mapOf(
         "balance" to balance, "advanceGiven" to advanceGiven, "advanceUsed" to advanceUsed,
