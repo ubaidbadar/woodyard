@@ -13,6 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.ui.components.SegmentedTabs
@@ -47,25 +50,28 @@ import app.woodyard.ui.theme.ts
  * on a small phone (it was cut to "Engli" at 360 dp).
  */
 @Composable
-fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp) {
-    SegmentedTabs(
-        options = Language.entries.map { it to it.label },
-        selected = AppLanguage.current,
-        onSelect = { AppLanguage.current = it },
-        modifier = modifier,
-        height = height,
-        fontSize = 15,
-        translate = false,
-        labelStyle = { WyType.languageTab(it == Language.Urdu) },
-    )
+fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp, fontSize: Int = 15) {
+    // English | اردو in both languages: a switch that mirrors itself would seem not to move.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        SegmentedTabs(
+            options = Language.entries.map { it to it.label },
+            selected = AppLanguage.current,
+            onSelect = { AppLanguage.current = it },
+            modifier = modifier,
+            height = height,
+            fontSize = fontSize,
+            translate = false,
+            labelStyle = { WyType.languageTab(it == Language.Urdu) },
+        )
+    }
 }
 
 /** Logo + green "WoodYard" word mark. */
 @Composable
-fun BrandRow(size: Int = 52, textSize: Int = 26) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+fun BrandRow(modifier: Modifier = Modifier, size: Int = 52, textSize: Int = 26) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(if (size < 40) 8.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
         WyLogo(size.dp)
-        Text("WoodYard", style = ts(textSize, 800, Wy.Primary700))
+        Text("WoodYard", style = ts(textSize, 800, Wy.Primary700), maxLines = 1)
     }
 }
 

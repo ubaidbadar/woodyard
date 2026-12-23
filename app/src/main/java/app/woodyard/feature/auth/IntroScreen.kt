@@ -51,7 +51,6 @@ fun IntroScreen() {
             }
         },
     ) {
-        Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp), horizontalArrangement = Arrangement.End) { LanguageTabs(Modifier.width(184.dp)) }
         GoogleOneTap()
         IntroBanner()
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -66,7 +65,7 @@ private fun IntroBanner() {
     val shape = rounded(28)
     Column(
         Modifier
-            .padding(horizontal = 16.dp)
+            .padding(start = 16.dp, top = 12.dp, end = 16.dp)
             .fillMaxWidth()
             .boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow)
             .clip(shape)
@@ -74,9 +73,10 @@ private fun IntroBanner() {
             .padding(horizontal = 20.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            WyLogo(44.dp, tile = Color.White, rings = Wy.Primary)
-            Text("WoodYard", style = ts(22, 800, Color.White))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WyLogo(34.dp, tile = Color.White, rings = Wy.Primary)
+            Text("WoodYard", Modifier.weight(1f), style = ts(19, 800, Color.White), maxLines = 1)
+            LanguageTabs(Modifier.width(140.dp), height = 34.dp, fontSize = 13)
         }
         Text("Your sawdust business in one clear book", style = ts(30, 800, Color.White, (-0.01).em, 1.12.em))
         Text("Stock, advances, labour, trucks and money. Works without internet. Free to use.", style = ts(15, 400, Wy.OnBanner, lineHeight = 1.45.em))

@@ -38,6 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -139,7 +142,8 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
 @Composable
 private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onClick: () -> Unit) {
     val label = tr(tab.label)
-    val labelOpacity = animateFloatAsState(if (active) 1f else 0f, tween(WyMotion.Press), label = "tab label")
+    // How far the name is out. Only the tab left and the tab chosen move, so passing over a tab shows nothing of it.
+    val open = animateFloatAsState(if (active) 1f else 0f, tween(WyMotion.Tab), label = "tab label")
     Layout(
         modifier = Modifier.clip(Pill).press(onClick = onClick).semantics {
             selected = active
@@ -149,7 +153,13 @@ private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onCli
         content = {
             TabIcon(tab, position)
             Text(
-                tab.label, Modifier.clearAndSetSemantics {},
+                tab.label,
+                Modifier.clearAndSetSemantics {}.drawWithContent {
+                    // Slides out from the icon's side.
+                    val shown = size.width * open.value
+                    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - shown else 0f
+                    clipRect(left, -size.height, left + shown, size.height * 2) { this@drawWithContent.drawContent() }
+                },
                 style = WyType.Section.copy(color = Wy.OnBanner), maxLines = 1, softWrap = false,
             )
         },
@@ -165,18 +175,15 @@ private fun NavItem(tab: MainTab, active: Boolean, position: State<Float>, onCli
         val scale = minOf(1f, room.toFloat() / labelText.width.coerceAtLeast(1),
             height.toFloat() / labelText.height.coerceAtLeast(1))
         val visibleWidth = (labelText.width * scale).roundToInt()
-        val distance = abs(position.value - tab.ordinal)
-        // Crossing Entries between Home and More must not shift the unselected icon.
-        val reveal = if (active || labelOpacity.value > 0f) (1f - distance * 2f).coerceIn(0f, 1f) else 0f
+        val reveal = open.value
         val iconX = ((width - icon.width - reveal * (gap + visibleWidth)) / 2f).roundToInt()
         layout(width, height) {
             icon.placeRelative(iconX, (height - icon.height) / 2)
-            if (reveal > 0.75f) {
+            if (reveal > 0f) {
                 val labelX = iconX + icon.width + gap + (visibleWidth - labelText.width) / 2
                 labelText.placeRelativeWithLayer(labelX, (height - labelText.height) / 2) {
                     scaleX = scale
                     scaleY = scale
-                    alpha = (reveal - 0.75f) * 4f * labelOpacity.value
                 }
             }
         }
