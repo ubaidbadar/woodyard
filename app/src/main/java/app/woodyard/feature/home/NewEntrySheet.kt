@@ -7,6 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -39,10 +42,10 @@ private val grey get() = Tones.Off.copy(fg = Wy.Label)
 
 private val tiles get() = listOf(
     EntryTile("Stock in", "Sawdust bought and brought to warehouse", WyIcons.StockIn, Tones.Green, Route.StockIn(), Permission.AddStockIn),
-    EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Buyer, Route.SendTruck(), Permission.SendTrucks),
-    EntryTile("Money in", "Payment taken from a buyer", WyIcons.Upload, Tones.Success, Route.Payment(moneyIn = true), Permission.AddMoney),
-    EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.StockIn, Tones.Danger, Route.Payment(), Permission.AddMoney),
-    EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Labour, Route.Balances(BalanceTab.ToGive), Permission.AddMoney),
+    EntryTile("Send truck", "Sell to factory or brick kiln", WyIcons.Truck, Tones.Green, Route.SendTruck(), Permission.SendTrucks),
+    EntryTile("Money in", "Payment taken from a buyer", WyIcons.Cash, Tones.Green, Route.Payment(moneyIn = true), Permission.AddMoney),
+    EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.Upload, Tones.Danger, Route.Payment(), Permission.AddMoney),
+    EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Green, Route.Balances(BalanceTab.ToGive), Permission.AddMoney),
     EntryTile("Expense", "Rent, diesel, bags, tea, repair", WyIcons.Receipt, grey, Route.Expense, Permission.AddExpenses),
     EntryTile("Move stock", "From one warehouse to another", WyIcons.Move, grey, Route.MoveStock(), Permission.MoveStock),
     EntryTile("Stock correction", "After weighing, waste, drying", WyIcons.Trend, grey, Route.StockCorrection(), Permission.MoveStock),
@@ -56,18 +59,19 @@ fun NewEntrySheet() {
         // Only what their switches allow (Settings › Staff); the owner sees all.
         val access = LocalAccess.current
         tiles.filter { access.can(it.needs) }.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { t -> Tile(t, Modifier.weight(1f)) { router.replace(t.route) } }
+            // Both tiles of a row are as tall as the taller one.
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { t -> Tile(t, Modifier.weight(1f).fillMaxHeight()) { router.replace(t.route) } }
             }
         }
         if (access.can(Permission.EditPeople)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton(
                 "Add a person", { router.replace(Route.PersonForm()) }, Modifier.weight(1f),
-                color = Wy.Primary700, icon = WyIcons.PersonAdd, fontSize = 15, weight = 600, shape = rounded(12),
+                color = Wy.Primary700, icon = WyIcons.PersonAdd, fontSize = 15, weight = 600, padding = 12.dp,
             )
             OutlineButton(
                 "Add a workshop", { router.replace(Route.WorkshopForm()) }, Modifier.weight(1f),
-                color = Wy.Primary700, icon = WyIcons.Plus, fontSize = 15, weight = 600, shape = rounded(12),
+                color = Wy.Primary700, icon = WyIcons.Plus, fontSize = 15, weight = 600, padding = 12.dp,
             )
         }
     }
