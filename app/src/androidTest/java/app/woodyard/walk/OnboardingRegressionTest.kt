@@ -476,8 +476,9 @@ class OnboardingRegressionTest {
             shot("labourer-in-list")
             tap("Add labourer")
             gone("Wage per munn")
-            // Back on the list, with what was typed for the warehouse still there.
-            tap("Karim")
+            // Karim is chosen and the sheet has closed, with what was typed for the warehouse still there.
+            gone("New labourer")
+            see("Karim")
             tap("Next")
             see("Which workshops do you buy from?")
             tap("Skip")

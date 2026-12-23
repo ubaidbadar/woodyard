@@ -17,6 +17,8 @@ object WySize {
     val FieldGap = 10.dp
     /** Between a label and its box. */
     val LabelGap = 8.dp
+    /** Between the boxes of a form in a sheet, and above its button: twice [LabelGap], so each label sits with its own box. */
+    val SheetGap = 16.dp
     /** Extra room above a dashed "+ Add" button, so it does not crowd the field over it. */
     val AddGap = 8.dp
 }

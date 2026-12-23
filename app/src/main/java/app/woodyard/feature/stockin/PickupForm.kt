@@ -128,7 +128,7 @@ private fun FormScope.WorkshopPick(taken: Set<String>, locked: Boolean, onUnlock
     SelectField(
         field, "Picked up from", "Picked up from", remember(workshops) { workshops.asChoices() },
         searchHint = "Search workshop or city",
-        addLabel = "New workshop".takeIf { can(Permission.EditPeople) }, addForm = { QuickPersonForm(PersonType.Workshop, it) }, locked = locked,
+        addLabel = "New workshop".takeIf { can(Permission.EditPeople) }, addForm = { choose -> QuickPersonForm(PersonType.Workshop) { choose(it.id) } }, locked = locked,
     )
     if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Set from the workshop screen. ", style = WyType.Muted)

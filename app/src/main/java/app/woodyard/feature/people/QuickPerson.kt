@@ -68,17 +68,17 @@ internal fun FormScope.QuickPersonFields(type: PersonType, nameModifier: Modifie
     }
 }
 
-/** The same boxes with their own button, for a sheet over another form. */
+/** The same boxes with their own button, for a sheet over another form. [onAdded] gets the saved person. */
 @Composable
-internal fun QuickPersonForm(type: PersonType, onAdded: () -> Unit) {
+internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
     val repo = useRepo()
     val city = useAuth().business.collectAsState().value?.city.orEmpty()
     Form(
         defaultValues = quickPersonValues(city),
         schema = quickPersonSchema,
-        onSubmit = { repo.addQuickPerson(type, data); onAdded() },
+        onSubmit = { onAdded(repo.addQuickPerson(type, data)) },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.SheetGap)) {
             QuickPersonFields(type)
             FormErrorNotice()
             PrimaryButton(if (type == PersonType.Workshop) "Add workshop" else "Add labourer", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)

@@ -27,6 +27,6 @@ internal fun InChargeField(field: Field<String>) {
     val owner = Choice("", "You (owner)", tone = Tones.Off)
     SelectField(
         field, "In charge", "In charge", listOf(owner) + known + listOfNotNull(gone),
-        addLabel = "New labourer".takeIf { can(Permission.EditPeople) }, addForm = { QuickPersonForm(PersonType.Labourer, it) },
+        addLabel = "New labourer".takeIf { can(Permission.EditPeople) }, addForm = { choose -> QuickPersonForm(PersonType.Labourer) { choose(it.name) } },
     )
 }

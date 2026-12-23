@@ -86,7 +86,7 @@ internal fun FormScope.RunFields(warehouses: List<Warehouse>) {
         MultiSelectField(
             field, "Labourers", "Labourers", choices,
             placeholder = "Choose labourers", addLabel = "New labourer".takeIf { can(Permission.EditPeople) },
-            addForm = { QuickPersonForm(PersonType.Labourer, it) },
+            addForm = { choose -> QuickPersonForm(PersonType.Labourer) { choose(it.id) } },
         )
     }
     // Once a labourer is chosen, their pick-up shows the workshop, so this is not repeated.
