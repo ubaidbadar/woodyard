@@ -118,7 +118,7 @@ private fun Segment(
         modifier
             .height(height)
             .clip(Pill)
-            .press { onSelect() }
+            .press(enabled = !on) { onSelect() }
             .semantics { role = Role.Tab; this.selected = on }
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
