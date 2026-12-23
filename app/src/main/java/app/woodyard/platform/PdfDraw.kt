@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
@@ -25,6 +26,7 @@ import app.woodyard.data.export.CellTone
 import app.woodyard.ui.theme.Brand
 import app.woodyard.util.Fmt
 import java.io.ByteArrayOutputStream
+import kotlin.math.ceil
 
 /** Fonts for the PDFs. Urdu needs Noto Nastaliq Urdu, which ships with the app; without a context the system fonts are used. */
 object PdfFonts {
@@ -70,8 +72,15 @@ internal enum class Edge { Start, End, Center }
 
 /** Paints, text layout and small drawing helpers shared by both looks. [urdu] flips everything right to left. */
 internal class PdfInk(val urdu: Boolean) {
+    /**
+     * PDF text is set in points, so letter widths must not be rounded to whole units: without these flags
+     * words run together and letters sit unevenly.
+     */
+    private fun textPaint() = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG or Paint.LINEAR_TEXT_FLAG)
+        .apply { hinting = Paint.HINTING_OFF }
+
     fun paint(size: Float, bold: Boolean = false, color: Int = PdfColors.INK): TextPaint =
-        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textPaint().apply {
             textSize = size
             typeface = if (urdu) PdfFonts.urdu(bold) else PdfFonts.latin(bold)
             this.color = color
@@ -84,17 +93,21 @@ internal class PdfInk(val urdu: Boolean) {
 
     /**
      * Nastaliq asks for lines two and a half times the text size, which leaves big empty bands in a table.
-     * Urdu lines are trimmed to what the letters need.
+     * Each Urdu line is as tall as its own letters need (tall strokes such as \u06AF reach far higher than
+     * most), and never shorter than a minimum that keeps rows even.
      */
-    private val tighterLines = LineHeightSpan { _, _, _, _, _, fm ->
-        fm.ascent = (fm.ascent * 0.72f).toInt()
-        fm.descent = (fm.descent * 0.8f).toInt()
+    private fun fittedLines(paint: TextPaint) = LineHeightSpan { text, start, end, _, _, fm ->
+        val letters = Rect()
+        val line = text.substring(start, end).trimEnd()
+        paint.getTextBounds(line, 0, line.length, letters)
+        fm.ascent = -ceil(maxOf(paint.textSize * 1.1f, -letters.top + 1f)).toInt()
+        fm.descent = ceil(maxOf(paint.textSize * 0.45f, letters.bottom + 1f)).toInt()
         fm.top = fm.ascent
         fm.bottom = fm.descent
     }
 
     fun layout(value: CharSequence, paint: TextPaint, width: Int, edge: Edge = Edge.Start, maxLines: Int? = null): StaticLayout {
-        val text = if (urdu) SpannableString(value).apply { setSpan(tighterLines, 0, length, Spannable.SPAN_INCLUSIVE_INCLUSIVE) } else value
+        val text = if (urdu) SpannableString(value).apply { setSpan(fittedLines(paint), 0, length, Spannable.SPAN_INCLUSIVE_INCLUSIVE) } else value
         return StaticLayout.Builder.obtain(text, 0, text.length, paint, width.coerceAtLeast(1))
             .setIncludePad(!urdu)
             .setTextDirection(if (urdu) TextDirectionHeuristics.RTL else TextDirectionHeuristics.FIRSTSTRONG_LTR)
@@ -142,7 +155,7 @@ internal class PdfInk(val urdu: Boolean) {
         } else {
             canvas.drawRoundRect(RectF(l, y, l + size, y + size), size * 0.26f, size * 0.26f, fill(PdfColors.GREEN))
             val letters = Fmt.initials(name).ifBlank { "W" }
-            val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = size * 0.38f; typeface = PdfFonts.latin(true); color = Color.WHITE }
+            val p = textPaint().apply { textSize = size * 0.38f; typeface = PdfFonts.latin(true); color = Color.WHITE }
             canvas.drawText(letters, l + (size - p.measureText(letters)) / 2f, y + size / 2f + p.textSize * 0.35f, p)
         }
     }

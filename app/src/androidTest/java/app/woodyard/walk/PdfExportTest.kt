@@ -195,6 +195,19 @@ class PdfExportTest {
         }
     }
 
+    /** One small pick-up with no labourer recorded, in both languages: the saved PDFs are for looking at. */
+    @Test fun stockReportWithOneSmallPickupInBothLanguages() {
+        val report = StockReport(
+            date, date, 35.0, 333,
+            listOf(WorkshopStock("s", "Sufyan Lodhi", 35.0, 333, 381, 19_667, listOf(Collected("", "Not recorded", 35.0)))),
+            listOf(Collected("", "Not recorded", 35.0)),
+        )
+        for (language in PdfLanguage.entries) {
+            val stock = Exports.stockReport(business.name, report, "", StockShareOptions(), language)
+            pdf("one-row-stock-$language", renderPdf(stock)) { assertEquals(1, it.pageCount) }
+        }
+    }
+
     @Test fun urduPdfsRenderInBothLooks() {
         val imran = Collected("i", "Imran", 40 * 40.0)
         val report = StockReport(

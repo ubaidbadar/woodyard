@@ -156,7 +156,8 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
             val cells = List(report.header.size) { row.getOrElse(it) { "" } }
             val (head, sub) = cells[0].titleAndDetail()
             val name = ink.layout(head, ink.paint(17f, true), inner - 108, Edge.Start, 2)
-            val value = ink.layout(cells.getOrElse(1) { "" } + " " + unit, ink.paint(19f, true, GREEN_DARK), 100, Edge.End, 1)
+            val weight = cells.getOrElse(1) { "" } + " " + unit
+            val value = ink.layout(weight, fit(ink.paint(19f, true, GREEN_DARK), weight, 100, 11f), 100, Edge.End, 1)
             val detail = sub?.let { ink.layout(it, ink.paint(12.5f, color = MUTED), inner, Edge.Start, 3) }
             val lines = (2 until cells.size).filter { cells[it].isNotBlank() }.map { i ->
                 val tone = report.tones.getOrElse(i) { CellTone.Plain }

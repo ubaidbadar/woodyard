@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import android.text.StaticLayout
+import android.text.TextPaint
 import app.woodyard.data.export.CellTone
 import app.woodyard.data.export.Report
 import app.woodyard.data.export.TileTone
@@ -32,7 +34,8 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         const val CONTENT = W - 2 * M
         const val BOTTOM = H - 50
         const val CELL_PAD = 5
-        const val COLUMN_GAP = 4
+        const val ROW_PAD = 4
+        const val COLUMN_GAP = 6
     }
 
     private val ink = PdfInk(report.urdu)
@@ -113,7 +116,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
     private fun intro() {
         val title = ink.layout(report.title, titlePaint, CONTENT, Edge.Start, 2)
         ink.draw(canvas, title, M.toFloat(), y, W)
-        y += title.height
+        y += title.height + 2
         if (report.subtitle.isNotBlank()) {
             val sub = ink.layout(report.subtitle, subtitlePaint, CONTENT, Edge.Start, 3)
             ink.draw(canvas, sub, M.toFloat(), y, W)
@@ -137,19 +140,19 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
             while (paint.measureText(v) > width - 18 && paint.textSize > 7f) paint.textSize -= 0.5f
             paint
         }
+        // Measured from the laid out text, so the space under the figure matches the space above the label.
+        val amounts = items.mapIndexed { i, (_, v) -> ink.layout(v, values[i], width - 18, Edge.Start, 1) }
         val labelHeight = labels.maxOf { it.height }
-        val valueHeight = values.maxOf { (it.descent() - it.ascent()).toInt() }
-        val height = 5 + labelHeight + valueHeight + 5
-        items.forEachIndexed { i, (_, v) ->
+        val height = 7 + labelHeight + amounts.maxOf { it.height } + 7
+        items.indices.forEach { i ->
             val x = (M + i * (width + gap)).toFloat()
             val tone = report.totalTones.getOrElse(i) { TileTone.Plain }
             val tint = if (i == items.lastIndex) when (tone) { TileTone.Good -> GREEN_SOFT; TileTone.Bad -> RED_SOFT; TileTone.Plain -> SOFT } else SOFT
             ink.rect(canvas, x, y, width.toFloat(), height.toFloat(), W, 8f, ink.fill(tint))
-            ink.draw(canvas, labels[i], x + 9, y + 5, W)
-            val valueLayout = ink.layout(v, values[i], width - 18, Edge.Start, 1)
-            ink.draw(canvas, valueLayout, x + 9, y + 5 + labelHeight.toFloat(), W)
+            ink.draw(canvas, labels[i], x + 9, y + 7, W)
+            ink.draw(canvas, amounts[i], x + 9, y + 7 + labelHeight.toFloat(), W)
         }
-        y += height + 6
+        y += height + 10
     }
 
     /** A few stock figures in one line, such as bought, sold and in stock now. */
@@ -170,9 +173,9 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         if (!report.chipsList || report.chips.isEmpty()) return
         if (y + 70 > BOTTOM) newPage(continued = true)
         val heading = ink.layout(report.chipsTitle, ink.paint(11f, true), CONTENT, Edge.Start, 1)
-        y += 8
+        y += 12
         ink.draw(canvas, heading, M.toFloat(), y, W)
-        y += heading.height
+        y += heading.height + 6
         table(
             listOf(report.chipsHeader, report.header.getOrElse(1) { "" }), listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
             report.chips.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
@@ -209,27 +212,43 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         fun edge(i: Int) = if (i < textColumns) Edge.Start else Edge.End
         fun toneOf(i: Int) = tones.getOrElse(i) { CellTone.Plain }
 
+        /** The cells of one row. Empty ones are left out: an empty Urdu line would make the row too tall. */
+        fun lay(cells: List<CharSequence>, paint: TextPaint, maxLines: Int?) =
+            cells.mapIndexed { i, c -> if (c.isEmpty()) null else ink.layout(c, paint, widths[i], edge(i), maxLines) }
+
+        /** The first lines of all cells sit on one baseline, whatever their fonts and letter heights. */
+        fun baseline(cells: List<StaticLayout?>) = cells.maxOf { it?.getLineBaseline(0) ?: 0 }
+
+        fun heightOf(cells: List<StaticLayout?>): Float {
+            val base = baseline(cells)
+            return cells.maxOf { l -> if (l == null) 0 else base - l.getLineBaseline(0) + l.height } + 2f * ROW_PAD
+        }
+
+        fun drawCells(cells: List<StaticLayout?>) {
+            val base = baseline(cells)
+            cells.forEachIndexed { i, l ->
+                if (l != null) ink.draw(canvas, l, xs[i].toFloat(), y + ROW_PAD + base - l.getLineBaseline(0), W)
+            }
+        }
+
         fun drawRow(cells: List<CharSequence>, background: Int?, roundTop: Boolean, roundBottom: Boolean, maxLines: Int?) {
-            val layouts = cells.mapIndexed { i, c -> ink.layout(c, body, widths[i], edge(i), maxLines) }
-            val height = layouts.maxOf { it.height } + 7f
-            val top = y
-            if (background != null) roundedBand(top, height, background, roundTop, roundBottom)
-            layouts.forEachIndexed { i, l -> ink.draw(canvas, l, xs[i].toFloat(), top + 3f, W) }
+            val layouts = lay(cells, body, maxLines)
+            val height = heightOf(layouts)
+            if (background != null) roundedBand(y, height, background, roundTop, roundBottom)
+            drawCells(layouts)
             y += height
         }
 
         fun headerRow() {
-            val layouts = header.mapIndexed { i, h -> ink.layout(h, head, widths[i], edge(i), 2) }
-            val height = layouts.maxOf { it.height } + 7f
+            val layouts = lay(header, head, 2)
+            val height = heightOf(layouts)
             roundedBand(y, height, BAND, roundTop = true, roundBottom = false)
-            layouts.forEachIndexed { i, l -> ink.draw(canvas, l, xs[i].toFloat(), y + 3f, W) }
+            drawCells(layouts)
             y += height
         }
 
-        fun rowHeight(row: List<String>): Float {
-            val layouts = row.mapIndexed { i, c -> ink.layout(ink.cell(c, toneOf(i), titleColumn = i == textColumns - 1), body, widths[i], edge(i), 4) }
-            return layouts.maxOf { it.height } + 7f
-        }
+        fun rowHeight(row: List<String>) =
+            heightOf(lay(row.mapIndexed { i, c -> ink.cell(c, toneOf(i), titleColumn = i == textColumns - 1) }, body, 4))
 
         if (y + 60 > BOTTOM) newPage(continued = true)
         headerRow()
@@ -252,7 +271,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         if (totals.isNotEmpty()) {
             val padded = List(count) { totals.getOrElse(it) { "" } }
             val bold = padded.mapIndexed { i, c -> ink.cell(c, if (i >= textColumns) toneOf(i) else CellTone.Plain, titleColumn = true) }
-            val height = bold.mapIndexed { i, c -> ink.layout(c, body, widths[i], edge(i), 2).height }.maxOf { it } + 7f
+            val height = heightOf(lay(bold, body, 2))
             if (y + height > BOTTOM) {
                 newPage(continued = true)
                 headerRow()

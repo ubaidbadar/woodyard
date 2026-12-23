@@ -180,7 +180,7 @@ object Exports {
         val when_ = if (w.urdu || period.isBlank()) w.period(r.from, r.to) else period
         val totals = buildList {
             add(Triple(w.t("Munn collected"), w.munn(r.kg), TileTone.Good))
-            if (o.money) add(Triple(w.t("Charged"), w.minusRs(r.bill), TileTone.Bad))
+            if (o.money) add(Triple(w.t("Charged"), w.rs(r.bill), TileTone.Bad))
             if (showAdvance) add(Triple(w.t("Advance left"), w.rsSigned(advanceTotal), if (advanceTotal < 0) TileTone.Bad else TileTone.Good))
         }
         val header = buildList {
@@ -196,7 +196,9 @@ object Exports {
                 val cash = r.workshops.count { it.direct }
                 if (r.workshops.size > cash || cash == 0) add(w.count(r.workshops.size - cash, "workshop", "workshops"))
                 if (cash > 0) add(w.count(cash, "cash seller", "cash sellers"))
-                if (o.who) add(w.count(r.labourers.size, "labourer", "labourers"))
+                // "Not recorded" stands for stock ins without labourers; it is not a person.
+                val named = r.labourers.count { it.name != app.woodyard.data.NOT_RECORDED }
+                if (o.who && named > 0) add(w.count(named, "labourer", "labourers"))
             }.joinToString(" \u00b7 "),
             totals = totals.map { it.first to it.second },
             totalTones = totals.map { it.third },
@@ -210,7 +212,11 @@ object Exports {
             header = header,
             rows = r.workshops.map { ws ->
                 buildList {
-                    add(if (o.who) ws.name + "\n" + ws.collectors.joinToString(", ") { c -> (if (c.name == app.woodyard.data.NOT_RECORDED) w.t(c.name) else c.name) + " " + w.munn(c.kg, unit = false) } else ws.name)
+                    val unnamed = ws.collectors.all { it.name == app.woodyard.data.NOT_RECORDED }
+                    val who = if (unnamed) w.t("Labourer not recorded") else ws.collectors.joinToString(", ") { c ->
+                        (if (c.name == app.woodyard.data.NOT_RECORDED) w.t("Labourer not recorded") else c.name) + " " + w.munn(c.kg, unit = false)
+                    }
+                    add(if (o.who) ws.name + "\n" + who else ws.name)
                     add(w.munn(ws.kg, unit = false))
                     if (o.money) { add(w.rs(ws.ratePerMunn)); add(w.rs(ws.bill)) }
                     if (o.advance) add(ws.advanceLeftAfter?.let { w.rsSigned(it) } ?: "\u2014")
@@ -222,8 +228,8 @@ object Exports {
                 if (o.advance) add(if (showAdvance) w.rsSigned(advanceTotal) else "")
             },
             weights = buildList {
-                add(34); add(12)
-                if (o.money) { add(17); add(19) }
+                add(28); add(13)
+                if (o.money) { add(21); add(19) }
                 if (o.advance) add(19)
             },
             tones = buildList {
