@@ -132,8 +132,8 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         // The sheet is drawn last, so its box is the last text box on screen.
         t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(name); t.waitForIdle()
         t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().performClick()
-        t.waitUntil(8000) { t.onAllNodes(hasText("Choose city") and !hasClickAction()).fetchSemanticsNodes().isEmpty() }
-        t.waitForIdle()
+        // The sheet has closed and the box shows the city.
+        gone("Choose city")
     }
     /** Types into the field under the label [label]. */
     fun type(label: String, value: String, touch: Boolean = false) {

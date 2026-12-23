@@ -52,7 +52,7 @@ class SignInScreensTest {
             type("Your name", "Sana Khan"); choose("Email"); type("Email", "sana@example.com"); type("Password", "secret123")
             tap("Create account"); see("This shows on the app and on every PDF."); shot("your-business")
             assertEquals("sana@example.com", repo.session.value?.email)
-            tap("Next"); see("Type the business name."); see("Type the city."); shot("your-business-mistakes")
+            tap("Next"); see("Type the business name."); see("Choose the city"); shot("your-business-mistakes")
         }
     }
 

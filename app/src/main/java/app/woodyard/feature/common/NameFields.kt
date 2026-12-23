@@ -42,6 +42,6 @@ internal fun FormScope.NameFields(label: String, first: Modifier = Modifier, kno
                 )
             }
         }
-        Text("One is enough. With both, each language shows its own.", style = WyType.Caption)
+        Text("One name is enough.", style = WyType.Caption)
     }
 }

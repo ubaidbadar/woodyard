@@ -62,8 +62,8 @@ class NamesTest {
         fun entry(kind: EntryKind, title: String, detail: String = "") =
             Entry("e", kind, title, detail, date = LocalDate.now(), warehouseId = "w", toWarehouseId = "w", personIds = listOf("ali"))
         assertEquals("Advance to Ali Workshop", entry(EntryKind.Advance, "Advance to Old name").inWords(people, warehouses, urdu = false).title)
-        assertEquals("علی ورکشاپ کو پیشگی", entry(EntryKind.Advance, "Advance to Ali Workshop").inWords(people, warehouses, urdu = true).title)
-        assertEquals("لاہور · 2 workshops", entry(EntryKind.StockIn, "Stock in", "Lahore · 2 workshops").inWords(people, warehouses, urdu = true).detail)
+        assertEquals("\u2068علی ورکشاپ\u2069 کو پیشگی", entry(EntryKind.Advance, "Advance to Ali Workshop").inWords(people, warehouses, urdu = true).title)
+        assertEquals("\u2068لاہور\u2069 · 2 workshops", entry(EntryKind.StockIn, "Stock in", "Lahore · 2 workshops").inWords(people, warehouses, urdu = true).detail)
         // Someone who is not in the list any more keeps the saved words.
         assertEquals("Payment to Gone", entry(EntryKind.MoneyOut, "Payment to Gone").inWords(emptyMap(), warehouses, urdu = true).title)
     }

@@ -58,9 +58,12 @@ fun Warehouse.inLanguage(urdu: Boolean) = copy(city = cityNames.shown(urdu))
 fun Person.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: Names()).inLanguage(urdu)
 fun Warehouse.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: Names()).inLanguage(urdu)
 
+/** Keeps a name in one piece inside a line of the other language, where it would trade places with the words and numbers beside it. */
+private fun apart(name: String, line: String) = if (hasUrdu(name) || hasUrdu(line)) "\u2068$name\u2069" else name
+
 /** An entry keeps the words of the day it was saved. The names in them follow the person, the warehouse and the language. */
 fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse>, urdu: Boolean): Entry {
-    fun words(en: String, ur: String, name: String) = (if (urdu) ur else en).replace("{}", name)
+    fun words(en: String, ur: String, name: String) = (if (urdu) ur else en).let { it.replace("{}", apart(name, it)) }
     val who = personIds.firstOrNull()?.let(people::get)?.names?.shown(urdu)
     fun cityOf(id: String?) = id?.let(warehouses::get)?.cityNames?.shown(urdu)?.ifBlank { null }
     val to = cityOf(toWarehouseId)
@@ -71,7 +74,7 @@ fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse
         kind == EntryKind.Advance && who != null -> copy(title = words("Advance to {}", "{} کو پیشگی", who))
         kind == EntryKind.Move && to != null -> copy(title = words("Moved to {}", "{} منتقل کیا", to))
         // "Lahore · 2 workshops · Imran": the city comes first.
-        kind == EntryKind.StockIn && into != null && " · " in detail -> copy(detail = into + " · " + detail.substringAfter(" · "))
+        kind == EntryKind.StockIn && into != null && " · " in detail -> copy(detail = apart(into, detail) + " · " + detail.substringAfter(" · "))
         else -> this
     }
 }

@@ -952,7 +952,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "City name (Urdu)" to "شہر کا نام (اردو)",
     "Workshop name (English)" to "آرے کا نام (انگریزی)",
     "Workshop name (Urdu)" to "آرے کا نام (اردو)",
-    "One is enough. With both, each language shows its own." to "ایک نام کافی ہے۔ دونوں ہوں تو ہر زبان میں اپنا نام نظر آتا ہے۔",
+    "One name is enough." to "ایک نام بھی کافی ہے۔",
     "Add another city" to "اور شہر شامل کریں",
     "all cities" to "تمام شہر",
     "+ Add city" to "+ شہر شامل کریں",
