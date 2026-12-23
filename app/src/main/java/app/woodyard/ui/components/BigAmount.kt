@@ -10,6 +10,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -30,23 +33,26 @@ fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: S
         Card(padding = PaddingValues(14.dp)) {
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, style = WyType.Muted)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rs ", style = style)
-                    BasicTextField(
-                        field.value,
-                        { v -> field.value = v.filter(Char::isDigit).take(12) },
-                        Modifier.width(IntrinsicSize.Min).widthIn(min = 28.dp),
-                        textStyle = style,
-                        singleLine = true,
-                        cursorBrush = SolidColor(Wy.Primary),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
-                        keyboardActions = imeNext(),
-                        visualTransformation = ThousandsTransformation,
-                        decorationBox = { inner ->
-                            if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
-                            inner()
-                        },
-                    )
+                // "Rs 100,000" reads left to right in Urdu too.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Rs ", style = style)
+                        BasicTextField(
+                            field.value,
+                            { v -> field.value = v.filter(Char::isDigit).take(12) },
+                            Modifier.width(IntrinsicSize.Min).widthIn(min = 28.dp),
+                            textStyle = style,
+                            singleLine = true,
+                            cursorBrush = SolidColor(Wy.Primary),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
+                            keyboardActions = imeNext(),
+                            visualTransformation = ThousandsTransformation,
+                            decorationBox = { inner ->
+                                if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
+                                inner()
+                            },
+                        )
+                    }
                 }
             }
         }
