@@ -5,7 +5,6 @@ import androidx.compose.ui.text.style.TextAlign
 import app.woodyard.ui.components.card
 import app.woodyard.ui.components.SkeletonBanner
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.BannerCard
@@ -170,7 +169,7 @@ fun WarehouseDetailScreen(warehouseId: String) {
             }
             // Same spacing between blocks as the workshop page: TabScreen's own.
             StockBanner(w)
-            if (can(Permission.MoveStock)) Actions(w)
+            if (can(Permission.MoveStock)) MoveStockButton(w)
             MonthStats(w.id)
             Movements(w.id)
         }
@@ -217,7 +216,13 @@ private fun WarehouseTopBar(w: Warehouse?) {
             if (maps != null) " · Map" else "",
         leading = { WarehousePhoto(w, WySize.HeaderPhoto, detail = true) },
         onSubtitleClick = maps?.let { link -> { runCatching { uri.openUri(link) }; Unit } },
-    ) { WarehouseEdit(w) }
+    ) {
+        if (can(Permission.MoveStock)) {
+            val router = LocalRouter.current
+            IconButton(WyIcons.Scale, "Correct", { router.push(Route.StockCorrection(w.id)) }, color = Wy.Text, iconSize = 22.dp)
+        }
+        WarehouseEdit(w)
+    }
 }
 
 /** What is in stock and what it is worth. The average rate is money too, so it hides with the value. */
@@ -252,22 +257,16 @@ private fun StockBanner(w: Warehouse) {
     }
 }
 
+/** Moving needs a second warehouse. Correcting the count is the scale icon at the top. */
 @Composable
-private fun Actions(w: Warehouse) {
+private fun MoveStockButton(w: Warehouse) {
     val router = LocalRouter.current
     val repo = useRepo()
-    val several = useLive { repo.warehouses() }.data.orEmpty().size > 1
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Moving needs a second warehouse.
-        if (several) PrimaryButton(
-            "Move stock", { router.push(Route.MoveStock(w.id)) },
-            Modifier.weight(1f), ButtonSize.Block, icon = WyIcons.Move, padding = 10.dp,
-        )
-        OutlineButton(
-            "Correct", { router.push(Route.StockCorrection(w.id)) },
-            Modifier.weight(1f), icon = WyIcons.Edit, padding = 10.dp,
-        )
-    }
+    if (useLive { repo.warehouses() }.data.orEmpty().size < 2) return
+    PrimaryButton(
+        "Move stock", { router.push(Route.MoveStock(w.id)) },
+        Modifier.fillMaxWidth(), ButtonSize.Block, icon = WyIcons.Move, padding = 10.dp,
+    )
 }
 
 /** In, out and costs this month. Reads one small counter document. */

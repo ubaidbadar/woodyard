@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.BusinessDetails
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.delay
@@ -262,6 +263,31 @@ class FirestoreBusinessRepository(
 
     override suspend fun finishSetup() {
         biz.update("onboardingSkipped", true)
+    }
+
+    override fun businessDetails(): Flow<BusinessDetails> = businessDoc.map { doc ->
+        BusinessDetails(
+            doc.getString("name").orEmpty(), doc.getString("phone").orEmpty(),
+            doc.getString("officeAddress").orEmpty(), doc.getString("logoPhotoId"),
+        )
+    }
+
+    override suspend fun saveBusiness(details: BusinessDetails) {
+        val name = details.name.trim()
+        if (name.isEmpty()) throw UserError("Type the business name.", "name")
+        val uid = me?.userId ?: throw UserError("Log in again first.")
+        val batch = Fire.db.batch()
+        batch.putPhotos(listOfNotNull(details.logoPhotoId))
+        batch.update(biz, mapOf(
+            "name" to name, "phone" to details.phone.trim(),
+            "officeAddress" to details.officeAddress.trim(), "logoPhotoId" to details.logoPhotoId,
+        ))
+        // The business list of the owner's own login shows the name and logo too.
+        batch.set(Paths.user(uid), mapOf("businesses" to mapOf(bid to mapOf(
+            "name" to name, "logoPhotoId" to details.logoPhotoId,
+        ))), SetOptions.merge())
+        batch.commit()
+        auth.business.value?.let { auth.remember(it.copy(name = name, logoPhotoId = details.logoPhotoId), uid) }
     }
 
     override fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth> =

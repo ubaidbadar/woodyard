@@ -7,6 +7,7 @@ object WyIcons {
     val Back = WyIconPath("M15 5l-7 7 7 7")
     val Person = WyIconPath("M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 21c0-4 3.5-7 8-7s8 3 8 7")
     val Phone = WyIconPath("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2")
+    val Scale = WyIconPath("M12 3v18M7 21h10M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2M16 16l3-8 3 8c-.9.65-1.9 1-3 1s-2.1-.35-3-1M2 16l3-8 3 8c-.9.65-1.9 1-3 1s-2.1-.35-3-1")
     val Edit = WyIconPath("M4 20h4L19 9l-4-4L4 16z")
     val Lock = WyIconPath("M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM8 11V8a4 4 0 0 1 8 0v3")
     val ChevronRight = WyIconPath("M9 6l6 6-6 6")

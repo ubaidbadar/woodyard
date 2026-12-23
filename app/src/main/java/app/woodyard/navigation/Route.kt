@@ -71,6 +71,7 @@ sealed interface Route {
     // Settings and team
     data object Settings : Route
     data object Account : Route
+    data object BusinessDetails : Route
     data object Units : Route
     data object ExpenseTypes : Route
     data object Staff : Route

@@ -176,12 +176,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
 
     private suspend fun selectBusiness(b: Business, uid: String) {
         if (auth.currentUser?.uid != uid) throw UserError("Log in again first.")
-        prefs.edit {
-            putString(KEY_BUSINESS_UID, uid).putString(KEY_BUSINESS, b.id)
-            putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
-            putFloat(KEY_BUSINESS_KG, b.kgPerMunn.toFloat())
-            putString(KEY_BUSINESS_LOGO, b.logoPhotoId)
-        }
+        remember(b, uid)
         selected.value = b
         // Wait for the matching profile/business to reach the root. If auth expires,
         // the waiting form is cancelled when the root returns to Login.
@@ -189,6 +184,16 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             clearSavedBusiness()
             selected.value = null
             throw UserError("Could not open the business. Choose it again.")
+        }
+    }
+
+    /** Kept on the phone so the next start shows the right name and logo at once. */
+    internal fun remember(b: Business, uid: String) {
+        prefs.edit {
+            putString(KEY_BUSINESS_UID, uid).putString(KEY_BUSINESS, b.id)
+            putString(KEY_BUSINESS_NAME, b.name).putString(KEY_BUSINESS_ROLE, b.role.name)
+            putFloat(KEY_BUSINESS_KG, b.kgPerMunn.toFloat())
+            putString(KEY_BUSINESS_LOGO, b.logoPhotoId)
         }
     }
 

@@ -101,6 +101,33 @@ class WorkshopNavigationTest {
         ui.gone("Last changed 2 months ago")
     }
 
+    @Test fun ownerEditsBusinessDetailsAndCorrectsStockFromTheHeader() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val warehouse = runBlocking { repo.warehouses().first().first() }
+        val router = Router(Route.Settings)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "business-details")
+        ui.tap("Name, phone, address and logo")
+        ui.see("Office address"); ui.shot("business-details")
+        ui.type("Business name", "Timber Yard")
+        ui.type("Phone", "0301 7654321")
+        ui.type("Office address", "12 Timber Market")
+        ui.tap("Save")
+        ui.gone("Office address")
+        val saved = runBlocking { repo.businessDetails().first() }
+        assertEquals("Timber Yard", saved.name)
+        assertEquals("0301 7654321", saved.phone)
+        assertEquals("12 Timber Market", saved.officeAddress)
+        t.runOnIdle { router.push(Route.WarehouseDetail(warehouse.id)) }
+        ui.see("Stock movements"); ui.shot("warehouse-header")
+        t.onNodeWithContentDescription("Correct").performClick()
+        t.runOnIdle { assertEquals(Route.StockCorrection(warehouse.id), router.current) }
+    }
+
     @Test fun labourerShowsSeparateBalancesAndSharedActions() {
         val repo = SampleRepository()
         runBlocking {

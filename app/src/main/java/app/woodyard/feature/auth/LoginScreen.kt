@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -64,12 +65,13 @@ fun LoginScreen(canGoBack: Boolean) {
             spacing = 14.dp,
             bottom = { LoginActions(this) },
         ) {
+            // Logo and name with the language beside them, small enough to share one line with Back.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (canGoBack) IconButton(WyIcons.Back, "Back", router::back, Modifier.offset(x = (-8).dp), color = Wy.Text)
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) { LanguageTabs() }
+                BrandRow(Modifier.weight(1f), size = 34, textSize = 19)
+                LanguageTabs(Modifier.width(144.dp), height = 34.dp, fontSize = 13)
             }
             GoogleOneTap()
-            BrandRow()
             PageTitle("Log in", "Use your phone number or email and your password. No code to wait for.")
             if (error != null && errors.isEmpty()) Notice("Could not log in", error, NoticeKind.Error)
             LoginField(this@Form)

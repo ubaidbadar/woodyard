@@ -4,7 +4,7 @@ import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -30,6 +30,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.LayoutDirection
+import kotlin.math.abs
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -61,26 +68,44 @@ fun <T> SegmentedTabs(
     /** false for labels that are already in their own language (English | اردو). */
     translate: Boolean = true,
 ) {
-    Row(
+    val index = options.indexOfFirst { it.first == selected }
+    val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
+    Box(
         modifier
             .softShadow(Pill)
             .background(Wy.Card, Pill)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        options.forEach { (value, label) ->
-            Segment(
-                label, value == selected, Modifier.weight(1f), height, fontSize, labelStyle(value), translate,
-            ) { onSelect(value) }
+        // One pill behind all the names; it travels to the chosen one.
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                if (index < 0) return@drawBehind
+                val gap = SegmentGap.toPx()
+                val width = (size.width - gap * options.lastIndex) / options.size
+                val start = position.value * (width + gap)
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
+                drawRoundRect(Wy.Primary, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(SegmentGap)) {
+            options.forEachIndexed { i, (value, label) ->
+                // How much of this name the pill covers, which is what turns it white.
+                val covered = if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f)
+                Segment(
+                    label, value == selected, covered, Modifier.weight(1f), height, fontSize, labelStyle(value), translate,
+                ) { onSelect(value) }
+            }
         }
     }
 }
 
-/** Animated colors invalidate only the two segments changing selection. */
+private val SegmentGap = 4.dp
+
 @Composable
 private fun Segment(
     label: String,
     on: Boolean,
+    covered: Float,
     modifier: Modifier,
     height: Dp,
     fontSize: Int,
@@ -88,13 +113,11 @@ private fun Segment(
     translate: Boolean,
     onSelect: () -> Unit,
 ) {
-    val background by animateColorAsState(if (on) Wy.Primary else Wy.Card, tween(WyMotion.Segment), label = "segment background")
-    val textColor by animateColorAsState(if (on) Color.White else Wy.Label, tween(WyMotion.Segment), label = "segment label")
+    val textColor = lerp(Wy.Label, Color.White, covered)
     Box(
         modifier
             .height(height)
             .clip(Pill)
-            .background(background)
             .press { onSelect() }
             .semantics { role = Role.Tab; this.selected = on }
             .padding(horizontal = 6.dp),

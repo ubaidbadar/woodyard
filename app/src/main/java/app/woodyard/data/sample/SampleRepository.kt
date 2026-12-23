@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.BusinessDetails
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.ONE_BUSINESS
@@ -227,6 +228,23 @@ class SampleRepository : AuthRepository, BusinessRepository {
             hasWorkshop = people.any { it.type == PersonType.Workshop },
             setupDone = opened?.id !in unfinished,
         )
+    }
+
+    /** Phone and address, which the sample business list does not carry. */
+    private val contact = MutableStateFlow("" to "")
+
+    override fun businessDetails(): Flow<BusinessDetails> = combine(business, contact) { b, (phone, address) ->
+        BusinessDetails(b?.name.orEmpty(), phone, address, b?.logoPhotoId)
+    }
+
+    override suspend fun saveBusiness(details: BusinessDetails) {
+        val name = details.name.trim()
+        if (name.isEmpty()) throw UserError("Type the business name.", "name")
+        val id = business.value?.id ?: throw UserError("Open a business first.")
+        contact.value = details.phone.trim() to details.officeAddress.trim()
+        fun changed(b: Business) = if (b.id == id) b.copy(name = name, logoPhotoId = details.logoPhotoId) else b
+        _businesses.update { list -> list.map(::changed) }
+        _business.update { it?.let(::changed) }
     }
 
     override suspend fun finishSetup() {

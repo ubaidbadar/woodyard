@@ -9,24 +9,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.data.model.Business
 import app.woodyard.feature.common.PhotoImage
-import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Text
-import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
-/** A business's round logo, or its initials. Works for businesses other than the open one. */
+/** A business's round logo, or WoodYard's until one is uploaded. Works for businesses other than the open one. */
 @Composable
 internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
     val id = business.logoPhotoId
     if (id == null) {
-        Avatar(Fmt.initials(business.name), Tones.Green, size)
+        WyLogo(size, Modifier.clip(CircleShape))
         return
     }
     val auth = useAuth()

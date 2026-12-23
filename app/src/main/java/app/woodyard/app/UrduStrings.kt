@@ -141,6 +141,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Type the office address." to "دفتر کا پتہ لکھیں۔",
     "Office address" to "دفتر کا پتہ",
     "Business details" to "کاروبار کی تفصیلات",
+    "Name, phone, address and logo" to "نام، فون، پتہ اور لوگو",
     "Your business" to "آپ کا کاروبار",
     "Units and conversion" to "اکائیاں اور تبدیلی",
     "per munn average" to "فی من اوسط",
