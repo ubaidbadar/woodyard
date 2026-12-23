@@ -61,7 +61,7 @@ class CashPurchaseTest {
             shot("workshop")
             choose("Cash purchase")
             see("Seller name (optional)")
-            type("Munn", "100")
+            type("Kg", "4000")
             type("Rate per munn", "400")
             see("Paid in cash now")
             shot("paid-now")
@@ -76,7 +76,7 @@ class CashPurchaseTest {
             see("Bought from")
             choose("Cash purchase")
             choose("Pay later")
-            type("Munn", "10")
+            type("Kg", "400")
             type("Rate per munn", "500")
             tap("Save")
             see("Type the seller's name")
@@ -100,7 +100,7 @@ class CashPurchaseTest {
         t.runOnIdle { router.push(Route.StockIn(workshopId = ali)) }
         with(ui) {
             see("Payment")
-            type("Munn", "100")
+            type("Kg", "4000")
             type("Rate per munn", "400")
             choose("Part cash")
             tap("Save")
