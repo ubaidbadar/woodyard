@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
-import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
@@ -154,28 +153,6 @@ internal fun TotalSheet(total: RunTotal, people: List<Person>, onClose: () -> Un
         Row(Modifier.lineAbove(), verticalAlignment = Alignment.CenterVertically) {
             Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(Fmt.rs(total.cost), style = ts(18, 700))
-        }
-    }
-}
-
-/** Small sheet: name and amount of one extra cost of the run (tea, toll). */
-@Composable
-internal fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
-    Sheet("Add cost", onClose) {
-        Form(
-            defaultValues = mapOf("label" to "", "amount" to ""),
-            schema = schema {
-                required("label", "What was it for?")
-                positive("amount", "Type the amount")
-            },
-            onSubmit = { onAdd(Cost(data.string("label"), data.number("amount").toLong())); onClose() },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                TextInput(register("label"), "What for", placeholder = "Tea and food")
-                MoneyInput(register("amount"), "Amount")
-                Text("It is added to the cost of this stock in.", style = WyType.Muted)
-                PrimaryButton("Add", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
-            }
         }
     }
 }

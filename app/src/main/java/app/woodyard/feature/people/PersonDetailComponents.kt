@@ -12,6 +12,14 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.components.SectionHeader
+import app.woodyard.ui.components.Rows
+import app.woodyard.ui.components.Card
+import app.woodyard.data.model.RateChange
+import app.woodyard.data.useLive
+import app.woodyard.app.useRepo
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
@@ -89,5 +97,30 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
                 },
             )
         }
+    )
+}
+
+private const val RATES_SHOWN = 3
+
+/** What this person's rate was before, newest first. Written by itself whenever the rate changes. */
+@Composable
+internal fun RateHistory(person: Person) {
+    val repo = useRepo()
+    val rates = useLive("rates", person.id) { repo.rateHistory(person.id) }.data.orEmpty()
+    if (rates.isEmpty()) return
+    Overlay(trigger = { tools ->
+        SectionHeader("Rate history", action = if (rates.size > RATES_SHOWN) "See all ›" else null) { tools.show() }
+    }) { tools -> Sheet("Rate history", tools.hide) { RateRows(rates, person.type) } }
+    Card { RateRows(rates.take(RATES_SHOWN), person.type) }
+}
+
+@Composable
+private fun RateRows(rates: List<RateChange>, type: PersonType) = Rows(rates, { it.id }) { r, last ->
+    val entry = tr(if (type == PersonType.Buyer) "Truck" else "Stock in").takeIf { r.entryId != null }
+    ListRow(
+        r.to?.let { "${Fmt.rs(it)} ${tr("per munn")}" } ?: "Rate removed",
+        subtitle = listOfNotNull(r.from?.let { "${tr("Before")} ${Fmt.rs(it)}" }, entry, r.by.ifBlank { null }).joinToString(" · "),
+        last = last,
+        trailing = { Text(Fmt.date(r.date), style = WyType.Muted) },
     )
 }

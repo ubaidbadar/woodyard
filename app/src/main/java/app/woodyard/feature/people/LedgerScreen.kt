@@ -217,7 +217,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
 }
 
 @Composable
-private fun Details(p: Person) {
+private fun Details(p: Person) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
     Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
         InfoRow("Phone", p.phone.ifBlank { "—" })
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
@@ -228,6 +228,7 @@ private fun Details(p: Person) {
         if (!p.rate.isNullOrBlank()) InfoRow(if (p.type == PersonType.Workshop) "Sawdust price per munn" else "Usual rate", p.rateLabel)
         if (p.note.isNotBlank()) InfoRow("Note", p.note)
     }
+    if (can(Permission.SeeRates)) RateHistory(p)
 }
 
 /** Bottom buttons change with the type: Take payment, Give advance, Pay wages. */
@@ -254,7 +255,7 @@ private fun LedgerActions(p: Person) {
                 if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = ButtonSize.Hero)
             }
             PersonType.Buyer -> {
-                if (can(Permission.SendTrucks)) ChipButton("+ Truck", { router.push(Route.SendTruck()) })
+                if (can(Permission.SendTrucks)) ChipButton("+ Truck", { router.push(Route.SendTruck(buyerId = p.id)) })
                 Spacer(Modifier.weight(1f))
                 if (money) PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) })
             }

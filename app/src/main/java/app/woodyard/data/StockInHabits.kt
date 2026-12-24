@@ -1,6 +1,7 @@
 package app.woodyard.data
 
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.Truck
 import java.time.LocalDate
 
 /*
@@ -8,8 +9,8 @@ import java.time.LocalDate
  * workshops used most, so most days only the weights are typed.
  */
 
-/** How many workshops wait on the page; the others are behind "+". */
-const val STOCK_IN_ROWS = 3
+/** How many workshops or buyers wait on the page; the others are behind "+". */
+const val START_ROWS = 3
 
 /** The stock ins of the last month, newest first. */
 suspend fun BusinessRepository.recentStockIns(entryIds: List<String>, today: LocalDate = LocalDate.now()): List<StockInRecord> {
@@ -31,7 +32,14 @@ fun List<Person>.mostUsedFirst(uses: List<String>): List<Person> {
 }
 
 /** The workshops that start on the page: [first] (Stock in was opened from it), then the ones used most. */
-fun List<StockInRecord>.startWorkshops(workshops: List<Person>, first: String? = null): List<String> {
-    val used = workshops.mostUsedFirst(flatMap { run -> run.pickups.filterNot { it.isDirect }.map { it.workshopId } }).map { it.id }
-    return (listOfNotNull(first?.takeIf { it in used }) + used).distinct().take(STOCK_IN_ROWS)
+fun List<StockInRecord>.startWorkshops(workshops: List<Person>, first: String? = null): List<String> =
+    workshops.startRows(flatMap { run -> run.pickups.filterNot { it.isDirect }.map { it.workshopId } }, first)
+
+/** The buyers that start on Send truck: [first] (it was opened from their page), then the ones sold to most. */
+fun List<Truck>.startBuyers(buyers: List<Person>, first: String? = null): List<String> =
+    buyers.startRows(flatMap { t -> t.drops.map { it.buyerId } }, first)
+
+private fun List<Person>.startRows(uses: List<String>, first: String?): List<String> {
+    val used = mostUsedFirst(uses).map { it.id }
+    return (listOfNotNull(first?.takeIf { it in used }) + used).distinct().take(START_ROWS)
 }

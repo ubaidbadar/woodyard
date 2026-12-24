@@ -1,0 +1,306 @@
+package app.woodyard.feature.common
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.woodyard.app.can
+import app.woodyard.app.money
+import app.woodyard.app.tr
+import app.woodyard.data.model.Cost
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.WeightUnit
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.ChoiceSheet
+import app.woodyard.ui.components.EndIconButton
+import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.InfoRow
+import app.woodyard.ui.components.LabelRow
+import app.woodyard.ui.components.LinkText
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.MoneyInput
+import app.woodyard.ui.components.PickText
+import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.SegmentedTabs
+import app.woodyard.ui.components.Text
+import app.woodyard.ui.components.TextInput
+import app.woodyard.ui.components.WeightBox
+import app.woodyard.ui.components.lineBelow
+import app.woodyard.ui.components.press
+import app.woodyard.ui.components.requestAfterSheet
+import app.woodyard.ui.components.rounded
+import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.form.FormState
+import app.woodyard.ui.form.FormValues
+import app.woodyard.ui.form.live
+import app.woodyard.ui.form.schema
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+import app.woodyard.util.Fmt
+import kotlinx.coroutines.delay
+
+/*
+ * What Stock in and Send truck have in common: a list of people with a weight each (workshops picked up from,
+ * buyers on the truck), typed in one unit for the whole page, with the rate behind a text button.
+ */
+
+/** Form field names of the list. Each row also has its own boxes, see [WeightCells]. */
+internal object RowField {
+    /** Kg, munn or both: one choice for the whole page. */
+    const val Unit = "unit"
+    /** The rows on the page, by id. Rows with no weight are not saved. */
+    const val Rows = "rows"
+    /** The row whose rate sheet is open, "" for none. */
+    const val Asking = "askingRow"
+    /** The row just added from "+": its box takes the cursor. */
+    const val Added = "addedRow"
+    /** The row just taken away ([RemovedRow]), for "Undo"; null for none. */
+    const val Removed = "removedRow"
+}
+
+/** The names of one row's weight boxes, so typing in one row redraws only that row. */
+internal class WeightCells(row: String) {
+    val munn = "munn:$row"
+    val kg = "kg:$row"
+}
+
+internal fun rowValues(rows: List<String> = emptyList()): Map<String, Any?> = mapOf(
+    RowField.Unit to WeightUnit.Kg, RowField.Rows to rows, RowField.Asking to "", RowField.Added to "", RowField.Removed to null,
+)
+
+/** The weight typed in one row. */
+internal fun FormValues.rowKg(row: String): Double =
+    WeightCells(row).let { weightKg(get(RowField.Unit), number(it.munn), number(it.kg)) }
+
+/** Puts a row on the page with empty boxes ([cells]); one that is there already stays as it is. */
+internal fun FormState.addRow(row: String, cells: List<String>): Boolean {
+    val rows = watch<List<String>>(RowField.Rows)
+    if (row in rows) return false
+    cells.forEach { setValue(it, "") }
+    setValue(RowField.Rows, rows + row)
+    return true
+}
+
+/** A row taken off the page, and where it was. Its boxes keep what was typed. */
+internal class RemovedRow(val row: String, val at: Int)
+
+internal fun FormState.removeRow(row: String) {
+    val rows = watch<List<String>>(RowField.Rows)
+    setValue(RowField.Rows, rows - row)
+    setValue(RowField.Removed, RemovedRow(row, rows.indexOf(row)))
+}
+
+/** Puts the last removed row back in its place with its weight. */
+internal fun FormState.undoRemove() {
+    val gone = watch<RemovedRow?>(RowField.Removed) ?: return
+    val rows = watch<List<String>>(RowField.Rows)
+    if (gone.row !in rows) setValue(RowField.Rows, rows.toMutableList().apply { add(gone.at.coerceIn(0, size), gone.row) })
+    setValue(RowField.Removed, null)
+}
+
+/** Changes the tab and rewrites every typed weight in the new unit, so nothing is typed twice. */
+internal fun FormState.changeUnit(unit: WeightUnit) {
+    if (unit == watch<WeightUnit>(RowField.Unit)) return
+    // The removed row too: it may come back.
+    val rows = watch<List<String>>(RowField.Rows) + listOfNotNull(watch<RemovedRow?>(RowField.Removed)?.row)
+    val texts = rows.distinct().map { row ->
+        val c = WeightCells(row)
+        c to weightTexts(read(RowField.Unit, c.munn, c.kg).rowKg(row), unit)
+    }
+    setValue(RowField.Unit, unit)
+    texts.forEach { (c, text) -> setValue(c.munn, text.first); setValue(c.kg, text.second) }
+}
+
+@Composable
+internal fun FormScope.UnitTabs() =
+    SegmentedTabs(WeightUnit.entries.map { it to it.label }, watch(RowField.Unit), { form.changeUnit(it) })
+
+/** One person: the name, the rate as a small text button ([rate]), the weight box, and the bin that takes the row away. */
+@Composable
+internal fun FormScope.WeightRow(row: String, name: String, last: Boolean, rate: FormState.() -> RateLabel) {
+    Row(
+        Modifier.fillMaxWidth().lineBelow(shown = !last).padding(start = 14.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(name, style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (can(Permission.SeeRates)) RateButton(row, rate)
+        }
+        WeightBoxes(row, name)
+        IconButton(WyIcons.Trash, "${tr("Remove")} $name", { form.removeRow(row) }, iconSize = 20.dp)
+    }
+}
+
+/** What the rate button says, and whether it is red: a weight is typed but no rate is known. */
+internal data class RateLabel(val text: String, val missing: Boolean)
+
+/** "Rs 400 per munn", or "Add rate"; [more] is how it is paid. */
+internal fun rateLabel(rate: Long, kg: Double, more: String? = null) = RateLabel(
+    listOfNotNull(if (rate > 0) "${Fmt.rs(rate)} ${tr("per munn")}" else tr("Add rate"), more).joinToString(" · "),
+    missing = rate <= 0 && kg > 0,
+)
+
+/**
+ * Rarely changed, so it is plain green text that opens the rate sheet.
+ * It reads the row itself and only redraws when its words change, not on every digit of the weight.
+ */
+@Composable
+private fun FormScope.RateButton(row: String, label: FormState.() -> RateLabel) {
+    val shown = live(label)
+    Text(
+        shown.text, Modifier.press(onClick = { setValue(RowField.Asking, row) }).padding(vertical = 4.dp),
+        style = ts(13, 600, if (shown.missing) Wy.MoneyOut else Wy.Primary700),
+    )
+}
+
+/** One box, or munn and kg side by side. The tabs above the list say the unit. */
+@Composable
+private fun FormScope.WeightBoxes(row: String, name: String) {
+    val c = remember(row) { WeightCells(row) }
+    val unit = watch<WeightUnit>(RowField.Unit)
+    val focus = remember { FocusRequester() }
+    val added = watch<String>(RowField.Added) == row
+    LaunchedEffect(added) {
+        if (!added) return@LaunchedEffect
+        focus.requestAfterSheet()
+        setValue(RowField.Added, "")
+    }
+    val both = unit == WeightUnit.Mixed
+    val width = Modifier.width(if (both) 64.dp else 84.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (unit != WeightUnit.Kg) WeightBox(register(c.munn), "$name, ${tr("Munn")}", width.focusRequester(focus), if (both) "Munn" else "0")
+        if (unit != WeightUnit.Munn) WeightBox(register(c.kg), "$name, ${tr("Kg")}", if (both) width else width.focusRequester(focus), if (both) "Kg" else "0")
+    }
+}
+
+/** Long enough to notice a wrong tap. */
+private const val UNDO_TIME = 6_000L
+
+/** "Ali Workshop removed · Undo", for a few seconds after a row is taken away. */
+@Composable
+internal fun FormScope.UndoBar(nameOf: (row: String) -> String) {
+    val gone = watch<RemovedRow?>(RowField.Removed) ?: return
+    LaunchedEffect(gone) {
+        delay(UNDO_TIME)
+        setValue(RowField.Removed, null)
+    }
+    if (gone.row in watch<List<String>>(RowField.Rows)) return
+    Row(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(rounded(14)).background(Wy.Text)
+            .padding(start = 16.dp, end = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${nameOf(gone.row)} ${tr("removed")}", Modifier.weight(1f), style = ts(14, 500, Wy.Card), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        LinkText("Undo", { form.undoRemove() }, Modifier.padding(horizontal = 10.dp), color = Wy.Card)
+    }
+}
+
+/**
+ * The warehouse, as its city in the top bar; the first one is chosen by itself when the form starts empty.
+ * With one warehouse there is nothing to ask. [title] is "To warehouse" or "From warehouse".
+ */
+@Composable
+internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String) {
+    val field = register<String>("warehouseId")
+    LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
+    if (list.size < 2) return
+    val chosen = list.firstOrNull { it.id == field.value }
+    // Two warehouses in one city need their full names.
+    val shown = chosen?.let { w -> if (list.count { it.city == w.city } > 1) w.name else w.city } ?: "Warehouse"
+    Overlay(trigger = { PickText(shown, title, it.show) }) { tools ->
+        ChoiceSheet(title, list.asChoices(), field.value, field.onChange, tools.hide)
+    }
+}
+
+/** The weight so far, in the unit it is typed in, and the money under it. A tap shows how it is made up. */
+@Composable
+internal fun FormScope.FooterTotal(kg: Double, amount: Long, onClick: () -> Unit) {
+    val rates = can(Permission.SeeRates)
+    Column(Modifier.widthIn(max = 180.dp).then(if (rates) Modifier.press(onClick = onClick) else Modifier)) {
+        val weight = when (watch<WeightUnit>(RowField.Unit)) {
+            WeightUnit.Kg -> Fmt.kg(kg)
+            WeightUnit.Munn -> Fmt.munn(kg)
+            WeightUnit.Mixed -> Fmt.munnAndKg(kg)
+        }
+        Text(weight, style = WyType.Muted)
+        if (rates) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Fmt.rs(amount), style = ts(18, 700))
+            WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
+        }
+    }
+}
+
+/** What is not needed every day, behind one row: [filled] says what is in it, [empty] what could be. */
+@Composable
+internal fun MoreDetails(filled: List<String>, empty: String, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Card {
+        ListRow(
+            "More details", subtitle = filled.joinToString(" · ").ifEmpty { empty }, last = true, onClick = { open = !open },
+            trailing = { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted, modifier = Modifier.rotate(if (open) 180f else 0f)) },
+        )
+        if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) { content() }
+    }
+}
+
+/** Tea, toll and the like, added one by one. The form keeps them under "costs". */
+@Composable
+internal fun FormScope.OtherCosts() {
+    val costs = register<List<Cost>>("costs")
+    Column {
+        LabelRow("Other costs") {
+            Overlay(trigger = { EndIconButton(WyIcons.Plus, "Add cost", it.show) }) { tools ->
+                AddCostSheet(onAdd = { costs.value = costs.value + it }, onClose = tools.hide)
+            }
+        }
+        costs.value.forEach { InfoRow(it.label, money(Permission.SeeRates, Fmt.rs(it.amount))) }
+    }
+}
+
+/** Small sheet: name and amount of one extra cost. */
+@Composable
+private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
+    Sheet("Add cost", onClose) {
+        Form(
+            defaultValues = mapOf("label" to "", "amount" to ""),
+            schema = schema {
+                required("label", "What was it for?")
+                positive("amount", "Type the amount")
+            },
+            onSubmit = { onAdd(Cost(data.string("label"), data.number("amount").toLong())); onClose() },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
+                TextInput(register("label"), "What for", placeholder = "Tea and food")
+                MoneyInput(register("amount"), "Amount")
+                PrimaryButton("Add", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
+            }
+        }
+    }
+}

@@ -1,11 +1,8 @@
 package app.woodyard.feature.workshop
 
 import app.woodyard.ui.components.CardRows
-import app.woodyard.ui.overlay.Sheet
-import app.woodyard.ui.overlay.Overlay
-import app.woodyard.ui.components.ListRow
-import app.woodyard.data.model.RateChange
 import app.woodyard.feature.people.PersonTopBar
+import app.woodyard.feature.people.RateHistory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +29,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.LinkText
@@ -145,28 +141,4 @@ private fun Recent(workshop: Person) {
         if (shown.isEmpty()) EmptyState(WyIcons.History, "Nothing yet", "Advances and stock in from this workshop show here.", fill = false)
         else CardRows(shown, { it.id }) { line, last -> LedgerActivityRow(line, workshop, last) }
     }
-}
-
-private const val RATES_SHOWN = 3
-
-/** What this workshop charged before, newest first. Written by itself whenever the rate changes. */
-@Composable
-private fun RateHistory(workshop: Person) {
-    val repo = useRepo()
-    val rates = useLive("rates", workshop.id) { repo.rateHistory(workshop.id) }.data.orEmpty()
-    if (rates.isEmpty()) return
-    Overlay(trigger = { tools ->
-        SectionHeader("Rate history", action = if (rates.size > RATES_SHOWN) "See all ›" else null) { tools.show() }
-    }) { tools -> Sheet("Rate history", tools.hide) { RateRows(rates) } }
-    Card { RateRows(rates.take(RATES_SHOWN)) }
-}
-
-@Composable
-private fun RateRows(rates: List<RateChange>) = rates.forEachIndexed { i, r ->
-    ListRow(
-        r.to?.let { "${Fmt.rs(it)} ${tr("per munn")}" } ?: "Rate removed",
-        subtitle = listOfNotNull(r.from?.let { "${tr("Before")} ${Fmt.rs(it)}" }, tr("Stock in").takeIf { r.entryId != null }, r.by.ifBlank { null }).joinToString(" · "),
-        last = i == rates.lastIndex,
-        trailing = { Text(Fmt.date(r.date), style = WyType.Muted) },
-    )
 }

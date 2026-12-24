@@ -155,8 +155,13 @@ object Postings {
 
     /** The workshops whose rate in this stock in is not their usual one: it becomes the usual rate. */
     fun newRates(d: StockInDraft, people: Map<String, Person>): Map<String, Long> =
-        d.pickups.filter { !it.isDirect && it.ratePerMunn > 0 }.associate { it.workshopId to it.ratePerMunn }
-            .filter { (id, rate) -> people[id]?.let { it.ratePerMunn != rate } == true }
+        newRates(d.pickups.filter { !it.isDirect }.map { it.workshopId to it.ratePerMunn }, people)
+
+    /** The same for the buyers on a truck. */
+    fun newRates(t: Truck, people: Map<String, Person>): Map<String, Long> = newRates(t.drops.map { it.buyerId to it.ratePerMunn }, people)
+
+    private fun newRates(rates: List<Pair<String, Long>>, people: Map<String, Person>): Map<String, Long> =
+        rates.filter { it.second > 0 }.toMap().filter { (id, rate) -> people[id]?.let { it.ratePerMunn != rate } == true }
 
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
@@ -228,12 +233,14 @@ object Postings {
     fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse): Posting {
         notFuture(t.date)
         if (t.kg > warehouse.stockKg) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
-        val deltas = t.drops.associate { it.buyerId to PersonDelta(balance = it.amount, sold = it.amount) }
+        // Two drops for one buyer count together.
+        val deltas = t.drops.groupBy { it.buyerId }.mapValues { (_, d) -> d.sumOf { it.amount }.let { PersonDelta(balance = it, sold = it) } }
         val lines = t.drops.map { LedgerPost(it.buyerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn", it.amount, hasSlip = t.slipPhotos > 0) }
-        val buyers = t.drops.associate { "topBuyers.${people[it.buyerId]?.name ?: it.buyerId}" to it.amount.toDouble() }
+        val buyers = deltas.entries.associate { (id, d) -> "topBuyers.${people[id]?.name ?: id}" to d.sold.toDouble() }
+        val delivered = t.step == TruckStep.Delivered
         return Posting(
-            EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · on road",
-            t.sale, -t.kg, t.date, warehouse.id, EntryStatus.OnRoad, refId = t.id,
+            EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · ${if (delivered) "delivered" else "on road"}",
+            t.sale, -t.kg, t.date, warehouse.id, if (delivered) EntryStatus.Done else EntryStatus.OnRoad, refId = t.id,
             people = deltas, ledger = lines, stock = mapOf(warehouse.id to -t.kg),
             cash = -t.costs,
             month = mapOf(
@@ -350,5 +357,11 @@ object Postings {
         id, d.number.trim().uppercase(), d.warehouseId, d.ownerId, d.driver.trim(), d.kg, d.drops,
         d.loadingLabour, d.rent, d.rentBy, d.otherCosts, warehouse.avgCostPerMunn, TruckStep.OnRoad, d.date,
         photos = d.slipPhotos,
+    )
+
+    /** [old] with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
+    fun changedTruck(old: Truck, d: TruckDraft, warehouse: Warehouse): Truck = newTruck(old.id, d, warehouse).copy(
+        time = old.time, step = old.step, photos = old.photos + d.slipPhotos,
+        avgCostPerMunn = if (old.warehouseId == warehouse.id) old.avgCostPerMunn else warehouse.avgCostPerMunn,
     )
 }

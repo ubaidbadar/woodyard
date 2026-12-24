@@ -103,11 +103,9 @@ class NewOwnerFlowTest {
 
             // Truck: 60 munn to Madina Bricks at Rs 600
             go(Route.Home); open(Route.SendTruck()); see("Send truck")
-            type("Truck number", "LES-1234"); type("Driver", "Karim"); type("Total weight on truck", "60")
-            tap("Next"); see("Step 2"); tap("+ Add buyer"); see("Free on truck")
-            tap("Choose"); see("Madina Bricks"); tap("Madina Bricks")
-            typeAmount("600", last = true); tap("Add buyer"); gone("Free on truck")
-            tap("Next"); see("Step 3"); tap("Send truck"); see("Saved"); shot("truck-saved")
+            type("Truck number", "LES-1234"); type("Madina Bricks, Kg", "2400")
+            tap("Add rate"); see("Rate per munn"); typeAmount("600", last = true); tap("Done"); gone("Rate per munn")
+            see("Rs 36,000"); tap("Send truck"); see("Open truck"); shot("truck-saved")
             assertEquals(36_000L, person("Madina Bricks").balance)
 
             // Expense paid now, then pay later: pay later must name who is owed

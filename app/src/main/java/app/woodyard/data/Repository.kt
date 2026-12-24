@@ -95,6 +95,8 @@ data class StockInDraft(
 )
 
 data class TruckDraft(
+    /** The truck being changed; null sends a new one. */
+    val id: String? = null,
     val warehouseId: String,
     val number: String,
     val driver: String,
@@ -214,6 +216,7 @@ interface BusinessRepository {
 
     /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
+    /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
     suspend fun savePayment(draft: PaymentDraft): Entry

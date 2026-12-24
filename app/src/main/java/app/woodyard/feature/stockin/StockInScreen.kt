@@ -1,22 +1,12 @@
 package app.woodyard.feature.stockin
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
@@ -29,40 +19,26 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.mostUsedFirst
 import app.woodyard.data.recentStockIns
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
-import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ChoiceSheet
-import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
-import app.woodyard.ui.components.PickText
-import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
 import app.woodyard.ui.form.live
-import app.woodyard.ui.icons.WyIcon
-import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.SheetHost
-import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -152,13 +128,13 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<Run
         top = {
             TopBar("Stock in", onBack = { router.back() }) {
                 TopBarDate(register(F.Date))
-                WarehousePick(warehouses)
+                WarehousePick(warehouses, "To warehouse")
             }
         },
         bottom = {
             Column {
                 // Above the button, so it is seen even when the red field has scrolled away.
-                UndoBar(all)
+                UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.firstOrNull { it.id == row }?.name.orEmpty() }
                 FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
                 SaveBar { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
             }
@@ -167,48 +143,8 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<Run
         // Keyboard Next on the last box saves, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {
             QueryView(people) { StockInRows(it, workshopId) }
-            MoreDetails()
+            StockInMore()
         }
-    }
-}
-
-/**
- * Where it goes, as the city in the top bar; the first warehouse is chosen by itself when the form starts empty.
- * With one warehouse there is nothing to ask.
- */
-@Composable
-private fun FormScope.WarehousePick(list: List<Warehouse>) {
-    val field = register<String>(F.Warehouse)
-    LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
-    if (list.size < 2) return
-    val chosen = list.firstOrNull { it.id == field.value }
-    // Two warehouses in one city need their full names.
-    val shown = chosen?.let { w -> if (list.count { it.city == w.city } > 1) w.name else w.city } ?: "Warehouse"
-    Overlay(trigger = { PickText(shown, "To warehouse", it.show) }) { tools ->
-        ChoiceSheet("To warehouse", list.asChoices(), field.value, field.onChange, tools.hide)
-    }
-}
-
-/** Long enough to notice a wrong tap. */
-private const val UNDO_TIME = 6_000L
-
-/** "Ali Workshop removed · Undo", for a few seconds after a row is taken away. */
-@Composable
-private fun FormScope.UndoBar(people: List<Person>) {
-    val gone = watch<RemovedRow?>(F.Removed) ?: return
-    LaunchedEffect(gone) {
-        delay(UNDO_TIME)
-        setValue(F.Removed, null)
-    }
-    if (gone.row in watch<List<String>>(F.Rows)) return
-    val name = if (isCashRow(gone.row)) tr("Bought with cash") else people.firstOrNull { it.id == gone.row }?.name.orEmpty()
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(rounded(14)).background(Wy.Text)
-            .padding(start = 16.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("$name ${tr("removed")}", Modifier.weight(1f), style = ts(14, 500, Wy.Card), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        LinkText("Undo", { form.undoRemove() }, Modifier.padding(horizontal = 10.dp), color = Wy.Card)
     }
 }
 
@@ -217,13 +153,7 @@ private fun FormScope.UndoBar(people: List<Person>) {
 private fun FormScope.TotalAndSave(people: List<Person>, needRate: Boolean, save: () -> Unit, button: Modifier) {
     val total = live { total(people) }
     if (total.purchases.isNotEmpty()) Overlay(trigger = { tools ->
-        Column(Modifier.widthIn(max = 180.dp).then(if (needRate) Modifier.press(onClick = tools.show) else Modifier)) {
-            Text(inUnit(total.kg, watch(F.Unit)), style = WyType.Muted)
-            if (needRate) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(Fmt.rs(total.cost), style = ts(18, 700))
-                WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
-            }
-        }
+        FooterTotal(total.kg, total.cost, tools.show)
     }) { tools -> TotalSheet(total, people, tools.hide) }
     val label = when {
         total.purchases.isEmpty() -> "Type a weight to save"
@@ -233,30 +163,23 @@ private fun FormScope.TotalAndSave(people: List<Person>, needRate: Boolean, save
     PrimaryButton(label, save, button, enabled = total.purchases.isNotEmpty(), loading = loading)
 }
 
-/** The weight the way it is being typed. */
-private fun inUnit(kg: Double, unit: WeightUnit) = when (unit) {
-    WeightUnit.Kg -> Fmt.kg(kg)
-    WeightUnit.Munn -> Fmt.munn(kg)
-    WeightUnit.Mixed -> Fmt.munnAndKg(kg)
-}
-
 /** Everything that must be there before saving. A missing rate or payment opens its own sheet. */
 private fun FormScope.checkRun(people: List<Person>, needRate: Boolean): Boolean {
     errors.clear()
     if (watch<String>(F.Warehouse).isBlank()) form.setError(F.Warehouse, "Choose a warehouse")
     val purchases = form.purchases(people)
-    if (purchases.isEmpty()) form.setError(F.Rows, "Type the weight")
+    if (purchases.isEmpty()) form.setError(RowField.Rows, "Type the weight")
     if (errors.isNotEmpty()) return false
     val unclear = purchases.firstOrNull { needRate && (it.ratePerMunn <= 0 || !it.paymentIsClear) } ?: return true
-    setValue(F.Asking, unclear.id)
+    setValue(RowField.Asking, unclear.id)
     return false
 }
 
-/** The rate and payment of the row in [F.Asking]: opened by its text button, or by Save when something is missing there. */
+/** The rate and payment of the row in [RowField.Asking]: opened by its text button, or by Save when something is missing there. */
 @Composable
 private fun FormScope.AskedRateSheet(people: List<Person>) {
-    val row = watch<String>(F.Asking)
-    val close = { setValue(F.Asking, "") }
+    val row = watch<String>(RowField.Asking)
+    val close = { setValue(RowField.Asking, "") }
     SheetHost(row.ifEmpty { null }, portal = true) { asked ->
         val workshop = people.firstOrNull { it.id == asked }
         RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop), workshop, onDone = { form.set(asked, it) }, onClose = close)

@@ -1,18 +1,12 @@
 package app.woodyard.feature.stockin
 
 import app.woodyard.feature.common.PhotosField
-import app.woodyard.ui.components.requestAfterSheet
-import app.woodyard.ui.components.lineBelow
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,12 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -35,7 +24,6 @@ import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
-import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.startWorkshops
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.QuickPersonForm
@@ -44,27 +32,19 @@ import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
-import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.MultiChoiceSheet
 import app.woodyard.ui.components.ScrollRow
-import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
-import app.woodyard.ui.components.WeightBox
-import app.woodyard.ui.components.press
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.live
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Tones
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 /** A weight for each workshop, and who collected. Starts like the last stock in. */
@@ -72,7 +52,7 @@ import app.woodyard.util.Fmt
 internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (watch<List<String>>(F.Rows).isEmpty()) people.runs.startWorkshops(people.workshops, workshopId).forEach { form.addRow(it) }
+        if (watch<List<String>>(RowField.Rows).isEmpty()) people.runs.startWorkshops(people.workshops, workshopId).forEach { form.addRow(it) }
         if (watch<List<String>>(F.Labourers).isEmpty()) setValue(F.Labourers, people.runs.lastLabourers(people.labourers))
         started = true
     }
@@ -86,12 +66,12 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
 
 @Composable
 private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
-    val rows = watch<List<String>>(F.Rows)
+    val rows = watch<List<String>>(RowField.Rows)
     Column {
         LabelRow("Picked up from") {
             AddRow(people, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
         }
-        SegmentedTabs(WeightUnit.entries.map { it to it.label }, watch(F.Unit), { changeUnit(it) })
+        UnitTabs()
         Spacer(Modifier.height(WySize.LabelGap))
         if (rows.isNotEmpty()) Card {
             Rows(rows, { it }) { row, last -> PurchaseRow(row, people.all.firstOrNull { it.id == row }, last) }
@@ -109,7 +89,7 @@ private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Co
     Overlay(trigger = { trigger(it.show) }) { tools ->
         ChoiceSheet(
             "Choose workshop", people.workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), selected = null,
-            onPick = { setValue(F.Added, form.addRow(it)) }, onClose = tools.hide,
+            onPick = { setValue(RowField.Added, form.addRow(it)) }, onClose = tools.hide,
             searchHint = "Search workshop or city",
             addLabel = "New workshop".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Workshop) { choose(it.id) } },
@@ -117,68 +97,20 @@ private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Co
     }
 }
 
-/** One workshop: its name, its rate as a small text button, the weight box, and the bin that takes it away. */
+/** One workshop, or a cash purchase. A workshop added a moment ago is still on its way into the list. */
 @Composable
-private fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean) {
-    // A workshop added a moment ago is still on its way into the list.
-    val name = if (isCashRow(row)) tr("Bought with cash") else workshop?.name.orEmpty()
-    Row(
-        Modifier.fillMaxWidth().lineBelow(shown = !last).padding(start = 14.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(name, style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (can(Permission.SeeRates)) RateButton(row, workshop)
-        }
-        WeightBoxes(row, name)
-        IconButton(WyIcons.Trash, "${tr("Remove")} $name", { form.removeRow(row) }, iconSize = 20.dp)
-    }
-}
-
-/** What the rate button says, and whether it is red: a weight is typed but no rate is known. */
-private data class RateText(val text: String, val missing: Boolean)
-
-/**
- * "Rs 400 per munn · Part cash": rarely changed, so it is plain green text that opens the rate sheet.
- * It reads the row itself and only redraws when its words change, not on every digit of the weight.
- */
-@Composable
-private fun FormScope.RateButton(row: String, workshop: Person?) {
-    val shown = live {
+private fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean) =
+    WeightRow(row, if (isCashRow(row)) tr("Bought with cash") else workshop?.name.orEmpty(), last) {
         val p = purchase(row, workshop)
-        val paid = when {
-            p.paidPart != null -> tr("Part cash")
-            p.paidCash && !p.isDirect -> tr("Cash")
-            else -> null
-        }
-        val rate = if (p.ratePerMunn > 0) "${Fmt.rs(p.ratePerMunn)} ${tr("per munn")}" else tr("Add rate")
-        RateText(listOfNotNull(rate, paid).joinToString(" · "), missing = p.ratePerMunn <= 0 && p.kg > 0)
+        rateLabel(
+            p.ratePerMunn, p.kg,
+            when {
+                p.paidPart != null -> tr("Part cash")
+                p.paidCash && !p.isDirect -> tr("Cash")
+                else -> null
+            },
+        )
     }
-    Text(
-        shown.text, Modifier.press(onClick = { setValue(F.Asking, row) }).padding(vertical = 4.dp),
-        style = ts(13, 600, if (shown.missing) Wy.MoneyOut else Wy.Primary700),
-    )
-}
-
-/** One box, or munn and kg side by side. The tabs above the list say the unit. */
-@Composable
-private fun FormScope.WeightBoxes(row: String, name: String) {
-    val c = remember(row) { Cells(row) }
-    val unit = watch<WeightUnit>(F.Unit)
-    val focus = remember { FocusRequester() }
-    val added = watch<String>(F.Added) == row
-    LaunchedEffect(added) {
-        if (!added) return@LaunchedEffect
-        focus.requestAfterSheet()
-        setValue(F.Added, "")
-    }
-    val both = unit == WeightUnit.Mixed
-    val width = Modifier.width(if (both) 64.dp else 84.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (unit != WeightUnit.Kg) WeightBox(register(c.munn), "$name, ${tr("Munn")}", width.focusRequester(focus), if (both) "Munn" else "0")
-        if (unit != WeightUnit.Munn) WeightBox(register(c.kg), "$name, ${tr("Kg")}", if (both) width else width.focusRequester(focus), if (both) "Kg" else "0")
-    }
-}
 
 // ---------- Who collected ----------
 
@@ -233,34 +165,22 @@ private fun FormScope.ChosenNote(last: List<String>) {
 // ---------- Rent, other costs, note and slips ----------
 
 @Composable
-internal fun FormScope.MoreDetails() {
-    var open by remember { mutableStateOf(false) }
+internal fun FormScope.StockInMore() {
     val rent = live { read(F.Rent).number(F.Rent).toLong() }
     val noted = live { watch<String>(F.Note).isNotBlank() }
-    val costs = register<List<Cost>>(F.Costs)
-    val photos = register<List<String>>(F.Photos)
-    val filled = listOfNotNull(
-        money(Permission.SeeRates, Fmt.rs(rent + costs.value.sumOf { it.amount })).takeIf { rent > 0 || costs.value.isNotEmpty() },
-        tr("Note").takeIf { noted },
-        "${photos.value.size} ${tr("photos")}".takeIf { photos.value.isNotEmpty() },
-    )
-    Card {
-        ListRow(
-            "More details", subtitle = filled.joinToString(" · ").ifEmpty { "Rent, costs, note, slip photos" }, last = true, onClick = { open = !open },
-            trailing = { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted, modifier = Modifier.rotate(if (open) 180f else 0f)) },
-        )
-        if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-            MoneyInput(register(F.Rent), "Loader rickshaw rent")
-            TextInput(register(F.Note), "Note (optional)", placeholder = "Anything to remember")
-            Column {
-                LabelRow("Other costs") {
-                    Overlay(trigger = { EndIconButton(WyIcons.Plus, "Add cost", it.show) }) { tools ->
-                        AddCostSheet(onAdd = { costs.value = costs.value + it }, onClose = tools.hide)
-                    }
-                }
-                costs.value.forEach { InfoRow(it.label, money(Permission.SeeRates, Fmt.rs(it.amount))) }
-            }
-            PhotosField("Slip photos", "Add slip photo")
-        }
+    val costs = watch<List<Cost>>(F.Costs)
+    val photos = watch<List<String>>(F.Photos)
+    MoreDetails(
+        listOfNotNull(
+            money(Permission.SeeRates, Fmt.rs(rent + costs.sumOf { it.amount })).takeIf { rent > 0 || costs.isNotEmpty() },
+            tr("Note").takeIf { noted },
+            "${photos.size} ${tr("photos")}".takeIf { photos.isNotEmpty() },
+        ),
+        empty = "Rent, costs, note, slip photos",
+    ) {
+        MoneyInput(register(F.Rent), "Loader rickshaw rent")
+        TextInput(register(F.Note), "Note (optional)", placeholder = "Anything to remember")
+        OtherCosts()
+        PhotosField("Slip photos", "Add slip photo")
     }
 }
