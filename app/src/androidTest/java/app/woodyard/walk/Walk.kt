@@ -100,7 +100,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         var nodes = t.onAllNodes(hasText(text) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
-        nodes.onLast().scroll().performClick(); t.waitForIdle()
+        nodes.onLast().scroll().still().performClick(); t.waitForIdle()
     }
 
     /** Taps a button that shows only an icon, by the name a screen reader says. */
@@ -108,7 +108,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }
         // The keyboard may cover it, as in tap().
         hideKeyboard()
-        t.onAllNodes(hasContentDescription(name)).onLast().scroll().performClick(); t.waitForIdle()
+        t.onAllNodes(hasContentDescription(name)).onLast().scroll().still().performClick(); t.waitForIdle()
     }
 
     /** Taps a tab and waits until it is the chosen one. A tap that the moving keyboard swallowed is made once more, as a person would. */
@@ -118,7 +118,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         fun tapTab() {
             see(tab)
             hideKeyboard()
-            t.onAllNodes(hasText(tab) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).onLast().scroll().performClick()
+            t.onAllNodes(hasText(tab) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).onLast().scroll().still().performClick()
             t.waitForIdle()
         }
         tapTab()
@@ -210,6 +210,23 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     fun typeAmount(value: String, last: Boolean = false) {
         val f = t.onAllNodes(hasSetTextAction())
         (if (last) f.onLast() else f.onFirst()).performTextReplacement(value); t.waitForIdle()
+    }
+
+    /**
+     * Waits until this stays in one place. Android calls the keyboard hidden as soon as it starts to leave, while the
+     * page and its bottom bar are still sliding: a tap aimed then lands where the button was, and nothing happens.
+     */
+    private fun SemanticsNodeInteraction.still(): SemanticsNodeInteraction {
+        var last = fetchSemanticsNode().boundsInRoot
+        var same = 0
+        repeat(50) {
+            Thread.sleep(40); t.waitForIdle()
+            val now = fetchSemanticsNode().boundsInRoot
+            same = if (now == last) same + 1 else 0
+            last = now
+            if (same == 3) return this
+        }
+        return this
     }
 
     private fun SemanticsNodeInteraction.scroll(): SemanticsNodeInteraction {
