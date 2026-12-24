@@ -94,12 +94,10 @@ class NewOwnerFlowTest {
             tap("Save"); gone("This is advance")
 
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
-            go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Choose labourers")
-            // Bashir is the only labourer, so one tap chooses him without opening the list.
-            tap("Choose labourers"); see("Bashir"); gone("Done")
-            // The pick-up is already open: choose the workshop and type the weight in place.
-            tap("Choose"); see("New workshop"); tap("Ali Workshop")
-            type("Kg", "4000"); shot("pickup")
+            go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Labourers who collected")
+            // Everyone is already on the page: tap who went, type the weight.
+            choose("Bashir"); see("Rs 400 per munn")
+            type("Ali Workshop, Kg", "4000"); see("100 munn \u00b7 Rs 40,000"); shot("pickup")
             tap("Save"); see("Saved")
             assertEquals(50_000L - 40_000L, person("Ali Workshop").balance) // advance minus the Rs 40,000 bill
 

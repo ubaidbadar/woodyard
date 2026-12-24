@@ -11,6 +11,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.floor
 
 /** Number, money, weight and date formats used in the design ("Rs 184,500", "120.55 munn", "19 Dec"). */
 object Fmt {
@@ -45,6 +46,18 @@ object Fmt {
 
     /** Weight is kept in kg inside; shown in munn. */
     fun munn(kg: Double, unit: Boolean = true): String = num(kg / KG_PER_MUNN) + if (unit) " munn" else ""
+
+    /** Full munns in a weight: 4,015 kg has 100. */
+    fun wholeMunn(kg: Double): Double = floor(kg / KG_PER_MUNN + 1e-9)
+
+    /** "100 munn 15 kg", the way a weight is said. Under one munn it is "0.75 munn". */
+    fun munnAndKg(kg: Double): String {
+        val whole = wholeMunn(kg)
+        val rest = kg - whole * KG_PER_MUNN
+        return if (whole < 1 || rest < 0.005) munn(kg) else "${num(whole)} munn ${num(rest)} kg"
+    }
+
+    fun kg(kg: Double): String = num(kg) + " kg"
 
     /** Munn for a printed record, to three places, so 35 kg reads 0.875 and agrees with its charge. */
     fun munnExact(kg: Double): String = exact.format(if (abs(kg / KG_PER_MUNN) < 0.0005) 0.0 else kg / KG_PER_MUNN)

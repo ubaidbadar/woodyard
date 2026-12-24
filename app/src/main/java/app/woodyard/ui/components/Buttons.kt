@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.shape.RoundedCornerShape
+import app.woodyard.app.tr
 import app.woodyard.ui.icons.WyIcons
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.CircleShape
@@ -198,6 +199,16 @@ fun IconButton(
             .semantics { role = Role.Button; this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) { WyIcon(icon, iconSize, color, stroke) }
+}
+
+/** Round soft green button with only an icon ("+" beside a list, the camera). [name] is what a screen reader says. */
+@Composable
+fun RoundIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp) {
+    Box(
+        modifier.size(size).clip(CircleShape).background(Wy.Primary100).press(onClick = onClick)
+            .semantics { role = Role.Button; contentDescription = tr(name) },
+        contentAlignment = Alignment.Center,
+    ) { WyIcon(icon, 20.dp, Wy.Primary700, 2.4f) }
 }
 
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */

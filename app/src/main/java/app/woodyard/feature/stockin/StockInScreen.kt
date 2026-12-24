@@ -1,108 +1,126 @@
 package app.woodyard.feature.stockin
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
+import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.useRepo
 import app.woodyard.data.Query
 import app.woodyard.data.StockInDraft
-import app.woodyard.data.model.Cost
+import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
-import app.woodyard.data.model.Pickup
+import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.mostUsedFirst
+import app.woodyard.data.recentStockIns
 import app.woodyard.data.useLive
+import app.woodyard.data.useQuery
+import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
+import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.DateSheet
 import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.SelectField
+import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.press
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
-import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.form.live
+import app.woodyard.ui.icons.WyIcon
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.overlay.SheetHost
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 
-/** Form field names for a stock in. */
-internal object F {
-    const val Warehouse = "warehouseId"
-    const val Date = "date"
-    const val Labourers = "labourerIds"
-    const val Pickups = "pickups"
-    const val Costs = "costs"
-    const val Photos = "photos"
-    const val Note = "note"
-    /** Workshop chosen before Stock in opened (from its ledger); new pick-ups start with it. */
-    const val Workshop = "presetWorkshopId"
-    /** Save was pressed with something missing: the purchases show what. */
-    const val Tried = "pickupsTried"
-    /** The one pick-up shown in full; the others are a line each. */
-    const val Open = "openPickupId"
-    /** false for staff without "Prices and rates": the workshop's usual rate is used, no rate box. */
-    const val NeedRate = "needRate"
-}
+/** People this person may choose from, the ones used most first, and what the last stock ins were like. */
+@Stable
+internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>)
 
-internal val LocalRunPeople = compositionLocalOf<Query<List<Person>>> { error("Outside Stock in") }
-
-private fun StockInDraft?.asValues(workshopId: String?): Map<String, Any?> = mapOf(
-    F.Workshop to (workshopId ?: ""),
-    F.Tried to false,
-    F.Open to "",
-    F.Warehouse to (this?.warehouseId ?: ""),
-    F.Date to (this?.date ?: LocalDate.now()),
-    F.Labourers to (this?.labourerIds ?: emptyList<String>()),
-    F.Pickups to (this?.pickups ?: emptyList<Pickup>()),
-    F.Costs to (this?.costs ?: emptyList<Cost>()),
-    F.Photos to (this?.slipPhotos ?: emptyList<String>()),
-    F.Note to (this?.note ?: ""),
-)
+/** Long enough for a good connection; without one the page starts with the plain lists. */
+private const val HISTORY_WAIT = 1_500L
 
 /**
- * Stock in = sawdust bought for one warehouse, from one or more workshops or as cash purchases,
- * with the labourers who collected it, if any. One page, one form, one save.
+ * Stock in = sawdust brought to one warehouse, from workshops or bought for cash, with the labourers who
+ * collected it. The usual things are already chosen, so most days only the weights are typed:
+ * one page, one form, one save.
  */
 @Composable
-fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
+fun StockInScreen(workshopId: String? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
+    val access = LocalAccess.current
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     val people = useLive { repo.people() }
+    val history = useQuery { withTimeoutOrNull(HISTORY_WAIT) { repo.recentStockIns(repo.entries().first().map { it.id }) }.orEmpty() }
+    // Not being able to read old entries is no reason to stop a new one.
+    val runs = history.data ?: emptyList<StockInRecord>().takeIf { !history.loading }
+    val ready = remember(people.data, runs, access) {
+        val all = people.data
+        if (all == null || runs == null) null else {
+            val seen = access.visible(all)
+            RunPeople(
+                all,
+                seen.filter { it.type == PersonType.Labourer }.mostUsedFirst(runs.flatMap { it.labourerIds }),
+                seen.filter { it.type == PersonType.Workshop },
+                runs,
+            )
+        }
+    }
 
     Form(
-        defaultValues = draft.asValues(workshopId) + (F.NeedRate to can(Permission.SeeRates)),
+        defaultValues = remember { startValues() },
         onSubmit = {
-            val d = StockInDraft(
+            val pickups = data.purchases(people.data.orEmpty())
+            val draft = StockInDraft(
                 warehouseId = data.get(F.Warehouse),
                 date = data.get(F.Date),
                 labourerIds = data.get(F.Labourers),
-                pickups = data.get(F.Pickups),
-                costs = data.get(F.Costs),
+                pickups = pickups,
+                costs = data.costs(),
                 slipPhotos = data.get(F.Photos),
                 note = data.string(F.Note),
             )
-            val entry = repo.saveStockIn(d)
-            val total = d.pickups.sumOf { it.bill } + d.costs.sumOf { it.amount } + wagesOf(d.pickups, d.labourerIds, people.data.orEmpty()).values.sum()
-            val city = warehouses.firstOrNull { it.id == d.warehouseId }?.city.orEmpty()
+            val entry = repo.saveStockIn(draft)
+            val total = RunTotal(pickups, wagesOf(pickups, draft.labourerIds, people.data.orEmpty()).values.toList(), draft.costs)
+            val city = warehouses.firstOrNull { it.id == draft.warehouseId }?.city.orEmpty()
             router.replace(
                 Route.Saved(
                     body = "Stock in is added to $city warehouse. The balances are updated.",
                     rows = listOf(
                         "What" to listOfNotNull(
                             "Stock in",
-                            d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct().size.takeIf { it > 0 }?.let { Fmt.count(it, "workshop") },
-                            d.pickups.count { it.isDirect }.takeIf { it > 0 }?.let { Fmt.count(it, "cash purchase") },
+                            pickups.count { !it.isDirect }.takeIf { it > 0 }?.let { Fmt.count(it, "workshop") },
+                            pickups.count { it.isDirect }.takeIf { it > 0 }?.let { Fmt.count(it, "cash purchase") },
                         ).joinToString(" · "),
-                        "Weight" to Fmt.munn(d.pickups.sumOf { it.kg }),
+                        "Weight" to Fmt.munnAndKg(total.kg),
                         "Warehouse" to city,
-                        "Total cost" to Fmt.rs(total),
+                        "Total cost" to Fmt.rs(total.cost),
                     ),
                     entryId = entry.id,
                     again = "Add another stock in" to Route.StockIn(),
@@ -110,43 +128,94 @@ fun StockInScreen(draft: StockInDraft? = null, workshopId: String? = null) {
             )
         },
     ) {
-        CompositionLocalProvider(LocalRunPeople provides people) { StockInPage(warehouses) }
+        // The frame shows at once; the lists come when both people and the last stock ins are here.
+        StockInPage(warehouses, Query(ready == null, people.error, ready, people.refetch), workshopId)
+        ready?.let { AskedRateSheet(it.all) }
     }
 }
 
 @Composable
-private fun FormScope.StockInPage(warehouses: List<Warehouse>) {
+private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<RunPeople>, workshopId: String?) {
     val router = LocalRouter.current
-    val save: () -> Unit = { if (checkRun()) submit() }
+    val all = people.data?.all.orEmpty()
+    val needRate = can(Permission.SeeRates)
+    val save: () -> Unit = { if (checkRun(all, needRate)) submit() }
     Screen(
-        top = { TopBar("Stock in", onBack = { router.back() }) },
+        top = { TopBar("Stock in", onBack = { router.back() }) { DateChip() } },
         bottom = {
             Column {
                 // Above the button, so it is seen even when the red field has scrolled away.
                 FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                SaveBar { PrimaryButton("Save", save, Modifier.weight(1f), loading = loading) }
+                SaveBar { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
             }
         },
-        spacing = WySize.FormGap,
     ) {
         // Keyboard Next on the last box saves, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {
-            RunFields(warehouses)
-            Pickups()
-            RunTotals()
+            WarehousePick(warehouses)
+            QueryView(people) { StockInRows(it, workshopId) }
+            MoreDetails()
         }
     }
 }
 
-/** Everything that must be filled before saving; errors show under the fields. */
-private fun FormScope.checkRun(): Boolean {
+/** "Today", or the chosen day; opens the date sheet. */
+@Composable
+private fun FormScope.DateChip() {
+    val date = register<LocalDate>(F.Date)
+    Overlay(trigger = {
+        Chip(if (date.value == LocalDate.now()) "Today" else Fmt.dayMonth(date.value), false, it.show, icon = WyIcons.Calendar)
+    }) { tools -> DateSheet(date.value, date.onChange, tools.hide) }
+}
+
+/** Warehouse picker; picks the first warehouse by itself when the form starts empty. With one warehouse there is nothing to ask. */
+@Composable
+private fun FormScope.WarehousePick(list: List<Warehouse>) {
+    val field = register<String>(F.Warehouse)
+    LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
+    if (list.size > 1) SelectField(field, null, "To warehouse", list.asChoices())
+}
+
+/** The weight and the money so far (a tap shows how it is made up), and the one button, which says what is missing. */
+@Composable
+private fun FormScope.TotalAndSave(people: List<Person>, needRate: Boolean, save: () -> Unit, button: Modifier) {
+    val total = live { total(people) }
+    if (total.purchases.isNotEmpty()) Overlay(trigger = { tools ->
+        Column(Modifier.widthIn(max = 180.dp).then(if (needRate) Modifier.press(onClick = tools.show) else Modifier)) {
+            Text("${Fmt.kg(total.kg)} = ${Fmt.munnAndKg(total.kg)}", style = WyType.Muted)
+            if (needRate) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(Fmt.rs(total.cost), style = ts(18, 700))
+                WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
+            }
+        }
+    }) { tools -> TotalSheet(total, tools.hide) }
+    val label = when {
+        total.purchases.isEmpty() -> "Type a weight to save"
+        needRate && total.purchases.any { it.ratePerMunn <= 0 } -> "Add rate"
+        else -> "Save"
+    }
+    PrimaryButton(label, save, button, enabled = total.purchases.isNotEmpty(), loading = loading)
+}
+
+/** Everything that must be there before saving. A missing rate or payment opens its own sheet. */
+private fun FormScope.checkRun(people: List<Person>, needRate: Boolean): Boolean {
     errors.clear()
     if (watch<String>(F.Warehouse).isBlank()) form.setError(F.Warehouse, "Choose a warehouse")
-    val pickups = watch<List<Pickup>>(F.Pickups)
-    if (pickups.isEmpty() || pickups.any { !it.isComplete(watch(F.NeedRate)) }) {
-        form.setValue(F.Tried, true)
-        form.setError(F.Pickups, "Fill in the boxes in red")
-        pickups.firstOrNull { !it.isComplete(watch(F.NeedRate)) }?.let { form.setValue(F.Open, it.id) }
+    val purchases = form.purchases(people)
+    if (purchases.isEmpty()) form.setError(F.Rows, "Type the weight")
+    if (errors.isNotEmpty()) return false
+    val unclear = purchases.firstOrNull { needRate && (it.ratePerMunn <= 0 || !it.paymentIsClear) } ?: return true
+    setValue(F.Asking, unclear.id)
+    return false
+}
+
+/** The rate and payment of the row in [F.Asking]: opened by its text button, or by Save when something is missing there. */
+@Composable
+private fun FormScope.AskedRateSheet(people: List<Person>) {
+    val row = watch<String>(F.Asking)
+    val close = { setValue(F.Asking, "") }
+    SheetHost(row.ifEmpty { null }, portal = true) { asked ->
+        val workshop = people.firstOrNull { it.id == asked }
+        RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop), workshop, onDone = { form.set(asked, it) }, onClose = close)
     }
-    return errors.isEmpty()
 }
