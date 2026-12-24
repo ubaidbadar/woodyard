@@ -53,7 +53,7 @@ fun BusinessDetailsScreen() {
                     (error ?: errors.values.firstOrNull())?.let {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { FieldError(it) }
                     }
-                    SaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), enabled = !preparing, loading = loading) }
+                    SaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), loading = loading) }
                 }
             },
         ) {

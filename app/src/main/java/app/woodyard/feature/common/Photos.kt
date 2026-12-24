@@ -1,12 +1,12 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.IconCircle
+import app.woodyard.ui.theme.ts
+import app.woodyard.ui.form.PhotoState
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.form.FormScope
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.EndIconButton
@@ -85,6 +85,24 @@ fun AddPhoto(
     capture.crop?.let { CropScreen(it) }
 }
 
+/** [AddPhoto] for the field [name] of a form: Save waits until the picture is ready, and stops when it could not be read. */
+@Composable
+fun FormScope.AddFormPhoto(
+    name: String, onAdded: (String) -> Unit, kind: PhotoKind = PhotoKind.Document, onRemove: (() -> Unit)? = null,
+    trigger: @Composable (open: () -> Unit) -> Unit,
+) = AddPhoto(
+    onAdded, kind,
+    onSaving = { if (it) form.photos[name] = PhotoState.Preparing else form.photos.remove(name, PhotoState.Preparing) },
+    onFailed = { form.photos[name] = PhotoState.Failed },
+    onRemove, trigger,
+)
+
+/** Red line when the last picture chosen for the field [name] could not be read. */
+@Composable
+fun FormScope.PhotoError(name: String, kind: PhotoKind = PhotoKind.Document) {
+    if (form.photos[name] == PhotoState.Failed) FieldError(kind.words.failed)
+}
+
 private class PhotoWords(val sheet: String, val add: String, val change: String, val remove: String, val preparing: String, val failed: String)
 
 private val photoWords = PhotoWords("Add photo", "Add photo", "Change photo", "Remove photo", "Preparing photo…", "Could not read the photo. Choose it again.")
@@ -92,40 +110,44 @@ private val logoWords = PhotoWords("Business logo (optional)", "Add logo", "Chan
 private val PhotoKind.words get() = if (this == PhotoKind.Logo) logoWords else photoWords
 
 /**
- * The one picture of a form (person, workshop, warehouse, business logo): the square picture and a button beside it.
- * Everything about it lives here: the words, "Preparing…", a picture that cannot be read, and taking it away.
- * The form cannot be saved while a picture is being prepared ([FormScope.preparing]).
+ * The one picture of a form (person, workshop, warehouse, business logo): round and in the middle, with a small + or
+ * pencil on it and the words under it. All of it is one button. Everything about it lives here: the words,
+ * "Preparing…", a picture that cannot be read, and taking it away.
  */
 @Composable
 fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Portrait) {
     val photo = register<String?>(name)
-    var failed by remember { mutableStateOf(false) }
+    val id = photo.value
     val words = kind.words
-    AddPhoto(
-        photo.onChange, kind,
-        onSaving = { form.preparing = it; if (it) failed = false },
-        onFailed = { failed = true },
-        onRemove = if (photo.value == null) null else ({ photo.value = null; failed = false }),
-    ) { show ->
-        val label = if (photo.value == null) words.add else words.change
-        val open = { if (!loading && !preparing) show() }
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
-                PhotoTile(photo.value, label, open, Modifier.size(64.dp).testTag("photo-field"))
-                OutlineButton(if (preparing) words.preparing else label, open, color = Wy.Text, border = Wy.Border, height = 48.dp)
+    val preparing = form.photos[name] == PhotoState.Preparing
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally) {
+        AddFormPhoto(name, photo.onChange, kind, onRemove = if (id == null) null else ({ photo.value = null; form.photos.remove(name) })) { show ->
+            Column(
+                Modifier.testTag("photo-field").press(enabled = !loading && !preparing, onClick = show),
+                Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally,
+            ) {
+                Box {
+                    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, 96.dp, 30.dp) else PhotoThumb(id, Modifier.size(96.dp), CircleShape)
+                    // A ring in the colour of the page sets the badge apart from the picture.
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).size(34.dp).background(Wy.Page, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) { WyIcon(if (id == null) WyIcons.Plus else WyIcons.Edit, 16.dp, Color.White, 2.4f) }
+                }
+                Text(if (preparing) words.preparing else if (id == null) words.add else words.change, style = ts(14, 600, Wy.Primary700))
             }
-            if (failed) FieldError(words.failed)
         }
+        PhotoError(name, kind)
     }
 }
 
-/** A tappable picture, or a green tile with a camera until there is one. [label] is what a screen reader says. */
+/** A small tappable picture, or a light green square with a camera until there is one. [label] is what a screen reader says. */
 @Composable
-fun PhotoTile(id: String?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, iconSize: Dp = 24.dp) {
-    val shape = rounded(14)
+fun PhotoTile(id: String?, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, iconSize: Dp = 20.dp, radius: Int = 14) {
+    val shape = rounded(radius)
     val tile = modifier.semantics { contentDescription = tr(label) }.press(onClick = onClick)
     if (id != null) PhotoThumb(id, tile, shape, iconSize)
-    else Box(tile.clip(shape).background(Wy.Banner), contentAlignment = Alignment.Center) { WyIcon(WyIcons.Camera, iconSize, Color.White) }
+    else Box(tile.clip(shape).background(Wy.Primary100), contentAlignment = Alignment.Center) { WyIcon(WyIcons.Camera, iconSize, Wy.Primary700) }
 }
 
 /**
@@ -163,12 +185,12 @@ internal fun PhotoImage(
     }
 }
 
-/** Tap a thumbnail to see the photo large. */
+/** Tap a thumbnail to see its photos large, one under the other. */
 @Composable
-fun PhotoViewer(id: String, title: String, trigger: @Composable (open: () -> Unit) -> Unit) {
+fun PhotoViewer(ids: List<String>, title: String, trigger: @Composable (open: () -> Unit) -> Unit) {
     Overlay(trigger = { trigger(it.show) }) { tools ->
         Sheet(title, tools.hide, maxHeight = 720.dp) {
-            PhotoThumb(id, Modifier.fillMaxWidth().heightIn(min = 320.dp, max = 600.dp), rounded(16), 40.dp)
+            ids.forEach { PhotoThumb(it, Modifier.fillMaxWidth().heightIn(min = 320.dp, max = 600.dp), rounded(16), 40.dp) }
         }
     }
 }
@@ -179,9 +201,10 @@ fun FormScope.PhotosField(label: String, add: String, hint: String? = null) {
     val photos = register<List<String>>("photos")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         LabelRow(label) {
-            AddPhoto({ photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show, iconSize = 20.dp) }
+            AddFormPhoto(photos.name, { photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show, iconSize = 20.dp) }
         }
         PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
+        PhotoError(photos.name)
         if (hint != null) Text(hint, style = WyType.Muted)
     }
 }

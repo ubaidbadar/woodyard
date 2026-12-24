@@ -642,9 +642,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     override suspend fun saveSettings(settings: AppSettings) { _settings.value = settings }
 
-    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String) {
+    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String, photos: List<String>) {
         val p = findPerson(personId)
-        _reminders.update { it + Reminder(id(), note.ifBlank { "Take payment" }, p?.name.orEmpty(), amount, ReminderKind.ToTake, date, personId) }
+        _reminders.update { it + Reminder(id(), note.ifBlank { "Take payment" }, p?.name.orEmpty(), amount, ReminderKind.ToTake, date, personId, photos = photos) }
     }
 
     override suspend fun setReminderDone(id: String, done: Boolean) =

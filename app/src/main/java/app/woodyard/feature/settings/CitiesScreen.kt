@@ -27,7 +27,6 @@ import app.woodyard.feature.common.nameValues
 import app.woodyard.feature.common.names
 import app.woodyard.feature.common.uses
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
@@ -54,8 +53,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun CitiesScreen() {
     val repo = useRepo()
-    Screen(top = { TopBar("Cities") }, contentPadding = PaddingValues(16.dp), spacing = 14.dp) {
-        if (can(Permission.AddCities)) AddCityRow()
+    Screen(top = {
+        TopBar("Cities") {
+            if (can(Permission.AddCities)) Overlay(trigger = { IconButton(WyIcons.Plus, "Add city", it.show, color = Wy.Text) }) { tools -> CityNamesSheet(null, tools.hide) }
+        }
+    }, contentPadding = PaddingValues(16.dp), spacing = 14.dp) {
         QueryView(useLive { repo.cities() }, loading = { SkeletonList(5) }) { cities ->
             if (cities.isEmpty()) Notice("No cities yet", "Add the cities where your workshops, people and warehouses are.")
             else CardRows(cities, { it.id }) { c, last -> CityRow(c, last) }
@@ -66,11 +68,6 @@ fun CitiesScreen() {
             icon = null,
         )
     }
-}
-
-@Composable
-private fun AddCityRow() {
-    Overlay(trigger = { tools -> DashedButton("+ Add city", tools.show, height = 52.dp, radius = 999.dp, fontSize = 15) }) { tools -> CityNamesSheet(null, tools.hide) }
 }
 
 @Composable

@@ -8,6 +8,8 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.captureToImage
@@ -15,7 +17,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -101,7 +102,8 @@ class WarehousePhotoTest {
             val tile = picker.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Warehouse name", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue(tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
-            assertTrue("The picture starts where the boxes start", tile.positionInRoot.x <= name.positionInRoot.x)
+            assertTrue("The picture is in the middle of the form", kotlin.math.abs(tile.positionInRoot.x + tile.size.width / 2f -
+                name.positionInRoot.x - name.size.width / 2f) < 3f)
             shot("warehouse-photo")
             fun openPhoto() {
                 picker.performScrollTo().performClick()
@@ -109,7 +111,7 @@ class WarehousePhotoTest {
                 see("Choose from gallery")
             }
             fun expectAction(action: String) {
-                t.waitUntil(8000) { t.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty() }
+                t.waitUntil(8000) { t.onAllNodes(hasTestTag("photo-field") and hasText(action)).fetchSemanticsNodes().isNotEmpty() }
             }
             fun editWarehouse() {
                 t.onNodeWithContentDescription("Edit warehouse").performClick()

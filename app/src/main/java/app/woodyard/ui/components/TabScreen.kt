@@ -109,7 +109,7 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
     val selectedIndex = tabs.indexOf(current).coerceAtLeast(0)
     val position = animateFloatAsState(selectedIndex.toFloat(), tween(WyMotion.Tab), label = "tab position")
     Layout(
-        modifier = modifier.height(WySize.Navigation).softShadow(Pill).clip(Pill).background(Wy.Card).padding(6.dp),
+        modifier = modifier.height(WySize.Navigation).raised(Pill).padding(6.dp),
         content = {
             Box(Modifier.background(Wy.Banner, Pill))
             tabs.forEachIndexed { index, tab ->

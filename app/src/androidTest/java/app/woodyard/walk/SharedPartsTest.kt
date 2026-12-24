@@ -29,6 +29,8 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.sample.SampleRepository
+import app.woodyard.ui.theme.AppTheme
+import app.woodyard.ui.theme.ThemeMode
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.lineBelow
 import kotlinx.coroutines.flow.first
@@ -145,5 +147,31 @@ class SharedPartsTest {
             ui.tapIcon(camera); ui.see("Choose from gallery"); ui.tapIcon("Close"); ui.gone("Choose from gallery")
             ui.shot(camera.lowercase().replace(' ', '-'))
         }
+    }
+
+    /** Settings lists are added to from the plus in the top bar, and staff are found in one place. */
+    @Test fun settingsAddFromTheTopBarInTheDark() {
+        AppTheme.mode = ThemeMode.Dark
+        try {
+            val repo = SampleRepository()
+            runBlocking {
+                repo.login("0300 1234567", "secret123", true)
+                repo.openBusiness(repo.businesses().first().first().id)
+            }
+            val router = Router(Route.More)
+            t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+            val ui = Ui(t, "settings-dark")
+            t.runOnIdle { router.push(Route.Settings) }; ui.see("Dark mode"); ui.shot("settings")
+            listOf(
+                Triple(Route.Units, "Add unit", "How many kg in one"), Triple(Route.Cities, "Add city", "City name (English)"),
+                Triple(Route.ExpenseTypes, "New type", "Name"), Triple(Route.Staff, "Add staff", "Password for them"),
+            ).forEach { (route, add, field) ->
+                t.runOnIdle { router.push(route) }
+                ui.shot("list-" + add.lowercase().replace(' ', '-')); ui.tapIcon(add); ui.see(field); ui.shot(add.lowercase().replace(' ', '-'))
+                t.runOnIdle { router.reset(Route.More) }
+            }
+            t.runOnIdle { router.push(Route.Backup) }; ui.see("Last backup"); ui.shot("backup"); ui.tapIcon("Back up now")
+            t.runOnIdle { router.push(Route.Account) }; ui.see("Change password"); ui.gone("Staff and permissions"); ui.shot("account")
+        } finally { AppTheme.mode = ThemeMode.System }
     }
 }

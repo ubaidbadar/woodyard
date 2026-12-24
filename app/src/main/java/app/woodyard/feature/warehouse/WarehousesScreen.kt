@@ -185,7 +185,7 @@ private fun WarehousePhoto(w: Warehouse, size: Dp, detail: Boolean = false) {
     }
     val modifier = Modifier.size(size).testTag(if (detail) "warehouse-detail-photo-${w.id}" else "warehouse-list-photo-${w.id}")
     if (detail) {
-        PhotoViewer(photo, w.name) { open ->
+        PhotoViewer(listOf(photo), w.name) { open ->
             PhotoThumb(photo, modifier.press(onClick = open), CircleShape)
         }
     } else PhotoThumb(photo, modifier, CircleShape)

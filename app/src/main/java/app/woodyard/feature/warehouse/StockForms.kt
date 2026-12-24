@@ -254,7 +254,7 @@ private fun WarehouseForm(existing: Warehouse?) {
                     SaveBar {
                         Text(if (existing == null) "Add as many as you need" else "You can edit later",
                             Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, loading = loading, enabled = !preparing)
+                        PrimaryButton("Save", submit, loading = loading)
                     }
                 }
             },

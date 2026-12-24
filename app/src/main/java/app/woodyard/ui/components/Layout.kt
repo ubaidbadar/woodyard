@@ -67,7 +67,7 @@ private fun Modifier.bottomBar() = this
     .fillMaxWidth()
     .boxShadow(BarShape, (-2).dp, 12.dp, Wy.BarShadow)
     .clip(BarShape)
-    .background(Wy.Card)
+    .background(Wy.Raised)
     // The page scrolls behind the round corners: a tap on the bar must not reach what is under it.
     .pointerInput(Unit) {}
     .navigationBarsPadding()

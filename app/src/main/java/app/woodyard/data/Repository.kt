@@ -250,7 +250,7 @@ interface BusinessRepository {
     suspend fun renameCity(city: City, names: Names)
     suspend fun setCityHidden(city: City, hidden: Boolean)
     suspend fun saveSettings(settings: AppSettings)
-    suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String)
+    suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String, photos: List<String> = emptyList())
     suspend fun setReminderDone(id: String, done: Boolean)
     suspend fun retrySync()
 }

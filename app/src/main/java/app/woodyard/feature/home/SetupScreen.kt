@@ -129,7 +129,7 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
                 Row(Modifier.fillMaxWidth().height(WySize.Header).padding(start = if (index > 0) 4.dp else WySize.Gutter, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (index > 0) IconButton(WyIcons.Back, "Back", { move { index-- } }, color = Wy.Text)
                     BusinessTitle(Modifier.weight(1f))
-                    if (!step.needed && items?.isEmpty() == true) LinkText("Skip", { move(::next) }, Modifier.padding(horizontal = 8.dp), enabled = !loading)
+                    if (!step.needed && items.isNullOrEmpty()) LinkText("Skip", { move(::next) }, Modifier.padding(horizontal = 8.dp), enabled = !loading)
                     if (!loading) LogoutAction()
                 }
                 StepHeader(index + 2, SETUP_STEPS, step.title)

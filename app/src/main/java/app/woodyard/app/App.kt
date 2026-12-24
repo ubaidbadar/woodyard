@@ -129,7 +129,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
                 val access = LocalAccess.current
                 val currentBusiness = activeBusiness
                 val staffHome = currentBusiness != null && currentBusiness.role != Role.Owner && !access.can(Permission.SeeMoneyTotals)
-                val homeSummary = if (currentBusiness != null && !staffHome && router.root != Route.ChooseBusiness && router.root != Route.SetUpBusiness) {
+                val homeSummary = if (currentBusiness != null && !staffHome && router.root != Route.ChooseBusiness) {
                     useLiveState(session?.userId, currentBusiness.id) { repo.home() }
                 } else null
                 // The bar floats over the screens: nothing is painted behind it.
@@ -232,7 +232,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.ForgotPassword -> ForgotPasswordScreen()
         is Route.ResetPassword -> ResetPasswordScreen(route.code)
         Route.ChooseBusiness -> ChooseBusinessScreen(canGoBack)
-        Route.SetUpBusiness -> SetUpBusinessScreen(canGoBack)
+        Route.SetUpBusiness -> SetUpBusinessScreen(canGoBack, homeSummary)
         Route.PinLock -> PinLockScreen()
         Route.Home -> HomeScreen(homeSummary)
         is Route.StockIn -> StockInScreen(route.workshopId)

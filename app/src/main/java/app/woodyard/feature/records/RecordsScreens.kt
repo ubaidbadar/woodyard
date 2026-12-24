@@ -1,5 +1,8 @@
 package app.woodyard.feature.records
 
+import androidx.compose.foundation.layout.size
+import app.woodyard.feature.common.PhotosField
+import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.ChipFlow
 import app.woodyard.ui.components.LabelRow
 import app.woodyard.ui.components.CardGroup
@@ -147,7 +150,7 @@ fun SlipsScreen() {
 @Composable
 private fun SlipTile(s: Slip, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        PhotoViewer(s.uri.orEmpty(), s.title) { open ->
+        PhotoViewer(listOfNotNull(s.uri), s.title) { open ->
             PhotoThumb(s.uri, Modifier.fillMaxWidth().aspectRatio(1f).press(onClick = open), rounded(14), 30.dp)
         }
         Text(s.kind.label, style = ts(13, 600))
@@ -266,12 +269,15 @@ fun RemindersScreen() {
                         Rows(items, { it.id }) { r, last ->
                             ListRow(
                                 r.title,
-                                subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.dayMonth(r.date)}" else r.detail,
+                                subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.shortDate(r.date)}" else r.detail,
                                 last = last,
                                 titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Body,
                                 onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
-                                trailing = { Text(Fmt.rs(r.amount), style = ts(13, 700)) },
+                                trailing = {
+                                    if (r.photos.isNotEmpty()) PhotoViewer(r.photos, r.title) { open -> PhotoTile(r.photos.first(), "See photo", open, Modifier.size(44.dp), radius = 10) }
+                                    Text(Fmt.rs(r.amount), style = ts(13, 700))
+                                },
                             )
                         }
                     }
@@ -296,10 +302,10 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
     val people = useLive { repo.people() }.data.orEmpty()
     Sheet("Add reminder", onClose) {
         Form(
-            defaultValues = mapOf("personId" to personId, "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to ""),
+            defaultValues = mapOf("personId" to personId, "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to "", "photos" to emptyList<String>()),
             schema = schema { required("personId", "Choose who it is") },
             onSubmit = {
-                repo.addReminder(data.string("personId"), data.number("amount").toLong(), data.get("date"), data.string("note"))
+                repo.addReminder(data.string("personId"), data.number("amount").toLong(), data.get("date"), data.string("note"), data.get("photos"))
                 onClose()
             },
         ) {
@@ -307,9 +313,10 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 SelectField(register<String>("personId"), "Who", "Who", people.asChoices())
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MoneyInput(register("amount"), "Amount", Modifier.weight(1f))
-                    DateField(register("date"), Modifier.weight(1f), height = 48.dp)
+                    DateField(register("date"), Modifier.weight(1f), coming = true)
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
+                PhotosField("Photo (optional)", "Add photo")
                 PrimaryButton("Add reminder", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block, loading = loading)
             }
         }

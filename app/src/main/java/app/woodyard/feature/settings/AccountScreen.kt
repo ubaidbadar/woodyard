@@ -60,7 +60,6 @@ fun AccountScreen() {
             ChangePasswordRow()
             ConnectedAccountsRow()
         }
-        Card { StaffRow() }
         DeleteAccount()
     }
 }
@@ -168,12 +167,6 @@ private fun ConnectedAccountsRow() {
             FormErrorNotice()
         }
     }
-}
-
-@Composable
-private fun StaffRow() {
-    val router = LocalRouter.current
-    MenuRow(WyIcons.People, "Staff and permissions", "Add assistants and managers", { router.push(Route.Staff) }, last = true)
 }
 
 /** Red link; asks for the password in a sheet first. */

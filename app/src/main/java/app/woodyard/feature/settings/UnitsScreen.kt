@@ -24,7 +24,6 @@ import app.woodyard.data.model.MeasureUnit
 import app.woodyard.data.useLive
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -52,12 +51,13 @@ import app.woodyard.util.Fmt
 fun UnitsScreen() {
     val repo = useRepo()
     val units = useLive { repo.units() }
-    Screen(top = { TopBar("Units") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    Screen(top = {
+        TopBar("Units") {
+            Overlay(trigger = { IconButton(WyIcons.Plus, "Add unit", it.show, color = Wy.Text) }) { tools -> UnitSheet(null, tools.hide) }
+        }
+    }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
         QueryView(units) { list ->
             CardRows(list, { it.id }) { u, last -> UnitRow(u, last) }
-        }
-        Overlay(trigger = { DashedButton("+ Add your own unit", it.show, height = 52.dp, radius = 999.dp, fontSize = 15) }) { tools ->
-            UnitSheet(null, tools.hide)
         }
         SectionHeader("Try it")
         units.data?.let { TryIt(it) }
