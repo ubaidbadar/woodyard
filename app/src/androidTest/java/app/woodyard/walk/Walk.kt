@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
@@ -111,8 +112,15 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     /** Taps a tab and waits until it is the chosen one. A tap that the moving keyboard swallowed is made once more, as a person would. */
     fun choose(tab: String) {
         fun chosen() = t.onAllNodes(hasText(tab) and isSelected()).fetchSemanticsNodes().isNotEmpty()
-        tap(tab)
-        try { t.waitUntil(3000) { chosen() } } catch (_: Throwable) { tap(tab) }
+        // Only a tab or a chip: an empty weight box may show the same word ("Kg").
+        fun tapTab() {
+            see(tab)
+            hideKeyboard()
+            t.onAllNodes(hasText(tab) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).onLast().scroll().performClick()
+            t.waitForIdle()
+        }
+        tapTab()
+        try { t.waitUntil(3000) { chosen() } } catch (_: Throwable) { tapTab() }
         try {
             t.waitUntil(3000) { chosen() }
         } catch (e: Throwable) { shot("FAIL-choose"); throw AssertionError("'$tab' was tapped but is not chosen.\n" + dump().take(5000), e) }
