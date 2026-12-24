@@ -1,5 +1,7 @@
 package app.woodyard.app
 
+import app.woodyard.data.MemoryRecentSearches
+import app.woodyard.data.RecentSearches
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -13,6 +15,7 @@ class Services(
     val auth: AuthRepository,
     val data: BusinessRepository,
     val lock: DeviceLock = MemoryDeviceLock(),
+    val searches: RecentSearches = MemoryRecentSearches(),
 )
 
 val LocalServices = staticCompositionLocalOf<Services> { error("No Services provided") }
@@ -25,6 +28,10 @@ fun useRepo(): BusinessRepository = LocalServices.current.data
 @Composable
 @ReadOnlyComposable
 fun useLock(): DeviceLock = LocalServices.current.lock
+
+@Composable
+@ReadOnlyComposable
+fun useSearches(): RecentSearches = LocalServices.current.searches
 
 @Composable
 @ReadOnlyComposable
