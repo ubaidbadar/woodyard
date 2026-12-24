@@ -214,7 +214,7 @@ private fun SlipPhotos(truckId: String, photos: List<String>) {
     SectionHeader("Weighbridge slips and photos", note = Fmt.count(photos.size, "photo"))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         photos.takeLast(3).forEach { id ->
-            PhotoViewer(id, "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }
+            PhotoViewer(listOf(id), "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }
         }
         AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open ->
             PhotoTile(null, "Add photo", open, Modifier.weight(1f).height(76.dp), 26.dp)

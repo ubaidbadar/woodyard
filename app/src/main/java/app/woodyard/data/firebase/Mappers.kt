@@ -36,6 +36,7 @@ import java.time.LocalDate
 private fun DocumentSnapshot.str(k: String) = getString(k).orEmpty()
 private fun DocumentSnapshot.long(k: String) = getLong(k) ?: 0L
 private fun DocumentSnapshot.dbl(k: String) = getDouble(k) ?: 0.0
+internal fun DocumentSnapshot.strings(k: String) = (get(k) as? List<*>).orEmpty().filterIsInstance<String>()
 private fun DocumentSnapshot.day(k: String) = getString(k)?.let(LocalDate::parse) ?: LocalDate.now()
 private inline fun <reified E : Enum<E>> DocumentSnapshot.enum(k: String, default: E): E =
     getString(k)?.let { v -> enumValues<E>().firstOrNull { it.name == v } } ?: default
@@ -84,8 +85,8 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     id = id, kind = enum("kind", EntryKind.Expense), title = str("title"), detail = str("detail"),
     amount = long("amount"), weightKg = dbl("weightKg"), date = day("day"), time = str("time"), by = str("by"),
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
-    photos = (get("photos") as? List<*>)?.size ?: 0, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
-    personIds = (get("personIds") as? List<*>).orEmpty().filterIsInstance<String>(),
+    photos = strings("photos").size, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
+    personIds = strings("personIds"),
 )
 
 /** A saved, not cancelled stock in with its pick-ups and labourers; null for any other entry. */
@@ -100,7 +101,7 @@ internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
         )
     }
     if (pickups.isEmpty()) return null
-    return StockInRecord(id, day("day"), (get("labourerIds") as? List<*>).orEmpty().filterIsInstance<String>(), pickups)
+    return StockInRecord(id, day("day"), strings("labourerIds"), pickups)
 }
 
 internal fun DocumentSnapshot.toTruck() = Truck(
@@ -113,7 +114,7 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     loadingLabour = long("loadingLabour"), rent = long("rent"), rentBy = enum("rentBy", RentBy.Me),
     otherCosts = maps("otherCosts").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
     avgCostPerMunn = long("avgCostPerMunn"), step = enum("step", TruckStep.OnRoad), date = day("day"),
-    time = str("time"), photos = (get("photos") as? List<*>).orEmpty().filterIsInstance<String>(),
+    time = str("time"), photos = strings("photos"),
 )
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
@@ -126,7 +127,7 @@ internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
 
 internal fun DocumentSnapshot.toReminder() = Reminder(
     id, str("title"), str("detail"), long("amount"), enum("kind", ReminderKind.ToTake), day("day"),
-    getString("personId"), getBoolean("done") ?: false,
+    getString("personId"), getBoolean("done") ?: false, strings("photos"),
 )
 
 internal fun DocumentSnapshot.toExpenseType() =
@@ -138,10 +139,10 @@ internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assist
     StaffMember(
         id = id, name = str("name"), login = str("login"), role = role,
         isYou = id == myUid,
-        warehouseIds = (get("warehouseIds") as? List<*>).orEmpty().filterIsInstance<String>(),
+        warehouseIds = strings("warehouseIds"),
         permissions = (get("permissions") as? List<*>)?.mapNotNull { p -> Permission.entries.firstOrNull { it.name == p } }?.toSet()
             ?: Permission.defaultsFor(role),
-        cities = (get("cities") as? List<*>).orEmpty().filterIsInstance<String>(),
+        cities = strings("cities"),
     )
 }
 

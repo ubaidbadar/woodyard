@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.ui.components.RecordList
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.woodyard.ui.form.PhotoState
+import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormState
@@ -52,6 +54,20 @@ class FormIsolationTest {
         }
         listOf("A", "Al", "Ali").forEach { text -> rule.runOnIdle { state.setValue("name", text) } }
         rule.runOnIdle { assertEquals(1, drawn) }
+    }
+
+    /** Save tapped while a picture is still being prepared: it is saved with the picture, and not at all when that failed. */
+    @Test fun saveWaitsForThePicture() {
+        lateinit var scope: FormScope
+        val saved = mutableListOf<String?>()
+        rule.setContent { Form(mapOf("photo" to null), onSubmit = { saved += data.get<String?>("photo") }) { scope = this } }
+        rule.runOnIdle { scope.form.photos["photo"] = PhotoState.Preparing; scope.submit() }
+        rule.runOnIdle { assertTrue(saved.isEmpty() && scope.loading); scope.setValue("photo", "ph_1"); scope.form.photos.remove("photo") }
+        rule.waitUntil(5_000) { saved.isNotEmpty() }
+        rule.runOnIdle { assertEquals(listOf<String?>("ph_1"), saved); scope.form.photos["photo"] = PhotoState.Preparing; scope.submit() }
+        rule.runOnIdle { scope.form.photos["photo"] = PhotoState.Failed }
+        rule.waitUntil(5_000) { !scope.loading }
+        rule.runOnIdle { assertEquals(1, saved.size) }
     }
 
     @Test fun longListDefersOffscreenRowsUntilScroll() {

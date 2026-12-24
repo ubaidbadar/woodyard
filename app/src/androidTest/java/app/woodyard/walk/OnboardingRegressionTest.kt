@@ -1,5 +1,7 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
@@ -360,7 +361,8 @@ class OnboardingRegressionTest {
             val tile = logoNode.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue("Logo is before the business name", tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
-            assertTrue("Logo starts where the boxes start", tile.positionInRoot.x <= name.positionInRoot.x)
+            assertTrue("Logo is in the middle of the form", kotlin.math.abs(tile.positionInRoot.x + tile.size.width / 2f -
+                name.positionInRoot.x - name.size.width / 2f) < 3f)
             shot("logo")
             fun openLogo() {
                 logoNode.performScrollTo().performClick()
@@ -369,7 +371,7 @@ class OnboardingRegressionTest {
                 see("Choose from gallery")
             }
             fun expectLogoAction(action: String) {
-                t.waitUntil(8000) { t.onAllNodesWithContentDescription(action).fetchSemanticsNodes().isNotEmpty() }
+                t.waitUntil(8000) { t.onAllNodes(hasTestTag("photo-field") and hasText(action)).fetchSemanticsNodes().isNotEmpty() }
             }
             openLogo()
             tap("Choose from gallery")

@@ -1,5 +1,7 @@
 package app.woodyard.ui.form
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CancellationException
 import app.woodyard.data.UserError
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +27,9 @@ import kotlinx.coroutines.launch
 /** Loading / message / error of the last submit. Mirrors `FormStatus` from the React Form. */
 data class FormStatus(val loading: Boolean = false, val message: String? = null, val error: String? = null)
 
+/** [Preparing] while a picture is shrunk and saved on the phone. [Failed] when it could not be read. */
+enum class PhotoState { Preparing, Failed }
+
 /** A registered field: what an input needs to show and change one value. Like react-hook-form's `register`. */
 @Stable
 class Field<T>(private val form: FormState, val name: String) {
@@ -47,8 +52,8 @@ class FormState(private val defaults: Map<String, Any?>, internal val requiredNa
     val errors = mutableStateMapOf<String, String>()
     var status by mutableStateOf(FormStatus())
         internal set
-    /** A picture is still being shrunk and saved on the phone: submitting now would lose it. */
-    var preparing by mutableStateOf(false)
+    /** The pictures being added, by field name, see `AddFormPhoto`. */
+    val photos = mutableStateMapOf<String, PhotoState>()
 
     @Suppress("UNCHECKED_CAST")
     fun <T> register(name: String): Field<T> =
@@ -105,7 +110,6 @@ class SubmitScope internal constructor(
 class FormScope internal constructor(val form: FormState, val submit: () -> Unit) {
     val errors get() = form.errors
     val loading get() = form.status.loading
-    val preparing get() = form.preparing
     val message get() = form.status.message
     val error get() = form.status.error
     fun <T> register(name: String) = form.register<T>(name)
@@ -141,8 +145,7 @@ fun Form(
     val currentValidationError by rememberUpdatedState(onValidationError)
     val currentOnSubmit by rememberUpdatedState(onSubmit)
 
-    val submit: () -> Unit = submit@{
-        if (form.status.loading || form.preparing) return@submit
+    val send: () -> Unit = send@{
         val values = form.snapshot()
         val problems = currentSchema?.validate(values).orEmpty()
         form.errors.clear()
@@ -150,7 +153,7 @@ fun Form(
             form.errors.putAll(problems)
             form.status = FormStatus(error = "Check the red fields.")
             currentValidationError?.invoke(problems)
-            return@submit
+            return@send
         }
         form.status = FormStatus(loading = true)
         scope.launch {
@@ -162,6 +165,22 @@ fun Form(
                 if (e is CancellationException) throw e
                 val field = (e as? UserError)?.field
                 if (field != null) tools.setError(field, e.message.orEmpty()) else tools.onError(e)
+            }
+        }
+    }
+    val submit: () -> Unit = {
+        val preparing = form.photos.filterValues { it == PhotoState.Preparing }.keys
+        when {
+            form.status.loading -> {}
+            preparing.isEmpty() -> send()
+            // Save was tapped before a picture was ready: wait for it, or it would be lost.
+            else -> {
+                form.status = FormStatus(loading = true)
+                scope.launch {
+                    snapshotFlow { preparing.none { form.photos[it] == PhotoState.Preparing } }.first { it }
+                    form.status = FormStatus()
+                    if (preparing.none { form.photos[it] == PhotoState.Failed }) send()
+                }
             }
         }
     }

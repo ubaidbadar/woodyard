@@ -406,7 +406,7 @@ class FirestoreBusinessRepository(
                 EntryKind.StockIn -> SlipKind.StockIn
                 else -> SlipKind.Receipt
             }
-            (d.get("photos") as? List<*>).orEmpty().filterIsInstance<String>().map { Slip(it, kind, titles[e.id] ?: e.title, e.date, it) }
+            d.strings("photos").map { Slip(it, kind, titles[e.id] ?: e.title, e.date, it) }
         }
         val fromPeople = people.flatMap { p ->
             listOfNotNull(p.photo?.let { Slip(it, SlipKind.Person, p.name, null, it) }, p.cnicPhoto?.let { Slip(it, SlipKind.Cnic, p.name, null, it) })
@@ -429,8 +429,7 @@ class FirestoreBusinessRepository(
         batch.set(col("slips").document(), mapOf(
             "photo" to photo, "kind" to kind.name, "title" to title, "day" to LocalDate.now().toString(), "createdAt" to FieldValue.serverTimestamp(),
         ))
-        batch.putPhotos(listOf(photo))
-        batch.update(biz, "photoCount", FieldValue.increment(1))
+        batch.addPhotos(listOf(photo))
         batch.commit()
     }
 
@@ -438,8 +437,7 @@ class FirestoreBusinessRepository(
         if (photos.isEmpty()) return
         val batch = Fire.db.batch()
         batch.update(col("trucks").document(truckId), "photos", FieldValue.arrayUnion(*photos.toTypedArray()))
-        batch.putPhotos(photos)
-        batch.update(biz, "photoCount", FieldValue.increment(photos.size.toLong()))
+        batch.addPhotos(photos)
         batch.commit()
     }
 
@@ -454,6 +452,13 @@ class FirestoreBusinessRepository(
     private fun WriteBatch.putPhotos(ids: List<String>) = ids.forEach { id ->
         val bytes = PhotoFiles.read(id) ?: return@forEach
         putBusinessPhoto(biz, id, bytes)
+    }
+
+    /** [putPhotos] for new slips and photos, which the business also counts. */
+    private fun WriteBatch.addPhotos(ids: List<String>) {
+        if (ids.isEmpty()) return
+        putPhotos(ids)
+        update(biz, "photoCount", FieldValue.increment(ids.size.toLong()))
     }
 
     /** Entries written on this phone that the server has not confirmed yet. */
@@ -807,13 +812,16 @@ class FirestoreBusinessRepository(
         col("staff").document(staffId).update("permissions", if (on) FieldValue.arrayUnion(permission.name) else FieldValue.arrayRemove(permission.name))
     }
 
-    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String) {
+    override suspend fun addReminder(personId: String, amount: Long, date: LocalDate, note: String, photos: List<String>) {
         val p = findPerson(personId)
         val kind = when (p?.type) { PersonType.Buyer -> ReminderKind.ToTake; PersonType.Labourer -> ReminderKind.Wages; else -> ReminderKind.ToPay }
-        col("reminders").document().set(mapOf(
+        val batch = Fire.db.batch()
+        batch.set(col("reminders").document(), mapOf(
             "title" to note.ifBlank { if (kind == ReminderKind.ToTake) "Take payment" else "Pay" }, "detail" to p?.name.orEmpty(),
-            "amount" to amount, "kind" to kind.name, "day" to date.toString(), "personId" to personId, "done" to false,
+            "amount" to amount, "kind" to kind.name, "day" to date.toString(), "personId" to personId, "done" to false, "photos" to photos,
         ))
+        batch.addPhotos(photos)
+        batch.commit()
     }
 
     override suspend fun setReminderDone(id: String, done: Boolean) {

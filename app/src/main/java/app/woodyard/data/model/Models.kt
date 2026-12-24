@@ -353,6 +353,8 @@ data class Reminder(
     val date: LocalDate,
     val personId: String? = null,
     val done: Boolean = false,
+    /** Photo ids, for example the slip or bill it is about. */
+    val photos: List<String> = emptyList(),
 )
 
 @Immutable

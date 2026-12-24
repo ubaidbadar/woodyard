@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.feature.common.PhotoError
+import app.woodyard.feature.common.AddFormPhoto
 import app.woodyard.feature.common.PhotoTile
 import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipFlow
@@ -36,7 +38,6 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.feature.common.AddPhoto
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.MoneyInput
@@ -153,7 +154,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     }
                     SaveBar {
                         Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, enabled = !preparing, loading = loading)
+                        PrimaryButton("Save", submit, loading = loading)
                     }
                 }
             },
@@ -179,8 +180,8 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
 @Composable
 private fun FormScope.CnicPhoto() {
     val photo = register<String?>("cnicPhoto")
-    AddPhoto(photo.onChange) { open ->
-        PhotoTile(photo.value, if (photo.value == null) "Add photo" else "Change photo", open, Modifier.size(48.dp), 20.dp)
+    AddFormPhoto(photo.name, photo.onChange) { open ->
+        PhotoTile(photo.value, if (photo.value == null) "Add photo" else "Change photo", open, Modifier.size(48.dp))
     }
 }
 
@@ -225,6 +226,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")
             CnicPhoto()
         }
+        PhotoError("cnicPhoto")
         if (workshop) TextInput(register("phone2"), "Second phone", keyboard = KeyboardType.Phone)
         else {
             TextInput(register("address"), "Address")

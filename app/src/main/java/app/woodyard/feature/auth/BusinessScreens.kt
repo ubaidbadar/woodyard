@@ -217,7 +217,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             },
             contentPadding = PaddingValues(16.dp),
             spacing = WySize.FormGap,
-            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, enabled = !preparing, loading = loading) } },
+            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, loading = loading) } },
         ) {
             LabeledField("Language") { LanguageTabs(Modifier.fillMaxWidth()) }
             PhotoField("logo", PhotoKind.Logo)

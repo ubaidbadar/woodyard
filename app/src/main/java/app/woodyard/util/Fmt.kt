@@ -64,6 +64,8 @@ object Fmt {
 
     fun dayMonth(d: LocalDate): String = dayMonth.format(d)
     fun date(d: LocalDate): String = full.format(d)
+    /** "25 Dec", with the year only when it is another one: "5 Jan 2027". */
+    fun shortDate(d: LocalDate): String = if (d.year == LocalDate.now().year) dayMonth(d) else date(d)
     fun monthYear(m: YearMonth): String = monthYear.format(m)
     /** "December" and "Dec". */
     fun month(m: YearMonth): String = month.format(m)
