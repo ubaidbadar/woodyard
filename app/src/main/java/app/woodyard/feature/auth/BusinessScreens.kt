@@ -1,5 +1,9 @@
 package app.woodyard.feature.auth
 
+import kotlinx.coroutines.delay
+import app.woodyard.ui.icons.WyLogo
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -108,6 +112,12 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         }
     }
 
+    // Nothing to choose yet, or ever: the app was opened before a first business existed, or there is only one.
+    if (!canGoBack && (businesses.loading || needsFirstBusiness || (only != null && openError == null))) {
+        OpeningScreen()
+        return
+    }
+
     AuthFrame(
         "Choose business",
         "One login can open more than one business. Records of each business stay separate.",
@@ -115,9 +125,7 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         action = if (canGoBack || opening) null else ({ LogoutAction() }),
     ) {
         openError?.let { Notice(it, kind = NoticeKind.Error) }
-        QueryView(if (needsFirstBusiness) businesses.copy(data = null, loading = true) else businesses, loading = {
-            SkeletonList(3, Modifier.testTag("business-loading"), circle = 44.dp)
-        }) { items ->
+        QueryView(businesses, loading = { SkeletonList(3, circle = 44.dp) }) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items.forEach { b ->
                     BusinessCard(b, b.id == (chosen ?: active), opening, b.id == chosen && opening) {
@@ -128,6 +136,16 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
                 if (!opening && !items.hasOwnBusiness()) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
             }
         }
+    }
+}
+
+/** The logo alone, as at first startup. It waits a moment, so a quick answer passes without a flash. */
+@Composable
+private fun OpeningScreen() {
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(250); slow = true }
+    Box(Modifier.fillMaxSize().background(Wy.Page), contentAlignment = Alignment.Center) {
+        if (slow) WyLogo(64.dp, Modifier.testTag("opening"))
     }
 }
 

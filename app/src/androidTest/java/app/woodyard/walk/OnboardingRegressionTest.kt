@@ -1,5 +1,11 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
+import app.woodyard.data.model.Warehouse
+import app.woodyard.data.UserError
+import app.woodyard.data.Landing
 import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
 import android.graphics.Bitmap
@@ -77,13 +83,7 @@ class OnboardingRegressionTest {
             repo.openBusiness("b1")
         }
         val gate = CompletableDeferred<Unit>()
-        var slow = false
-        val delayed = object : AuthRepository by repo {
-            override fun businesses(): Flow<List<Business>> = flow {
-                if (slow) gate.await()
-                emitAll(repo.businesses())
-            }
-        }
+        val delayed = repo.withSlowLogin(gate)
         val router = Router(Route.More)
         t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
         with(Ui(t, "session")) {
@@ -104,27 +104,103 @@ class OnboardingRegressionTest {
             see("Switch business")
             tap("Log out")
             see("Log out?")
-            slow = true
             tap("Log out")
             see("Phone number")
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             type("Phone number", "03001234567")
             type("Password", "secret123")
             tap("Log in")
-            see("Choose business")
-            t.onNodeWithTag("business-loading").assertIsDisplayed()
-            t.onNodeWithContentDescription("Back").assertDoesNotExist()
-            gone("Create a new business")
+            // The login screen stays until the businesses are here: nobody is half logged in.
+            see("Welcome back")
+            gone("Choose business")
+            assertEquals(null, repo.session.value)
             shot("waiting-for-businesses")
+            gate.complete(Unit)
+            see("Choose business"); see("WoodYard Traders")
+            t.onNodeWithContentDescription("Back").assertDoesNotExist()
             tap("Log out")
             see("Log out?")
             tap("Cancel")
-            gate.complete(Unit)
-            see("WoodYard Traders")
-            t.onNodeWithTag("business-loading").assertDoesNotExist()
             tap("WoodYard Traders")
             gone("Choose business")
             assertEquals("b1", repo.business.value?.id)
+        }
+    }
+
+    /** Holds a login as a slow network would: it ends only when the businesses are loaded. */
+    private fun SampleRepository.withSlowLogin(gate: CompletableDeferred<Unit>): AuthRepository {
+        val repo = this
+        return object : AuthRepository by repo {
+            override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing {
+                gate.await()
+                return repo.login(login, password, stayLoggedIn)
+            }
+        }
+    }
+
+    @Test fun ownerWithOneBusinessGoesFromLoginStraightToHome() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.createAccount("Rehan", LoginId.parse("03017654321")!!, "secret123")
+            repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
+            repo.saveWarehouse(Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
+            repo.finishSetup()
+            repo.logout()
+        }
+        val router = Router(Route.Login)
+        val visited = mutableListOf<Route>()
+        t.setContent {
+            LaunchedEffect(router) { snapshotFlow { router.screen }.collect { visited += it } }
+            WoodYardApp(Services(repo, repo), router = router)
+        }
+        with(Ui(t, "login-to-home")) {
+            type("Phone number", "03017654321")
+            type("Password", "secret123")
+            tap("Log in")
+            see("Test Yard")
+            shot("home")
+        }
+        assertEquals(listOf(Route.Login, Route.Home), visited)
+        assertEquals("Test Yard", repo.business.value?.name)
+    }
+
+    @Test fun aLoginThatCannotLoadBusinessesStaysOnTheForm() {
+        val repo = SampleRepository()
+        val failing = object : AuthRepository by repo {
+            override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing =
+                throw UserError("Could not load businesses. Try again.")
+        }
+        val router = Router(Route.Login)
+        t.setContent { WoodYardApp(Services(failing, repo), router = router) }
+        with(Ui(t, "login-failure")) {
+            type("Phone number", "03001234567")
+            type("Password", "secret123")
+            tap("Log in")
+            see("Could not load businesses. Try again.")
+            assertEquals(Route.Login, router.screen)
+        }
+    }
+
+    /** The app was closed before the first business was made: the logo, then setup. No list, no placeholders. */
+    @Test fun openingWithoutABusinessShowsTheLogoThenSetup() {
+        val repo = SampleRepository()
+        runBlocking { repo.signInWithGoogle("new") }
+        val gate = CompletableDeferred<Unit>()
+        val delayed = object : AuthRepository by repo {
+            override fun businesses(): Flow<List<Business>> = flow {
+                gate.await()
+                emitAll(repo.businesses())
+            }
+        }
+        val router = Router(Route.ChooseBusiness)
+        t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
+        with(Ui(t, "opening")) {
+            t.waitUntil(5_000) { t.onAllNodesWithTag("opening").fetchSemanticsNodes().isNotEmpty() }
+            gone("Choose business")
+            shot("logo")
+            gate.complete(Unit)
+            see("Your business")
+            assertEquals(Route.SetUpBusiness, router.root)
         }
     }
 
@@ -135,24 +211,22 @@ class OnboardingRegressionTest {
             repo.logout()
         }
         val gate = CompletableDeferred<Unit>()
-        val delayed = object : AuthRepository by repo {
-            override fun businesses(): Flow<List<Business>> = flow {
-                gate.await()
-                emitAll(repo.businesses())
-            }
-        }
+        val delayed = repo.withSlowLogin(gate)
+        val visited = mutableListOf<Route>()
         val router = Router(Route.Login)
-        t.setContent { WoodYardApp(Services(delayed, repo), router = router) }
+        t.setContent {
+            LaunchedEffect(router) { snapshotFlow { router.screen }.collect { visited += it } }
+            WoodYardApp(Services(delayed, repo), router = router)
+        }
         with(Ui(t, "empty-business-login")) {
             type("Phone number", "03017654321")
             type("Password", "secret123")
             tap("Log in")
-            see("Choose business")
-            t.onNodeWithTag("business-loading").assertIsDisplayed()
-            gone("Create a new business")
+            see("Welcome back")
+            assertEquals(null, repo.session.value)
             gate.complete(Unit)
             see("Your business")
-            gone("Choose business")
+            assertEquals(listOf(Route.Login, Route.SetUpBusiness), visited)
             t.waitForIdle()
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()

@@ -37,13 +37,14 @@ import java.time.LocalDate
  * reset link; phone accounts can add an email or connect Google in Account for the same.
  */
 interface AuthRepository {
+    /** Stays null through a login until its businesses are loaded too, so no screen ever shows a half-finished login. */
     val session: StateFlow<Session?>
     val business: StateFlow<Business?>
-    suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
-    /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
-    suspend fun signInWithGoogle(idToken: String): Boolean
+    suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing
+    /** [idToken] comes from the phone's Google account picker. Someone new gets an account. */
+    suspend fun signInWithGoogle(idToken: String): Landing
     /** [login] is a phone number or an email, as on the web. Nothing is sent and nothing has to be confirmed. */
-    suspend fun createAccount(name: String, login: LoginId, password: String)
+    suspend fun createAccount(name: String, login: LoginId, password: String): Landing
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
     /** Throws when the reset link is old, used or wrong, so nobody types a new password for nothing. */

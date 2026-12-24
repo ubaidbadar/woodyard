@@ -33,8 +33,7 @@ fun CreateAccountScreen() {
         defaultValues = mapOf("name" to "", "login" to "", "password" to ""),
         schema = accountSchema,
         onSubmit = {
-            auth.createAccount(data.string("name"), LoginId.parse(data.string("login"))!!, data.string("password"))
-            router.reset(Route.SetUpBusiness)
+            router.enter(auth.createAccount(data.string("name"), LoginId.parse(data.string("login"))!!, data.string("password")))
         },
     ) {
         AuthFrame("Create account", onBack = router::back) {

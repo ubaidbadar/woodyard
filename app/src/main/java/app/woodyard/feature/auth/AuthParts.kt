@@ -1,5 +1,8 @@
 package app.woodyard.feature.auth
 
+import androidx.compose.runtime.remember
+import app.woodyard.navigation.Router
+import app.woodyard.data.Landing
 import app.woodyard.ui.theme.WyType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
@@ -114,41 +117,49 @@ fun OrDivider() {
 /** Shown once per app start: Google offers an account used here before, and waits for a tap. */
 private var oneTapTried = false
 
+/** Opens the first screen of a login. Its business is already loaded, so nothing shows in between. */
+internal fun Router.enter(landing: Landing) = reset(
+    when (landing) {
+        Landing.Home -> Route.Home
+        Landing.ChooseBusiness -> Route.ChooseBusiness
+        Landing.SetUp -> Route.SetUpBusiness
+    },
+)
+
 /**
  * Google one tap when Log in or the first screen opens: if this phone signed in with Google
  * before, Google offers that account straight away. Nothing shows otherwise.
+ * Returns true while the chosen account is being opened, for the Google button to show.
  */
 @Composable
-fun GoogleOneTap() {
+internal fun googleOneTap(): Boolean {
     val auth = useAuth()
     val router = LocalRouter.current
     val getToken = useGoogleIdToken(silent = true)
+    var busy by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (oneTapTried) return@LaunchedEffect
         oneTapTried = true
         val token = runCatching { getToken() }.getOrNull() ?: return@LaunchedEffect
-        runCatching { auth.signInWithGoogle(token) }.onSuccess { isNew ->
-            router.reset(if (isNew) Route.SetUpBusiness else Route.ChooseBusiness)
-        }
+        busy = true
+        runCatching { auth.signInWithGoogle(token) }.onSuccess(router::enter)
+        busy = false
     }
+    return busy
 }
 
-/**
- * "Continue with Google". Its own small Form gives it a loading state and shows errors.
- * New Google users go to Set up business; others choose a business.
- */
+/** "Continue with Google". Its own small Form gives it a loading state and shows errors. */
 @Composable
-fun GoogleButton(modifier: Modifier = Modifier, text: String = "Continue with Google") {
+fun GoogleButton(modifier: Modifier = Modifier, text: String = "Continue with Google", busy: Boolean = false) {
     val auth = useAuth()
     val router = LocalRouter.current
     val getToken = useGoogleIdToken()
     Form(modifier = modifier, onSubmit = {
         val token = getToken() ?: return@Form
-        val isNew = auth.signInWithGoogle(token)
-        router.reset(if (isNew) Route.SetUpBusiness else Route.ChooseBusiness)
+        router.enter(auth.signInWithGoogle(token))
     }) {
         OutlineButton(
-            if (loading) "Opening Google…" else text, submit, Modifier.fillMaxWidth(),
+            if (loading || busy) "Opening Google…" else text, submit, Modifier.fillMaxWidth(),
             color = Wy.Text, border = Wy.Border, leading = { GoogleMark() },
         )
         error?.let { FieldError(it) }
