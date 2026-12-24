@@ -154,7 +154,13 @@ class Ui(val t: ComposeContentTestRule, name: String) {
             } else node.performTextReplacement(value)
             t.waitForIdle()
         }
-        see(label)
+        // A box in a row has no label on screen, only the name a screen reader says ("Ali Workshop, Kg").
+        try {
+            t.waitUntil(8000) {
+                t.onAllNodes(hasSetTextAction() and hasContentDescription(label), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() ||
+                    t.onAllNodes(hasText(label, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (_: Throwable) { see(label, 1) }
         // Shared input semantics identify the actual editor, including inside a modal whose
         // clickable container may merge all its labels into one large semantics node.
         val named = t.onAllNodes(hasSetTextAction() and hasContentDescription(label), useUnmergedTree = true)
