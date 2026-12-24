@@ -238,7 +238,7 @@ class OnboardingRegressionTest {
             assertTrue(logout.top < title.bottom && logout.bottom > title.top)
             assertEquals(Route.SetUpBusiness, router.root)
             assertFalse(router.canGoBack)
-            plainHeader()
+            plainHeader(); gone("\u0627\u0631\u062f\u0648")
             shot("first-business-header")
             tap("Log out")
             see("Log out?")
@@ -452,12 +452,15 @@ class OnboardingRegressionTest {
             type("Business name", "Test Yard")
             officeDetails()
             tap("Next")
-            gone("Set up your business")
-            // A slow first Home snapshot must never render dashboard content.
+            t.waitUntil(8_000) { repo.business.value != null }
+            t.waitForIdle()
+            // While Home's first data is slow, step 1 stays with its turning button: no Home, not even a loading one.
+            see("Set up your business"); assertEquals(Route.SetUpBusiness, router.root)
             gone("Total sawdust in stock"); gone("Sawdust in ")
-            gone("Who works for you?")
+            t.onNodeWithContentDescription("Loading").assertDoesNotExist()
             gate.complete(Unit)
             see("Who works for you?")
+            gone("Set up your business")
             see("Test Yard"); plainHeader()
             t.onNodeWithContentDescription("From contacts").assertIsDisplayed()
             shot("labourers")

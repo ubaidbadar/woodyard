@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import androidx.compose.material3.CircularProgressIndicator
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.lineBelow
 import app.woodyard.ui.components.RecordList
 import androidx.compose.runtime.remember
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -42,11 +43,8 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.EmptyState
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.card
-import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
@@ -70,9 +68,8 @@ import app.woodyard.util.Fmt
 /** Firestore keeps everything online and on the phone; this screen shows that and the export options. */
 @Composable
 fun BackupScreen() {
-    Screen(top = { TopBar("Backup and sync") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    Screen(top = { TopBar("Backup and sync") { BackUpNow() } }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
         BackupBanner()
-        BackUpNowButton()
         Card(padding = PaddingValues(16.dp), spacing = 14.dp) {
             SettingSwitch("Back up automatically", "Every night, when online", { it.autoBackup }) { copy(autoBackup = it) }
             SettingSwitch("Photos on Wi-Fi only", "Saves your mobile data", { it.photosOnWifiOnly }) { copy(photosOnWifiOnly = it) }
@@ -126,19 +123,13 @@ private fun BannerNumber(label: String, value: Int?, modifier: Modifier) {
     }
 }
 
-/** White pill button; its own Form gives it the loading state. */
+/** Sends everything that is waiting now. A cloud in the top bar that turns into a spinner; its own Form keeps that state. */
 @Composable
-private fun BackUpNowButton() {
+private fun BackUpNow() {
     val repo = useRepo()
     Form(onSubmit = { repo.retrySync() }) {
-        Row(
-            Modifier.fillMaxWidth().height(52.dp).card(Pill).press(!loading, submit),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WyIcon(WyIcons.Cloud, 20.dp, Wy.Primary700)
-            Text(if (loading) "Backing up…" else "Back up now", style = ts(15, 700, Wy.Primary700))
-        }
+        if (loading) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), Wy.Primary, 2.5.dp) }
+        else IconButton(WyIcons.Cloud, "Back up now", submit, color = Wy.Text)
     }
 }
 

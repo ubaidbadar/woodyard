@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.ChipFlow
@@ -31,7 +32,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.PasswordInput
@@ -69,7 +69,9 @@ import kotlinx.coroutines.launch
 fun StaffScreen() {
     val repo = useRepo()
     val router = LocalRouter.current
-    Screen(top = { TopBar("Staff") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    Screen(top = {
+        TopBar("Staff") { IconButton(WyIcons.Plus, "Add staff", { router.push(Route.AddStaff) }, color = Wy.Text) }
+    }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
         val rows = useLive {
             combine(repo.staff(), repo.warehouses(), repo.cities()) { staff, warehouses, cities ->
                 staff.map { m -> Triple(m, warehouses.filter { it.id in m.warehouseIds }.map { it.name }, cities.filter { it.id in m.cities }.map { it.name }) }
@@ -80,7 +82,6 @@ fun StaffScreen() {
                 StaffRow(m, whereLine(m, warehouses, cities), last) { router.push(Route.StaffPermissions(m.id)) }
             }
         }
-        DashedButton("+ Add staff", { router.push(Route.AddStaff) }, height = 52.dp, radius = 999.dp, fontSize = 15)
         Notice("Tap a person to set what they can see and do.", "Every entry shows who added it. Staff log in with the phone or email and password you give them.", icon = null)
     }
 }

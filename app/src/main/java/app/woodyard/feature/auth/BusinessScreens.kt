@@ -1,7 +1,13 @@
 package app.woodyard.feature.auth
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import app.woodyard.data.Query
+import app.woodyard.data.HomeSummary
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.State
 import app.woodyard.feature.common.PhotoField
-import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.components.TabHeader
@@ -191,12 +197,16 @@ private val setupSchema = schema {
     rule("city") { v -> "Choose the city".takeIf { v.get<Names>("city").isBlank } }
 }
 
+/** Long enough for the data of a business that was just made; after that Home shows its own loading. */
+private const val HOME_WAIT = 10_000L
+
 /** How many steps a new owner goes through; the last three are `SetupScreen`. */
 internal const val SETUP_STEPS = 4
 
 /** Setup step 1, with the same questions as the web. A new owner lands here; staff without a business of their own come from the picker. */
 @Composable
-fun SetUpBusinessScreen(canGoBack: Boolean) {
+fun SetUpBusinessScreen(canGoBack: Boolean, home: State<Query<HomeSummary>>?) {
+    val summary by rememberUpdatedState(home)
     val auth = useAuth()
     val router = LocalRouter.current
     val phone = auth.session.collectAsState().value?.phone.orEmpty()
@@ -205,7 +215,9 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
         schema = setupSchema,
         onSubmit = {
             auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), data.string("phone"), data.get("logo")))
-            // Home asks for labourers, warehouses and workshops next (SetupScreen).
+            // Home asks for labourers, warehouses and workshops next (SetupScreen). Its data comes first, while the button
+            // still turns, so step 2 follows step 1 with no loading Home in between.
+            withTimeoutOrNull(HOME_WAIT) { snapshotFlow { summary?.value?.data }.first { it?.setupDone == false } }
             router.reset(Route.Home)
         },
     ) {
@@ -219,7 +231,6 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             spacing = WySize.FormGap,
             bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, loading = loading) } },
         ) {
-            LabeledField("Language") { LanguageTabs(Modifier.fillMaxWidth()) }
             PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

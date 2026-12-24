@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +36,6 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
 import app.woodyard.ui.components.TextInput
@@ -59,11 +59,9 @@ import kotlin.math.roundToInt
 fun ExpenseTypesScreen() {
     val repo = useRepo()
     Screen(
-        top = { TopBar("Expense types") },
-        bottom = {
-            SaveBar {
-                Text("Add a type you need", Modifier.weight(1f), style = WyType.Muted)
-                Overlay(trigger = { PrimaryButton("+ New type", it.show) }) { tools -> NewTypeSheet(tools.hide) }
+        top = {
+            TopBar("Expense types") {
+                Overlay(trigger = { IconButton(WyIcons.Plus, "New type", it.show, color = Wy.Text) }) { tools -> NewTypeSheet(tools.hide) }
             }
         },
         contentPadding = PaddingValues(16.dp),

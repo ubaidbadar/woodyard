@@ -75,10 +75,10 @@ fun <T> SegmentedTabs(
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     Box(
         modifier
-            .then(if (soft) Modifier.background(Wy.Page, Pill) else Modifier.softShadow(Pill).background(Wy.Card, Pill))
+            .then(if (soft) Modifier.background(Wy.Page, Pill) else Modifier.raised(Pill))
             .padding(4.dp),
     ) {
-        val pill = if (soft) Wy.Card else Wy.Primary
+        val pill = if (soft) Wy.Raised else Wy.Primary
         // One pill behind all the names; it travels to the chosen one.
         Box(
             Modifier.matchParentSize().drawBehind {

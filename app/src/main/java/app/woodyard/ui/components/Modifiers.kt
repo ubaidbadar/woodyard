@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -70,6 +71,13 @@ fun Modifier.linesBetween(count: Int, gap: Dp, color: Color = Wy.LineSoft) = dra
     val line = 1.dp.roundToPx().toFloat()
     for (i in 1 until count) drawRect(color, Offset(i * (column + space) - (space + line) / 2, 0f), Size(line, size.height))
 }
+
+/**
+ * Something that floats: the bottom bar, the track of tabs. A shadow does not show on a dark page,
+ * so there it is lighter than what is under it, with a thin edge.
+ */
+fun Modifier.raised(shape: Shape) =
+    softShadow(shape).clip(shape).background(Wy.Raised).then(if (Wy.dark) Modifier.border(1.dp, Wy.Border, shape) else Modifier)
 
 /**
  * Tap target with the design's press feedback: `a:active { transform: scale(.97) }`.
