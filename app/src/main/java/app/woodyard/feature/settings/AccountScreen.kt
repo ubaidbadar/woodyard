@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.app.useSearches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -191,11 +192,17 @@ private fun DeleteAccount() {
         }
     }) { tools ->
         Sheet("Delete account", tools.hide) {
-            val hasPassword = useAuth().session.collectAsState().value?.password != false
+            val session = useAuth().session.collectAsState().value
+            val hasPassword = session?.password != false
+            val searches = useSearches()
             Form(
                 defaultValues = mapOf("password" to ""),
                 schema = schema { if (hasPassword) required("password", "Type your password.") },
-                onSubmit = { auth.deleteAccount(data.string("password")); router.reset(Route.Intro) },
+                onSubmit = {
+                    auth.deleteAccount(data.string("password"))
+                    session?.let { searches.forget(it.userId) }
+                    router.reset(Route.Intro)
+                },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)

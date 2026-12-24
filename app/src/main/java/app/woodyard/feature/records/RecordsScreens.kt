@@ -1,5 +1,11 @@
 package app.woodyard.feature.records
 
+import app.woodyard.data.withSearch
+import app.woodyard.app.useSearches
+import app.woodyard.app.useAuth
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.app.LocalAccess
@@ -144,9 +150,20 @@ private fun SlipTile(s: Slip, modifier: Modifier) {
 /** Search people, entries and photos at once. Typing waits a moment before asking the database. */
 @Composable
 fun SearchScreen() {
-    val repo = useRepo()
     val router = LocalRouter.current
+    val store = useSearches()
+    val auth = useAuth()
+    val userId = auth.session.collectAsState().value?.userId.orEmpty()
+    val businessId = auth.business.collectAsState().value?.id.orEmpty()
     var text by rememberSaveable { mutableStateOf("") }
+    var recent by remember(store, userId, businessId) { mutableStateOf(store.read(userId, businessId)) }
+    /** The last words that found something. */
+    var found by remember { mutableStateOf("") }
+    fun save(list: List<String>) { recent = list; store.write(userId, businessId, list) }
+    fun keep() { if (userId.isNotEmpty() && found.isNotEmpty() && found == text.trim()) save(recent.withSearch(found)) }
+    // Kept once typing has stopped for a moment, or at once when a result is opened.
+    LaunchedEffect(found) { delay(1500); keep() }
+    DisposableEffect(store, userId, businessId) { onDispose { keep() } }
     Screen(
         top = {
             Row(Modifier.height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -157,24 +174,32 @@ fun SearchScreen() {
         contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
-        if (text.isBlank()) RecentSearches { text = it }
-        else SearchResults(text.trim())
+        if (text.isBlank()) RecentList(recent, { text = it }, { save(emptyList()) })
+        else SearchResults(text.trim()) { found = it }
     }
 }
 
+/** This person's own last searches; a hint until there are any. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecentSearches(onPick: (String) -> Unit) {
+private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear: () -> Unit) {
+    if (searches.isEmpty()) {
+        Text("Try a name, a truck number or an amount.", style = WyType.Muted)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldLabel("Recent")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FieldLabel("Recent", Modifier.weight(1f))
+            Text("Clear", Modifier.press(onClick = onClear).padding(horizontal = 8.dp, vertical = 10.dp), style = ts(13, 600, Wy.Primary700))
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Al-Madina", "LES-4521", "Bashir").forEach { Chip(it, false, { onPick(it) }) }
+            searches.forEach { Chip(it, false, { onPick(it) }) }
         }
     }
 }
 
 @Composable
-private fun SearchResults(text: String) {
+private fun SearchResults(text: String, onFound: (String) -> Unit) {
     val repo = useRepo()
     val access = LocalAccess.current
     val all = useLive { repo.people() }.data.orEmpty()
@@ -183,6 +208,8 @@ private fun SearchResults(text: String) {
     val entries = useQuery(text) { delay(250); repo.search(text) }
     val photos = useLive { repo.slips() }.data.orEmpty()
     val slips = remember(photos, text) { photos.filter { it.title.contains(text, true) } }
+    val any = people.isNotEmpty() || slips.isNotEmpty() || !entries.data.isNullOrEmpty()
+    LaunchedEffect(text, any) { if (any) onFound(text) }
     if (people.isNotEmpty()) Group("People") { people.forEachIndexed { i, p -> key(p.type, p.id) { PersonRow(p, i == people.lastIndex) } } }
     if (entries.data == null && entries.error == null) SkeletonList(3)
     entries.data?.takeIf { it.isNotEmpty() }?.let { list -> Group("Entries") { list.forEachIndexed { i, e -> key(e.id) { EntryRow(e, i == list.lastIndex, showDay = true) } } } }

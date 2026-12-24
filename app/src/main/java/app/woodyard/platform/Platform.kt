@@ -1,5 +1,6 @@
 package app.woodyard.platform
 
+import app.woodyard.data.RecentSearches
 import java.util.Locale
 import java.security.MessageDigest
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
@@ -220,6 +221,21 @@ class PrefsDeviceLock(context: Context) : DeviceLock {
     private fun hash(salt: String, pin: String) =
         MessageDigest.getInstance("SHA-256").digest("$salt:$pin".toByteArray())
             .joinToString("") { "%02x".format(it) }
+}
+
+/** Recent searches in the app's private settings, one line per search. */
+class PrefsRecentSearches(context: Context) : RecentSearches {
+    private val prefs = context.getSharedPreferences("woodyard-device", Context.MODE_PRIVATE)
+    private fun owner(userId: String) = "search:$userId:"
+
+    override fun read(userId: String, businessId: String) =
+        prefs.getString(owner(userId) + businessId, null)?.lines()?.filter { it.isNotBlank() }.orEmpty()
+
+    override fun write(userId: String, businessId: String, searches: List<String>) =
+        prefs.edit { putString(owner(userId) + businessId, searches.joinToString("\n")) }
+
+    override fun forget(userId: String) =
+        prefs.edit { prefs.all.keys.filter { it.startsWith(owner(userId)) }.forEach(::remove) }
 }
 
 /**
