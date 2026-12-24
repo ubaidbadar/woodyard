@@ -168,7 +168,7 @@ private fun RateHistory(workshop: Person) {
 private fun RateRows(rates: List<RateChange>) = rates.forEachIndexed { i, r ->
     ListRow(
         r.to?.let { "${Fmt.rs(it)} ${tr("per munn")}" } ?: "Rate removed",
-        subtitle = listOfNotNull(r.from?.let { "${tr("Before")} ${Fmt.rs(it)}" }, r.by.ifBlank { null }).joinToString(" · "),
+        subtitle = listOfNotNull(r.from?.let { "${tr("Before")} ${Fmt.rs(it)}" }, tr("Stock in").takeIf { r.entryId != null }, r.by.ifBlank { null }).joinToString(" · "),
         last = i == rates.lastIndex,
         trailing = { Text(Fmt.date(r.date), style = WyType.Muted) },
     )
