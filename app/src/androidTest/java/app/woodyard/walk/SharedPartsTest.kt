@@ -3,6 +3,7 @@ package app.woodyard.walk
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,7 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
@@ -50,10 +51,17 @@ class SharedPartsTest {
     @Test fun removingARowDoesNotRedrawTheOthers() {
         var list by mutableStateOf(listOf("a", "b", "c", "d"))
         val drawn = mutableListOf<String>()
-        t.setContent { Rows(list, { it }) { item, _ -> SideEffect { drawn += item } } }
+        t.setContent { Rows(list, { it }) { item, last -> Drawn(item, last) { drawn += it } } }
         t.runOnIdle { assertEquals(listOf("a", "b", "c", "d"), drawn.sorted()); drawn.clear(); list = listOf("b", "c", "d") }
         t.runOnIdle { assertEquals(emptyList<String>(), drawn); list = listOf("b", "c") }
         t.runOnIdle { assertEquals(listOf("c"), drawn) }
+    }
+
+    /** A row like the app's own: a component, told what it shows. */
+    @Composable
+    private fun Drawn(item: String, last: Boolean, onDrawn: (String) -> Unit) {
+        val name = if (last) item.trim() else item
+        SideEffect { onDrawn(name) }
     }
 
     /** The drawn line takes the same room as the box it replaced. */
