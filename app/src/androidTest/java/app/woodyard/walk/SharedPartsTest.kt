@@ -20,6 +20,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.woodyard.data.Names
+import app.woodyard.data.NewBusiness
+import app.woodyard.data.model.Warehouse
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.navigation.BalanceTab
@@ -173,5 +178,36 @@ class SharedPartsTest {
             t.runOnIdle { router.push(Route.Backup) }; ui.see("Last backup"); ui.shot("backup"); ui.tapIcon("Back up now")
             t.runOnIdle { router.push(Route.Account) }; ui.see("Change password"); ui.gone("Staff and permissions"); ui.shot("account")
         } finally { AppTheme.mode = ThemeMode.System }
+    }
+
+    /** "No people yet" and the like stand in the middle of what is left of the page, on lazy pages and on scrolling ones. */
+    @Test fun emptyMessagesStandInTheMiddle() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.signInWithGoogle("new")
+            repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
+            repo.saveWarehouse(Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
+            repo.finishSetup()
+        }
+        val router = Router(Route.More)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "empty")
+        val page = t.onRoot().getUnclippedBoundsInRoot()
+        // The last thing above each message, by its words.
+        listOf(
+            Triple(Route.People, "No people yet", "People"), Triple(Route.Workshops, "No workshop yet", "0 workshops"),
+            Triple(Route.DayBook, "No entries", "Money out"), Triple(Route.Reminders, "No reminders", "Wages"),
+        ).forEach { (route, title, above) ->
+            t.runOnIdle { router.push(route) }
+            ui.see(title); ui.see(above); ui.shot(title.lowercase().replace(' ', '-'))
+            val part = t.onNodeWithTag("empty-state").getUnclippedBoundsInRoot()
+            val words = t.onNodeWithText(title).getUnclippedBoundsInRoot()
+            val top = t.onAllNodes(hasText(above, substring = true)).onLast().getUnclippedBoundsInRoot().bottom
+            assertTrue("$title starts at ${part.top}, right under $top", part.top >= top && part.top - top < 130.dp)
+            assertTrue("$title ends at ${part.bottom} of ${page.bottom}", page.bottom - part.bottom < 170.dp && part.bottom <= page.bottom)
+            assertEquals(title, (part.top + part.bottom).value / 2, words.top.value + 10f, 40f)
+            t.runOnIdle { router.reset(Route.More) }
+            ui.gone(title)
+        }
     }
 }

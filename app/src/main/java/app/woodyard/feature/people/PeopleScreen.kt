@@ -79,7 +79,10 @@ private fun PeopleList() {
                     Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)
                 }
             },
-            empty = { EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.") },
+            empty = {
+                if (people.isEmpty()) EmptyState(WyIcons.People, "No people yet", "Add your labourers, buyers and truck owners.")
+                else EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
+            },
         ) { person, last -> PersonRow(person, last) }
     }
 }

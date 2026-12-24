@@ -439,6 +439,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "No photos" to "کوئی تصویر نہیں",
     "No reminders" to "کوئی یاد دہانی نہیں",
     "No warehouse yet" to "ابھی کوئی گودام نہیں",
+    "No people yet" to "ابھی کوئی لوگ نہیں",
+    "Add your labourers, buyers and truck owners." to "اپنے مزدور، خریدار اور ٹرک مالکان شامل کریں۔",
     "Nobody found" to "کوئی نہیں ملا",
     "Nobody owes you" to "کسی پر آپ کا کچھ نہیں",
     "Not added · add one to reset your password" to "شامل نہیں · پاس ورڈ بدلنے کے لیے شامل کریں",

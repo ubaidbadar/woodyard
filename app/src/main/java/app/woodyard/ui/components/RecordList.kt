@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.lazy.LazyListScope
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
@@ -33,9 +36,11 @@ internal fun LazyPage(
     footer: (@Composable () -> Unit)? = null,
     rows: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+    val room = remember { PageRoom() }
+    val outside = padding.calculateTopPadding() + padding.calculateBottomPadding() + LocalPageEnd.current
+    CompositionLocalProvider(LocalPageRoom provides room) { LazyColumn(Modifier.fillMaxSize().pageRoom(room, outside), contentPadding = padding) {
         item(key = "header", contentType = "header") {
-            Column(Modifier.padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
+            Column(Modifier.onPlaced { room.start = it }.padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
         }
         rows()
         item(key = "end", contentType = "end") {
@@ -43,10 +48,10 @@ internal fun LazyPage(
                 if (footer != null) Box(Modifier.padding(top = gap)) { footer() }
             }
         }
-    }
+    } }
 }
 
-/** A [LazyPage] whose rows look like one white card. */
+/** A [LazyPage] whose rows look like one white card. With no rows, [empty] has the rest of the page to itself. */
 @Composable
 internal fun <T> RecordList(
     rows: List<T>,
@@ -57,7 +62,7 @@ internal fun <T> RecordList(
     empty: @Composable () -> Unit,
     footer: (@Composable () -> Unit)? = null,
     row: @Composable (T, Boolean) -> Unit,
-) = LazyPage(padding, gap, header, footer) {
+) = LazyPage(padding, gap, header, footer.takeIf { rows.isNotEmpty() }) {
     if (rows.isEmpty()) item(key = "empty", contentType = "empty") { empty() }
     itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
         val top = if (index == 0) WySize.CardRadius else 0.dp

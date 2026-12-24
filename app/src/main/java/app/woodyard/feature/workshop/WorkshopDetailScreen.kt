@@ -142,7 +142,7 @@ private fun Recent(workshop: Person) {
     SectionHeader("Recent", action = "Full ledger ›") { router.push(Route.Ledger(workshopId)) }
     QueryView(useLive(workshopId) { repo.ledger(workshopId) }, loading = { SkeletonList(3) }) { lines ->
         val shown = lines.take(3)
-        if (shown.isEmpty()) EmptyState(WyIcons.History, "Nothing yet", "Advances and stock in from this workshop show here.")
+        if (shown.isEmpty()) EmptyState(WyIcons.History, "Nothing yet", "Advances and stock in from this workshop show here.", fill = false)
         else CardRows(shown, { it.id }) { line, last -> LedgerActivityRow(line, workshop, last) }
     }
 }

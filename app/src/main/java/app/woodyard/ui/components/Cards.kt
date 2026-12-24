@@ -307,29 +307,6 @@ fun EqualCards(content: @Composable (Modifier) -> Unit) =
         content(Modifier.weight(1f).fillMaxHeight())
     }
 
-/** "Explain, then offer the next step." */
-@Composable
-fun EmptyState(
-    icon: WyIconPath,
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-    tone: Tone = Tones.Green,
-    action: String? = null,
-    onAction: () -> Unit = {},
-) {
-    Column(
-        modifier.fillMaxWidth().padding(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        IconCircle(icon, tone, 56.dp, 26.dp)
-        Text(title, style = WyType.BodyStrong, textAlign = TextAlign.Center)
-        Text(body, style = WyType.Muted, textAlign = TextAlign.Center)
-        if (action != null) PrimaryButton(action, onAction, size = ButtonSize.Bar)
-    }
-}
-
 /** Shows [Query] states the same way everywhere: a skeleton while loading (grey rows unless the screen passes its own shape), a red box on error. */
 @Composable
 fun <T> QueryView(

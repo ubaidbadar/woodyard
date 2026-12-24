@@ -182,7 +182,7 @@ private fun FormScope.WeightBoxes(row: String, name: String) {
 
 // ---------- Who collected ----------
 
-/** Everyone as a chip, the chosen ones first; "+" stays at the end of the line while the chips scroll. */
+/** Everyone as a chip, the chosen ones first; the plus beside the title opens the whole list. */
 @Composable
 private fun FormScope.LabourerChips(people: RunPeople) {
     val last = remember(people) { people.runs.lastLabourers(people.labourers) }
@@ -193,12 +193,8 @@ private fun FormScope.LabourerChips(people: RunPeople) {
     }
     val canAdd = can(Permission.EditPeople)
     Column {
-        LabelRow("Labourers who collected", Modifier.padding(bottom = 4.dp)) { ChosenNote(last) }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // A new order starts from its first chip again.
-            key(front) {
-                ScrollRow(Modifier.weight(1f)) { inOrder.forEach { p -> key(p.id) { LabourerChip(p) } } }
-            }
+        LabelRow("Labourers who collected") {
+            ChosenNote(last)
             Overlay(trigger = { EndIconButton(WyIcons.Plus, "Add labourer", it.show) }) { tools ->
                 val field = register<List<String>>(F.Labourers)
                 MultiChoiceSheet(
@@ -208,6 +204,8 @@ private fun FormScope.LabourerChips(people: RunPeople) {
                 )
             }
         }
+        // A new order starts from its first chip again.
+        key(front) { ScrollRow { inOrder.forEach { p -> key(p.id) { LabourerChip(p) } } } }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,6 +172,14 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     )
 }
 
+/** Keeps the height of [room]: this scrolling part without the [end] that stays free under its last thing. */
+internal fun Modifier.pageRoom(room: PageRoom, end: Dp) = layout { measurable, constraints ->
+    // Written before the page is measured, so an empty message on it reads the right height at once.
+    room.height = constraints.maxHeight - end.roundToPx()
+    val part = measurable.measure(constraints)
+    layout(part.width, part.height) { part.place(0, 0) }
+}
+
 /** Room to leave after the last thing on a page, so it can scroll clear of what floats over the page. */
 internal val LocalPageEnd = compositionLocalOf { 0.dp }
 
@@ -191,17 +200,21 @@ fun Screen(
     step: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val room = remember { PageRoom() }
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
         top()
         CompositionLocalProvider(
+            LocalPageRoom provides room,
             LocalBringIntoViewSpec provides if (bottom != null) aboveBar() else LocalBringIntoViewSpec.current,
             LocalPageEnd provides LocalBottomBarSpace.current + if (bottom != null) WySize.BarOverlap else 0.dp,
         ) { Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .pageRoom(room, contentPadding.calculateBottomPadding() + if (scroll) LocalPageEnd.current else 0.dp)
                 .then(if (step == null) Modifier else stepMotion(step))
                 .then(if (scroll) key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
+                .onPlaced { room.start = it }
                 .padding(contentPadding)
                 // A list that scrolls itself (scroll = false) leaves this space at its own end: see LazyPage.
                 .padding(bottom = if (scroll) LocalPageEnd.current else 0.dp),
