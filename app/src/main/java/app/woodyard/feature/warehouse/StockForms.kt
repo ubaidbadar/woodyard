@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipField
 import kotlin.math.abs
@@ -32,7 +33,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.WeightFields
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.common.weightDefaults
@@ -117,7 +117,7 @@ fun MoveStockScreen(fromId: String?) {
                 TextInput(register("truck"), "Truck (optional)", Modifier.weight(1f), placeholder = "LEA-221")
                 MoneyInput(register("cost"), "Transport cost", Modifier.weight(1f))
             }
-            SlipPhotoButton(register("photos"), label = "Add photo")
+            PhotosField("Photo", "Add photo")
             AfterMove(warehouses)
         }
     }
@@ -164,7 +164,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
             WeightFields("You counted")
             Difference(warehouses)
             ChipField(register<String>("reason"), "Reason", reasons.map { it to it })
-            SlipPhotoButton(register("photos"), label = "Add photo of weighing")
+            PhotosField("Photo of weighing", "Add photo of weighing")
         }
     }
 }

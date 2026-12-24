@@ -165,6 +165,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Add assistants and managers" to "منشی اور مینیجر شامل کریں",
     "Add at least one buyer" to "کم از کم ایک خریدار شامل کریں",
     "Add at least one pick-up" to "کم از کم ایک اٹھوائی شامل کریں",
+    "Bill photo" to "بل کی تصویر",
+    "Photo of weighing" to "تول کی تصویر",
     "Add bill photo" to "بل کی تصویر لگائیں",
     "Add buyer" to "خریدار شامل کریں",
     "+ Add buyer" to "+ خریدار شامل کریں",

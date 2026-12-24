@@ -125,4 +125,25 @@ class SharedPartsTest {
             ui.see(text); ui.shot(text.lowercase().replace(' ', '-'))
         }
     }
+
+    /** Every form that takes slips or bills has the same camera beside its label. */
+    @Test fun everyFormAddsPhotosTheSameWay() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val warehouse = runBlocking { repo.warehouses().first().first().id }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "photos")
+        listOf(
+            Route.Expense to "Add bill photo", Route.MoveStock(warehouse) to "Add photo",
+            Route.StockCorrection(warehouse) to "Add photo of weighing", Route.SendTruck() to "Add slip photo", Route.Payment() to "Add receipt photo",
+        ).forEach { (route, camera) ->
+            t.runOnIdle { router.push(route) }
+            ui.tapIcon(camera); ui.see("Choose from gallery"); ui.tapIcon("Close"); ui.gone("Choose from gallery")
+            ui.shot(camera.lowercase().replace(' ', '-'))
+        }
+    }
 }

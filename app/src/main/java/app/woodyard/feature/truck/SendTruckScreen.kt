@@ -1,8 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.greyBox
 import app.woodyard.ui.components.Figure
-import app.woodyard.ui.components.LabeledField
 import app.woodyard.platform.SystemBackHandler
 import androidx.compose.ui.graphics.Color
 import app.woodyard.data.model.priceOf
@@ -37,7 +37,6 @@ import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.rentShare
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.stockin.AddCostSheet
 import app.woodyard.navigation.LocalRouter
@@ -191,10 +190,7 @@ private fun FormScope.TruckStep() {
         TextInput(register("driver"), "Driver", Modifier.weight(1f))
     }
     SelectField(register<String>("ownerId"), "Truck owner", "Truck owner", owners.asChoices { "Truck owner · ${it.city}" })
-    LabeledField("Weighbridge slip") {
-        SlipPhotoButton(register("photos"))
-        Text("Weigh the truck and type the slip weight below.", style = WyType.Muted)
-    }
+    PhotosField("Weighbridge slip", "Add slip photo", hint = "Weigh the truck and type the slip weight below.")
     WeightInput(register("munn"), "Total weight on truck")
 }
 

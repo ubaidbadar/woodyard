@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.form.FormScope
 import androidx.compose.ui.platform.testTag
@@ -8,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.form.Field
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.Image
@@ -173,14 +173,16 @@ fun PhotoViewer(id: String, title: String, trigger: @Composable (open: () -> Uni
     }
 }
 
-/** The photos of a form: a camera at the end of the label, and the small photos under it. */
+/** The photos of a form (slips, bills, receipts): a camera at the end of the label, and the small photos under it. */
 @Composable
-fun PhotosField(photos: Field<List<String>>, label: String, add: String) {
+fun FormScope.PhotosField(label: String, add: String, hint: String? = null) {
+    val photos = register<List<String>>("photos")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         LabelRow(label) {
             AddPhoto({ photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show, iconSize = 20.dp) }
         }
         PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
+        if (hint != null) Text(hint, style = WyType.Muted)
     }
 }
 

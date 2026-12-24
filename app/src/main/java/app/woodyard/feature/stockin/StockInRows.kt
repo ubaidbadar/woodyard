@@ -262,7 +262,7 @@ internal fun FormScope.MoreDetails() {
                 }
                 costs.value.forEach { InfoRow(it.label, money(Permission.SeeRates, Fmt.rs(it.amount))) }
             }
-            PhotosField(photos, "Slip photos", "Add slip photo")
+            PhotosField("Slip photos", "Add slip photo")
         }
     }
 }
