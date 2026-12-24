@@ -46,7 +46,7 @@ class NewOwnerFlowTest {
 
     @Test fun newOwnerFullDay() {
         val repo = SampleRepository()
-        val router = Router(Route.Intro)
+        val router = Router(Route.Login)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "new-owner")
         fun id(name: String) = runBlocking { repo.people().first() }.first { it.name == name }.id
@@ -57,7 +57,7 @@ class NewOwnerFlowTest {
         fun open(r: Route) = t.runOnIdle { router.push(r) }
 
         with(ui) {
-            see("Your sawdust business in one clear book"); shot("welcome")
+            see("New to WoodYard?"); shot("login")
             tap("Create account"); see("Your name"); shot("create-account")
             type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Password", "secret123")
             tap("Create account"); see("Your business")

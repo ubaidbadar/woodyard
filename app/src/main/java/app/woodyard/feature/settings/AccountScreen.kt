@@ -195,7 +195,7 @@ private fun DeleteAccount() {
             Form(
                 defaultValues = mapOf("password" to ""),
                 schema = schema { if (hasPassword) required("password", "Type your password.") },
-                onSubmit = { auth.deleteAccount(data.string("password")); router.reset(Route.Intro) },
+                onSubmit = { auth.deleteAccount(data.string("password")); router.reset(Route.Login) },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)

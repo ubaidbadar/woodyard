@@ -140,7 +140,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     name = data.names().shown(), names = data.names(), cityId = data.string("city"), phone = data.string("phone"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
-                    note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate,
+                    note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate.takeIf { base.dailyWage != null }, // an emptied rate is cleared
                 ),
                 types,
                 data.openingBalance(types.first()),
@@ -174,8 +174,8 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             CityField(register("city"))
             // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
             if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f))
-                if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f))
+                MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f), placeholder = "Optional")
+                if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f), placeholder = "Optional")
             }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }

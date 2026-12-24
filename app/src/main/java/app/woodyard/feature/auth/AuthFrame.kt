@@ -64,7 +64,6 @@ import app.woodyard.ui.theme.ts
 
 /** The words on the green top of a first page. */
 internal const val STOCK_PROMISE = "Your sawdust stock and money, in one place."
-internal const val WELCOME_PROMISE = "Your sawdust business in one clear book"
 
 /** How far the white sheet lies over the green top. */
 private val Overlap = 24.dp

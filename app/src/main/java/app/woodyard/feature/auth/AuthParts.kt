@@ -45,7 +45,7 @@ import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.theme.Wy
 
 /**
- * English | اردو tabs: the ONE language switch (Intro, Log in, Set up business, Settings).
+ * English | اردو tabs: the ONE language switch (Log in, Set up business, Settings).
  * Each name is drawn in its own script and centred, and every tab is wide enough for "English"
  * on a small phone (it was cut to "Engli" at 360 dp).
  */

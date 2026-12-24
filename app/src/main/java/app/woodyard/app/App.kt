@@ -66,7 +66,6 @@ import app.woodyard.feature.stockin.StockInScreen
 import app.woodyard.feature.common.SavedScreen
 import app.woodyard.feature.home.NewEntrySheet
 import app.woodyard.feature.auth.ForgotPasswordScreen
-import app.woodyard.feature.auth.WelcomeScreen
 import app.woodyard.feature.auth.LoginScreen
 import app.woodyard.feature.settings.AccountScreen
 import app.woodyard.feature.settings.AddStaffScreen
@@ -108,7 +107,7 @@ private fun ReminderAlarms(businessId: String?) {
 
 /** The whole app: theme, services, router and the portal for sheets. */
 @Composable
-fun WoodYardApp(services: Services, start: Route = Route.Intro, router: Router = rememberRouter(start)) {
+fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router = rememberRouter(start)) {
     CompositionLocalProvider(LocalServices provides services, LocalRouter provides router) {
         WoodYardTheme {
             val session by services.auth.session.collectAsState()
@@ -206,16 +205,16 @@ internal fun ScreenTransition(
 
 /** Routes that can render without an authenticated Firebase session or a selected workspace. */
 internal fun sessionRedirect(root: Route, signedIn: Boolean, hasBusiness: Boolean): Route? {
-    if (root == Route.Intro || root == Route.Login || root == Route.CreateAccount ||
+    if (root == Route.Login || root == Route.CreateAccount ||
         root == Route.ForgotPassword || root is Route.ResetPassword) return null
     if (!signedIn) return Route.Login
     if (!hasBusiness && root != Route.ChooseBusiness && root != Route.SetUpBusiness) return Route.ChooseBusiness
     return null
 }
 
-/** Where the app opens: welcome, choose a business, or straight to Home. */
+/** Where the app opens: log in, choose a business, or straight to Home. */
 fun startRoute(services: Services): Route = when {
-    services.auth.session.value == null -> Route.Intro
+    services.auth.session.value == null -> Route.Login
     services.auth.business.value == null -> Route.ChooseBusiness
     services.lock.pinOn -> Route.PinLock
     else -> Route.Home
@@ -228,7 +227,6 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
     // The outgoing header belongs to its visit even after the stack has popped.
     val canGoBack = visit.depth > 0
     when (route) {
-        Route.Intro -> WelcomeScreen()
         Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
         Route.ForgotPassword -> ForgotPasswordScreen()

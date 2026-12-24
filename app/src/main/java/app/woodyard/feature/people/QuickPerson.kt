@@ -69,8 +69,8 @@ internal fun FormScope.QuickPersonFields(type: PersonType, nameModifier: Modifie
     val money = workshop && can(Permission.AddMoney)
     val rated = can(Permission.SeeRates) && type != PersonType.Other
     if (rated || money) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-        if (rated) MoneyInput(register("rate"), if (type == PersonType.Labourer) "Wage per munn" else "Rate per munn", Modifier.weight(1f))
-        if (money) MoneyInput(register("advance"), "Advance given now", Modifier.weight(1f))
+        if (rated) MoneyInput(register("rate"), if (type == PersonType.Labourer) "Wage per munn" else "Rate per munn", Modifier.weight(1f), placeholder = "Optional")
+        if (money) MoneyInput(register("advance"), "Advance given now", Modifier.weight(1f), placeholder = "Optional")
     }
 }
 

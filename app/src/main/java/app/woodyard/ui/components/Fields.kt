@@ -182,9 +182,9 @@ fun TextInput(
 
 /** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
 @Composable
-fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height) =
+fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height, placeholder: String? = null) =
     TextInput(
-        field.value, field.onChange, modifier, label, null, field.error, hint, height,
+        field.value, field.onChange, modifier, label, placeholder, field.error, hint, height,
         KeyboardType.Number, input = Rupees, output = Thousands, required = field.required,
         leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
     )
