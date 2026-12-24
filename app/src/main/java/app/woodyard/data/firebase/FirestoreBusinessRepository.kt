@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.homeSummary
 import kotlin.math.abs
 import app.woodyard.data.BusinessDetails
 import kotlinx.coroutines.flow.catch
@@ -67,7 +68,6 @@ import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -304,13 +304,8 @@ class FirestoreBusinessRepository(
         }
 
     override fun home(): Flow<HomeSummary> = combine(businessDoc, people(), warehouses()) { doc, people, warehouses ->
-        HomeSummary(
-            cashInHand = doc.getLong("cash") ?: 0,
-            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
-            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
+        homeSummary(
+            doc.getLong("cash") ?: 0, people, warehouses,
             // Businesses made before this field was always written count as set up once they have entries.
             setupDone = doc.getBoolean("onboardingSkipped") ?: ((doc.getLong("entryCount") ?: 0) > 0),
         )

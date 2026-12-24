@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.homeSummary
 import app.woodyard.data.Landing
 import app.woodyard.data.Postings
 import app.woodyard.data.Posting
@@ -63,7 +64,6 @@ import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.blendAverage
-import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -228,15 +228,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun sync(): Flow<SyncStatus> = _sync
 
     override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses, settingUp, business) { people, _, warehouses, unfinished, opened ->
-        HomeSummary(
-            cashInHand = cash,
-            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
-            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
-            setupDone = opened?.id !in unfinished,
-        )
+        homeSummary(cash, people, warehouses, setupDone = opened?.id !in unfinished)
     }
 
     /** Phone and address, which the sample business list does not carry. */

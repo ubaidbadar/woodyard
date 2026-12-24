@@ -1,23 +1,18 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoField
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import app.woodyard.data.BusinessDetails
 import app.woodyard.data.useLive
 import app.woodyard.app.useRepo
 import app.woodyard.platform.PhotoKind
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.SkeletonScreen
@@ -48,14 +43,7 @@ fun BusinessDetailsScreen() {
     ) {
         Screen(
             top = { TopBar(TITLE) },
-            bottom = {
-                Column {
-                    (error ?: errors.values.firstOrNull())?.let {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { FieldError(it) }
-                    }
-                    SaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), loading = loading) }
-                }
-            },
+            bottom = { FormSaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), loading = loading) } },
         ) {
             PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")

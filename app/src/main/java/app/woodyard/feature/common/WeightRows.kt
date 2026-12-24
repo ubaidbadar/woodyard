@@ -200,6 +200,13 @@ private fun FormScope.WeightBoxes(row: String, name: String) {
     }
 }
 
+/** The rate in a row's sheet, with the person's [usual] one under it. */
+@Composable
+internal fun FormScope.RateInput(usual: Long?) = MoneyInput(
+    register("rate"), "Rate per munn",
+    hint = if (usual != null) "${tr("Usual rate")} ${Fmt.rs(usual)}. ${tr("A new rate is kept for next time.")}" else null,
+)
+
 /** Long enough to notice a wrong tap. */
 private const val UNDO_TIME = 6_000L
 

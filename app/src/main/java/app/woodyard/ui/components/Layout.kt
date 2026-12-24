@@ -1,5 +1,10 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
@@ -257,20 +262,29 @@ fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifi
 /** One bar per step, green up to this one. */
 @Composable
 fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(total) { i ->
-            Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
-        }
-    }
+    val done = Wy.Primary
+    val ahead = Wy.Border
+    Spacer(
+        Modifier.fillMaxWidth().height(barHeight).drawBehind {
+            val gap = 6.dp.toPx()
+            val bar = (size.width - gap * (total - 1)) / total
+            repeat(total) { i ->
+                val start = i * (bar + gap)
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar - start else start
+                drawRoundRect(if (i < step) done else ahead, Offset(x, 0f), Size(bar, size.height), CornerRadius(3.dp.toPx()))
+            }
+        },
+    )
 }
 
 /** One line of a calculation: "Loading labour  Rs 1,200", with how it was worked out in grey under the name. */
 @Composable
 fun SumLine(label: String, value: String, under: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        if (under == null) Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
+        else Column(Modifier.weight(1f)) {
             Text(label, style = WyType.BodyRegular)
-            if (under != null) Text(under, style = WyType.Muted)
+            Text(under, style = WyType.Muted)
         }
         Text(value, style = WyType.BodyStrong)
     }

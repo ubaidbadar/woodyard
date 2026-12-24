@@ -1,17 +1,15 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.FooterTotal
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.UndoBar
 import app.woodyard.feature.common.WarehousePick
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.tr
@@ -31,12 +29,10 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
 import app.woodyard.ui.form.live
@@ -136,12 +132,7 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<Run
             }
         },
         bottom = {
-            Column {
-                // Above the button, so it is seen even when the red field has scrolled away.
-                UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.firstOrNull { it.id == row }?.name.orEmpty() }
-                FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                SaveBar { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
-            }
+            FormSaveBar(above = { UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.firstOrNull { it.id == row }?.name.orEmpty() } }) { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
         },
     ) {
         // Keyboard Next on the last box saves, after the same checks as the button.

@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
@@ -197,23 +198,25 @@ private fun NavItem(tab: MainTab, index: Int, active: Boolean, position: State<F
 
 @Composable
 private fun TabIcon(tab: MainTab, index: Int, position: State<Float>) {
-    val coverage = ((0.56f - abs(position.value - index)) * 8f).coerceIn(0f, 1f)
-    WyIcon(tab.icon, 24.dp, lerp(Wy.Nav, Wy.OnBanner, coverage), 2f)
+    val plain = Wy.Nav
+    val covered = Wy.OnBanner
+    WyIcon(tab.icon, 24.dp) { lerp(plain, covered, ((0.56f - abs(position.value - index)) * 8f).coerceIn(0f, 1f)) }
 }
 
 /** Separate circular add action, aligned to the navigation capsule. */
 @Composable
 private fun PlusButton(onClick: () -> Unit) {
-    Box(
+    WyIcon(
+        WyIcons.Plus, 30.dp, Color.White, 2.8f,
         Modifier
             .size(WySize.Navigation)
             .softShadow(CircleShape)
             .clip(CircleShape)
             .background(Wy.Primary)
             .press(onClick = onClick)
-            .semantics { contentDescription = tr("New entry"); role = Role.Button },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(WyIcons.Plus, 30.dp, Color.White, 2.8f) }
+            .semantics { contentDescription = tr("New entry"); role = Role.Button }
+            .wrapContentSize(),
+    )
 }
 
 /** The root app owns the one persistent bar; forms and onboarding never render one. */

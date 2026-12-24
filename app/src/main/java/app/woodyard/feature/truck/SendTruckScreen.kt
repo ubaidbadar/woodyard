@@ -1,12 +1,13 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.form.FormSaveBar
+import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
-import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.Query
 import app.woodyard.data.model.Cost
@@ -59,7 +59,6 @@ import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Rows
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SegmentedTabs
@@ -71,7 +70,6 @@ import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
 import app.woodyard.ui.components.WeightInput
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
 import app.woodyard.ui.form.live
@@ -148,10 +146,8 @@ private fun FormScope.TruckPage(warehouses: List<Warehouse>, people: Query<Truck
             }
         },
         bottom = {
-            Column {
-                UndoBar { ready?.name(it).orEmpty() }
-                FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                SaveBar { if (ready != null) TotalAndSend(ready, warehouses, truck, needRate, save, Modifier.weight(1f)) }
+            FormSaveBar(above = { UndoBar { ready?.name(it).orEmpty() } }) {
+                if (ready != null) TotalAndSend(ready, warehouses, truck, needRate, save, Modifier.weight(1f))
             }
         },
     ) {
@@ -246,10 +242,7 @@ private fun RateSheet(name: String, drop: TruckDrop, usual: Long, onDone: (Strin
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 Text(name, style = WyType.Section)
-                MoneyInput(
-                    register("rate"), "Rate per munn",
-                    hint = if (usual > 0) "${tr("Usual rate")} ${Fmt.rs(usual)}. ${tr("A new rate is kept for next time.")}" else null,
-                )
+                RateInput(usual.takeIf { it > 0 })
                 Bill(drop.kg)
                 PrimaryButton("Done", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
             }

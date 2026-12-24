@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.LabeledField
@@ -77,10 +78,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 Text(name, style = WyType.Section)
-                MoneyInput(
-                    register("rate"), "Rate per munn",
-                    hint = if (usual != null) "${tr("Usual rate")} ${Fmt.rs(usual)}. ${tr("A new rate is kept for next time.")}" else null,
-                )
+                RateInput(usual)
                 PaymentFields(direct, workshop?.advanceLeft ?: 0)
                 BillAfter(purchase.kg, direct, workshop)
                 PrimaryButton("Done", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)

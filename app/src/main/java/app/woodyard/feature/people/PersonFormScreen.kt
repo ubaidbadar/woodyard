@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoError
 import app.woodyard.feature.common.AddFormPhoto
 import app.woodyard.feature.common.PhotoTile
@@ -8,7 +9,6 @@ import app.woodyard.ui.components.ChipFlow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
-import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.components.SkeletonForm
@@ -39,10 +39,8 @@ import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SwitchRow
@@ -148,14 +146,9 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
         Screen(
             top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
             bottom = {
-                Column {
-                    (error ?: errors.values.firstOrNull())?.let {
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { FieldError(it) }
-                    }
-                    SaveBar {
-                        Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, loading = loading)
-                    }
+                FormSaveBar {
+                    Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
+                    PrimaryButton("Save", submit, loading = loading)
                 }
             },
         ) {

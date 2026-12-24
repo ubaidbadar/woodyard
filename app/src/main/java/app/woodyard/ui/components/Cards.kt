@@ -1,5 +1,12 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.LayoutDirection
 import app.woodyard.app.tr
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -15,7 +22,6 @@ import app.woodyard.ui.theme.Notices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -71,9 +77,7 @@ fun Card(
 /** Round avatar with initials (`.av`), coloured by person type. */
 @Composable
 fun Avatar(initials: String, tone: Tone, size: Dp = 42.dp, fontSize: Int = 14) {
-    Box(Modifier.size(size).clip(CircleShape).background(tone.bg), contentAlignment = Alignment.Center) {
-        Text(initials, style = ts(fontSize, 700, tone.fg))
-    }
+    Text(initials, Modifier.size(size).clip(CircleShape).background(tone.bg).wrapContentSize(), style = ts(fontSize, 700, tone.fg))
 }
 
 /** Round icon badge (list rows, sheet rows, empty states). */
@@ -86,9 +90,7 @@ fun IconCircle(
     stroke: Float = 2f,
     shape: Shape = CircleShape,
 ) {
-    Box(Modifier.size(size).clip(shape).background(tone.bg), contentAlignment = Alignment.Center) {
-        WyIcon(icon, iconSize, tone.fg, stroke)
-    }
+    WyIcon(icon, iconSize, tone.fg, stroke, Modifier.size(size).clip(shape).background(tone.bg).wrapContentSize())
 }
 
 /** Status word in a soft pill: Paid, Part paid, Unpaid, Cancelled, On road. */
@@ -196,7 +198,10 @@ fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.invoke()
-        Column(Modifier.weight(1f)) {
+        // A row with one line needs no column around it.
+        if (badge == null && subtitleContent == null && subtitle.isNullOrBlank())
+            Text(title, Modifier.weight(1f), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+        else Column(Modifier.weight(1f)) {
             if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
             else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
@@ -234,9 +239,10 @@ fun CardGroup(title: String, content: @Composable () -> Unit) {
 /** The figure at the end of a row with its grey line under it: "+ Rs 80,000 / Left Rs 37,737". */
 @Composable
 fun EndFigure(value: String, note: String?, color: Color, style: TextStyle = ts(14, 700)) {
+    if (note == null) return Text(value, style = style.copy(color = color))
     Column(horizontalAlignment = Alignment.End) {
         Text(value, style = style.copy(color = color))
-        if (note != null) Text(note, style = WyType.Muted, textAlign = TextAlign.End)
+        Text(note, style = WyType.Muted, textAlign = TextAlign.End)
     }
 }
 
@@ -355,9 +361,14 @@ fun ProgressTrack(
     fillColor: Color = Wy.Primary,
 ) {
     val share = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
-    Box(modifier.fillMaxWidth().height(height).clip(Pill).background(trackColor)) {
-        if (share > 0f) Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(Pill).background(fillColor))
-    }
+    Spacer(
+        modifier.fillMaxWidth().height(height).clip(Pill).drawBehind {
+            drawRect(trackColor)
+            val done = size.width * share
+            val start = if (layoutDirection == LayoutDirection.Rtl) size.width - done else 0f
+            drawRoundRect(fillColor, Offset(start, 0f), Size(done, size.height), CornerRadius(size.height / 2))
+        },
+    )
 }
 
 /** Several compact labelled figures inside one card, with dividers instead of separate cards. */
@@ -379,13 +390,14 @@ fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifie
 @Composable
 internal fun GlassBox(label: String, value: String, modifier: Modifier) {
     Column(
-        modifier
-            .clip(rounded(14))
-            .background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), rounded(14))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.glass(rounded(14)).padding(horizontal = 12.dp, vertical = 10.dp),
     ) {
         Text(label, style = WyType.BannerLabel)
         Text(value, style = WyType.BannerValue)
     }
 }
+
+/** Rounded see-through white pill on a green banner ("= 98,000 kg", the day of a truck). */
+@Composable
+internal fun GlassPill(text: String) =
+    Text(text, Modifier.glass(Pill).padding(horizontal = 10.dp, vertical = 6.dp), style = ts(13, 700, Wy.OnBanner))

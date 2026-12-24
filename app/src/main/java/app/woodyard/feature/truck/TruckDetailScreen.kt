@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.GlassPill
 import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
@@ -49,7 +50,6 @@ import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChipButton
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
@@ -126,12 +126,7 @@ private fun TruckBanner(t: Truck, people: List<Person>) {
                 Text(Fmt.munn(t.kg), style = ts(30, 800, Color.White, letterSpacing = (-0.02).em))
                 Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = WyType.BannerLabel)
             }
-            Text(
-                Fmt.dayMonth(t.date),
-                Modifier.clip(Pill).background(Color.White.copy(alpha = .2f)).border(1.dp, Color.White.copy(alpha = .35f), Pill)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                style = ts(13, 600, Color.White),
-            )
+            GlassPill(Fmt.dayMonth(t.date))
         }
         Row {
             TruckStep.entries.forEach { s -> StepDot(s, t.step, Modifier.weight(1f)) }

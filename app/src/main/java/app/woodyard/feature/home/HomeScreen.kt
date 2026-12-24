@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.EqualCards
 import androidx.compose.ui.text.style.TextOverflow
 import app.woodyard.ui.theme.WySize
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -233,20 +233,6 @@ internal fun barShade(i: Int) = when (i) {
     0 -> Color.White
     1 -> Color.White.copy(alpha = .65f)
     else -> Color.White.copy(alpha = .2f)
-}
-
-/** Rounded see-through white pill on a green banner ("= 98,000 kg"). */
-@Composable
-internal fun GlassPill(text: String) {
-    Text(
-        text,
-        Modifier
-            .clip(Pill)
-            .background(Color.White.copy(alpha = .2f))
-            .border(1.dp, Color.White.copy(alpha = .35f), Pill)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        style = ts(13, 700, Wy.OnBanner),
-    )
 }
 
 /** 10 px bar split by warehouse share, 3 px gaps. */

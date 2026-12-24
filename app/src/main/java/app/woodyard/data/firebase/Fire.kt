@@ -1,5 +1,7 @@
 package app.woodyard.data.firebase
 
+import com.google.firebase.firestore.EventListener
+import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -64,18 +66,18 @@ internal object Paths {
     fun business(bid: String) = Fire.db.collection("businesses").document(bid)
 }
 
-/** A live query as a Flow. The listener is removed when nobody collects any more. */
-internal fun Query.live(metadata: Boolean = false): Flow<QuerySnapshot> = callbackFlow {
-    val reg = addSnapshotListener(if (metadata) MetadataChanges.INCLUDE else MetadataChanges.EXCLUDE) { snap, error ->
-        if (error != null) close(error) else if (snap != null) trySend(snap)
-    }
-    awaitClose { reg.remove() }
-}
+/** A live query as a Flow. */
+internal fun Query.live(metadata: Boolean = false): Flow<QuerySnapshot> = listen { addSnapshotListener(changes(metadata), it) }
 
 /** A live document as a Flow. */
-internal fun DocumentReference.live(metadata: Boolean = false): Flow<DocumentSnapshot> = callbackFlow {
-    val reg = addSnapshotListener(if (metadata) MetadataChanges.INCLUDE else MetadataChanges.EXCLUDE) { snap, error ->
+internal fun DocumentReference.live(metadata: Boolean = false): Flow<DocumentSnapshot> = listen { addSnapshotListener(changes(metadata), it) }
+
+private fun changes(metadata: Boolean) = if (metadata) MetadataChanges.INCLUDE else MetadataChanges.EXCLUDE
+
+/** The listener is removed when nobody collects any more. */
+private fun <T : Any> listen(add: (EventListener<T>) -> ListenerRegistration): Flow<T> = callbackFlow {
+    val registration = add(EventListener { snap, error ->
         if (error != null) close(error) else if (snap != null) trySend(snap)
-    }
-    awaitClose { reg.remove() }
+    })
+    awaitClose { registration.remove() }
 }

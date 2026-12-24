@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.requestAfterSheet
 import app.woodyard.ui.components.PickText
@@ -153,12 +154,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
         val amountFocus = remember { FocusRequester() }
         Screen(
             top = { TopBar("Payment") { TopBarDate(register("date")) } },
-            bottom = {
-                Column {
-                    FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                    SaveBar { AfterAndSave(people, Modifier.weight(1f)) }
-                }
-            },
+            bottom = { FormSaveBar { AfterAndSave(people, Modifier.weight(1f)) } },
         ) {
             SegmentedTabs(PayKind.entries.map { it to it.label }, kind.value, {
                 // Another kind of payment is with someone else, unless this page was opened for one person.

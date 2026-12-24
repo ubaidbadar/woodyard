@@ -47,6 +47,10 @@ fun Modifier.boxShadow(shape: Shape, y: Dp, blur: Dp, color: Color) =
 fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: Color = Wy.Card) =
     softShadow(shape).clip(shape).background(color, shape)
 
+/** See-through white on the green banner, with a thin edge. */
+fun Modifier.glass(shape: Shape) =
+    clip(shape).background(Color.White.copy(alpha = .2f)).border(1.dp, Color.White.copy(alpha = .35f), shape)
+
 /** The page-grey box around a small figure inside a white card. */
 fun Modifier.greyBox() = background(Wy.Page, rounded(10)).padding(horizontal = 10.dp, vertical = 7.dp)
 
