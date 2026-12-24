@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.components.ListRow
@@ -142,11 +143,7 @@ private fun Recent(workshop: Person) {
     QueryView(useLive(workshopId) { repo.ledger(workshopId) }, loading = { SkeletonList(3) }) { lines ->
         val shown = lines.take(3)
         if (shown.isEmpty()) EmptyState(WyIcons.History, "Nothing yet", "Advances and stock in from this workshop show here.")
-        else Card {
-            shown.forEachIndexed { i, l ->
-                LedgerActivityRow(l, workshop, i == shown.lastIndex)
-            }
-        }
+        else CardRows(shown, { it.id }) { line, last -> LedgerActivityRow(line, workshop, last) }
     }
 }
 

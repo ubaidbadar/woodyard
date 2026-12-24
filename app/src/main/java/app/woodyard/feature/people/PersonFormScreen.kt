@@ -1,8 +1,9 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
-import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Box
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
@@ -11,8 +12,6 @@ import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,7 +40,6 @@ import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldError
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SaveBar
@@ -200,19 +198,16 @@ private fun FormScope.CnicPhoto() {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormScope.TypeChips() {
     val types = register<Set<PersonType>>("types")
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Type (choose one or more)", required = true)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LabeledField("Type (choose one or more)", error = types.error, required = true) {
+        ChipFlow {
             typeChoices.forEach { t ->
                 val on = t in types.value
                 Chip(t.label, on, { types.value = if (on) types.value - t else types.value + t })
             }
         }
-        types.error?.let { FieldError(it) }
     }
 }
 
@@ -253,8 +248,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
             }
         }
         val opening = register<Opening>("opening")
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-            FieldLabel("Balance before using the app")
+        LabeledField("Balance before using the app") {
             SegmentedTabs(Opening.entries.map { it to it.label }, opening.value, opening.onChange)
         }
         if (opening.value != Opening.None) MoneyInput(register("openingAmount"), "How much")

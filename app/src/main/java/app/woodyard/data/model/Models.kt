@@ -435,7 +435,6 @@ data class City(
 ) {
     /** In the chosen language. */
     val name get() = names.shown()
-    val inUse get() = workshops + people + warehouses
 }
 
 /**

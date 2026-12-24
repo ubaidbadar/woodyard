@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.greyBox
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.LabeledField
 import app.woodyard.platform.SystemBackHandler
 import androidx.compose.ui.graphics.Color
 import app.woodyard.data.model.priceOf
@@ -8,9 +11,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.app.money
 import androidx.compose.runtime.CompositionLocalProvider
 import app.woodyard.ui.form.LocalImeDone
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,6 @@ import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.WeightInput
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
@@ -191,8 +191,7 @@ private fun FormScope.TruckStep() {
         TextInput(register("driver"), "Driver", Modifier.weight(1f))
     }
     SelectField(register<String>("ownerId"), "Truck owner", "Truck owner", owners.asChoices { "Truck owner · ${it.city}" })
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Weighbridge slip")
+    LabeledField("Weighbridge slip") {
         SlipPhotoButton(register("photos"))
         Text("Weigh the truck and type the slip weight below.", style = WyType.Muted)
     }
@@ -232,9 +231,9 @@ private fun FormScope.BuyersStep() {
                     IconButton(WyIcons.Edit, "Change", tools.show, color = Wy.Icon, iconSize = 18.dp)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniStat("Weight", Fmt.munn(drop.kg), Modifier.weight(1f))
-                    MiniStat("Rate", money(Permission.SeeRates, Fmt.rs(drop.ratePerMunn)), Modifier.weight(1f))
-                    MiniStat("Amount", Fmt.int(drop.amount), Modifier.weight(1f))
+                    Figure("Weight", Fmt.munn(drop.kg), Modifier.weight(1f).greyBox(), WyType.Section)
+                    Figure("Rate", money(Permission.SeeRates, Fmt.rs(drop.ratePerMunn)), Modifier.weight(1f).greyBox(), WyType.Section)
+                    Figure("Amount", Fmt.int(drop.amount), Modifier.weight(1f).greyBox(), WyType.Section)
                 }
             }
         }) { tools ->
@@ -248,14 +247,6 @@ private fun FormScope.BuyersStep() {
     }
     Overlay(trigger = { DashedButton(if (drops.value.isEmpty()) "+ Add buyer" else "+ Add another buyer", it.show, height = 48.dp) }) { tools ->
         DropSheet(null, people, (onTruck - given).coerceAtLeast(0.0), onSave = { drops.value = drops.value + it }, onRemove = {}, onClose = tools.hide)
-    }
-}
-
-@Composable
-private fun MiniStat(label: String, value: String, modifier: Modifier) {
-    Column(modifier.background(Wy.Page, rounded(10)).padding(horizontal = 10.dp, vertical = 6.dp)) {
-        Text(label, style = WyType.Muted)
-        Text(value, style = WyType.Section)
     }
 }
 
@@ -309,11 +300,7 @@ private fun FormScope.ProfitCard() {
         ProfitLine("Sale", Fmt.rs(sale), 14, Wy.Text)
         ProfitLine("Sawdust cost (Rs $avg avg × ${Fmt.munn(kg, unit = false)})", "− ${Fmt.int(sawdust)}", 13, Wy.Muted)
         ProfitLine("Labour, rent and tax", "− ${Fmt.int(costs)}", 13, Wy.Muted)
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.Line))
-        Row(Modifier.padding(top = 2.dp)) {
-            Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
-            Text(Fmt.rs(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
-        }
+        ProfitTotal(profit)
     }
 }
 

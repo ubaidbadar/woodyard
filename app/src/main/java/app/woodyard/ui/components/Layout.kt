@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
@@ -92,14 +93,15 @@ private fun aboveBar(): BringIntoViewSpec {
 }
 
 /**
- * A choice in the top bar that is usually right already (the day, the warehouse): plain text with a small arrow.
+ * A choice that is usually right already (the day and the warehouse in the top bar, "Cash" under an amount):
+ * plain text with a small arrow.
  * [name] is what a screen reader says before it.
  */
 @Composable
-fun TopBarPick(text: String, name: String, onClick: () -> Unit) {
+fun PickText(text: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val spoken = "${tr(name)}, ${tr(text)}"
     Row(
-        Modifier.height(44.dp).clip(rounded(12)).press(onClick = onClick)
+        modifier.height(44.dp).clip(rounded(12)).press(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = spoken }.padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -169,6 +171,9 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     )
 }
 
+/** Room to leave after the last thing on a page, so it can scroll clear of what floats over the page. */
+internal val LocalPageEnd = compositionLocalOf { 0.dp }
+
 /**
  * Sub screen frame: grey page, [top] bar, scrolling body with 16 px sides, and a [bottom] bar
  * that the page scrolls behind.
@@ -188,15 +193,18 @@ fun Screen(
 ) {
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
         top()
-        CompositionLocalProvider(LocalBringIntoViewSpec provides if (bottom != null) aboveBar() else LocalBringIntoViewSpec.current) { Column(
+        CompositionLocalProvider(
+            LocalBringIntoViewSpec provides if (bottom != null) aboveBar() else LocalBringIntoViewSpec.current,
+            LocalPageEnd provides LocalBottomBarSpace.current + if (bottom != null) WySize.BarOverlap else 0.dp,
+        ) { Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .then(if (step == null) Modifier else stepMotion(step))
                 .then(if (scroll) key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
                 .padding(contentPadding)
-                // Lists that scroll themselves (scroll = false) add this in RecordList.
-                .padding(bottom = (if (scroll) LocalBottomBarSpace.current else 0.dp) + (if (bottom != null) WySize.BarOverlap else 0.dp)),
+                // A list that scrolls itself (scroll = false) leaves this space at its own end: see LazyPage.
+                .padding(bottom = if (scroll) LocalPageEnd.current else 0.dp),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
         ) }
@@ -240,6 +248,18 @@ fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
         repeat(total) { i ->
             Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
         }
+    }
+}
+
+/** One line of a calculation: "Loading labour  Rs 1,200", with how it was worked out in grey under the name. */
+@Composable
+fun SumLine(label: String, value: String, under: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = WyType.BodyRegular)
+            if (under != null) Text(under, style = WyType.Muted)
+        }
+        Text(value, style = WyType.BodyStrong)
     }
 }
 

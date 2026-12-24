@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +27,6 @@ import app.woodyard.feature.common.nameValues
 import app.woodyard.feature.common.names
 import app.woodyard.feature.common.uses
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.IconButton
@@ -58,7 +58,7 @@ fun CitiesScreen() {
         if (can(Permission.AddCities)) AddCityRow()
         QueryView(useLive { repo.cities() }, loading = { SkeletonList(5) }) { cities ->
             if (cities.isEmpty()) Notice("No cities yet", "Add the cities where your workshops, people and warehouses are.")
-            else Card { cities.forEachIndexed { i, c -> CityRow(c, i == cities.lastIndex) } }
+            else CardRows(cities, { it.id }) { c, last -> CityRow(c, last) }
         }
         Notice(
             "Rename or switch off a city.",

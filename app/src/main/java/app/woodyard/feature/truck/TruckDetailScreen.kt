@@ -1,5 +1,9 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.lineAbove
+import app.woodyard.ui.components.SumLine
+import app.woodyard.ui.components.greyBox
+import app.woodyard.ui.components.Figure
 import app.woodyard.data.TruckDraft
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -14,7 +18,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -173,9 +176,9 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
             Tag(d.status.label, d.status.tone)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box3("Sent", Fmt.munn(d.kg), Modifier.weight(1f))
-            Box3("Received", d.receivedKg?.let { Fmt.munn(it) } ?: "—", Modifier.weight(1f))
-            Box3("Amount", Fmt.rs(d.amount), Modifier.weight(1f))
+            Figure("Sent", Fmt.munn(d.kg), Modifier.weight(1f).greyBox(), WyType.Section)
+            Figure("Received", d.receivedKg?.let { Fmt.munn(it) } ?: "—", Modifier.weight(1f).greyBox(), WyType.Section)
+            Figure("Amount", Fmt.rs(d.amount), Modifier.weight(1f).greyBox(), WyType.Section)
         }
         Row {
             Text("Rate ${Fmt.rs(d.ratePerMunn)}", Modifier.weight(1f), style = WyType.Muted)
@@ -185,33 +188,22 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
 }
 
 @Composable
-private fun Box3(label: String, value: String, modifier: Modifier) {
-    Column(modifier.background(Wy.Page, rounded(10)).padding(8.dp)) {
-        Text(label, style = WyType.Muted)
-        Text(value, style = WyType.Section, maxLines = 1)
-    }
-}
-
-@Composable
 private fun CostsCard(t: Truck) {
     Card(padding = WySize.PagePadding, spacing = 8.dp) {
-        CostRow("Cost of sawdust", t.sawdustCost)
-        CostRow("Loading labour", t.loadingLabour)
-        CostRow("Truck rent", rentShare(t.rent, t.rentBy))
-        t.otherCosts.forEach { CostRow(it.label, it.amount) }
-        Box(Modifier.padding(top = 2.dp).fillMaxWidth().height(1.dp).background(Wy.Line))
-        Row(Modifier.padding(top = 2.dp)) {
-            Text(if (t.profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
-            Text(Fmt.rs(t.profit), style = ts(16, 700, if (t.profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
-        }
+        SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost))
+        SumLine("Loading labour", Fmt.rs(t.loadingLabour))
+        SumLine("Truck rent", Fmt.rs(rentShare(t.rent, t.rentBy)))
+        t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
+        ProfitTotal(t.profit)
     }
 }
 
+/** "Profit Rs 12,000" under the figures it comes from, in green; a loss in red. */
 @Composable
-private fun CostRow(label: String, amount: Long) {
-    Row {
-        Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
-        Text(Fmt.rs(amount), style = WyType.BodyStrong)
+internal fun ProfitTotal(profit: Long) {
+    Row(Modifier.lineAbove(Wy.Line)) {
+        Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
+        Text(Fmt.rs(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
     }
 }
 

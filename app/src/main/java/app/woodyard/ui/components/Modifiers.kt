@@ -1,5 +1,9 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.padding
 import kotlinx.coroutines.launch
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.DelegatableNode
@@ -15,7 +19,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
@@ -42,6 +45,31 @@ fun Modifier.boxShadow(shape: Shape, y: Dp, blur: Dp, color: Color) =
 /** The design's `.card`: white, radius 20, soft shadow. */
 fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: Color = Wy.Card) =
     softShadow(shape).clip(shape).background(color, shape)
+
+/** The page-grey box around a small figure inside a white card. */
+fun Modifier.greyBox() = background(Wy.Page, rounded(10)).padding(horizontal = 10.dp, vertical = 7.dp)
+
+/**
+ * A thin line under this part, like a CSS `border-bottom`: drawn, so a row needs no extra box for it.
+ * It takes one dp of height, as the line in the design does.
+ */
+fun Modifier.lineBelow(color: Color = Wy.LineSoft, shown: Boolean = true) = if (!shown) this else drawBehind {
+    val line = 1.dp.roundToPx().toFloat()
+    drawRect(color, Offset(0f, size.height - line), Size(size.width, line))
+}.padding(bottom = 1.dp)
+
+/** The same line above this part (a total under its figures), with [gap] between them. */
+fun Modifier.lineAbove(color: Color = Wy.LineSoft, gap: Dp = 8.dp) = drawBehind {
+    drawRect(color, size = Size(size.width, 1.dp.roundToPx().toFloat()))
+}.padding(top = 1.dp + gap)
+
+/** Upright lines in the middle of the [gap]s between [count] equal columns. */
+fun Modifier.linesBetween(count: Int, gap: Dp, color: Color = Wy.LineSoft) = drawBehind {
+    val space = gap.toPx()
+    val column = (size.width - space * (count - 1)) / count
+    val line = 1.dp.roundToPx().toFloat()
+    for (i in 1 until count) drawRect(color, Offset(i * (column + space) - (space + line) / 2, 0f), Size(line, size.height))
+}
 
 /**
  * Tap target with the design's press feedback: `a:active { transform: scale(.97) }`.

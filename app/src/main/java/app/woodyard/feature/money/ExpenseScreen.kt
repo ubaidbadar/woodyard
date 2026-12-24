@@ -1,11 +1,9 @@
 package app.woodyard.feature.money
 
-import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.ChipField
+import app.woodyard.ui.components.LabeledField
 import app.woodyard.app.LocalAccess
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -21,8 +19,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.BigAmountInput
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
-import app.woodyard.ui.components.FieldError
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.Screen
@@ -75,8 +71,7 @@ fun ExpenseScreen() {
             WhereFields()
             PaidTo()
             val paidNow = register<Boolean>("paidNow")
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-                FieldLabel("Payment")
+            LabeledField("Payment") {
                 SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange, height = 48.dp, fontSize = 15)
                 Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
             }
@@ -86,20 +81,13 @@ fun ExpenseScreen() {
 }
 
 /** First five shown types as chips, then "More" for the full list in Settings. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FormScope.TypeChips() {
     val repo = useRepo()
     val router = LocalRouter.current
     val types = useLive { repo.expenseTypes() }.data.orEmpty().filter { it.shown }
-    val field = register<String>("typeId")
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Type", required = field.required)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            types.take(5).forEach { t -> Chip(t.name, field.value == t.id, { field.value = t.id }) }
-            Chip("More", false, { router.push(Route.ExpenseTypes) })
-        }
-        field.error?.let { FieldError(it) }
+    ChipField(register<String>("typeId"), "Type", types.take(5).map { it.id to it.name }) {
+        Chip("More", false, { router.push(Route.ExpenseTypes) })
     }
 }
 

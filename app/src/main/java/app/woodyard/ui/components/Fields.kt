@@ -1,5 +1,9 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import kotlinx.coroutines.delay
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.InputTransformation
 import app.woodyard.app.tr
@@ -65,6 +69,12 @@ fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = 
     modifier, style = WyType.Label,
 )
 
+/** Puts the cursor in a box once the sheet that was open has slid away: a sheet lets go of the keyboard as it leaves. */
+suspend fun FocusRequester.requestAfterSheet() {
+    delay(WyMotion.Sheet + 80L)
+    requestFocus()
+}
+
 /** Red line under a field with an error. */
 @Composable
 fun FieldError(text: String) {
@@ -91,6 +101,15 @@ fun LabeledField(
             error != null -> FieldError(error)
             hint != null -> Text(hint, style = WyType.Caption)
         }
+    }
+}
+
+/** A label with something at the end of its line: a small round button, "Same as last time". */
+@Composable
+fun LabelRow(text: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        FieldLabel(text, Modifier.weight(1f))
+        end()
     }
 }
 

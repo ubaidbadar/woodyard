@@ -104,7 +104,7 @@ fun SkeletonList(rows: Int, modifier: Modifier = Modifier, circle: Dp = 40.dp, i
 private fun SkeletonRows(rows: Int, circle: Dp, padded: Boolean = true) {
     repeat(rows) { i ->
         Row(
-            Modifier.fillMaxWidth().then(if (padded) Modifier.padding(horizontal = 14.dp, vertical = 12.dp) else Modifier),
+            Modifier.fillMaxWidth().then(if (padded) Modifier.lineBelow(shown = i < rows - 1).padding(horizontal = 14.dp, vertical = 12.dp) else Modifier),
             horizontalArrangement = Arrangement.spacedBy(if (padded) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -115,7 +115,6 @@ private fun SkeletonRows(rows: Int, circle: Dp, padded: Boolean = true) {
             }
             if (padded) Bone(Modifier.width(56.dp).height(12.dp))
         }
-        if (padded && i < rows - 1) Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.LineSoft))
     }
 }
 

@@ -46,7 +46,7 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
-import app.woodyard.ui.components.TopBarPick
+import app.woodyard.ui.components.PickText
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
@@ -184,7 +184,7 @@ private fun FormScope.WarehousePick(list: List<Warehouse>) {
     val chosen = list.firstOrNull { it.id == field.value }
     // Two warehouses in one city need their full names.
     val shown = chosen?.let { w -> if (list.count { it.city == w.city } > 1) w.name else w.city } ?: "Warehouse"
-    Overlay(trigger = { TopBarPick(shown, "To warehouse", it.show) }) { tools ->
+    Overlay(trigger = { PickText(shown, "To warehouse", it.show) }) { tools ->
         ChoiceSheet("To warehouse", list.asChoices(), field.value, field.onChange, tools.hide)
     }
 }

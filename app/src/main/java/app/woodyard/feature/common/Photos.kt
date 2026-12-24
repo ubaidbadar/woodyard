@@ -1,5 +1,9 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.form.Field
+import app.woodyard.ui.components.EndIconButton
+import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -173,6 +177,17 @@ fun PhotoViewer(id: String, title: String, trigger: @Composable (open: () -> Uni
         Sheet(title, tools.hide, maxHeight = 720.dp) {
             PhotoThumb(id, Modifier.fillMaxWidth().heightIn(min = 320.dp, max = 600.dp), rounded(16), 40.dp)
         }
+    }
+}
+
+/** The photos of a form: a camera at the end of the label, and the small photos under it. */
+@Composable
+fun PhotosField(photos: Field<List<String>>, label: String, add: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+        LabelRow(label) {
+            AddPhoto({ photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show, iconSize = 20.dp) }
+        }
+        PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
     }
 }
 

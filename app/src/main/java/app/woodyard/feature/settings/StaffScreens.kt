@@ -1,8 +1,10 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.Rows
+import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ScrollRow
-import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,9 +14,7 @@ import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.AppLanguage
@@ -53,7 +53,6 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.PermissionGroup
 import app.woodyard.ui.components.Avatar
@@ -77,7 +76,9 @@ fun StaffScreen() {
             }
         }
         QueryView(rows, loading = { SkeletonList(3) }) { staff ->
-            Card { staff.forEachIndexed { i, (m, warehouses, cities) -> StaffRow(m, whereLine(m, warehouses, cities), i == staff.lastIndex) { router.push(Route.StaffPermissions(m.id)) } } }
+            CardRows(staff, { it.first.id }) { (m, warehouses, cities), last ->
+                StaffRow(m, whereLine(m, warehouses, cities), last) { router.push(Route.StaffPermissions(m.id)) }
+            }
         }
         DashedButton("+ Add staff", { router.push(Route.AddStaff) }, height = 52.dp, radius = 999.dp, fontSize = 15)
         Notice("Tap a person to set what they can see and do.", "Every entry shows who added it. Staff log in with the phone or email and password you give them.", icon = null)
@@ -143,8 +144,7 @@ fun StaffPermissionsScreen(staffId: String) {
 private fun PresetTabs(m: StaffMember) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Start from")
+    LabeledField("Start from") {
         SegmentedTabs(
             listOf<Pair<Role?, String>>(Role.Assistant to "Assistant", Role.Manager to "Manager", null to "Custom"),
             Permission.presetOf(m.permissions),
@@ -166,10 +166,10 @@ private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
             Text(g.title, style = WyType.Button)
         }
         g.note?.let { Text(it, style = WyType.Muted) }
-        items.forEachIndexed { i, p ->
+        Rows(items, { it }) { p, last ->
             val on = p in m.permissions
             ListRow(
-                p.label, subtitle = p.detail, last = i == items.lastIndex, titleStyle = ts(15, 600), titleLines = 2,
+                p.label, subtitle = p.detail, last = last, titleStyle = ts(15, 600), titleLines = 2,
                 padding = PaddingValues(vertical = 12.dp),
                 onClick = { scope.launch { repo.setPermission(m.id, p, !on) } },
                 trailing = { Switch(on, { v -> scope.launch { repo.setPermission(m.id, p, v) } }) },
@@ -188,7 +188,7 @@ private fun WhereCard(m: StaffMember) {
     Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
         Text("Where they can work", style = WyType.Button)
         if (warehouses.size > 1) FieldLabel("Warehouses")
-        if (warehouses.size > 1) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (warehouses.size > 1) ChipFlow {
             warehouses.forEach { w ->
                 val on = w.id in m.warehouseIds
                 Chip(w.city, on, { scope.launch { repo.setStaffScope(m.id, warehouseIds = if (on) m.warehouseIds - w.id else m.warehouseIds + w.id) } })
@@ -205,7 +205,7 @@ private fun WhereCard(m: StaffMember) {
             },
             height = 44.dp, fontSize = 15,
         )
-        if (only) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (only) ChipFlow {
             cities.forEach { c ->
                 val on = c.id in m.cities
                 Chip(c.name, on, {
@@ -266,8 +266,7 @@ fun AddStaffScreen() {
 /** Assistant or Manager: fills their switches (same presets as the web). */
 @Composable
 private fun RoleTabs(field: Field<Role>) {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Start from")
+    LabeledField("Start from") {
         SegmentedTabs(listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value, field.onChange, height = 44.dp, fontSize = 15)
     }
 }
@@ -279,15 +278,13 @@ private fun WarehouseChips(field: Field<List<String>>) {
     // The only warehouse is ticked by itself.
     LaunchedEffect(warehouses) { if (warehouses.size == 1 && field.value.isEmpty()) field.onChange(listOf(warehouses.first().id)) }
     if (warehouses.size == 1) return
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel("Warehouses they can use", required = true)
+    LabeledField("Warehouses they can use", error = field.error, required = true) {
         ScrollRow {
             warehouses.forEach { w ->
                 val on = w.id in field.value
                 Chip(w.city, on, { field.onChange(if (on) field.value - w.id else field.value + w.id) })
             }
         }
-        field.error?.let { FieldError(it) }
     }
 }
 

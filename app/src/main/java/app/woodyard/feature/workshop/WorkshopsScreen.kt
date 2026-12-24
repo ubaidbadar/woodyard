@@ -1,5 +1,9 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
 import kotlin.math.abs
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WySize
@@ -10,14 +14,10 @@ import app.woodyard.data.model.Permission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.key
 import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,8 +57,6 @@ import java.time.YearMonth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
@@ -110,9 +108,11 @@ fun WorkshopsScreen() {
             val shown = remember(byBalance, cities, sort) { byBalance.inCities(cities).ordered(sort) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SearchBar(text, { text = it }, "Workshop name, phone or city", Modifier.weight(1f))
-                FilterSheetButton(cities.size, byBalance, cities, sort, shown.size, { cities = ArrayList(it) }, { sort = it }) {
-                    cities = ArrayList()
-                    sort = WorkshopSort.Name
+                FilterButton(cities.size) { close ->
+                    FilterSheet(
+                        byBalance, cities, sort, shown.size, onCities = { cities = ArrayList(it) }, onSort = { sort = it },
+                        onReset = { cities = ArrayList(); sort = WorkshopSort.Name }, onClose = close,
+                    )
                 }
             }
             BalanceChips(balance) { balance = it }
@@ -133,16 +133,7 @@ private fun BalanceChips(selected: BalanceFilter, onSelect: (BalanceFilter) -> U
 
 /** Round icon button beside the search bar; the green number is how many city filters are on. */
 @Composable
-private fun FilterSheetButton(
-    active: Int,
-    base: List<Person>,
-    cities: List<String>,
-    sort: WorkshopSort,
-    matching: Int,
-    onCities: (List<String>) -> Unit,
-    onSort: (WorkshopSort) -> Unit,
-    onReset: () -> Unit,
-) {
+private fun FilterButton(active: Int, sheet: @Composable (close: () -> Unit) -> Unit) {
     Overlay(trigger = { tools ->
         Box(
             Modifier
@@ -160,13 +151,10 @@ private fun FilterSheetButton(
                 contentAlignment = Alignment.Center,
             ) { Text(active.toString(), style = ts(12, 700, Color.White)) }
         }
-    }) { tools ->
-        FilterSheet(base, cities, sort, matching, onCities, onSort, onReset, tools.hide)
-    }
+    }) { tools -> sheet(tools.hide) }
 }
 
 /** City (one or more, with counts for the balance chosen) and Sort by. Changes apply at once. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterSheet(
     base: List<Person>,
@@ -196,7 +184,6 @@ private fun FilterSheet(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilterGroup(title: String, hint: String, chips: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,11 +191,10 @@ private fun FilterGroup(title: String, hint: String, chips: @Composable () -> Un
             Text(title, style = WyType.BodyStrong)
             Text(hint, style = WyType.Muted)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+        ChipFlow(chips)
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorkshopList(
     list: List<Person>,
@@ -221,13 +207,13 @@ private fun WorkshopList(
     val router = LocalRouter.current
     Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         MoneyCards(list, balance)
-        if (cities.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (cities.isNotEmpty()) ChipFlow {
             cities.forEach { c -> Chip("${c.name}  ×", true, { onRemoveCity(c.id) }) }
         }
         Text(Fmt.count(list.size, "workshop"), style = WyType.Muted)
         when {
             list.isNotEmpty() ->
-                Card { list.forEachIndexed { i, w -> key(w.id) { WorkshopRow(w, i == list.lastIndex) { router.push(Route.WorkshopDetail(w.id)) } } } }
+                CardRows(list, { it.id }) { w, last -> WorkshopRow(w, last) { router.push(Route.WorkshopDetail(w.id)) } }
             anyFilter -> EmptyState(WyIcons.Search, "No workshop matches", "Try another filter or clear them.", action = "Clear filters", onAction = onClear)
             else -> EmptyState(WyIcons.Factory, "No workshop yet", "Add the saw mills and furniture workshops you buy sawdust from.")
         }
@@ -239,21 +225,12 @@ private fun WorkshopList(
 private fun MoneyCards(list: List<Person>, balance: BalanceFilter) {
     val repo = useRepo()
     val month = useQuery(YearMonth.now()) { repo.monthReport(YearMonth.now()) }.data
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+    EqualCards { half ->
         if (balance == BalanceFilter.YouOwe)
-            MoneyCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), "to ${Fmt.count(list.size, "workshop")}", Modifier.weight(1f).fillMaxHeight(), Wy.MoneyOut)
+            StatCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), half, Wy.MoneyOut, note = "to ${Fmt.count(list.size, "workshop")}", size = 24)
         else
-            MoneyCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), "with ${Fmt.count(list.size, "workshop")}", Modifier.weight(1f).fillMaxHeight(), Wy.Primary700)
-        MoneyCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), "sawdust bought", Modifier.weight(1f).fillMaxHeight(), Wy.Text)
-    }
-}
-
-@Composable
-private fun MoneyCard(label: String, value: String, note: String, modifier: Modifier, color: Color) {
-    Card(modifier, padding = WySize.PagePadding) {
-        Text(label, style = ts(13, 500, Wy.Label))
-        Text(value, Modifier.padding(top = 2.dp), style = ts(24, 800, color))
-        Text(note, style = WyType.Muted)
+            StatCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), half, Wy.Primary700, note = "with ${Fmt.count(list.size, "workshop")}", size = 24)
+        StatCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), half, Wy.Text, note = "sawdust bought", size = 24)
     }
 }
 

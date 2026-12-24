@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,7 +54,7 @@ fun UnitsScreen() {
     val units = useLive { repo.units() }
     Screen(top = { TopBar("Units") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
         QueryView(units) { list ->
-            Card { list.forEachIndexed { i, u -> UnitRow(u, i == list.lastIndex) } }
+            CardRows(list, { it.id }) { u, last -> UnitRow(u, last) }
         }
         Overlay(trigger = { DashedButton("+ Add your own unit", it.show, height = 52.dp, radius = 999.dp, fontSize = 15) }) { tools ->
             UnitSheet(null, tools.hide)

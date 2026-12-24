@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.CardRows
 import app.woodyard.data.Query
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.theme.WySize
@@ -17,9 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,7 +40,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.BannerCard
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
@@ -143,9 +141,7 @@ private fun StaffToday(warehouse: Warehouse?, entries: Query<List<Entry>>) {
             val kinds = setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move)
             all.filter { (it.warehouseId == null || it.warehouseId == warehouse?.id) && it.kind in kinds }
         }
-        Card {
-            list.forEachIndexed { i, e -> StaffRow(e, i == list.lastIndex) }
-        }
+        CardRows(list, { it.id }) { e, last -> StaffRow(e, last) }
     }
 }
 

@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.Rows
 import app.woodyard.ui.theme.Tones
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -189,12 +191,7 @@ private fun ProgressCard(
         }
         ProgressTrack(part, fillColor = barColor)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            figures.forEachIndexed { i, (k, v) ->
-                Column(Modifier.weight(1f)) {
-                    Text(k, style = WyType.Muted)
-                    Text(Fmt.rs(v), style = ts(14, 700, if (i == figures.lastIndex) color else Wy.Text))
-                }
-            }
+            Rows(figures, { it.first }) { (name, value), last -> Figure(name, Fmt.rs(value), Modifier.weight(1f), color = if (last) color else Wy.Text) }
         }
     }
 }
@@ -209,21 +206,21 @@ private fun ToGiveList(people: List<Person>) {
     val mayPay = can(Permission.AddMoney)
     val mayExpense = can(Permission.AddExpenses)
     Card {
-        list.forEachIndexed { i, p ->
+        Rows(list, { it.id }) { p, last ->
             ListRow(
                 p.name,
                 subtitle = "${p.type.label} · ${p.lastActivity.ifBlank { p.city }}",
-                last = i == list.lastIndex && rents.isEmpty(),
+                last = last && rents.isEmpty(),
                 onClick = if (mayPay) ({ router.push(if (p.type == PersonType.Labourer) Route.PayWages(p.id) else Route.Payment(p.id)) }) else null,
                 leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
                 trailing = { Text(Fmt.rs(p.owedByMe), style = ts(15, 700, Wy.MoneyOut)) },
             )
         }
-        rents.forEachIndexed { i, w ->
+        Rows(rents, { it.id }) { w, last ->
             ListRow(
                 w.name,
                 subtitle = "Monthly rent · reminder, not in total",
-                last = i == rents.lastIndex,
+                last = last,
                 onClick = if (mayExpense) ({ router.push(Route.Expense) }) else null,
                 leading = { Avatar(Fmt.initials(w.name), Tones.Green, 40.dp) },
                 trailing = { Text(Fmt.rs(w.rent), style = ts(15, 700, Wy.MoneyOut)) },

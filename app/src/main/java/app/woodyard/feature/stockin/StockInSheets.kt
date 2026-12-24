@@ -1,12 +1,12 @@
 package app.woodyard.feature.stockin
 
-import androidx.compose.foundation.background
+import app.woodyard.ui.components.lineAbove
+import app.woodyard.ui.components.SumLine
+import app.woodyard.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +21,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.priceOf
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SegmentedTabs
@@ -98,11 +97,10 @@ private val FormValues.pay get() = get<Pay>("pay")
 private fun FormScope.PaymentFields(direct: Boolean, advance: Long) {
     val pay = watch<Pay>("pay")
     // Owing someone who is not a workshop means saving them, which needs "Edit people".
-    if (!direct || can(Permission.EditPeople)) Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+    if (!direct || can(Permission.EditPeople)) LabeledField("Payment") {
         val account = Pay.Account to if (!direct && advance > 0) "Advance" else "Pay later"
         val part = Pay.Part to "Part cash"
         val cash = Pay.Cash to "Cash now"
-        FieldLabel("Payment")
         SegmentedTabs(if (direct) listOf(cash, part, account) else listOf(account, part, cash), pay, { setValue("pay", it) })
     }
     if (pay == Pay.Part) MoneyInput(register("part"), "Paid now")
@@ -141,37 +139,22 @@ private fun FormScope.BillAfter(kg: Double, direct: Boolean, workshop: Person?) 
 @Composable
 internal fun TotalSheet(total: RunTotal, people: List<Person>, onClose: () -> Unit) {
     Sheet("Total cost", onClose) {
-        Line("Total weight", "${Fmt.kg(total.kg)} = ${Fmt.munnAndKg(total.kg)}")
+        SumLine("Total weight", "${Fmt.kg(total.kg)} = ${Fmt.munnAndKg(total.kg)}")
         total.purchases.forEach { p ->
             val name = people.firstOrNull { it.id == p.workshopId }?.name ?: p.seller?.ifBlank { null } ?: "Bought with cash"
-            Line(name, Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
+            SumLine(name, Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
         }
         val cashNow = total.purchases.sumOf { it.cashPaid }
-        if (cashNow > 0) MoneyLine("Paid in cash now", cashNow)
+        if (cashNow > 0) SumLine("Paid in cash now", Fmt.rs(cashNow))
         val later = total.purchases.filter { it.isDirect }.sumOf { it.onAccount }
-        if (later > 0) MoneyLine("To pay later", later)
-        if (total.wages.isNotEmpty()) MoneyLine("${tr("Labour wages, unpaid")} (${total.wages.size})", total.wages.sum())
+        if (later > 0) SumLine("To pay later", Fmt.rs(later))
+        if (total.wages.isNotEmpty()) SumLine("${tr("Labour wages, unpaid")} (${total.wages.size})", Fmt.rs(total.wages.sum()))
         if (total.wages.size > 1) Text("Weight is shared equally between them.", style = WyType.Muted)
-        total.costs.forEach { MoneyLine(it.label, it.amount) }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.LineSoft))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        total.costs.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
+        Row(Modifier.lineAbove(), verticalAlignment = Alignment.CenterVertically) {
             Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(Fmt.rs(total.cost), style = ts(18, 700))
         }
-    }
-}
-
-@Composable
-private fun MoneyLine(label: String, amount: Long) = Line(label, Fmt.rs(amount))
-
-@Composable
-private fun Line(label: String, value: String, under: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = WyType.BodyRegular)
-            if (under != null) Text(under, style = WyType.Muted)
-        }
-        Text(value, style = WyType.BodyStrong)
     }
 }
 

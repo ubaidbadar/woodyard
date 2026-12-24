@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.CardGroup
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.ListRow
 import app.woodyard.feature.auth.BusinessAvatar
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -79,7 +79,7 @@ fun SettingsScreen() {
         }
         // Owner tools: staff with "Manage staff" see them too (same switch as the web).
         val owner = can(Permission.ManageStaff)
-        if (owner || can(Permission.SeeRates)) Group("Business setup") {
+        if (owner || can(Permission.SeeRates)) CardGroup("Business setup") {
             if (owner) {
                 UnitsRow()
                 ExpenseTypesRow()
@@ -88,7 +88,7 @@ fun SettingsScreen() {
             }
             if (can(Permission.SeeRates)) UsualRatesRow(last = true)
         }
-        Group("Safety") {
+        CardGroup("Safety") {
             PinRow()
             if (owner) {
                 Row(WyIcons.Person, "Staff", "Who can use this business and what they see") { router.push(Route.Staff) }
@@ -103,14 +103,6 @@ fun SettingsScreen() {
 @Composable
 private fun Row(icon: WyIconPath, title: String, subtitle: String?, last: Boolean = false, onClick: () -> Unit) =
     MenuRow(icon, title, subtitle, onClick, last, Tones.Plain, titleSize = 14)
-
-@Composable
-private fun Group(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldLabel(title, Modifier.padding(start = 4.dp))
-        Card { content() }
-    }
-}
 
 /** Only the owner changes what the business is called and shows on PDFs. */
 @Composable

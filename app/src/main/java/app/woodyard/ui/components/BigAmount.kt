@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import app.woodyard.util.Fmt
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -38,31 +40,16 @@ import app.woodyard.ui.theme.ts
 /** The big "Amount  Rs 100,000" card on money forms. Typing goes straight into the number. */
 @Composable
 fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: String = "Amount") {
-    val style = ts(36, 800, if (field.error != null) Wy.MoneyOut else Wy.Text, letterSpacing = (-0.02).em).forText("")
+    val style = amountStyle(field)
     Column(modifier) {
         Card(padding = PaddingValues(14.dp)) {
             Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(label, style = WyType.Muted)
-                // "Rs 100,000" reads left to right in Urdu too.
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Rs ", style = style)
-                        // As wide as the number, so "Rs" and the figure stay together in the middle.
-                        val shown = Fmt.grouped(field.value).ifEmpty { "0" }
-                        val measurer = rememberTextMeasurer()
-                        val width = remember(shown, style) { measurer.measure(shown, style, maxLines = 1).size.width }
-                        TextBox(
-                            field.value, field.onChange, style,
-                            Modifier.width(with(LocalDensity.current) { width.toDp() } + 4.dp).widthIn(min = 28.dp),
-                            input = Rupees, output = Thousands,
-                            keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                            decoration = { inner ->
-                                if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
-                                inner()
-                            },
-                        )
-                    }
-                }
+                // As wide as the number, so "Rs" and the figure stay together in the middle.
+                val shown = Fmt.grouped(field.value).ifEmpty { "0" }
+                val measurer = rememberTextMeasurer()
+                val width = remember(shown, style) { measurer.measure(shown, style, maxLines = 1).size.width }
+                AmountLine(field, style, style.color) { Modifier.width(with(LocalDensity.current) { width.toDp() } + 4.dp).widthIn(min = 28.dp) }
             }
         }
         field.error?.let { FieldError(it) }
@@ -75,27 +62,36 @@ fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: S
  */
 @Composable
 fun BigAmountCard(field: Field<String>, focus: FocusRequester, under: @Composable RowScope.() -> Unit) {
-    val style = ts(36, 800, if (field.error != null) Wy.MoneyOut else Wy.Text, letterSpacing = (-0.02).em).forText("")
+    val style = amountStyle(field)
     val name = tr("Amount")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         Card(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
-            // "Rs 100,000" reads left to right in Urdu too.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rs ", style = style.copy(color = if (field.value.isEmpty()) Wy.Faint else style.color))
-                    TextBox(
-                        field.value, field.onChange, style, Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = name },
-                        input = Rupees, output = Thousands,
-                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                        decoration = { inner ->
-                            if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
-                            inner()
-                        },
-                    )
-                }
+            AmountLine(field, style, if (field.value.isEmpty()) Wy.Faint else style.color) {
+                Modifier.weight(1f).focusRequester(focus).semantics { contentDescription = name }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = under)
         }
         field.error?.let { FieldError(it) }
     }
 }
+
+private fun amountStyle(field: Field<String>) =
+    ts(36, 800, if (field.error != null) Wy.MoneyOut else Wy.Text, letterSpacing = (-0.02).em).forText("")
+
+/** "Rs" and the number that is typed. It reads left to right in Urdu too. */
+@Composable
+private fun AmountLine(field: Field<String>, style: TextStyle, rs: Color, box: @Composable RowScope.() -> Modifier) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Rs ", style = style.copy(color = rs))
+            TextBox(
+                field.value, field.onChange, style, box(),
+                input = Rupees, output = Thousands,
+                keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                decoration = { inner ->
+                    if (field.value.isEmpty()) Text("0", style = style.copy(color = Wy.Border))
+                    inner()
+                },
+            )
+        }
+    }

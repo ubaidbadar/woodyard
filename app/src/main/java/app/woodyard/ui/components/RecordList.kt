@@ -1,7 +1,6 @@
 package app.woodyard.ui.components
 
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.lazy.LazyListScope
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -22,7 +21,32 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.theme.Wy
 
-/** One scrolling surface for filters and rows, including on short screens with the keyboard open. */
+/**
+ * One scrolling surface for a page with a long list: only what is on screen exists. [header] comes first, then
+ * [rows], then [footer]. The frame around it is `Screen(scroll = false, contentPadding = PaddingValues(0.dp))`.
+ */
+@Composable
+internal fun LazyPage(
+    padding: PaddingValues,
+    gap: Dp,
+    header: @Composable ColumnScope.() -> Unit,
+    footer: (@Composable () -> Unit)? = null,
+    rows: LazyListScope.() -> Unit,
+) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        item(key = "header", contentType = "header") {
+            Column(Modifier.padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
+        }
+        rows()
+        item(key = "end", contentType = "end") {
+            Column(Modifier.padding(bottom = LocalPageEnd.current)) {
+                if (footer != null) Box(Modifier.padding(top = gap)) { footer() }
+            }
+        }
+    }
+}
+
+/** A [LazyPage] whose rows look like one white card. */
 @Composable
 internal fun <T> RecordList(
     rows: List<T>,
@@ -31,21 +55,15 @@ internal fun <T> RecordList(
     gap: Dp,
     header: @Composable ColumnScope.() -> Unit,
     empty: @Composable () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
     row: @Composable (T, Boolean) -> Unit,
-) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-        item(key = "header", contentType = "header") {
-            Column(Modifier.padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
+) = LazyPage(padding, gap, header, footer) {
+    if (rows.isEmpty()) item(key = "empty", contentType = "empty") { empty() }
+    itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
+        val top = if (index == 0) WySize.CardRadius else 0.dp
+        val bottom = if (index == rows.lastIndex) WySize.CardRadius else 0.dp
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Wy.Card)) {
+            row(value, index == rows.lastIndex)
         }
-        if (rows.isEmpty()) item(key = "empty", contentType = "empty") { empty() }
-        itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
-            val top = if (index == 0) WySize.CardRadius else 0.dp
-            val bottom = if (index == rows.lastIndex) WySize.CardRadius else 0.dp
-            val shape = RoundedCornerShape(top, top, bottom, bottom)
-            Box(Modifier.fillMaxWidth().clip(shape).background(Wy.Card)) {
-                row(value, index == rows.lastIndex)
-            }
-        }
-        item(key = "bar-space", contentType = "bar-space") { Spacer(Modifier.height(LocalBottomBarSpace.current)) }
     }
 }
