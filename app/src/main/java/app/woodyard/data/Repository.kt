@@ -95,8 +95,6 @@ data class StockInDraft(
 )
 
 data class TruckDraft(
-    /** The truck being changed; null sends a new one. */
-    val id: String? = null,
     val warehouseId: String,
     val number: String,
     val driver: String,
@@ -109,6 +107,8 @@ data class TruckDraft(
     val otherCosts: List<Cost>,
     val slipPhotos: List<String>,
     val date: LocalDate,
+    /** The truck being changed; null sends a new one. */
+    val id: String? = null,
 )
 
 data class PaymentDraft(
