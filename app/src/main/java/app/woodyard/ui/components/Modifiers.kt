@@ -14,6 +14,9 @@ import app.woodyard.ui.theme.WySize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -47,7 +50,16 @@ fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: C
  * Tap target with the design's press feedback: `a:active { transform: scale(.97) }`.
  * Like a CSS rule, the feedback is drawn over what is already there: it adds no component and redraws nothing else.
  */
-fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit) =
+object Diag { @Volatile var oldPress = false; @Volatile var oldText = false }
+
+private fun Modifier.oldPress(enabled: Boolean, onClick: () -> Unit) = composed {
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed = source.collectIsPressedAsState().value
+    val k = androidx.compose.animation.core.animateFloatAsState(if (pressed) 0.97f else 1f, tween(WyMotion.Press), label = "press").value
+    this.graphicsLayer { scaleX = k; scaleY = k }.clickable(source, indication = null, enabled = enabled, onClick = onClick)
+}
+
+fun Modifier.press(enabled: Boolean = true, onClick: () -> Unit) = if (Diag.oldPress) oldPress(enabled, onClick) else
     clickable(interactionSource = null, indication = PressFeedback, enabled = enabled, onClick = onClick)
 
 private data object PressFeedback : IndicationNodeFactory {

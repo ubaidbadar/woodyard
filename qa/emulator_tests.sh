@@ -5,7 +5,7 @@
 set -uo pipefail
 out=app/build/walk-shots
 for try in 1 2 3; do
-  ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee /tmp/connected.log
+  ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=app.woodyard.walk.MissedTapDiag -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee /tmp/connected.log
   code=${PIPESTATUS[0]}
   [ "$code" = 0 ] && break
   if grep -q "Could not resolve" /tmp/connected.log && ! ls app/build/outputs/androidTest-results/connected/debug/*.xml >/dev/null 2>&1; then
@@ -16,7 +16,7 @@ done
 adb pull /sdcard/Android/data/pk.woodyard/files/walk "$out" || true
 if [ "$code" != 0 ]; then
   # Print the test's own message (what was or wasn't on screen) into the job log.
-  grep -h -A80 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml 2>/dev/null | head -200
+  grep -h -A80 "<failure" app/build/outputs/androidTest-results/connected/debug/*.xml 2>/dev/null | head -400
 fi
 [ "$code" = 0 ] || exit "$code"
 

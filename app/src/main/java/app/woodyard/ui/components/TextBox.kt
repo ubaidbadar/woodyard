@@ -49,6 +49,14 @@ internal fun TextBox(
     secret: Boolean? = null,
     decoration: @Composable (text: @Composable () -> Unit) -> Unit,
 ) {
+    if (Diag.oldText) {
+        BasicTextField(
+            value, onChange, modifier, textStyle = textStyle, keyboardOptions = keyboard, singleLine = true, interactionSource = source ?: remember { MutableInteractionSource() },
+            visualTransformation = if (secret == true) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+            cursorBrush = SolidColor(Wy.Primary), decorationBox = decoration,
+        )
+        return
+    }
     val editor = remember { Editor(value) }
     // Runs right after drawing, on the same thread as typing, so an older value never lands over newer letters.
     SideEffect { editor.onChange = onChange; editor.show(value) }
