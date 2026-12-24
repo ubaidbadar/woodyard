@@ -1,12 +1,17 @@
 package app.woodyard.feature.money
 
+import app.woodyard.feature.common.PhotosField
+import app.woodyard.ui.components.requestAfterSheet
+import app.woodyard.ui.components.PickText
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.LabelRow
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -17,7 +22,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
@@ -37,8 +41,6 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.weOweMore
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.AddPhoto
-import app.woodyard.feature.common.PhotoStrip
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.common.balancePermission
 import app.woodyard.feature.people.QuickPersonForm
@@ -50,7 +52,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
@@ -66,7 +67,6 @@ import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
-import app.woodyard.ui.components.press
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
@@ -75,13 +75,11 @@ import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
-import kotlinx.coroutines.delay
 
 /** Bottom bar used by every money form: grey note on the left, Save on the right. */
 @Composable
@@ -173,7 +171,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 Spacer(Modifier.weight(1f))
                 AllOfIt(people)
             }
-            ReceiptPhotos()
+            PhotosField(register("photos"), "Receipt photo", "Add receipt photo")
         }
     }
 }
@@ -186,19 +184,12 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
     val field = register<String>("personId")
     var picked by remember { mutableIntStateOf(0) }
     LaunchedEffect(picked) {
-        if (picked == 0) return@LaunchedEffect
-        // The sheet lets go of the keyboard while it slides away.
-        delay(WyMotion.Sheet + 80L)
-        amountFocus.requestFocus()
+        if (picked > 0) amountFocus.requestAfterSheet()
     }
     val pick: (String) -> Unit = { field.value = it; picked++ }
     val chosen = people.firstOrNull { it.id == field.value }
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FieldLabel(
-                when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" },
-                Modifier.weight(1f),
-            )
+        LabelRow(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }) {
             Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
         }
         when {
@@ -213,9 +204,7 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
                 val likely = remember(people, kind) { people.likely(kind) }
                 if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
                     Card(onClick = open) { ListRow("Nobody added yet", subtitle = "Tap to add a person", last = true) }
-                } else Card {
-                    likely.forEachIndexed { i, p -> PersonLine(p, kind, i == likely.lastIndex, onClick = { pick(p.id) }) }
-                }
+                } else CardRows(likely, { it.id }) { p, last -> PersonLine(p, kind, last, onClick = { pick(p.id) }) }
             }
         }
     }
@@ -320,14 +309,8 @@ private fun Person.after(kind: PayKind, amount: Long): After {
 @Composable
 private fun FormScope.Method() {
     val method = register<PayMethod>("method")
-    Overlay(trigger = { tools ->
-        Row(
-            Modifier.height(44.dp).press(onClick = tools.show), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(method.value.label, style = ts(14, 600, Wy.Label))
-            WyIcon(WyIcons.ChevronDown, 14.dp, Wy.Muted)
-        }
-    }) { tools ->
+    // Its words, not its empty edge, line up with the amount above.
+    Overlay(trigger = { PickText(method.value.label, "Paid by", it.show, Modifier.offset(x = (-6).dp)) }) { tools ->
         ChoiceSheet("Paid by", PayMethod.entries.map { Choice(it, it.label) }, method.value, method.onChange, tools.hide)
     }
 }
@@ -340,18 +323,6 @@ private fun FormScope.AllOfIt(people: List<Person>) {
     val due = p.due(v.get("kind"))
     if (due <= 0 || due == v.number("amount").toLong() || !can(p.balancePermission)) return
     LinkText("${tr("All")} ${Fmt.rs(due)}", { setValue("amount", due.toString()) })
-}
-
-@Composable
-private fun FormScope.ReceiptPhotos() {
-    val photos = register<List<String>>("photos")
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FieldLabel("Receipt photo", Modifier.weight(1f))
-            AddPhoto({ photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, "Add receipt photo", show, iconSize = 20.dp) }
-        }
-        PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
-    }
 }
 
 /** The balance after this payment, live while typing, and the one button, which says what is missing. */

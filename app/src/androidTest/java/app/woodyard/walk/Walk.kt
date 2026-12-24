@@ -100,7 +100,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         var nodes = t.onAllNodes(hasText(text) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true) and hasClickAction())
         if (nodes.fetchSemanticsNodes().isEmpty()) nodes = t.onAllNodes(hasText(text, substring = true))
-        nodes.onLast().scroll().performClick(); t.waitForIdle()
+        nodes.onLast().scroll().still().performClick(); t.waitForIdle()
     }
 
     /** Taps a button that shows only an icon, by the name a screen reader says. */
@@ -108,7 +108,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }
         // The keyboard may cover it, as in tap().
         hideKeyboard()
-        t.onAllNodes(hasContentDescription(name)).onLast().scroll().performClick(); t.waitForIdle()
+        t.onAllNodes(hasContentDescription(name)).onLast().scroll().still().performClick(); t.waitForIdle()
     }
 
     /** Taps a tab and waits until it is the chosen one. A tap that the moving keyboard swallowed is made once more, as a person would. */
@@ -118,7 +118,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         fun tapTab() {
             see(tab)
             hideKeyboard()
-            t.onAllNodes(hasText(tab) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).onLast().scroll().performClick()
+            t.onAllNodes(hasText(tab) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).onLast().scroll().still().performClick()
             t.waitForIdle()
         }
         tapTab()
@@ -141,7 +141,11 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** City fields are pickers now: choose [name] from the list, or add it when it is not there yet. */
     fun pickCity(name: String) {
-        tap("Choose city"); searchCity(name)
+        tap("Choose city")
+        // A tap the moving keyboard swallowed is made once more, as in choose().
+        val open = { t.onAllNodes(hasText("Find a city", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        try { t.waitUntil(5000) { open() } } catch (_: Throwable) { tap("Choose city") }
+        searchCity(name)
     }
 
     /** In the open city sheet: types [name] and taps its row, which is a saved city or a well-known one that is added now. */
@@ -149,6 +153,8 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         see("Find a city")
         // The sheet is drawn last, so its box is the last text box on screen.
         t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(name); t.waitForIdle()
+        // The sheet moves with the keyboard: a tap aimed at a row meanwhile can land above the sheet, which closes it.
+        hideKeyboard()
         t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().performClick()
         // The sheet has closed and the box shows the city.
         gone("Choose city")
@@ -204,6 +210,23 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     fun typeAmount(value: String, last: Boolean = false) {
         val f = t.onAllNodes(hasSetTextAction())
         (if (last) f.onLast() else f.onFirst()).performTextReplacement(value); t.waitForIdle()
+    }
+
+    /**
+     * Waits until this stays in one place. Android calls the keyboard hidden as soon as it starts to leave, while the
+     * page and its bottom bar are still sliding: a tap aimed then lands where the button was, and nothing happens.
+     */
+    private fun SemanticsNodeInteraction.still(): SemanticsNodeInteraction {
+        var last = fetchSemanticsNode().boundsInRoot
+        var same = 0
+        repeat(50) {
+            Thread.sleep(40); t.waitForIdle()
+            val now = fetchSemanticsNode().boundsInRoot
+            same = if (now == last) same + 1 else 0
+            last = now
+            if (same == 3) return this
+        }
+        return this
     }
 
     private fun SemanticsNodeInteraction.scroll(): SemanticsNodeInteraction {

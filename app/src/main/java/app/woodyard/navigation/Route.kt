@@ -8,7 +8,6 @@ interface SheetRoute
 /** Every screen in the app. Screens with data take the id they show. */
 sealed interface Route {
     // Start and sign in
-    data object Intro : Route
     data object Login : Route
     data object CreateAccount : Route
     data object ForgotPassword : Route

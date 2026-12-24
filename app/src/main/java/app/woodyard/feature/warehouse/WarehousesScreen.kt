@@ -1,5 +1,10 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
+import app.woodyard.ui.components.EndFigure
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.lineAbove
 import kotlin.math.abs
 import java.net.URLEncoder
 import androidx.compose.ui.platform.UriHandler
@@ -20,9 +25,7 @@ import app.woodyard.app.money
 import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -108,26 +111,9 @@ fun WarehousesScreen() {
 /** White cards like "Cash in hand" on Home (rehan: no banner here). */
 @Composable
 private fun TotalCards(list: List<Warehouse>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        NoteCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), "munn", Fmt.count(list.size, "warehouse"), Modifier.weight(1f))
-        NoteCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { priceOf(it.stockKg, it.avgCostPerMunn) })), null, "all warehouses", Modifier.weight(1f))
-    }
-}
-
-/** Label, a big number (with a small unit), and a muted line under it. */
-@Composable
-private fun NoteCard(label: String, value: String, unit: String?, note: String, modifier: Modifier) {
-    Card(modifier, padding = WySize.PagePadding) {
-        Text(label, style = ts(13, 500, Wy.Label))
-        Text(
-            buildAnnotatedString {
-                append(value)
-                if (unit != null) withStyle(SpanStyle(fontSize = 14.sp, fontWeight = ts(14, 500).fontWeight)) { append(" $unit") }
-            },
-            Modifier.padding(top = 2.dp),
-            style = WyType.TabTitle,
-        )
-        Text(note, style = WyType.Muted)
+    EqualCards { half ->
+        StatCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), half, note = Fmt.count(list.size, "warehouse"), size = 22, unit = "munn")
+        StatCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { priceOf(it.stockKg, it.avgCostPerMunn) })), half, note = "all warehouses", size = 22)
     }
 }
 
@@ -245,8 +231,7 @@ private fun StockBanner(w: Warehouse) {
                 )
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .28f)))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.lineAbove(Color.White.copy(alpha = .28f), 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Stock value", Modifier.weight(1f).alignByBaseline(), style = ts(14, 600, Wy.OnBanner))
                 Text(
@@ -297,7 +282,7 @@ private fun Movements(warehouseId: String) {
     SectionHeader("Stock movements", note = "in munn")
     QueryView(useLive(warehouseId) { repo.movements(warehouseId) }) { list ->
         if (list.isEmpty()) EmptyState(WyIcons.History, "No movements yet", "Stock in, trucks and moves for this warehouse show here.")
-        else Card { list.forEachIndexed { i, e -> MovementRow(e, i == list.lastIndex) } }
+        else CardRows(list, { it.id }) { e, last -> MovementRow(e, last) }
     }
 }
 
@@ -327,13 +312,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) },
         leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, tone, 40.dp, 18.dp) },
         trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    Fmt.sign(plus) + Fmt.munn(abs(e.weightKg), unit = false),
-                    style = ts(14, 700, if (plus) Wy.MoneyIn else Wy.MoneyOut),
-                )
-                Text("munn", style = WyType.Muted)
-            }
+            EndFigure(Fmt.sign(plus) + Fmt.munn(abs(e.weightKg), unit = false), "munn", if (plus) Wy.MoneyIn else Wy.MoneyOut)
         },
     )
 }

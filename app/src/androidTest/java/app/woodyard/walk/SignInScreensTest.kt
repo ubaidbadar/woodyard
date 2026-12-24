@@ -37,10 +37,9 @@ class SignInScreensTest {
     }
 
     @Test fun mistakesAreShownAtTheirBoxAndAnEmailAccountCanBeMade() {
-        val (router, repo) = start(Route.Intro)
+        val (router, repo) = start(Route.Login)
         with(Ui(t, "sign-in")) {
-            see("Free to use. Set up takes a few minutes."); shot("welcome")
-            tap("I already have an account"); see("Welcome back"); shot("login")
+            see("Welcome back"); shot("login")
             tap("Log in"); see("Type a phone number like 0300 1234567, or an email."); see("Type your password."); shot("login-mistakes")
             type("Phone number", "0301 1111111"); type("Password", "secret123"); tap("Log in")
             see("No account with this phone or email."); shot("login-unknown")
@@ -78,7 +77,6 @@ class SignInScreensTest {
         val (router, _) = start(Route.Login)
         with(Ui(t, "sign-in-looks")) {
             tap("\u0627\u0631\u062F\u0648"); see("\u062F\u0648\u0628\u0627\u0631\u06C1 \u062E\u0648\u0634 \u0622\u0645\u062F\u06CC\u062F"); shot("login-urdu")
-            t.runOnIdle { router.reset(Route.Intro) }; shot("welcome-urdu")
             t.runOnIdle { router.push(Route.CreateAccount) }; shot("create-urdu")
             t.runOnIdle { AppLanguage.current = Language.English; AppTheme.mode = ThemeMode.Dark; router.reset(Route.Login) }
             see("Welcome back"); shot("login-dark")

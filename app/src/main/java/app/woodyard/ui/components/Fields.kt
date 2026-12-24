@@ -1,5 +1,9 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyMotion
+import kotlinx.coroutines.delay
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.InputTransformation
 import app.woodyard.app.tr
@@ -65,6 +69,12 @@ fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = 
     modifier, style = WyType.Label,
 )
 
+/** Puts the cursor in a box once the sheet that was open has slid away: a sheet lets go of the keyboard as it leaves. */
+suspend fun FocusRequester.requestAfterSheet() {
+    delay(WyMotion.Sheet + 80L)
+    requestFocus()
+}
+
 /** Red line under a field with an error. */
 @Composable
 fun FieldError(text: String) {
@@ -91,6 +101,15 @@ fun LabeledField(
             error != null -> FieldError(error)
             hint != null -> Text(hint, style = WyType.Caption)
         }
+    }
+}
+
+/** A label with something at the end of its line: a small round button, "Same as last time". */
+@Composable
+fun LabelRow(text: String, modifier: Modifier = Modifier, end: @Composable RowScope.() -> Unit) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        FieldLabel(text, Modifier.weight(1f))
+        end()
     }
 }
 
@@ -182,9 +201,9 @@ fun TextInput(
 
 /** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
 @Composable
-fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height) =
+fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height, placeholder: String? = null) =
     TextInput(
-        field.value, field.onChange, modifier, label, null, field.error, hint, height,
+        field.value, field.onChange, modifier, label, placeholder, field.error, hint, height,
         KeyboardType.Number, input = Rupees, output = Thousands, required = field.required,
         leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
     )

@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +56,7 @@ fun SyncProblemScreen() {
                         NoticeKind.Offline,
                     )
                     SectionHeader("Waiting entries", note = "Last sent 8:10 PM")
-                    Card { list.forEachIndexed { i, w -> WaitingRow(w, i == list.lastIndex) } }
+                    CardRows(list, { it.id }) { w, last -> WaitingRow(w, last) }
                 }
                 Card(padding = WySize.PagePadding, spacing = 6.dp) {
                     Text("What you can do", style = WyType.Section)

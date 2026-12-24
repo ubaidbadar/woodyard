@@ -1,16 +1,17 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.Rows
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
 import app.woodyard.feature.common.rememberPdfChoice
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -180,39 +181,28 @@ private fun LabourerPicker(labourers: List<Person>, chosen: List<String>, onChan
 
 @Composable
 private fun ReportBody(r: StockReport) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    EqualCards { half ->
         val cash = r.workshops.count { it.direct }
         val from = listOfNotNull(
             (r.workshops.size - cash).takeIf { it > 0 || cash == 0 }?.let { Fmt.count(it, "workshop") },
             cash.takeIf { it > 0 }?.let { Fmt.count(it, "cash seller") },
         ).joinToString(" and ")
-        Stat("Collected", Fmt.munn(r.kg), "from $from", Modifier.weight(1f).fillMaxHeight(), Wy.Primary700)
-        Stat(if (cash > 0) "Sawdust bills" else "Workshops charged", money(Permission.SeeMoneyTotals, Fmt.rs(r.bill)), "for this stock", Modifier.weight(1f).fillMaxHeight(), Wy.Text)
+        StatCard("Collected", Fmt.munn(r.kg), half, Wy.Primary700, note = "from $from", size = 22)
+        StatCard(if (cash > 0) "Sawdust bills" else "Workshops charged", money(Permission.SeeMoneyTotals, Fmt.rs(r.bill)), half, Wy.Text, note = "for this stock", size = 22)
     }
     if (r.workshops.isEmpty()) {
         EmptyState(WyIcons.StockIn, "No stock collected", "Nothing was collected in this period.")
         return
     }
     Text(if (r.workshops.any { it.direct }) "By seller" else "By workshop", style = WyType.BodyStrong)
-    r.workshops.forEach { WorkshopCard(it) }
+    Rows(r.workshops, { it.name }) { w, _ -> WorkshopCard(w) }
     Text("By labourer", style = WyType.BodyStrong)
-    Card {
-        r.labourers.forEachIndexed { i, l ->
-            ListRow(
-                l.name, last = i == r.labourers.lastIndex,
-                leading = { Avatar(Fmt.initials(l.name), Tones.Labour, 36.dp) },
-                trailing = { Text(Fmt.munn(l.kg), style = ts(15, 800, Wy.Primary700)) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: String, note: String, modifier: Modifier, color: Color) {
-    Card(modifier, padding = PaddingValues(16.dp)) {
-        Text(label, style = ts(13, 500, Wy.Label))
-        Text(value, Modifier.padding(top = 2.dp), style = ts(22, 800, color))
-        Text(note, style = WyType.Muted)
+    CardRows(r.labourers, { it.name }) { l, last ->
+        ListRow(
+            l.name, last = last,
+            leading = { Avatar(Fmt.initials(l.name), Tones.Labour, 36.dp) },
+            trailing = { Text(Fmt.munn(l.kg), style = ts(15, 800, Wy.Primary700)) },
+        )
     }
 }
 

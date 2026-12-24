@@ -120,9 +120,12 @@ data class Person(
         ratePerMunn?.let { priceOf(kg, it, kgPerMunn) } ?: dailyWage ?: 0
 }
 
-/** One change of a person's rate per munn, kept for good. [from] is null for the first rate, [to] when it was cleared. */
+/**
+ * One change of a person's rate per munn, kept for good. [from] is null for the first rate, [to] when it was cleared.
+ * [entryId] is the stock in it was changed on; null when it was changed on the person's form or in Usual rates.
+ */
 @Immutable
-data class RateChange(val id: String, val personId: String, val from: Long?, val to: Long?, val date: LocalDate, val by: String)
+data class RateChange(val id: String, val personId: String, val from: Long?, val to: Long?, val date: LocalDate, val by: String, val entryId: String? = null)
 
 /** 20 → "Rs 20 per munn", the way a [Person.rate] is stored. Null when nothing is typed. */
 fun ratePerMunnText(rate: String): String? = rate.ifBlank { null }?.let { "Rs $it per munn" }
@@ -435,7 +438,6 @@ data class City(
 ) {
     /** In the chosen language. */
     val name get() = names.shown()
-    val inUse get() = workshops + people + warehouses
 }
 
 /**

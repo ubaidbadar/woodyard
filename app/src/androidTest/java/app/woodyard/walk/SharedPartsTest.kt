@@ -1,0 +1,128 @@
+package app.woodyard.walk
+
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.Language
+import app.woodyard.navigation.BalanceTab
+import app.woodyard.navigation.Route
+import app.woodyard.navigation.Router
+import app.woodyard.app.Services
+import app.woodyard.app.WoodYardApp
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.sample.SampleRepository
+import app.woodyard.ui.components.Rows
+import app.woodyard.ui.components.lineBelow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The parts every screen shares, and the pages whose long lists only draw what is on screen. */
+@RunWith(AndroidJUnit4::class)
+class SharedPartsTest {
+    @get:Rule val t = createComposeRule()
+
+    @Before fun english() { AppLanguage.current = Language.English }
+
+    /** Taking one row away leaves the rows that stay as they are; only a row that becomes the last one is drawn again. */
+    @Test fun removingARowDoesNotRedrawTheOthers() {
+        var list by mutableStateOf(listOf("a", "b", "c", "d"))
+        val drawn = mutableListOf<String>()
+        t.setContent { Rows(list, { it }) { item, last -> Drawn(item, last) { drawn += it } } }
+        t.runOnIdle { assertEquals(listOf("a", "b", "c", "d"), drawn.sorted()); drawn.clear(); list = listOf("b", "c", "d") }
+        t.runOnIdle { assertEquals(emptyList<String>(), drawn); list = listOf("b", "c") }
+        t.runOnIdle { assertEquals(listOf("c"), drawn) }
+    }
+
+    /** A row like the app's own: a component, told what it shows. */
+    @Composable
+    private fun Drawn(item: String, last: Boolean, onDrawn: (String) -> Unit) {
+        val name = if (last) item.trim() else item
+        SideEffect { onDrawn(name) }
+    }
+
+    /** The drawn line takes the same room as the box it replaced. */
+    @Test fun aLineTakesOneDp() {
+        t.setContent { Box(Modifier.testTag("row").fillMaxWidth().lineBelow().height(40.dp)) }
+        assertEquals(41f, t.onNodeWithTag("row").getUnclippedBoundsInRoot().height.value, 0.6f)
+    }
+
+    private fun open(route: (SampleRepository) -> Route, name: String): Ui {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        t.setContent { WoodYardApp(Services(repo, repo), router = Router(route(repo))) }
+        return Ui(t, name)
+    }
+
+    /** The last line can be scrolled clear of the bottom bar, whose round corners show the page behind it. */
+    private fun clearOfBar(text: String) {
+        t.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(text, substring = true))
+        t.waitForIdle()
+        val row = t.onAllNodes(hasText(text, substring = true)).onLast().getUnclippedBoundsInRoot()
+        val bar = t.onNodeWithTag("bottom-bar", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("'$text' ends at ${row.bottom}, the bar starts at ${bar.top}", row.bottom <= bar.top)
+    }
+
+    @Test fun aBuyersLedgerScrollsAndKeepsItsTabs() {
+        val ui = open({ repo -> Route.Ledger(runBlocking { repo.people().first() }.first { it.type == PersonType.Buyer && it.balance > 0 }.id) }, "buyer-ledger")
+        ui.see("They owe you"); ui.shot("top")
+        ui.choose("Trucks"); ui.gone("Opening balance")
+        ui.choose("Details"); ui.see("Phone"); ui.shot("details")
+        ui.choose("Ledger"); clearOfBar("Opening balance"); ui.shot("end")
+    }
+
+    @Test fun changeHistoryFiltersAndEndsWithItsNote() {
+        val ui = open({ Route.ChangeLog }, "change-history")
+        ui.see("Stock in \u00b7 Ali Workshop"); ui.shot("all")
+        ui.choose("Cancelled"); ui.gone("Stock in \u00b7 Ali Workshop"); ui.see("entered twice"); ui.see("Nothing is ever really deleted")
+        ui.shot("cancelled")
+    }
+
+    @Test fun slipsFilterInALazyPage() {
+        val ui = open({ Route.Slips }, "slips")
+        ui.see("Weighbridge slip"); ui.shot("all")
+        ui.choose("Receipts"); ui.shot("receipts")
+    }
+
+    @Test fun reportsWarehousesAndBalancesUseTheSameCards() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val router = Router(Route.Balances(BalanceTab.ToTake))
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "shared-cards")
+        ui.see("Still to take"); ui.shot("balances")
+        listOf(Route.Reports to "sawdust cost", Route.Warehouses to "All warehouses", Route.Workshops to "Bills this month", Route.StockReport to "Collected").forEach { (route, text) ->
+            t.runOnIdle { router.push(route) }
+            ui.see(text); ui.shot(text.lowercase().replace(' ', '-'))
+        }
+    }
+}

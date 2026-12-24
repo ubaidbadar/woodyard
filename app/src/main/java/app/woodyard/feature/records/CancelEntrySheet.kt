@@ -1,10 +1,8 @@
 package app.woodyard.feature.records
 
-import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.ChipField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -13,9 +11,7 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
-import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DangerButton
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.form.Form
@@ -31,7 +27,6 @@ private val reasons = listOf("Entered twice", "Wrong amount", "Wrong person", "O
  * "Cancel this entry?" Entries are never deleted: the entry stays as Cancelled and
  * stock and balances go back. Shown as a sheet over the screen it was opened from.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CancelEntrySheet(entryId: String) {
     val repo = useRepo()
@@ -49,13 +44,7 @@ fun CancelEntrySheet(entryId: String) {
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                val reason = register<String>("reason")
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-                    FieldLabel("Why are you cancelling?")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        reasons.forEach { r -> Chip(r, reason.value == r, { reason.value = r }) }
-                    }
-                }
+                ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
                 TextInput(register("note"), "Note (optional)")
                 error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

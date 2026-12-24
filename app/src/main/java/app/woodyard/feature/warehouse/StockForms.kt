@@ -1,15 +1,13 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.ChipField
 import kotlin.math.abs
 import app.woodyard.ui.form.Field
 import androidx.compose.runtime.key
 import app.woodyard.data.model.priceOf
-import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,8 +44,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SkeletonForm
-import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SaveBar
@@ -148,7 +144,6 @@ private fun FormScope.AfterMove(list: List<Warehouse>) {
 private val reasons = listOf("Dried", "Wet", "Waste", "Spoiled", "Theft", "Recount")
 
 /** After weighing: type what you counted, pick a reason. The change is kept in history. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StockCorrectionScreen(warehouseId: String?) {
     val repo = useRepo()
@@ -169,13 +164,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
             WarehouseField("warehouseId", "Warehouse", warehouses, warehouseId, prefix = "App says")
             WeightFields("You counted")
             Difference(warehouses)
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-                FieldLabel("Reason")
-                val reason = register<String>("reason")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    reasons.forEach { r -> Chip(r, reason.value == r, { reason.value = r }) }
-                }
-            }
+            ChipField(register<String>("reason"), "Reason", reasons.map { it to it })
             SlipPhotoButton(register("photos"), label = "Add photo of weighing")
         }
     }

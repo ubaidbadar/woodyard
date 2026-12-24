@@ -1,5 +1,12 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.RecordList
+import app.woodyard.ui.components.EqualCards
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.EndFigure
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.Box
 import kotlin.math.abs
 import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.data.model.Permission
@@ -13,22 +20,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
@@ -68,23 +69,44 @@ fun LedgerScreen(personId: String) {
     val person = useLive(personId) { repo.person(personId) }
     Screen(
         top = { PersonTopBar(person.data) },
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-        spacing = 16.dp,
+        contentPadding = PaddingValues(0.dp),
+        scroll = false,
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
         QueryView(person, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
+            Column(Modifier.padding(LedgerPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
         }) { p ->
-            if (p == null) return@QueryView EmptyState(WyIcons.Person, "Person not found", "They may have been removed.")
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                when (p.type) {
-                    PersonType.Workshop -> AdvanceCard(p, "Used in bills", note = "When the bills are more than the advance, it shows \"You owe ${p.name}\".")
-                    PersonType.Labourer -> LabourBalances(p)
-                    else -> OwesBanner(p)
-                }
-                LedgerTabs(p)
-            }
+            if (p == null) Box(Modifier.padding(LedgerPadding)) { EmptyState(WyIcons.Person, "Person not found", "They may have been removed.") }
+            else LedgerPage(p)
         }
+    }
+}
+
+private val LedgerPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
+
+/** The summary, the tabs, and the lines of the chosen tab. A ledger can be hundreds of lines, so only those on screen exist. */
+@Composable
+private fun LedgerPage(p: Person) {
+    val repo = useRepo()
+    var tab by rememberSaveable { mutableStateOf(LedgerTab.Ledger) }
+    val ledger = useLive(p.id) { repo.ledger(p.id) }
+    val lines = remember(ledger.data, tab, p.type) { ledger.data.orEmpty().filter { tab.shows(it, p.type) } }
+    RecordList(
+        lines, { it.id }, LedgerPadding, 16.dp,
+        header = {
+            when (p.type) {
+                PersonType.Workshop -> AdvanceCard(p, "Used in bills", note = "When the bills are more than the advance, it shows \"You owe ${p.name}\".")
+                PersonType.Labourer -> LabourBalances(p)
+                else -> OwesBanner(p)
+            }
+            SegmentedTabs(LedgerTab.entries.map { it to it.label(p.type) }, tab, { tab = it })
+        },
+        empty = {
+            if (tab == LedgerTab.Details) Details(p)
+            else QueryView(ledger) { EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.") }
+        },
+    ) { line, last ->
+        if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last) else LineRow(line, p.type, last)
     }
 }
 
@@ -111,9 +133,9 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
         val share = if (p.advanceGiven > 0) (left.toFloat() / p.advanceGiven).coerceIn(0f, 1f) else 0f
         ProgressTrack(share)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Advance given", Fmt.rs(p.advanceGiven), Wy.Text, Modifier.weight(1f))
-            Figure(usedLabel, Fmt.rs(p.advanceUsed), Wy.Text, Modifier.weight(1f))
-            Figure("Left", Fmt.rs(left), if (left >= 0) Wy.Primary700 else Wy.MoneyOut, Modifier.weight(1f))
+            Figure("Advance given", Fmt.rs(p.advanceGiven), Modifier.weight(1f))
+            Figure(usedLabel, Fmt.rs(p.advanceUsed), Modifier.weight(1f))
+            Figure("Left", Fmt.rs(left), Modifier.weight(1f), color = if (left >= 0) Wy.Primary700 else Wy.MoneyOut)
         }
         if (note != null) Text(note, style = WyType.Muted)
     }
@@ -123,16 +145,14 @@ private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
 @Composable
 private fun LabourBalances(p: Person) {
     val visible = can(Permission.SeeAdvance)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    EqualCards { half ->
         LabourBalanceCard(
             "Wages to pay him", p.wagesDue, Wy.MoneyOut,
-            "Paid", p.wagesSettled, p.wagesEarned, visible,
-            Modifier.weight(1f).fillMaxHeight(),
+            "Paid", p.wagesSettled, p.wagesEarned, visible, half,
         )
         LabourBalanceCard(
             "Advance left", p.advanceLeft, Wy.Primary700,
-            "Cut", p.advanceUsed, p.advanceGiven, visible,
-            Modifier.weight(1f).fillMaxHeight(),
+            "Cut", p.advanceUsed, p.advanceGiven, visible, half,
         )
     }
 }
@@ -152,46 +172,25 @@ private fun LabourBalanceCard(
     }
 }
 
-@Composable
-private fun Figure(label: String, value: String, color: Color, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = WyType.Muted)
-        Text(value, style = ts(14, 700, color))
-    }
-}
-
+/** Ledger | Trucks/Stock/Jobs | Photos | Details. */
 private enum class LedgerTab { Ledger, Second, Photos, Details }
 
-/** Ledger | Trucks/Stock/Jobs | Photos | Details. The tab lives here, not in the screen. */
-@Composable
-private fun LedgerTabs(p: Person) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    val second = when (p.type) {
-        PersonType.Buyer, PersonType.TruckOwner -> "Trucks"
-        PersonType.Workshop -> "Stock"
-        else -> "Jobs"
-    }
-    val labels = listOf("Ledger", second, "Photos", "Details")
-    SegmentedTabs(labels.indices.map { it to labels[it] }, tab, { tab = it })
-    when (LedgerTab.entries[tab]) {
-        LedgerTab.Ledger -> LedgerLines(p, null)
-        LedgerTab.Second -> LedgerLines(p, if (second == "Trucks") "Truck" else if (second == "Stock") "Stock in" else "Wages earned")
-        LedgerTab.Photos -> LedgerLines(p, null, photosOnly = true)
-        LedgerTab.Details -> Details(p)
-    }
+private fun LedgerTab.label(type: PersonType) = when {
+    this != LedgerTab.Second -> name
+    type == PersonType.Buyer || type == PersonType.TruckOwner -> "Trucks"
+    type == PersonType.Workshop -> "Stock"
+    else -> "Jobs"
 }
 
-@Composable
-private fun LedgerLines(p: Person, startsWith: String?, photosOnly: Boolean = false) {
-    val repo = useRepo()
-    QueryView(useLive(p.id) { repo.ledger(p.id) }) { all ->
-        val lines = all.filter { (startsWith == null || if (startsWith == "Wages earned") it.isWagesEarned() else it.title.startsWith(startsWith)) && (!photosOnly || it.hasSlip) }
-        if (lines.isEmpty()) EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.")
-        else Card { lines.forEachIndexed { i, l ->
-            if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(l, p, i == lines.lastIndex)
-            else LineRow(l, p.type, i == lines.lastIndex)
-        } }
+private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
+    LedgerTab.Ledger -> true
+    LedgerTab.Second -> when (label(type)) {
+        "Trucks" -> line.title.startsWith("Truck")
+        "Stock" -> line.title.startsWith("Stock in")
+        else -> line.isWagesEarned()
     }
+    LedgerTab.Photos -> line.hasSlip
+    LedgerTab.Details -> false
 }
 
 @Composable
@@ -212,10 +211,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
         trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(amount, style = ts(14, 700, color))
-                Text("${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", style = WyType.Muted, textAlign = TextAlign.End)
-            }
+            EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
         },
     )
 }

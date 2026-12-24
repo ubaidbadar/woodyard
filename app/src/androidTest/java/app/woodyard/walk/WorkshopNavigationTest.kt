@@ -129,6 +129,26 @@ class WorkshopNavigationTest {
         t.runOnIdle { assertEquals(Route.StockCorrection(warehouse.id), router.current) }
     }
 
+    /** The rate is optional: it can be left out, and taken away again. */
+    @Test fun aWorkshopIsSavedWithoutARate() {
+        val repo = SampleRepository()
+        runBlocking {
+            repo.login("0300 1234567", "secret123", true)
+            repo.openBusiness(repo.businesses().first().first().id)
+        }
+        val router = Router(Route.Home)
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val ui = Ui(t, "workshop-rate")
+        t.runOnIdle { router.push(Route.WorkshopForm("hamid")) }
+        ui.see("Edit workshop")
+        ui.type("Usual rate per munn", "")
+        ui.shot("empty")
+        ui.tap("Save")
+        ui.gone("Edit workshop")
+        assertEquals(null, runBlocking { repo.person("hamid").first() }!!.ratePerMunn)
+        assertEquals(listOf(340L to null), runBlocking { repo.rateHistory("hamid").first() }.map { it.from to it.to })
+    }
+
     @Test fun labourerShowsSeparateBalancesAndSharedActions() {
         val repo = SampleRepository()
         runBlocking {

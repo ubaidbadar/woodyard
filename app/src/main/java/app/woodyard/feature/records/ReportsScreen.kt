@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -9,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -87,13 +88,13 @@ private fun MonthSummary(month: YearMonth) {
         }) { r ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ProfitBanner(r)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Total("Bought", Fmt.munn(r.boughtKg), Fmt.rs(r.bought), Modifier.weight(1f))
-                    Total("Sold", Fmt.munn(r.soldKg), Fmt.rs(r.sales), Modifier.weight(1f))
+                EqualCards { half ->
+                    StatCard("Bought", Fmt.munn(r.boughtKg), half, note = Fmt.rs(r.bought), size = 16)
+                    StatCard("Sold", Fmt.munn(r.soldKg), half, note = Fmt.rs(r.sales), size = 16)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Total("Expenses", Fmt.rs(r.expenses), r.costsByType.take(3).joinToString(", ") { it.first.lowercase() }, Modifier.weight(1f))
-                    Total("Wages", Fmt.rs(r.wages), Fmt.count(r.labourers, "labourer"), Modifier.weight(1f))
+                EqualCards { half ->
+                    StatCard("Expenses", Fmt.rs(r.expenses), half, note = r.costsByType.take(3).joinToString(", ") { it.first.lowercase() }, size = 16)
+                    StatCard("Wages", Fmt.rs(r.wages), half, note = Fmt.count(r.labourers, "labourer"), size = 16)
                 }
             }
         }
@@ -118,15 +119,6 @@ private fun ProfitBanner(r: MonthReport) {
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Total(label: String, value: String, line: String, modifier: Modifier) {
-    Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(label, style = WyType.Muted)
-        Text(value, style = ts(16, 800))
-        Text(line, style = WyType.Muted, maxLines = 1)
     }
 }
 

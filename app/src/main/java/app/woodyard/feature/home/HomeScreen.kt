@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.EqualCards
 import androidx.compose.ui.text.style.TextOverflow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
@@ -265,13 +266,13 @@ private fun MoneyCards(summary: State<Query<HomeSummary>>) {
     val router = LocalRouter.current
     QueryView(summary.value, loading = { SkeletonStats(4) }) { s ->
         Column(verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-                StatCard(tr("Cash in hand"), money(Permission.SeeMoneyTotals, Fmt.rsMinus(s.cashInHand)), Modifier.weight(1f), if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
-                StatCard(tr("Advance given"), money(Permission.SeeAdvance, Fmt.rs(s.advanceGiven)), Modifier.weight(1f), Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
+            EqualCards { half ->
+                StatCard(tr("Cash in hand"), money(Permission.SeeMoneyTotals, Fmt.rsMinus(s.cashInHand)), half, if (s.cashInHand < 0) Wy.MoneyOut else Wy.Text) { router.push(Route.DayBook) }
+                StatCard(tr("Advance given"), money(Permission.SeeAdvance, Fmt.rs(s.advanceGiven)), half, Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-                StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), Modifier.weight(1f), Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
-                StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), Modifier.weight(1f), Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
+            EqualCards { half ->
+                StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), half, Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
+                StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), half, Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
             }
         }
     }

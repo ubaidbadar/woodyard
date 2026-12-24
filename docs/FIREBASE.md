@@ -36,7 +36,7 @@ They are tested on the Firestore emulator by the "Database rules" workflow (`qa/
   AddStockIn, SendTrucks, AddMoney, AddExpenses, EditPeople, AddCities, EditOld, MoveStock, Export.
   Assistant preset = AddStockIn, SendTrucks, AddMoney, AddExpenses. Manager preset = all but ManageStaff.
 - `businesses/{bid}/workshops|people/{id}/rates/{auto}`: every change of the person's `rate`: `from`, `to` (Rs per munn,
-  null for none), `day`, `by`, `createdAt`. Written in the same batch as the change (person form, Usual rates, Stock in).
+  null for none), `day`, `by`, `entryId` (the stock in it was changed on, else null), `createdAt`. Written in the same batch as the change (person form, Usual rates, Stock in).
 - `businesses/{bid}/cities/{id}`: `name`, `nameLower`, `hidden`. People, workshops and warehouses
   keep the city name; renaming a city updates them in one batch.
 

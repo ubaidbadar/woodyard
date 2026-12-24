@@ -60,7 +60,7 @@ fun DateField(
 @Composable
 fun TopBarDate(field: Field<LocalDate>) {
     val day = field.value
-    Overlay(trigger = { TopBarPick(if (day.year == LocalDate.now().year) Fmt.dayMonth(day) else Fmt.date(day), "Date", it.show) }) { tools ->
+    Overlay(trigger = { PickText(if (day.year == LocalDate.now().year) Fmt.dayMonth(day) else Fmt.date(day), "Date", it.show) }) { tools ->
         DateSheet(day, field.onChange, tools.hide)
     }
 }
@@ -113,12 +113,11 @@ private const val WEEKS = 6
 private fun MonthDays(month: YearMonth, selected: LocalDate, today: LocalDate, onPick: (LocalDate) -> Unit) {
     val lead = month.atDay(1).dayOfWeek.value - 1
     Column {
-        Row(Modifier.heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.lineBelow(Wy.Line).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
             listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su").forEach {
                 Text(it, Modifier.weight(1f), style = ts(13, 600, Wy.Muted), textAlign = TextAlign.Center, maxLines = 1)
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.Line))
         Column(Modifier.padding(top = 8.dp)) {
             repeat(WEEKS) { week ->
                 Row {

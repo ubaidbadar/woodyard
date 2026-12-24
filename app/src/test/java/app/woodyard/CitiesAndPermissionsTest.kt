@@ -32,7 +32,7 @@ class CitiesAndPermissionsTest {
         val lahore = list.first { it.name == "Lahore" }
         assertEquals(Triple(1, 1, 1), Triple(lahore.workshops, lahore.people, lahore.warehouses))
         assertEquals(1, list.first { it.name == "Faisalabad" }.workshops)
-        assertEquals(0, list.first { it.name == "Multan" }.inUse)
+        assertEquals(0, list.first { it.name == "Multan" }.run { workshops + people + warehouses })
     }
 
     @Test(expected = UserError::class) fun sameCityTwiceIsRefused() {

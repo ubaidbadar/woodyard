@@ -1,5 +1,8 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.lineBelow
+import app.woodyard.ui.components.RecordList
+import androidx.compose.runtime.remember
 import app.woodyard.ui.icons.WyIconPath
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -176,17 +179,20 @@ private fun fileName(business: String?) = (business ?: "WoodYard").replace(Regex
 fun ChangeLogScreen() {
     val repo = useRepo()
     var kind by rememberSaveable { mutableStateOf<ChangeKind?>(null) }
-    Screen(top = { TopBar("Change history") }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
-        ScrollRow {
-            Chip("All", kind == null, { kind = null })
-            ChangeKind.entries.forEach { k -> Chip(k.label, kind == k, { kind = k }) }
-        }
-        QueryView(useLive { repo.changes() }) { all ->
-            val list = all.filter { kind == null || it.kind == kind }
-            if (list.isEmpty()) EmptyState(WyIcons.History, "Nothing here", "Edits and cancelled entries show here.")
-            else Card { list.forEachIndexed { i, c -> ChangeItem(c, i == list.lastIndex) } }
-        }
-        InfoBox(WyIcons.History, "Nothing is ever really deleted. Cancelled entries stay here with a reason, and balances update automatically.")
+    val changes = useLive { repo.changes() }
+    val list = remember(changes.data, kind) { changes.data.orEmpty().filter { kind == null || it.kind == kind } }
+    Screen(top = { TopBar("Change history") }, contentPadding = PaddingValues(0.dp), scroll = false) {
+        RecordList(
+            list, { it.id }, PaddingValues(16.dp), 16.dp,
+            header = {
+                ScrollRow {
+                    Chip("All", kind == null, { kind = null })
+                    ChangeKind.entries.forEach { k -> Chip(k.label, kind == k, { kind = k }) }
+                }
+            },
+            empty = { QueryView(changes) { EmptyState(WyIcons.History, "Nothing here", "Edits and cancelled entries show here.") } },
+            footer = { InfoBox(WyIcons.History, "Nothing is ever really deleted. Cancelled entries stay here with a reason, and balances update automatically.") },
+        ) { change, last -> ChangeItem(change, last) }
     }
 }
 
@@ -198,27 +204,24 @@ private val ChangeKind.tone get() = when (this) {
 
 @Composable
 private fun ChangeItem(c: Change, last: Boolean) {
-    Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(c.what, Modifier.weight(1f), style = WyType.Body)
-                Tag(c.kind.label, c.kind.tone, size = 13)
-            }
-            Text("${c.who} · ${c.time}", style = WyType.Muted)
-            if (c.from != null && c.to != null) Row(
-                Modifier.padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    c.from, Modifier.background(Tones.Danger.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp),
-                    style = ts(13, 400, Tones.Danger.fg).copy(textDecoration = TextDecoration.LineThrough),
-                )
-                WyIcon(WyIcons.ChevronRight, 14.dp, Wy.Icon)
-                Text(c.to, Modifier.background(Tones.Success.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13, 600, Tones.Success.fg))
-            }
-            if (c.reason != null) Text("Reason: ${c.reason}", Modifier.padding(top = 4.dp), style = WyType.Muted)
+    Column(Modifier.fillMaxWidth().lineBelow(shown = !last).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(c.what, Modifier.weight(1f), style = WyType.Body)
+            Tag(c.kind.label, c.kind.tone, size = 13)
         }
-        if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.LineSoft))
+        Text("${c.who} · ${c.time}", style = WyType.Muted)
+        if (c.from != null && c.to != null) Row(
+            Modifier.padding(top = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                c.from, Modifier.background(Tones.Danger.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp),
+                style = ts(13, 400, Tones.Danger.fg).copy(textDecoration = TextDecoration.LineThrough),
+            )
+            WyIcon(WyIcons.ChevronRight, 14.dp, Wy.Icon)
+            Text(c.to, Modifier.background(Tones.Success.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13, 600, Tones.Success.fg))
+        }
+        if (c.reason != null) Text("Reason: ${c.reason}", Modifier.padding(top = 4.dp), style = WyType.Muted)
     }
 }

@@ -1,5 +1,12 @@
 package app.woodyard.ui.components
 
+import app.woodyard.app.tr
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.runtime.key
 import app.woodyard.data.Query
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shape
@@ -17,7 +24,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -180,28 +186,66 @@ fun ListRow(
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
-                .padding(padding),
-            horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leading?.invoke()
-            Column(Modifier.weight(1f)) {
-                if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-                else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-                    badge()
-                }
-                if (subtitleContent != null) subtitleContent()
-                else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .lineBelow(divider, shown = !last)
+            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+            .padding(padding),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+            else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                badge()
             }
-            trailing?.invoke(this)
+            if (subtitleContent != null) subtitleContent()
+            else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted)
         }
-        if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(divider))
+        trailing?.invoke(this)
+    }
+}
+
+/**
+ * One [row] per item, told when it is the last (no line under it). [id] ties a row to its item, so adding or
+ * removing one leaves the other rows alone. For lists that can get long there is [RecordList].
+ */
+@Composable
+fun <T> Rows(items: List<T>, id: (T) -> Any, row: @Composable (item: T, last: Boolean) -> Unit) =
+    items.forEachIndexed { i, item -> key(id(item)) { row(item, i == items.lastIndex) } }
+
+/** [Rows] in one white card. */
+@Composable
+fun <T> CardRows(items: List<T>, id: (T) -> Any, modifier: Modifier = Modifier, row: @Composable (item: T, last: Boolean) -> Unit) =
+    Card(modifier) { Rows(items, id, row) }
+
+/** A small label over a white card: a part of a settings page, one kind of search result. */
+@Composable
+fun CardGroup(title: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+        FieldLabel(title, Modifier.padding(start = 4.dp))
+        Card { content() }
+    }
+}
+
+/** The figure at the end of a row with its grey line under it: "+ Rs 80,000 / Left Rs 37,737". */
+@Composable
+fun EndFigure(value: String, note: String?, color: Color, style: TextStyle = ts(14, 700)) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(value, style = style.copy(color = color))
+        if (note != null) Text(note, style = WyType.Muted, textAlign = TextAlign.End)
+    }
+}
+
+/** A grey label over its figure: one column of a summary. */
+@Composable
+fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: TextStyle = ts(14, 700), color: Color = Wy.Text) {
+    Column(modifier) {
+        Text(label, style = WyType.Muted)
+        Text(value, style = style.copy(color = color), maxLines = 1)
     }
 }
 
@@ -233,14 +277,35 @@ fun BannerCard(
     )
 }
 
-/** Small white number card ("Cash in hand Rs 184,500"). */
+/** Small white number card ("Cash in hand Rs 184,500"), with a grey [note] under the number when it needs one. */
 @Composable
-fun StatCard(label: String, value: String, modifier: Modifier = Modifier, color: Color = Wy.Text, onClick: (() -> Unit)? = null) {
+fun StatCard(
+    label: String, value: String, modifier: Modifier = Modifier, color: Color = Wy.Text, note: String? = null,
+    /** Size of the number, and the small word after it ("munn"). */
+    size: Int = 20, unit: String? = null, onClick: (() -> Unit)? = null,
+) {
     Card(modifier, onClick, WySize.PagePadding) {
         Text(label, style = ts(13, 500, Wy.Muted))
-        Text(value, Modifier.padding(top = 4.dp), style = ts(20, 800, color, letterSpacing = (-0.01).em))
+        val number = Modifier.padding(top = if (note == null) 4.dp else 2.dp)
+        val style = ts(size, 800, color, letterSpacing = (-0.01).em)
+        if (unit == null) Text(value, number, style = style)
+        else Text(
+            buildAnnotatedString {
+                append(value)
+                withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) { append(" ${tr(unit)}") }
+            },
+            number, style = style,
+        )
+        if (note != null) Text(note, style = WyType.Muted)
     }
 }
+
+/** Cards side by side, all as wide and as tall as each other: pass `it` to each as its modifier. */
+@Composable
+fun EqualCards(content: @Composable (Modifier) -> Unit) =
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+        content(Modifier.weight(1f).fillMaxHeight())
+    }
 
 /** "Explain, then offer the next step." */
 @Composable
@@ -322,9 +387,9 @@ fun ProgressTrack(
 @Composable
 fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
     Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+        val gap = WySize.SectionGap * 2
+        Row(Modifier.fillMaxWidth().linesBetween(items.size, gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items.forEachIndexed { index, (label, value) ->
-                if (index > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(Wy.LineSoft))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, style = WyType.Muted)
                     Text(value, style = ts(15, 800, colors.getOrElse(index) { Wy.Text }))
