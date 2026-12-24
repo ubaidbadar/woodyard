@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.form.FormSaveBar
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import app.woodyard.data.Query
@@ -8,14 +9,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.State
 import app.woodyard.feature.common.PhotoField
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.form.FormScope
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.platform.PhotoKind
 import androidx.compose.foundation.layout.PaddingValues
 import kotlinx.coroutines.delay
@@ -244,9 +243,4 @@ fun SetUpBusinessScreen(canGoBack: Boolean, home: State<Query<HomeSummary>>?) {
 
 /** The bottom of every setup step: what went wrong, above the one button. */
 @Composable
-internal fun FormScope.SetupBar(button: @Composable (Modifier) -> Unit) {
-    Column {
-        FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-        SaveBar { button(Modifier.weight(1f)) }
-    }
-}
+internal fun FormScope.SetupBar(button: @Composable (Modifier) -> Unit) = FormSaveBar { button(Modifier.weight(1f)) }
