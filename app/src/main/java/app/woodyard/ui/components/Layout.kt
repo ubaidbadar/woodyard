@@ -5,7 +5,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,33 +24,89 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.navigation.LocalRouter
+import app.woodyard.app.tr
+import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 
-/** Draws a 1 px line on top, like CSS `border-top`. */
-fun Modifier.topBorder(color: Color = Wy.BarBorder) = drawBehind {
-    drawLine(color, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx())
+private val BarShape = RoundedCornerShape(topStart = WySize.SheetRadius, topEnd = WySize.SheetRadius)
+
+/** The one look of every bottom bar: white, round at the top like a sheet, with a soft shadow above it. */
+private fun Modifier.bottomBar() = this
+    .fillMaxWidth()
+    .boxShadow(BarShape, (-2).dp, 12.dp, Wy.BarShadow)
+    .clip(BarShape)
+    .background(Wy.Card)
+    // The page scrolls behind the round corners: a tap on the bar must not reach what is under it.
+    .pointerInput(Unit) {}
+    .navigationBarsPadding()
+
+/** Lets the bar cover the last [WySize.BarOverlap] of the page, so the page shows in its round corners. */
+private fun Modifier.overPage() = layout { measurable, constraints ->
+    val bar = measurable.measure(constraints)
+    val up = minOf(WySize.BarOverlap.roundToPx(), bar.height)
+    layout(bar.width, bar.height - up) { bar.place(0, -up) }
+}
+
+/** A box that takes the cursor scrolls to above the part the bar covers, not under it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun aboveBar(): BringIntoViewSpec {
+    val covered = with(LocalDensity.current) { WySize.BarOverlap.toPx() }
+    return remember(covered) {
+        object : BringIntoViewSpec {
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) =
+                super.calculateScrollDistance(offset, size, containerSize - covered)
+        }
+    }
+}
+
+/**
+ * A choice in the top bar that is usually right already (the day, the warehouse): plain text with a small arrow.
+ * [name] is what a screen reader says before it.
+ */
+@Composable
+fun TopBarPick(text: String, name: String, onClick: () -> Unit) {
+    val spoken = "${tr(name)}, ${tr(text)}"
+    Row(
+        Modifier.height(44.dp).clip(rounded(12)).press(onClick = onClick)
+            .semantics { role = Role.Button; contentDescription = spoken }.padding(horizontal = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, Modifier.widthIn(max = 120.dp), style = ts(14, 600, Wy.Label), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WyIcon(WyIcons.ChevronDown, 14.dp, Wy.Muted)
+    }
 }
 
 /**
@@ -85,7 +144,7 @@ fun TopBar(
     }
 }
 
-/** White bar fixed at the bottom with the one main action (`Saved with date and time · Save`). */
+/** White bar fixed at the bottom, round at the top, with the one main action (`Saved with date and time · Save`). */
 @Composable
 fun SaveBar(
     modifier: Modifier = Modifier,
@@ -93,42 +152,34 @@ fun SaveBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier
-            .fillMaxWidth()
-            .background(Wy.Card)
-            .topBorder()
-            .navigationBarsPadding()
-            .padding(padding),
+        modifier.bottomBar().padding(padding),
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
 
-/** Same white bottom bar, but stacking full-width buttons (sign-in screens). */
+/** Same bottom bar, but stacking full-width buttons (sign-in screens). */
 @Composable
 fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier
-            .fillMaxWidth()
-            .background(Wy.Card)
-            .topBorder()
-            .navigationBarsPadding()
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+        modifier.bottomBar().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(WySize.FieldGap),
         content = content,
     )
 }
 
 /**
- * Sub screen frame: grey page, [top] bar, scrolling body with 16 px sides, and a [bottom] bar.
+ * Sub screen frame: grey page, [top] bar, scrolling body with 16 px sides, and a [bottom] bar
+ * that the page scrolls behind.
  * Each screen passes only its own parts.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Screen(
     modifier: Modifier = Modifier,
     top: @Composable () -> Unit = {},
-    bottom: @Composable () -> Unit = {},
+    bottom: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = WySize.PagePadding,
     spacing: Dp = 14.dp,
     scroll: Boolean = true,
@@ -137,7 +188,7 @@ fun Screen(
 ) {
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
         top()
-        Column(
+        CompositionLocalProvider(LocalBringIntoViewSpec provides if (bottom != null) aboveBar() else LocalBringIntoViewSpec.current) { Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
@@ -145,11 +196,11 @@ fun Screen(
                 .then(if (scroll) key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
                 .padding(contentPadding)
                 // Lists that scroll themselves (scroll = false) add this in RecordList.
-                .padding(bottom = if (scroll) LocalBottomBarSpace.current else 0.dp),
+                .padding(bottom = (if (scroll) LocalBottomBarSpace.current else 0.dp) + (if (bottom != null) WySize.BarOverlap else 0.dp)),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content,
-        )
-        bottom()
+        ) }
+        if (bottom != null) Box(Modifier.overPage().testTag("bottom-bar")) { bottom() }
     }
 }
 

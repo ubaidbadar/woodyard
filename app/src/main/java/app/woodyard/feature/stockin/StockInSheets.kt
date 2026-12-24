@@ -71,7 +71,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 }
             },
             onSubmit = {
-                // The usual rate stays blank in the row, so it is not kept as a change.
+                // The usual rate stays blank in the row; any other becomes the usual rate when the stock in is saved.
                 val rate = data.string("rate").takeUnless { it.toLongOrNull() == usual }.orEmpty()
                 onDone(RateAndPayment(rate, data.pay, data.string("part"), data.string("seller"), data.string("phone")))
                 onClose()
@@ -81,7 +81,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 Text(name, style = WyType.Section)
                 MoneyInput(
                     register("rate"), "Rate per munn",
-                    hint = if (usual != null) "${tr("Usual rate")} ${Fmt.rs(usual)}. ${tr("This changes only this stock in.")}" else null,
+                    hint = if (usual != null) "${tr("Usual rate")} ${Fmt.rs(usual)}. ${tr("A new rate is kept for next time.")}" else null,
                 )
                 PaymentFields(direct, workshop?.advanceLeft ?: 0)
                 BillAfter(purchase.kg, direct, workshop)
@@ -139,10 +139,13 @@ private fun FormScope.BillAfter(kg: Double, direct: Boolean, workshop: Person?) 
 
 /** How the total is made up. Opens from the total in the bottom bar. */
 @Composable
-internal fun TotalSheet(total: RunTotal, onClose: () -> Unit) {
+internal fun TotalSheet(total: RunTotal, people: List<Person>, onClose: () -> Unit) {
     Sheet("Total cost", onClose) {
         Line("Total weight", "${Fmt.kg(total.kg)} = ${Fmt.munnAndKg(total.kg)}")
-        MoneyLine("Sawdust bills", total.bills)
+        total.purchases.forEach { p ->
+            val name = people.firstOrNull { it.id == p.workshopId }?.name ?: p.seller?.ifBlank { null } ?: "Bought with cash"
+            Line(name, Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
+        }
         val cashNow = total.purchases.sumOf { it.cashPaid }
         if (cashNow > 0) MoneyLine("Paid in cash now", cashNow)
         val later = total.purchases.filter { it.isDirect }.sumOf { it.onAccount }
@@ -162,9 +165,12 @@ internal fun TotalSheet(total: RunTotal, onClose: () -> Unit) {
 private fun MoneyLine(label: String, amount: Long) = Line(label, Fmt.rs(amount))
 
 @Composable
-private fun Line(label: String, value: String) {
+private fun Line(label: String, value: String, under: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
+        Column(Modifier.weight(1f)) {
+            Text(label, style = WyType.BodyRegular)
+            if (under != null) Text(under, style = WyType.Muted)
+        }
         Text(value, style = WyType.BodyStrong)
     }
 }

@@ -1,5 +1,7 @@
 package app.woodyard
 
+import app.woodyard.data.Postings
+import app.woodyard.data.StockInDraft
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.lastLabourers
 import app.woodyard.data.model.Person
@@ -37,6 +39,14 @@ class StockInFormTest {
         assertEquals("100 munn", Fmt.munnAndKg(4_000.0))
         assertEquals("0.75 munn", Fmt.munnAndKg(30.0))
         assertEquals("4,015 kg", Fmt.kg(4_015.0))
+    }
+
+    @Test fun aChangedRateIsKept() {
+        val people = listOf(workshop("a").copy(rate = "Rs 350 per munn"), workshop("b").copy(rate = "Rs 340 per munn"), workshop("c")).associateBy { it.id }
+        val draft = StockInDraft("w", day, emptyList(), listOf(
+            Pickup("1", "a", 400.0, 400), Pickup("2", "b", 400.0, 340), Pickup("3", "c", 400.0, 300), Pickup("4", "", 40.0, 500, seller = "", paidCash = true),
+        ), emptyList(), emptyList(), "")
+        assertEquals(mapOf("a" to 400L, "c" to 300L), Postings.newRates(draft, people))
     }
 
     @Test fun startsLikeTheLastStockIn() {

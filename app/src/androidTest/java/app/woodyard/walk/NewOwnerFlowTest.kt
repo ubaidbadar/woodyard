@@ -90,14 +90,14 @@ class NewOwnerFlowTest {
 
             // Advance Rs 50,000 to the workshop from his ledger
             go(Route.Home); open(Route.Ledger(id("Ali Workshop"))); see("Ali Workshop")
-            tap("Give advance"); see("Give advance"); typeAmount("50000"); shot("advance")
-            tap("Save"); gone("This is advance")
+            tap("Give advance"); see("Who gets the advance?"); typeAmount("50000"); see("Advance after this"); shot("advance")
+            tap("Save"); see("Add another payment")
 
             // Stock in: 100 munn from Ali; the price is filled in from his saved price
             go(Route.Home); open(Route.NewEntry); see("Add new"); tap("Stock in"); see("Labourers who collected")
             // Everyone is already on the page: tap who went, type the weight.
             choose("Bashir"); see("Rs 400 per munn")
-            type("Ali Workshop, Kg", "4000"); see("100 munn \u00b7 Rs 40,000"); shot("pickup")
+            type("Ali Workshop, Kg", "4000"); see("Rs 40,000"); shot("pickup")
             tap("Save"); see("Saved")
             assertEquals(50_000L - 40_000L, person("Ali Workshop").balance) // advance minus the Rs 40,000 bill
 
