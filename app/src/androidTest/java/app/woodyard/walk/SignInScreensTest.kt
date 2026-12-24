@@ -49,7 +49,7 @@ class SignInScreensTest {
             tap("Create account"); see("Sign up with Google")
             tap("Create account"); see("Type your name."); see("At least 6 letters or numbers."); shot("create-mistakes")
             type("Your name", "Sana Khan"); choose("Email"); type("Email", "sana@example.com"); type("Password", "secret123")
-            tap("Create account"); see("This shows on the app and on every PDF."); shot("your-business")
+            tap("Create account"); see("Set up your business"); shot("your-business")
             assertEquals("sana@example.com", repo.session.value?.email)
             tap("Next"); see("Type the business name."); see("Choose the city"); shot("your-business-mistakes")
         }

@@ -144,9 +144,6 @@ fun DashedButton(
     border: Color = Wy.Primary,
     fontSize: Int = 14,
     weight: Int = 700,
-    background: Color = Color.Transparent,
-    center: Boolean = true,
-    trailing: (@Composable () -> Unit)? = null,
     /** 0 only when the button sits right under its own label. */
     gap: Dp = WySize.AddGap,
 ) {
@@ -155,17 +152,15 @@ fun DashedButton(
             .padding(top = gap)
             .fillMaxWidth()
             .height(height)
-            .background(background, RoundedCornerShape(radius))
             .dashedBorder(border, radius)
             .clip(RoundedCornerShape(radius))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, if (center) Alignment.CenterHorizontally else Alignment.Start),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
-        Text(text, if (center) Modifier else Modifier.weight(1f), style = ts(fontSize, weight, color))
-        trailing?.invoke()
+        Text(text, style = ts(fontSize, weight, color))
     }
 }
 

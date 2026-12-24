@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +53,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
-import app.woodyard.ui.components.stepMotion
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.icons.WyLogo
@@ -69,7 +67,7 @@ internal const val STOCK_PROMISE = "Your sawdust stock and money, in one place."
 private val Overlap = 24.dp
 
 /**
- * One frame for everything before the app, the same as the web portal on a phone: a green top with the mark and
+ * One frame for the sign-in pages and the PIN, never for setup or anything after signing in. As on the web portal on a phone: a green top with the mark and
  * the language, and a white sheet with the title and the form. The whole page scrolls, so the button is
  * never behind the keyboard. With [onBack] the title gets a round arrow and the green top stays short.
  */
@@ -81,11 +79,6 @@ fun AuthFrame(
     promise: String? = STOCK_PROMISE,
     /** Beside the language: WoodYard's mark, or the business's own once it has one. */
     mark: @Composable RowScope.() -> Unit = { Brand(Modifier.weight(1f)) },
-    /** At the end of the title line, such as "Log out". */
-    action: (@Composable RowScope.() -> Unit)? = null,
-    /** Steps of one page slide, and each starts at the top. */
-    step: Int = 0,
-    fields: FieldSize = FieldSize.Large,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     LightStatusIcons()
@@ -94,7 +87,7 @@ fun AuthFrame(
             .fillMaxSize()
             .background(Wy.Card)
             .imePadding()
-            .then(key(step) { Modifier.verticalScroll(rememberScrollState()) }),
+            .verticalScroll(rememberScrollState()),
     ) {
         GreenTop(promise.takeIf { onBack == null }, mark)
         Column(
@@ -102,26 +95,24 @@ fun AuthFrame(
                 .pullUp(Overlap)
                 .fillMaxWidth()
                 .background(Wy.Card, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .then(stepMotion(step))
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            TitleLine(title, hint, onBack, action)
-            CompositionLocalProvider(LocalFieldSize provides fields) { content() }
+            TitleLine(title, hint, onBack)
+            CompositionLocalProvider(LocalFieldSize provides FieldSize.Large) { content() }
         }
     }
 }
 
 @Composable
-private fun TitleLine(title: String, hint: String?, onBack: (() -> Unit)?, action: (@Composable RowScope.() -> Unit)?) {
+private fun TitleLine(title: String, hint: String?, onBack: (() -> Unit)?) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (onBack != null) BackCircle(onBack)
         Column(Modifier.weight(1f).padding(top = if (onBack != null) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = ts(26, 800, letterSpacing = (-0.02).em, lineHeight = 1.25.em))
             if (hint != null) Text(hint, style = ts(15, 400, Wy.Muted, lineHeight = 1.5.em))
         }
-        if (action != null) Row(verticalAlignment = Alignment.CenterVertically, content = action)
     }
 }
 

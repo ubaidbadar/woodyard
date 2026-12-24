@@ -97,13 +97,12 @@ class WarehousePhotoTest {
             t.onNodeWithText("Add warehouse").assertDoesNotExist()
             t.onNodeWithContentDescription("Add warehouse").performClick()
             see("Warehouse name")
-            val picker = t.onNodeWithTag("warehouse-photo-picker")
-            val circle = picker.fetchSemanticsNode()
+            val picker = t.onNodeWithTag("photo-field")
+            val tile = picker.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Warehouse name", useUnmergedTree = true).fetchSemanticsNode()
-            assertTrue(circle.positionInRoot.y + circle.size.height <= name.positionInRoot.y)
-            assertTrue(kotlin.math.abs(circle.positionInRoot.x + circle.size.width / 2f -
-                name.positionInRoot.x - name.size.width / 2f) < 3f)
-            shot("centered-warehouse-photo")
+            assertTrue(tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
+            assertTrue("The picture starts where the boxes start", tile.positionInRoot.x <= name.positionInRoot.x)
+            shot("warehouse-photo")
             fun openPhoto() {
                 picker.performScrollTo().performClick()
                 see("Take photo")

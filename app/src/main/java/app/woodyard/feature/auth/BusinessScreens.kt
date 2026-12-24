@@ -1,5 +1,17 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.feature.common.PhotoField
+import app.woodyard.ui.components.LabeledField
+import app.woodyard.ui.components.SaveBar
+import app.woodyard.ui.components.StepHeader
+import app.woodyard.ui.components.TabHeader
+import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.form.FormErrorNotice
+import app.woodyard.platform.PhotoKind
+import androidx.compose.foundation.layout.PaddingValues
 import kotlinx.coroutines.delay
 import app.woodyard.ui.icons.WyLogo
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,7 +54,6 @@ import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.StepBars
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.press
@@ -118,12 +129,14 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         return
     }
 
-    AuthFrame(
-        "Choose business",
-        "One login can open more than one business. Records of each business stay separate.",
-        onBack = if (canGoBack) router::back else null,
-        action = if (canGoBack || opening) null else ({ LogoutAction() }),
+    Screen(
+        top = {
+            if (canGoBack) TopBar("Choose business")
+            else TabHeader("Choose business") { if (!opening) LogoutAction() }
+        },
+        spacing = 12.dp,
     ) {
+        Text("Choose the business to open.", style = WyType.BodyMuted)
         openError?.let { Notice(it, kind = NoticeKind.Error) }
         QueryView(businesses, loading = { SkeletonList(3, circle = 44.dp) }) { items ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -178,47 +191,51 @@ private val setupSchema = schema {
     rule("city") { v -> "Choose the city".takeIf { v.get<Names>("city").isBlank } }
 }
 
+/** How many steps a new owner goes through; the last three are `SetupScreen`. */
+internal const val SETUP_STEPS = 4
+
 /** Setup step 1, with the same questions as the web. A new owner lands here; staff without a business of their own come from the picker. */
 @Composable
 fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     val phone = auth.session.collectAsState().value?.phone.orEmpty()
-    var preparingLogo by remember { mutableStateOf(false) }
     Form(
         defaultValues = mapOf("name" to "", "phone" to phone, "city" to Names(), "address" to "", "logo" to null),
         schema = setupSchema,
         onSubmit = {
-            if (preparingLogo) return@Form
             auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), data.string("phone"), data.get("logo")))
             // Home asks for labourers, warehouses and workshops next (SetupScreen).
             router.reset(Route.Home)
         },
     ) {
-        AuthFrame(
-            "Your business", "This shows on the app and on every PDF.",
-            onBack = if (canGoBack) router::back else null,
-            action = if (canGoBack || loading) null else ({ LogoutAction() }),
+        Screen(
+            top = {
+                if (canGoBack) TopBar("Create a new business")
+                else TabHeader("Set up your business") { if (!loading) LogoutAction() }
+                StepHeader(1, SETUP_STEPS, "Business details")
+            },
+            contentPadding = PaddingValues(16.dp),
+            spacing = WySize.FormGap,
+            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, enabled = !preparing, loading = loading) } },
         ) {
-            SetupSteps(1)
-            LogoField(register("logo"), !loading) { preparingLogo = it }
+            LabeledField("Language") { LanguageTabs(Modifier.fillMaxWidth()) }
+            PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
                 FirstCityField(register("city"), Modifier.weight(1f))
             }
             TextInput(register("address"), "Office address", placeholder = "Street, area, city")
-            AuthError(this@Form)
-            PrimaryButton("Next", submit, Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !preparingLogo, loading = loading)
         }
     }
 }
 
-/** Four bars and "Step 2 of 4". */
+/** The bottom of every setup step: what went wrong, above the one button. */
 @Composable
-internal fun SetupSteps(step: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepBars(step, 4, 6.dp)
-        Text("Step $step of 4", style = WyType.Muted)
+internal fun FormScope.SetupBar(button: @Composable (Modifier) -> Unit) {
+    Column {
+        FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
+        SaveBar { button(Modifier.weight(1f)) }
     }
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.feature.common.PhotoField
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.data.BusinessDetails
 import app.woodyard.data.useLive
 import app.woodyard.app.useRepo
-import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.platform.PhotoKind
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.FieldError
@@ -53,13 +53,11 @@ fun BusinessDetailsScreen() {
                     (error ?: errors.values.firstOrNull())?.let {
                         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { FieldError(it) }
                     }
-                    SaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), loading = loading) }
+                    SaveBar { PrimaryButton("Save", submit, Modifier.fillMaxWidth(), enabled = !preparing, loading = loading) }
                 }
             },
         ) {
-            val logo = register<String?>("logo")
-            PhotoCircle(logo.value, logo.onChange, kind = PhotoKind.Logo,
-                onRemove = { logo.onChange(null) }, remote = { repo.photo(it) })
+            PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             TextInput(register("address"), "Office address")

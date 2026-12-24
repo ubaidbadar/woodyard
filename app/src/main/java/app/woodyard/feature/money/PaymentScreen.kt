@@ -171,7 +171,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 Spacer(Modifier.weight(1f))
                 AllOfIt(people)
             }
-            PhotosField(register("photos"), "Receipt photo", "Add receipt photo")
+            PhotosField("Receipt photo", "Add receipt photo")
         }
     }
 }

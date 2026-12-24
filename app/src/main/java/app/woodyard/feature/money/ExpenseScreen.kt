@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.ChipField
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.app.LocalAccess
@@ -12,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.SlipPhotoButton
 import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -75,7 +75,7 @@ fun ExpenseScreen() {
                 SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange, height = 48.dp, fontSize = 15)
                 Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
             }
-            SlipPhotoButton(register("photos"), label = "Add bill photo")
+            PhotosField("Bill photo", "Add bill photo")
         }
     }
 }
