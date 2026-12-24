@@ -277,7 +277,7 @@ private fun Person.due(kind: PayKind): Long = when (kind) {
 /** People with the most due first; for an advance the workshops and labourers who usually get one. */
 private fun List<Person>.likelyFirst(kind: PayKind): List<Person> = when (kind) {
     // A workshop's advance is money it holds, not a bill waiting to be paid.
-    PayKind.In -> sortedWith(compareByDescending<Person> { if (it.type == PersonType.Workshop) 0 else it.owesMe() }.thenByDescending { it.type == PersonType.Buyer })
+    PayKind.In -> sortedWith(compareByDescending<Person> { if (it.type == PersonType.Workshop) 0L else it.owesMe() }.thenByDescending { it.type == PersonType.Buyer })
     PayKind.Out -> sortedByDescending { it.owedByMe }
     PayKind.Advance -> sortedWith(compareByDescending<Person> { it.type in advanceTypes }.thenByDescending { it.advanceGiven })
 }
