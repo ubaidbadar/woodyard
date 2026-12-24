@@ -1,5 +1,12 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.StepHeader
+import app.woodyard.ui.components.Screen
+import app.woodyard.feature.auth.SetupBar
+import app.woodyard.feature.auth.SETUP_STEPS
+import androidx.compose.ui.Alignment
 import app.woodyard.ui.form.live
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
@@ -27,10 +33,8 @@ import app.woodyard.data.HomeSummary
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.useLive
-import app.woodyard.feature.auth.AuthFrame
 import app.woodyard.feature.auth.BusinessTitle
 import app.woodyard.feature.auth.LogoutAction
-import app.woodyard.feature.auth.SetupSteps
 import app.woodyard.feature.common.CityField
 import app.woodyard.feature.people.QuickPersonFields
 import app.woodyard.feature.people.addQuickPerson
@@ -43,7 +47,6 @@ import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.FieldSize
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
@@ -54,7 +57,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.WeightInput
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
 import app.woodyard.ui.icons.WyIcons
@@ -121,26 +123,30 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
         SystemBackHandler(index > 0) { move { index-- } }
         val items = setupItems(step)
         val typed = live { watch<String>("name").isNotBlank() || watch<String>("urdu").isNotBlank() }
-        AuthFrame(
-            step.title, step.hint,
-            onBack = if (index > 0) ({ move { index-- } }) else null,
-            mark = { BusinessTitle(Modifier.weight(1f), Color.White) },
-            action = {
-                if (!step.needed && items?.isEmpty() == true) LinkText("Skip", { move(::next) }, color = Wy.Label, enabled = !loading)
-                if (!loading) LogoutAction()
-            },
+        Screen(
             step = index,
-            fields = FieldSize.Normal,
+            top = {
+                Row(Modifier.fillMaxWidth().height(WySize.Header).padding(start = if (index > 0) 4.dp else WySize.Gutter, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (index > 0) IconButton(WyIcons.Back, "Back", { move { index-- } }, color = Wy.Text)
+                    BusinessTitle(Modifier.weight(1f))
+                    if (!step.needed && items?.isEmpty() == true) LinkText("Skip", { move(::next) }, Modifier.padding(horizontal = 8.dp), enabled = !loading)
+                    if (!loading) LogoutAction()
+                }
+                StepHeader(index + 2, SETUP_STEPS, step.title)
+            },
+            bottom = {
+                SetupBar {
+                    PrimaryButton(
+                        if (step == SetupStep.entries.last()) "Finish" else "Next",
+                        { if (typed) { leaving = true; submit() } else move(::next) },
+                        it, ButtonSize.Hero, enabled = typed || !items.isNullOrEmpty(), loading = loading,
+                    )
+                }
+            },
         ) {
-            SetupSteps(index + 2)
+            Text(step.hint, style = WyType.BodyMuted)
             QuickAdd(step, Modifier.focusRequester(name)) { leaving = false; submit() }
-            FormErrorNotice(summarizeFields = true)
             if (!items.isNullOrEmpty()) AddedItems(step, items)
-            PrimaryButton(
-                if (step == SetupStep.entries.last()) "Finish" else "Next",
-                { if (typed) { leaving = true; submit() } else move(::next) },
-                Modifier.fillMaxWidth(), ButtonSize.Block, enabled = typed || !items.isNullOrEmpty(), loading = loading,
-            )
         }
     }
 }
@@ -199,19 +205,17 @@ private fun line(vararg parts: String?) = parts.filter { !it.isNullOrBlank() }.j
 private fun AddedItems(step: SetupStep, items: List<SetupItem>) {
     val router = LocalRouter.current
     SectionHeader("Added", note = "${items.size}")
-    Card {
-        items.forEachIndexed { i, item ->
-            ListRow(
-                item.name, subtitle = item.detail, last = i == items.lastIndex, onClick = { router.push(item.edit) },
-                leading = {
-                    when (step) {
-                        SetupStep.Labourers -> Avatar(Fmt.initials(item.name), Tones.Labour, 40.dp)
-                        SetupStep.Warehouses -> IconCircle(WyIcons.Warehouse, Tones.Green, 40.dp)
-                        SetupStep.Workshops -> Avatar(Fmt.initials(item.name), Tones.Workshop, 40.dp)
-                    }
-                },
-                trailing = { Text("Edit", style = WyType.Action) },
-            )
-        }
+    CardRows(items, { it.edit }) { item, last ->
+        ListRow(
+            item.name, subtitle = item.detail, last = last, onClick = { router.push(item.edit) },
+            leading = {
+                when (step) {
+                    SetupStep.Labourers -> Avatar(Fmt.initials(item.name), Tones.Labour, 40.dp)
+                    SetupStep.Warehouses -> IconCircle(WyIcons.Warehouse, Tones.Green, 40.dp)
+                    SetupStep.Workshops -> Avatar(Fmt.initials(item.name), Tones.Workshop, 40.dp)
+                }
+            },
+            trailing = { Text("Edit", style = WyType.Action) },
+        )
     }
 }

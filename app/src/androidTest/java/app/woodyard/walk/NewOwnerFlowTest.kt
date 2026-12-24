@@ -60,7 +60,7 @@ class NewOwnerFlowTest {
             see("New to WoodYard?"); shot("login")
             tap("Create account"); see("Your name"); shot("create-account")
             type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Password", "secret123")
-            tap("Create account"); see("Your business")
+            tap("Create account"); see("Set up your business")
             t.waitForIdle()
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()

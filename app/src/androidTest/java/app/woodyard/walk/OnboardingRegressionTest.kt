@@ -3,6 +3,7 @@ package app.woodyard.walk
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.LaunchedEffect
+import app.woodyard.ui.theme.AppTheme
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.UserError
 import app.woodyard.data.Landing
@@ -199,7 +200,7 @@ class OnboardingRegressionTest {
             gone("Choose business")
             shot("logo")
             gate.complete(Unit)
-            see("Your business")
+            see("Set up your business")
             assertEquals(Route.SetUpBusiness, router.root)
         }
     }
@@ -225,25 +226,29 @@ class OnboardingRegressionTest {
             see("Welcome back")
             assertEquals(null, repo.session.value)
             gate.complete(Unit)
-            see("Your business")
+            see("Set up your business")
             assertEquals(listOf(Route.Login, Route.SetUpBusiness), visited)
             t.waitForIdle()
             t.onNodeWithContentDescription("Back").assertDoesNotExist()
             t.onNodeWithText("Back", substring = false).assertDoesNotExist()
-            val title = t.onNodeWithText("Your business").fetchSemanticsNode().boundsInRoot
+            val title = t.onNodeWithText("Set up your business").fetchSemanticsNode().boundsInRoot
             val logout = t.onNodeWithText("Log out").fetchSemanticsNode().boundsInRoot
             assertTrue(logout.left >= title.right)
             assertTrue(logout.top < title.bottom && logout.bottom > title.top)
             assertEquals(Route.SetUpBusiness, router.root)
             assertFalse(router.canGoBack)
+            plainHeader()
             shot("first-business-header")
             tap("Log out")
             see("Log out?")
             tap("Cancel")
             gone("Log out?")
-            see("Your business")
+            see("Set up your business")
         }
     }
+
+    /** The green top belongs to the sign-in pages only: setup and the business list look like the app itself. */
+    private fun plainHeader() = t.runOnIdle { assertEquals("Green tops on this page", 0, AppTheme.greenTops) }
 
     @Test fun ownerSwitchesToStaffBusinessButCannotCreateAnother() {
         val repo = SampleRepository()
@@ -259,6 +264,7 @@ class OnboardingRegressionTest {
             see("Rehan and Sons Wood")
             gone("Create a new business")
             gone("Log out")
+            plainHeader()
             shot("owner-picker")
             t.onNodeWithContentDescription("Back").performClick()
             see("Switch business")
@@ -348,13 +354,14 @@ class OnboardingRegressionTest {
             }
         }
         with(Ui(t, "business-logo")) {
-            see("Add logo")
+            see("Logo")
             val logoNode = t.onNodeWithTag("business-logo-preview")
             logoNode.assertIsDisplayed()
             val tile = logoNode.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue("Logo is before the business name", tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
-            assertTrue("Logo starts where the boxes start, as on the web", tile.positionInRoot.x <= name.positionInRoot.x)
+            assertTrue("Logo is centred on the form", kotlin.math.abs(tile.positionInRoot.x + tile.size.width / 2f -
+                name.positionInRoot.x - name.size.width / 2f) < 3f)
             shot("logo")
             fun openLogo() {
                 logoNode.performScrollTo().performClick()
@@ -375,7 +382,7 @@ class OnboardingRegressionTest {
             shot("crop-logo")
             tap("Cancel")
             gone("Use photo")
-            expectLogoAction("Add logo")
+            expectLogoAction("Upload logo")
             fun usePhoto() {
                 see("Use photo")
                 tap("Use photo")
@@ -388,7 +395,7 @@ class OnboardingRegressionTest {
             gone("Could not read the logo. Choose it again.")
             openLogo()
             tap("Remove logo")
-            expectLogoAction("Add logo")
+            expectLogoAction("Upload logo")
             gone("Remove logo")
             openLogo()
             tap("Choose from gallery")
@@ -407,7 +414,7 @@ class OnboardingRegressionTest {
             officeDetails()
             tap("Next")
             firstWarehouse()
-            gone("Your business")
+            gone("Set up your business")
             val business = checkNotNull(repo.business.value)
             val id = checkNotNull(business.logoPhotoId)
             val bytes = checkNotNull(PhotoFiles.read(id))
@@ -444,13 +451,13 @@ class OnboardingRegressionTest {
             type("Business name", "Test Yard")
             officeDetails()
             tap("Next")
-            gone("Your business")
+            gone("Set up your business")
             // A slow first Home snapshot must never render dashboard content.
             gone("Total sawdust in stock"); gone("Sawdust in ")
             gone("Who works for you?")
             gate.complete(Unit)
             see("Who works for you?")
-            see("Test Yard")
+            see("Test Yard"); plainHeader()
             t.onNodeWithContentDescription("From contacts").assertIsDisplayed()
             shot("labourers")
             // "Add" empties the form for the next one and keeps the wage.
