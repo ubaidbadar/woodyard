@@ -91,9 +91,10 @@ class StockInFormTest {
         // The changed rate is the workshop's rate from now on, and the old one is kept in its history.
         assertEquals(400L, runBlocking { repo.person("ali").first() }!!.ratePerMunn)
         assertEquals(listOf(350L to 400L), runBlocking { repo.rateHistory("ali").first() }.map { it.from to it.to })
+        assertEquals(run.id, runBlocking { repo.rateHistory("ali").first() }.single().entryId)
         assertEquals(listOf(null to 340L), runBlocking { repo.rateHistory("rana").first() }.map { it.from to it.to })
         t.runOnIdle { router.reset(Route.Home); router.push(Route.WorkshopDetail("ali")) }
-        with(Ui(t, "rate-history")) { see("Rate history"); see("Before Rs 350"); shot("workshop") }
+        with(Ui(t, "rate-history")) { see("Rate history"); see("Before Rs 350 \u00b7 Stock in"); shot("workshop") }
     }
 
     @Test fun anotherWorkshopFromThePlus() {

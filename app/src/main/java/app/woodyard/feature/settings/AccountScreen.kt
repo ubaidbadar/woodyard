@@ -201,7 +201,7 @@ private fun DeleteAccount() {
                 onSubmit = {
                     auth.deleteAccount(data.string("password"))
                     session?.let { searches.forget(it.userId) }
-                    router.reset(Route.Intro)
+                    router.reset(Route.Login)
                 },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

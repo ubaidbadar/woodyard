@@ -281,8 +281,8 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun rateHistory(personId: String): Flow<List<RateChange>> = _rates.map { all -> all.filter { it.personId == personId } }
 
-    private fun keepRate(personId: String, from: Long?, to: Long?, day: LocalDate = LocalDate.now()) {
-        if (from != to) _rates.update { listOf(RateChange(id(), personId, from, to, day, "You")) + it }
+    private fun keepRate(personId: String, from: Long?, to: Long?, day: LocalDate = LocalDate.now(), entryId: String? = null) {
+        if (from != to) _rates.update { listOf(RateChange(id(), personId, from, to, day, "You", entryId)) + it }
     }
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
@@ -419,8 +419,9 @@ class SampleRepository : AuthRepository, BusinessRepository {
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
         val posting = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN)
         _people.update { it + sellers }
+        val entryId = id()
         Postings.newRates(resolved, _people.value.associateBy { it.id }).forEach { (pid, rate) ->
-            keepRate(pid, findPerson(pid)?.ratePerMunn, rate, draft.date)
+            keepRate(pid, findPerson(pid)?.ratePerMunn, rate, draft.date, entryId)
             changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
         }
         val before = _people.value.associateBy { it.id }
@@ -428,7 +429,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         changeStock(draft.warehouseId, posting.stock.getValue(draft.warehouseId), resolved.pickups.sumOf { it.bill }.toDouble())
         if (posting.cash != 0L) moveCash(draft.date, posting.cash)
         val e = Entry(
-            id(), EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
+            entryId, EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
             draft.warehouseId, photos = posting.photos.size,
         )
         _purchaseWeights.update { it + (e.id to resolved.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }

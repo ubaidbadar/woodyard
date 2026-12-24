@@ -258,7 +258,7 @@ class FirestoreBusinessRepository(
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
         }.map { s ->
             s.documents.map { d ->
-                RateChange(d.id, personId, d.getLong("from"), d.getLong("to"), d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getString("by").orEmpty())
+                RateChange(d.id, personId, d.getLong("from"), d.getLong("to"), d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getString("by").orEmpty(), d.getString("entryId"))
             }
         }
     }
@@ -507,7 +507,8 @@ class FirestoreBusinessRepository(
         p: Posting,
         batch: WriteBatch = Fire.db.batch(),
         personRefs: Map<String, DocumentReference> = emptyMap(),
-        extra: WriteBatch.() -> Unit = {},
+        /** More writes in the same batch; it gets the new entry's document. */
+        extra: WriteBatch.(entry: DocumentReference) -> Unit = {},
     ): Entry {
         val entryRef = col("entries").document()
         val month = YearMonth.from(p.date).toString()
@@ -536,7 +537,7 @@ class FirestoreBusinessRepository(
         p.average.forEach { (wid, avg) -> batch.update(col("warehouses").document(wid), "avgCostPerMunn", avg) }
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
         batch.putPhotos(p.photos)
-        batch.extra()
+        batch.extra(entryRef)
         batch.commit()
         return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
     }
@@ -592,19 +593,21 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
-        Postings.newRates(resolved, known).forEach { (id, rate) ->
-            val ref = personDoc(id)
-            batch.update(ref, "rate", ratePerMunnText(rate.toString()))
-            batch.keepRate(ref, known[id]?.ratePerMunn, rate, draft.date)
+        return post(posting, batch, refs) { entry ->
+            Postings.newRates(resolved, known).forEach { (id, rate) ->
+                val ref = personDoc(id)
+                update(ref, "rate", ratePerMunnText(rate.toString()))
+                keepRate(ref, known[id]?.ratePerMunn, rate, draft.date, entry.id)
+            }
         }
-        return post(posting, batch, refs)
     }
 
     /** One line in the person's rate history, in the same batch as the change itself. */
-    private fun WriteBatch.keepRate(person: DocumentReference, from: Long?, to: Long?, day: LocalDate = LocalDate.now()) {
+    private fun WriteBatch.keepRate(person: DocumentReference, from: Long?, to: Long?, day: LocalDate = LocalDate.now(), entryId: String? = null) {
         if (from == to) return
         set(person.collection("rates").document(), mapOf(
-            "from" to from, "to" to to, "day" to day.toString(), "by" to (me?.name ?: ""), "createdAt" to FieldValue.serverTimestamp(),
+            "from" to from, "to" to to, "day" to day.toString(), "by" to (me?.name ?: ""), "entryId" to entryId,
+            "createdAt" to FieldValue.serverTimestamp(),
         ))
     }
 
