@@ -23,7 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Stock in's pick lists: the only labourer is taken with one tap, and whoever is added there is chosen. */
+/** Adding a labourer or a workshop from Stock in: whoever is added there is chosen. */
 @RunWith(AndroidJUnit4::class)
 class StockInPickersTest {
     @get:Rule val t = createComposeRule()
@@ -36,7 +36,7 @@ class StockInPickersTest {
         }
     }
 
-    @Test fun onlyLabourerAndNewOnesAreChosenByThemselves() {
+    @Test fun labourersAndWorkshopsAddedHereAreChosen() {
         val repo = SampleRepository()
         runBlocking {
             repo.signInWithGoogle("new")
@@ -50,35 +50,35 @@ class StockInPickersTest {
         val ui = Ui(t, "stock-in-pickers")
         t.runOnIdle { router.push(Route.StockIn()) }
         with(ui) {
-            // One labourer: chosen without opening the list.
-            see("Choose labourers")
-            tap("Choose labourers")
-            gone("Choose labourers")
-            gone("Done")
-            see("Mithu")
+            // One labourer: his chip is on the page.
+            choose("Mithu")
             shot("only-labourer")
 
-            // The list still opens for adding, and the new labourer comes back ticked.
-            tap("Mithu")
+            // A new labourer comes back ticked, and then has a chip too.
+            tapIcon("Add labourer")
             tap("New labourer")
             type("Name", "Rafiq")
             shot("new-labourer")
             tap("Add labourer")
-            see("2 chosen")
+            gone("Wage per munn")
             shot("new-labourer-ticked")
             tap("Done")
             gone("New labourer")
+            see("Rafiq")
 
-            // A new workshop is chosen and the sheet closes.
-            tap("Choose")
+            // A new workshop gets its own row, with its rate.
+            see("Tap + to add a workshop")
+            tapIcon("Add workshop or cash purchase")
             tap("New workshop")
             type("Workshop name (English)", "Ali Workshop")
             type("Rate per munn", "400")
             shot("new-workshop")
             tap("Add workshop")
-            gone("Add workshop")
+            gone("Workshop name (English)")
             see("Ali Workshop")
-            type("Kg", "400")
+            see("Rs 400 per munn")
+            type("Ali Workshop, Kg", "400")
+            see("10 munn \u00b7 Rs 4,000")
             shot("workshop-chosen")
         }
         val people = runBlocking { repo.people().first() }

@@ -175,7 +175,8 @@ fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double)
     return Math.round((stockKg / Fmt.KG_PER_MUNN * average + addCost) / ((stockKg + addKg) / Fmt.KG_PER_MUNN))
 }
 
-enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
+/** In the order of the tabs. */
+enum class WeightUnit(val label: String) { Kg("Kg"), Munn("Munn"), Mixed("Munn + Kg") }
 
 /** One purchase of sawdust inside a stock in: from a workshop, or a cash purchase from anyone else. */
 @Immutable

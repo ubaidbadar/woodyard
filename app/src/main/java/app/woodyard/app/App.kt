@@ -237,7 +237,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.SetUpBusiness -> SetUpBusinessScreen(canGoBack)
         Route.PinLock -> PinLockScreen()
         Route.Home -> HomeScreen(homeSummary)
-        is Route.StockIn -> StockInScreen(route.draft, route.workshopId)
+        is Route.StockIn -> StockInScreen(route.workshopId)
         is Route.Saved -> SavedScreen(route)
         is Route.SendTruck -> SendTruckScreen(route.draft, route.step)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)

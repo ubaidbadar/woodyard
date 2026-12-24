@@ -55,16 +55,19 @@ class CashPurchaseTest {
         val ui = Ui(t, "cash-purchase")
         t.runOnIdle { router.push(Route.StockIn()) }
         with(ui) {
-            // A workshop with no advance: pay later, or cash now.
-            see("Bought from")
-            fits("Workshop", "Cash purchase", "Pay later", "Part cash", "Cash now", "Munn + Kg")
-            shot("workshop")
-            choose("Cash purchase")
+            // Cash is one of the choices behind "+"; it has no usual rate, so Save asks for it.
+            tapIcon("Add workshop or cash purchase")
+            tap("Bought with cash")
+            type("Bought with cash, Kg", "4000")
+            shot("no-rate-yet")
+            tap("Add rate")
+            see("Rate and payment")
             see("Seller name (optional)")
-            type("Kg", "4000")
+            fits("Pay later", "Part cash", "Cash now")
             type("Rate per munn", "400")
-            see("Paid in cash now")
             shot("paid-now")
+            tap("Done")
+            see("100 munn \u00b7 Rs 40,000")
             tap("Save")
             see("Saved")
         }
@@ -73,16 +76,19 @@ class CashPurchaseTest {
 
         t.runOnIdle { router.push(Route.StockIn()) }
         with(ui) {
-            see("Bought from")
-            choose("Cash purchase")
+            tapIcon("Add workshop or cash purchase")
+            tap("Bought with cash")
+            type("Bought with cash, Kg", "400")
+            tap("Add rate")
             choose("Pay later")
-            type("Kg", "400")
             type("Rate per munn", "500")
-            tap("Save")
+            tap("Done")
             see("Type the seller's name")
             shot("name-needed")
             type("Seller name", "Akram")
             shot("pay-later")
+            tap("Done")
+            gone("Seller name")
             tap("Save")
             see("Saved")
             t.runOnIdle { router.push(Route.StockReport) }
@@ -99,16 +105,19 @@ class CashPurchaseTest {
         // Part cash from a workshop with no advance: the rest is owed to it.
         t.runOnIdle { router.push(Route.StockIn(workshopId = ali)) }
         with(ui) {
-            see("Payment")
-            type("Kg", "4000")
+            // Ali has no usual rate either: his row offers to add one.
+            type("Ali Workshop, Kg", "4000")
+            tap("Add rate")
             type("Rate per munn", "400")
             choose("Part cash")
-            tap("Save")
+            tap("Done")
             see("Type how much you paid now")
             type("Paid now", "10000")
             see("You owe Rs 30,000")
-            fits("Pay later", "Part cash", "Cash now", "Munn + Kg")
+            fits("Pay later", "Part cash", "Cash now")
             shot("part-cash")
+            tap("Done")
+            see("Part cash")
             tap("Save")
             see("Saved")
         }

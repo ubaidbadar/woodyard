@@ -218,47 +218,25 @@ private fun <T> ChoiceRows(choices: List<Choice<T>>, searchHint: String, row: @C
         .forEach { row(it) }
 }
 
-/**
- * Like [SelectField] for more than one: the sheet stays open while ticking, "Done" closes it.
- * With only one to choose, a tap on the empty field takes it; the next tap opens the sheet (to add or untick).
- */
+/** Like [ChoiceSheet] for more than one: it stays open while ticking, "Done" closes it. The screen shows who is chosen (chips). */
 @Composable
-fun <T> MultiSelectField(
+fun <T> MultiChoiceSheet(
     field: Field<List<T>>,
-    label: String,
-    sheetTitle: String,
+    title: String,
     choices: List<Choice<T>>,
-    modifier: Modifier = Modifier,
-    placeholder: String = "Choose",
+    onClose: () -> Unit,
     addLabel: String? = null,
     addForm: (@Composable (onAdded: (T) -> Unit) -> Unit)? = null,
     searchHint: String = "Search name or phone",
+) = PickSheet(
+    title, onClose, addLabel, addForm,
+    onAdded = { field.value = field.value + it }, backToList = true,
+    // As much room above "Done" as above the dashed row over it.
+    bottom = { PrimaryButton("Done", onClose, Modifier.fillMaxWidth().padding(top = WySize.AddGap), size = ButtonSize.Block) },
 ) {
-    val chosen = choices.filter { it.value in field.value }
-    val onlyOne = choices.singleOrNull()?.takeIf { chosen.isEmpty() }
-    LabeledField(label, modifier, field.error, null, field.required) {
-        Overlay(
-            trigger = { tools ->
-                PickButton(
-                    if (chosen.isEmpty()) placeholder else chosen.joinToString { it.title },
-                    onClick = { if (onlyOne == null) tools.show() else field.onChange(listOf(onlyOne.value)) },
-                    subtitle = if (chosen.size > 1) "${chosen.size} chosen" else chosen.firstOrNull()?.subtitle,
-                    error = field.error != null, placeholder = chosen.isEmpty(),
-                )
-            },
-        ) { tools ->
-            PickSheet(
-                sheetTitle, tools.hide, addLabel, addForm,
-                onAdded = { field.value = field.value + it }, backToList = true,
-                // As much room above "Done" as above the dashed row over it.
-                bottom = { PrimaryButton("Done", tools.hide, Modifier.fillMaxWidth().padding(top = WySize.AddGap), size = ButtonSize.Block) },
-            ) {
-                ChoiceRows(choices, searchHint) { c ->
-                    SheetRow(c, c.value in field.value, multiple = true) {
-                        field.value = if (c.value in field.value) field.value - c.value else field.value + c.value
-                    }
-                }
-            }
+    ChoiceRows(choices, searchHint) { c ->
+        SheetRow(c, c.value in field.value, multiple = true) {
+            field.value = if (c.value in field.value) field.value - c.value else field.value + c.value
         }
     }
 }
