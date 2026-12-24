@@ -26,6 +26,8 @@ internal object F {
     const val Asking = "askingRow"
     /** The row just added from "+": its box takes the cursor. */
     const val Added = "addedRow"
+    /** The row just taken away ([RemovedRow]), for "Undo"; null for none. */
+    const val Removed = "removedRow"
     const val Rent = "rent"
     const val Costs = "costs"
     const val Photos = "photos"
@@ -57,7 +59,7 @@ internal fun isCashRow(row: String) = row.startsWith(CASH)
 
 internal fun startValues(): Map<String, Any?> = mapOf(
     F.Warehouse to "", F.Date to LocalDate.now(), F.Labourers to emptyList<String>(), F.Unit to WeightUnit.Kg,
-    F.Rows to emptyList<String>(), F.Asking to "", F.Added to "",
+    F.Rows to emptyList<String>(), F.Asking to "", F.Added to "", F.Removed to null,
     F.Rent to "", F.Costs to emptyList<Cost>(), F.Photos to emptyList<String>(), F.Note to "",
 )
 
@@ -71,6 +73,23 @@ internal fun FormState.addRow(choice: String): String {
     setValue(c.pay, if (isCashRow(row)) Pay.Cash else Pay.Account)
     setValue(F.Rows, rows + row)
     return row
+}
+
+/** A row taken off the page, and where it was. Its boxes keep what was typed. */
+internal class RemovedRow(val row: String, val at: Int)
+
+internal fun FormState.removeRow(row: String) {
+    val rows = watch<List<String>>(F.Rows)
+    setValue(F.Rows, rows - row)
+    setValue(F.Removed, RemovedRow(row, rows.indexOf(row)))
+}
+
+/** Puts the last removed row back in its place with its weight. */
+internal fun FormState.undoRemove() {
+    val gone = watch<RemovedRow?>(F.Removed) ?: return
+    val rows = watch<List<String>>(F.Rows)
+    if (gone.row !in rows) setValue(F.Rows, rows.toMutableList().apply { add(gone.at.coerceIn(0, size), gone.row) })
+    setValue(F.Removed, null)
 }
 
 /** One row as a purchase. [workshop] gives the usual rate; a cash purchase has none. */
@@ -118,7 +137,9 @@ internal fun FormValues.costs(): List<Cost> =
 internal fun FormScope.changeUnit(unit: WeightUnit) {
     val old = watch<WeightUnit>(F.Unit)
     if (unit == old) return
-    val texts = watch<List<String>>(F.Rows).map { row ->
+    // The removed row too: it may come back.
+    val rows = watch<List<String>>(F.Rows) + listOfNotNull(watch<RemovedRow?>(F.Removed)?.row)
+    val texts = rows.distinct().map { row ->
         val c = Cells(row)
         val typed = form.read(c.munn, c.kg)
         c to weightTexts(weightKg(old, typed.number(c.munn), typed.number(c.kg)), unit)

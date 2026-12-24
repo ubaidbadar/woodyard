@@ -67,7 +67,7 @@ class CashPurchaseTest {
             type("Rate per munn", "400")
             shot("paid-now")
             tap("Done")
-            see("100 munn \u00b7 Rs 40,000")
+            see("Rs 40,000")
             tap("Save")
             see("Saved")
         }

@@ -67,7 +67,7 @@ class StockInPickersTest {
             see("Rafiq")
 
             // A new workshop gets its own row, with its rate.
-            see("Tap + to add a workshop")
+            see("No workshop yet")
             tapIcon("Add workshop or cash purchase")
             tap("New workshop")
             type("Workshop name (English)", "Ali Workshop")
@@ -78,7 +78,7 @@ class StockInPickersTest {
             see("Ali Workshop")
             see("Rs 400 per munn")
             type("Ali Workshop, Kg", "400")
-            see("10 munn \u00b7 Rs 4,000")
+            see("400 kg"); see("Rs 4,000")
             shot("workshop-chosen")
         }
         val people = runBlocking { repo.people().first() }

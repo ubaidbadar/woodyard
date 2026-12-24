@@ -9,6 +9,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.Entry
+import app.woodyard.data.model.RateChange
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.MeasureUnit
@@ -181,6 +182,8 @@ interface BusinessRepository {
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
     fun ledger(personId: String): Flow<List<LedgerLine>>
+    /** Every rate this person has had, newest first. */
+    fun rateHistory(personId: String): Flow<List<RateChange>>
     fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
@@ -208,10 +211,11 @@ interface BusinessRepository {
     /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */
     suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord>
 
+    /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
-    suspend fun savePayment(draft: PaymentDraft)
+    suspend fun savePayment(draft: PaymentDraft): Entry
     suspend fun payWages(draft: WagesDraft)
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person

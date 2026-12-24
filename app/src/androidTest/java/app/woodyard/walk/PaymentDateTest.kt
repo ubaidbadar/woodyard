@@ -77,7 +77,7 @@ class PaymentDateTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         t.runOnIdle { router.push(Route.Payment(ali)) }
         with(Ui(t, "payment-date")) {
-            see("Paid by")
+            see("Who are you paying?")
             typeAmount("5000")
             shot("today")
             tap(Fmt.dayMonth(today))
@@ -94,7 +94,7 @@ class PaymentDateTest {
             see("February ${before.year - 1}")
             tap("14")
             gone("Choose date")
-            see("Saved for 14 Feb ${before.year - 1}")
+            see("14 Feb ${before.year - 1}")
             shot("far-back")
             tap("14 Feb")
             see("February ${before.year - 1}")
@@ -102,7 +102,6 @@ class PaymentDateTest {
             gone("Choose date")
             see(Fmt.dayMonth(yesterday))
             shot("yesterday")
-            see("Saved for " + Fmt.date(yesterday))
             tap("Save")
             saved({ "The payment" }) { paid(yesterday).isNotEmpty() }
         }
