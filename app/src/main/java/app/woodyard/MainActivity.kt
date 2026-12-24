@@ -1,5 +1,6 @@
 package app.woodyard
 
+import app.woodyard.platform.PrefsRecentSearches
 import android.graphics.Color
 import android.content.Context
 import android.content.Intent
@@ -93,8 +94,8 @@ object AppServices {
     private fun create(context: Context): Services =
         if (BuildConfig.USE_FIREBASE) {
             val auth = FirebaseAuthRepository(context)
-            Services(auth, FirestoreBusinessRepository(context, auth), PrefsDeviceLock(context))
+            Services(auth, FirestoreBusinessRepository(context, auth), PrefsDeviceLock(context), PrefsRecentSearches(context))
         } else {
-            SampleRepository().let { Services(it, it, PrefsDeviceLock(context)) }
+            SampleRepository().let { Services(it, it, PrefsDeviceLock(context), PrefsRecentSearches(context)) }
         }
 }

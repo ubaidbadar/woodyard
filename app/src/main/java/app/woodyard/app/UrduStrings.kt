@@ -109,6 +109,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Receipts" to "رسیدیں",
     "Received" to "وصول",
     "Recent" to "حالیہ",
+    "Clear" to "صاف کریں",
     "Recount" to "دوبارہ گنتی",
     "Remind" to "یاد دہانی",
     "Reminders" to "یاد دہانیاں",
