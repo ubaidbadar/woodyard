@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.feature.common.PhotoTile
+import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipFlow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
@@ -9,7 +11,6 @@ import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.SkeletonScreen
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,8 +37,6 @@ import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.feature.common.AddPhoto
-import app.woodyard.feature.common.PhotoThumb
-import app.woodyard.feature.common.PhotoCircle
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.MoneyInput
@@ -49,9 +48,7 @@ import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.card
-import app.woodyard.ui.components.dashedBorder
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
@@ -156,14 +153,12 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     }
                     SaveBar {
                         Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, loading = loading)
+                        PrimaryButton("Save", submit, enabled = !preparing, loading = loading)
                     }
                 }
             },
         ) {
-            // Photo on top, centred (rehan), then the fields at full width.
-            val photo = register<String?>("photo")
-            PhotoCircle(photo.value, photo.onChange)
+            PhotoField()
             if (isWorkshop) NameFields("Workshop name") else TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             if (!isWorkshop) TypeChips()
@@ -180,21 +175,12 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
     }
 }
 
-/** Small dashed camera square next to CNIC; shows the card photo once taken. */
+/** Small camera square next to CNIC; shows the card photo once taken. */
 @Composable
 private fun FormScope.CnicPhoto() {
     val photo = register<String?>("cnicPhoto")
-    AddPhoto({ photo.value = it }) { open ->
-        val id = photo.value
-        if (id != null) {
-            PhotoThumb(id, Modifier.size(48.dp).press(onClick = open), rounded(14), 18.dp)
-        } else {
-            Column(
-                Modifier.size(48.dp).background(Wy.Card, rounded(14)).dashedBorder(Wy.Primary, 14.dp).press(onClick = open),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) { WyIcon(WyIcons.Camera, 20.dp, Wy.Primary700) }
-        }
+    AddPhoto(photo.onChange) { open ->
+        PhotoTile(photo.value, if (photo.value == null) "Add photo" else "Change photo", open, Modifier.size(48.dp), 20.dp)
     }
 }
 

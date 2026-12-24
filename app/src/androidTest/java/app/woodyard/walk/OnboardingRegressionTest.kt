@@ -354,14 +354,13 @@ class OnboardingRegressionTest {
             }
         }
         with(Ui(t, "business-logo")) {
-            see("Logo")
-            val logoNode = t.onNodeWithTag("business-logo-preview")
+            see("Add logo")
+            val logoNode = t.onNodeWithTag("photo-field")
             logoNode.assertIsDisplayed()
             val tile = logoNode.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue("Logo is before the business name", tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
-            assertTrue("Logo is centred on the form", kotlin.math.abs(tile.positionInRoot.x + tile.size.width / 2f -
-                name.positionInRoot.x - name.size.width / 2f) < 3f)
+            assertTrue("Logo starts where the boxes start", tile.positionInRoot.x <= name.positionInRoot.x)
             shot("logo")
             fun openLogo() {
                 logoNode.performScrollTo().performClick()
@@ -382,7 +381,7 @@ class OnboardingRegressionTest {
             shot("crop-logo")
             tap("Cancel")
             gone("Use photo")
-            expectLogoAction("Upload logo")
+            expectLogoAction("Add logo")
             fun usePhoto() {
                 see("Use photo")
                 tap("Use photo")
@@ -395,7 +394,7 @@ class OnboardingRegressionTest {
             gone("Could not read the logo. Choose it again.")
             openLogo()
             tap("Remove logo")
-            expectLogoAction("Upload logo")
+            expectLogoAction("Add logo")
             gone("Remove logo")
             openLogo()
             tap("Choose from gallery")

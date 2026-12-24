@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.greyBox
@@ -57,9 +58,7 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.dashedBorder
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
@@ -218,10 +217,7 @@ private fun SlipPhotos(truckId: String, photos: List<String>) {
             PhotoViewer(id, "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }
         }
         AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open ->
-            Box(
-                Modifier.weight(1f).height(76.dp).background(Wy.Card, rounded(12)).dashedBorder(Wy.Primary, 12.dp).press(onClick = open),
-                contentAlignment = Alignment.Center,
-            ) { WyIcon(WyIcons.Camera, 26.dp, Wy.Primary700) }
+            PhotoTile(null, "Add photo", open, Modifier.weight(1f).height(76.dp), 26.dp)
         }
         repeat((3 - photos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
     }

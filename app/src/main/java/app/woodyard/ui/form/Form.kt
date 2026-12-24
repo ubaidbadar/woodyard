@@ -47,6 +47,8 @@ class FormState(private val defaults: Map<String, Any?>, internal val requiredNa
     val errors = mutableStateMapOf<String, String>()
     var status by mutableStateOf(FormStatus())
         internal set
+    /** A picture is still being shrunk and saved on the phone: submitting now would lose it. */
+    var preparing by mutableStateOf(false)
 
     @Suppress("UNCHECKED_CAST")
     fun <T> register(name: String): Field<T> =
@@ -103,6 +105,7 @@ class SubmitScope internal constructor(
 class FormScope internal constructor(val form: FormState, val submit: () -> Unit) {
     val errors get() = form.errors
     val loading get() = form.status.loading
+    val preparing get() = form.preparing
     val message get() = form.status.message
     val error get() = form.status.error
     fun <T> register(name: String) = form.register<T>(name)
@@ -139,7 +142,7 @@ fun Form(
     val currentOnSubmit by rememberUpdatedState(onSubmit)
 
     val submit: () -> Unit = submit@{
-        if (form.status.loading) return@submit
+        if (form.status.loading || form.preparing) return@submit
         val values = form.snapshot()
         val problems = currentSchema?.validate(values).orEmpty()
         form.errors.clear()

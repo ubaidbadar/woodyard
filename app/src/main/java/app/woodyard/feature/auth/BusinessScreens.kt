@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.StepHeader
@@ -10,7 +11,6 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.platform.PhotoKind
-import app.woodyard.feature.common.PhotoCircle
 import androidx.compose.foundation.layout.PaddingValues
 import kotlinx.coroutines.delay
 import app.woodyard.ui.icons.WyLogo
@@ -200,19 +200,15 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
     val auth = useAuth()
     val router = LocalRouter.current
     val phone = auth.session.collectAsState().value?.phone.orEmpty()
-    var preparingLogo by remember { mutableStateOf(false) }
-    var logoFailed by remember { mutableStateOf(false) }
     Form(
         defaultValues = mapOf("name" to "", "phone" to phone, "city" to Names(), "address" to "", "logo" to null),
         schema = setupSchema,
         onSubmit = {
-            if (preparingLogo) return@Form
             auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), data.string("phone"), data.get("logo")))
             // Home asks for labourers, warehouses and workshops next (SetupScreen).
             router.reset(Route.Home)
         },
     ) {
-        val logo = register<String?>("logo")
         Screen(
             top = {
                 if (canGoBack) TopBar("Create a new business")
@@ -221,17 +217,10 @@ fun SetUpBusinessScreen(canGoBack: Boolean) {
             },
             contentPadding = PaddingValues(16.dp),
             spacing = WySize.FormGap,
-            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, enabled = !preparingLogo, loading = loading) } },
+            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, enabled = !preparing, loading = loading) } },
         ) {
             LabeledField("Language") { LanguageTabs(Modifier.fillMaxWidth()) }
-            PhotoCircle(
-                logo.value, logo.onChange, Modifier.testTag("business-logo-preview"),
-                kind = PhotoKind.Logo, enabled = !loading, busy = preparingLogo,
-                error = if (logoFailed) "Could not read the logo. Choose it again." else null,
-                onSaving = { preparingLogo = it; if (it) logoFailed = false },
-                onFailed = { logoFailed = true },
-                onRemove = { logo.value = null; logoFailed = false },
-            )
+            PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)

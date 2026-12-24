@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipField
 import kotlin.math.abs
 import app.woodyard.ui.form.Field
@@ -18,7 +19,6 @@ import androidx.compose.runtime.Composable
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.platform.useCurrentLocation
 import app.woodyard.feature.common.CityField
-import app.woodyard.feature.common.PhotoCircle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.testTag
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
@@ -221,8 +220,6 @@ fun AddWarehouseScreen(warehouseId: String? = null) {
 private fun WarehouseForm(existing: Warehouse?) {
     val repo = useRepo()
     val router = LocalRouter.current
-    var preparingPhoto by remember { mutableStateOf(false) }
-    var photoError by remember { mutableStateOf<String?>(null) }
     Form(
         defaultValues = mapOf(
             "name" to existing?.name.orEmpty(), "city" to existing?.cityId.orEmpty(),
@@ -236,7 +233,6 @@ private fun WarehouseForm(existing: Warehouse?) {
             required("city", "Choose the city")
         },
         onSubmit = {
-            if (preparingPhoto) return@Form
             val base = existing ?: Warehouse("", "", "", 0.0)
             repo.saveWarehouse(
                 base.copy(
@@ -258,19 +254,12 @@ private fun WarehouseForm(existing: Warehouse?) {
                     SaveBar {
                         Text(if (existing == null) "Add as many as you need" else "You can edit later",
                             Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, loading = loading, enabled = !preparingPhoto)
+                        PrimaryButton("Save", submit, loading = loading, enabled = !preparing)
                     }
                 }
             },
         ) {
-            val photo = register<String?>("photo")
-            PhotoCircle(
-                photo.value, photo.onChange, Modifier.testTag("warehouse-photo-picker"),
-                enabled = !loading, busy = preparingPhoto, error = photoError,
-                onSaving = { preparingPhoto = it; if (it) photoError = null },
-                onFailed = { photoError = "Could not read the photo. Choose it again." },
-                onRemove = { photo.value = null; photoError = null },
-            )
+            PhotoField()
             TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 CityField(register("city"), Modifier.weight(1f))
