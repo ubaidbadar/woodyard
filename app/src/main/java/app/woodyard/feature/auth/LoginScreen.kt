@@ -33,13 +33,12 @@ private val loginSchema = schema {
 fun LoginScreen() {
     val auth = useAuth()
     val router = LocalRouter.current
-    GoogleOneTap()
+    val oneTap = googleOneTap()
     Form(
         defaultValues = mapOf("login" to "", "password" to "", "stay" to true),
         schema = loginSchema,
         onSubmit = {
-            auth.login(data.string("login"), data.string("password"), data.bool("stay"))
-            router.reset(Route.ChooseBusiness)
+            router.enter(auth.login(data.string("login"), data.string("password"), data.bool("stay")))
         },
     ) {
         AuthFrame("Welcome back", "Owners and staff log in here.") {
@@ -53,7 +52,7 @@ fun LoginScreen() {
             AuthError(this@Form)
             PrimaryButton("Log in", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
             OrDivider()
-            GoogleButton(Modifier.fillMaxWidth())
+            GoogleButton(Modifier.fillMaxWidth(), busy = oneTap)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 Text("New to WoodYard?", style = ts(14, 400, Wy.Muted))
                 LinkText("Create account", { router.swap(Route.CreateAccount) })
