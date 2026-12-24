@@ -123,7 +123,7 @@ private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Co
     }
 }
 
-/** One workshop: its name, its rate as a small text button, the weight box, and a small cross that takes it away. */
+/** One workshop: its name, its rate as a small text button, the weight box, and the bin that takes it away. */
 @Composable
 private fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean) {
     // A workshop added a moment ago is still on its way into the list.
@@ -139,7 +139,7 @@ private fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean)
                 if (can(Permission.SeeRates)) RateButton(purchase) { setValue(F.Asking, row) }
             }
             WeightBoxes(row, name)
-            IconButton(WyIcons.Close, "${tr("Remove")} $name", { form.removeRow(row) }, color = Wy.Icon, iconSize = 18.dp)
+            IconButton(WyIcons.Trash, "${tr("Remove")} $name", { form.removeRow(row) }, iconSize = 20.dp)
         }
         if (!last) Box(Modifier.fillMaxWidth().height(1.dp).background(Wy.LineSoft))
     }
