@@ -153,6 +153,11 @@ object Postings {
         return d.copy(pickups = pickups) to added
     }
 
+    /** The workshops whose rate in this stock in is not their usual one: it becomes the usual rate. */
+    fun newRates(d: StockInDraft, people: Map<String, Person>): Map<String, Long> =
+        d.pickups.filter { !it.isDirect && it.ratePerMunn > 0 }.associate { it.workshopId to it.ratePerMunn }
+            .filter { (id, rate) -> people[id]?.let { it.ratePerMunn != rate } == true }
+
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse, kgPerMunn: Double): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
         if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")

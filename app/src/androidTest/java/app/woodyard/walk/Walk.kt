@@ -106,7 +106,9 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     /** Taps a button that shows only an icon, by the name a screen reader says. */
     fun tapIcon(name: String) {
         t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }
-        t.onAllNodes(hasContentDescription(name)).onLast().performClick(); t.waitForIdle()
+        // The keyboard may cover it, as in tap().
+        hideKeyboard()
+        t.onAllNodes(hasContentDescription(name)).onLast().scroll().performClick(); t.waitForIdle()
     }
 
     /** Taps a tab and waits until it is the chosen one. A tap that the moving keyboard swallowed is made once more, as a person would. */

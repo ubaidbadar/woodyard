@@ -57,7 +57,7 @@ sealed interface Route {
     data class Balances(val tab: BalanceTab = BalanceTab.ToTake) : Route
     data class Payment(val personId: String? = null, val moneyIn: Boolean = false) : Route
     data class PayWages(val personId: String) : Route
-    data class GiveAdvance(val personId: String) : Route
+    data class GiveAdvance(val personId: String? = null) : Route
     data object Expense : Route
 
     // Records
