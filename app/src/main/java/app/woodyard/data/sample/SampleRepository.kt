@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.Landing
 import app.woodyard.data.Postings
 import app.woodyard.data.Posting
 import app.woodyard.data.PersonDelta
@@ -103,38 +104,41 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
 
-    private fun start(id: LoginId, name: String) {
-        _session.value = Session(
-            id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
-        )
+    /** As the real app: the only business is open before anyone counts as logged in. */
+    private fun enter(session: Session): Landing {
+        val landing = Landing.of(_businesses.value)
+        if (landing == Landing.Home) _business.value = _businesses.value.single()
+        _session.value = session
+        return landing
     }
 
-    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
+    private fun start(id: LoginId, name: String) = enter(Session(
+        id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
+    ))
+
+    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing {
         delay(latency)
         val id = idOf(login)
         if (id.authEmail !in accounts) throw UserError("No account with this phone or email. Check it, or create an account.", "login")
         if (accounts[id.authEmail] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
-        start(id, names[id.authEmail] ?: id.display)
+        return start(id, names[id.authEmail] ?: id.display)
     }
 
-    override suspend fun signInWithGoogle(idToken: String): Boolean {
+    override suspend fun signInWithGoogle(idToken: String): Landing {
         delay(latency)
-        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false)
         // Tests pass "new" for a Google login that has no business yet.
-        val isNew = idToken == "new"
-        if (isNew) _businesses.value = emptyList()
-        return isNew
+        if (idToken == "new") _businesses.value = emptyList()
+        return enter(Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false))
     }
 
-    override suspend fun createAccount(name: String, login: LoginId, password: String) {
+    override suspend fun createAccount(name: String, login: LoginId, password: String): Landing {
         delay(latency)
         val phone = login is LoginId.Phone
         if (login.authEmail in accounts) throw UserError("This ${if (phone) "phone" else "email"} already has an account. Log in instead.", "login")
         accounts[login.authEmail] = password
         names[login.authEmail] = name.trim()
-        _session.value = Session(login.authEmail, name.trim(), login.display,
-            phone = if (phone) login.display else "", email = if (phone) "" else login.display)
         _businesses.value = emptyList()
+        return start(login, name.trim())
     }
 
     override suspend fun sendResetLink(email: String) {
