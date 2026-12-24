@@ -144,7 +144,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         tap("Choose city")
         // A tap the moving keyboard swallowed is made once more, as in choose().
         val open = { t.onAllNodes(hasText("Find a city", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        try { t.waitUntil(3000) { open() } } catch (_: Throwable) { tap("Choose city") }
+        try { t.waitUntil(5000) { open() } } catch (_: Throwable) { tap("Choose city") }
         searchCity(name)
     }
 
@@ -153,6 +153,8 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         see("Find a city")
         // The sheet is drawn last, so its box is the last text box on screen.
         t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(name); t.waitForIdle()
+        // The sheet moves with the keyboard: a tap aimed at a row meanwhile can land above the sheet, which closes it.
+        hideKeyboard()
         t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().performClick()
         // The sheet has closed and the box shows the city.
         gone("Choose city")
