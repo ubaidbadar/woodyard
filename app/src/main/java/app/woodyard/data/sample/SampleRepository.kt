@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.Landing
 import app.woodyard.data.Postings
 import app.woodyard.data.Posting
 import app.woodyard.data.PersonDelta
@@ -18,6 +19,8 @@ import app.woodyard.data.Names
 import app.woodyard.data.checkCity
 import app.woodyard.data.placed
 import app.woodyard.data.cityList
+import app.woodyard.data.model.RateChange
+import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.model.City
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.HomeSummary
@@ -101,38 +104,41 @@ class SampleRepository : AuthRepository, BusinessRepository {
 
     private fun idOf(login: String, field: String = "login") = LoginId.parse(login) ?: throw UserError(LoginId.INVALID, field)
 
-    private fun start(id: LoginId, name: String) {
-        _session.value = Session(
-            id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
-        )
+    /** As the real app: the only business is open before anyone counts as logged in. */
+    private fun enter(session: Session): Landing {
+        val landing = Landing.of(_businesses.value)
+        if (landing == Landing.Home) _business.value = _businesses.value.single()
+        _session.value = session
+        return landing
     }
 
-    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) {
+    private fun start(id: LoginId, name: String) = enter(Session(
+        id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
+    ))
+
+    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing {
         delay(latency)
         val id = idOf(login)
         if (id.authEmail !in accounts) throw UserError("No account with this phone or email. Check it, or create an account.", "login")
         if (accounts[id.authEmail] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
-        start(id, names[id.authEmail] ?: id.display)
+        return start(id, names[id.authEmail] ?: id.display)
     }
 
-    override suspend fun signInWithGoogle(idToken: String): Boolean {
+    override suspend fun signInWithGoogle(idToken: String): Landing {
         delay(latency)
-        _session.value = Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false)
         // Tests pass "new" for a Google login that has no business yet.
-        val isNew = idToken == "new"
-        if (isNew) _businesses.value = emptyList()
-        return isNew
+        if (idToken == "new") _businesses.value = emptyList()
+        return enter(Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false))
     }
 
-    override suspend fun createAccount(name: String, login: LoginId, password: String) {
+    override suspend fun createAccount(name: String, login: LoginId, password: String): Landing {
         delay(latency)
         val phone = login is LoginId.Phone
         if (login.authEmail in accounts) throw UserError("This ${if (phone) "phone" else "email"} already has an account. Log in instead.", "login")
         accounts[login.authEmail] = password
         names[login.authEmail] = name.trim()
-        _session.value = Session(login.authEmail, name.trim(), login.display,
-            phone = if (phone) login.display else "", email = if (phone) "" else login.display)
         _businesses.value = emptyList()
+        return start(login, name.trim())
     }
 
     override suspend fun sendResetLink(email: String) {
@@ -204,6 +210,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     private val _stockIns = MutableStateFlow(SampleData.stockIns)
     private val _trucks = MutableStateFlow(SampleData.trucks)
     private val _ledgers = MutableStateFlow(SampleData.ledgers)
+    private val _rates = MutableStateFlow(emptyList<RateChange>())
     private val _reminders = MutableStateFlow(SampleData.reminders)
     private val _types = MutableStateFlow(SampleData.expenseTypes)
     private val _units = MutableStateFlow(SampleData.units)
@@ -272,6 +279,12 @@ class SampleRepository : AuthRepository, BusinessRepository {
         list.map { it.placed(names, urdu) }
     }
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
+    override fun rateHistory(personId: String): Flow<List<RateChange>> = _rates.map { all -> all.filter { it.personId == personId } }
+
+    private fun keepRate(personId: String, from: Long?, to: Long?, day: LocalDate = LocalDate.now()) {
+        if (from != to) _rates.update { listOf(RateChange(id(), personId, from, to, day, "You")) + it }
+    }
+
     override fun ledger(personId: String): Flow<List<LedgerLine>> = _ledgers.map { it[personId].orEmpty() }
 
     override fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals> =
@@ -406,6 +419,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
         val posting = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN)
         _people.update { it + sellers }
+        Postings.newRates(resolved, _people.value.associateBy { it.id }).forEach { (pid, rate) ->
+            keepRate(pid, findPerson(pid)?.ratePerMunn, rate, draft.date)
+            changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
+        }
         val before = _people.value.associateBy { it.id }
         posting.people.forEach { (pid, d) -> applyDelta(pid, d) }
         changeStock(draft.warehouseId, posting.stock.getValue(draft.warehouseId), resolved.pickups.sumOf { it.bill }.toDouble())
@@ -453,14 +470,14 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _trucks.update { list -> list.map { if (it.id == truckId) it.copy(step = TruckStep.Delivered) else it } }
     }
 
-    override suspend fun savePayment(draft: PaymentDraft) {
+    override suspend fun savePayment(draft: PaymentDraft): Entry {
         delay(latency)
-        if (draft.amount <= 0) throw UserError("Type how much you are giving.", "amount")
+        if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        recordPayment(Postings.payment(draft, p), p)
+        return recordPayment(Postings.payment(draft, p), p)
     }
 
-    private fun recordPayment(post: Posting, p: Person) {
+    private fun recordPayment(post: Posting, p: Person): Entry {
         applyDelta(p.id, post.people.getValue(p.id))
         if (post.cash != 0L) moveCash(post.date, post.cash)
         val line = post.ledger.first()
@@ -469,7 +486,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             val bal = (old.firstOrNull()?.balanceAfter ?: 0) + line.change
             m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, post.date, line.hasSlip)) + old)
         }
-        addEntry(Entry(id(), post.kind, post.title, post.detail, post.amount, 0.0, post.date, now(), "You", photos = post.photos.size, refId = post.refId))
+        return Entry(id(), post.kind, post.title, post.detail, post.amount, 0.0, post.date, now(), "You", photos = post.photos.size, refId = post.refId).also(::addEntry)
     }
 
     override suspend fun payWages(draft: WagesDraft) {
@@ -504,6 +521,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         )
         if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
         val advance = Postings.initialWorkshopAdvance(saved, initialAdvance)
+        keepRate(saved.id, findPerson(saved.id)?.ratePerMunn, saved.ratePerMunn)
         _people.update { list -> if (list.any { it.id == saved.id }) list.map { if (it.id == saved.id) saved else it } else list + saved }
         if (person.id.isBlank() && openingBalance != 0L) {
             val line = Postings.openingLine(saved.id, openingBalance)

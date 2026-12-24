@@ -21,6 +21,8 @@ import app.woodyard.data.inWords
 import app.woodyard.data.placed
 import app.woodyard.data.cityList
 import androidx.compose.runtime.snapshotFlow
+import app.woodyard.data.model.RateChange
+import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.model.City
 import app.woodyard.data.CashDay
 import app.woodyard.data.ExpenseDraft
@@ -249,6 +251,17 @@ class FirestoreBusinessRepository(
                 .map { it.toEntry() }.filter { it.weightKg != 0.0 }
         }
     }).map { list -> list.map { it.seenFrom(warehouseId) } }
+
+    override fun rateHistory(personId: String): Flow<List<RateChange>> = shared("rates/$personId") {
+        people().map { personId in workshopIds }.distinctUntilChanged().flatMapLatest { workshop ->
+            col(if (workshop) "workshops" else "people").document(personId).collection("rates")
+                .orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
+        }.map { s ->
+            s.documents.map { d ->
+                RateChange(d.id, personId, d.getLong("from"), d.getLong("to"), d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getString("by").orEmpty())
+            }
+        }
+    }
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {
         // Which collection holds the lines is only known once people (and so the workshop ids) are read.
@@ -579,7 +592,20 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
+        Postings.newRates(resolved, known).forEach { (id, rate) ->
+            val ref = personDoc(id)
+            batch.update(ref, "rate", ratePerMunnText(rate.toString()))
+            batch.keepRate(ref, known[id]?.ratePerMunn, rate, draft.date)
+        }
         return post(posting, batch, refs)
+    }
+
+    /** One line in the person's rate history, in the same batch as the change itself. */
+    private fun WriteBatch.keepRate(person: DocumentReference, from: Long?, to: Long?, day: LocalDate = LocalDate.now()) {
+        if (from == to) return
+        set(person.collection("rates").document(), mapOf(
+            "from" to from, "to" to to, "day" to day.toString(), "by" to (me?.name ?: ""), "createdAt" to FieldValue.serverTimestamp(),
+        ))
     }
 
     override suspend fun sendTruck(draft: TruckDraft): Truck {
@@ -598,9 +624,9 @@ class FirestoreBusinessRepository(
         entries.documents.forEach { it.reference.update("status", EntryStatus.Done.name, "detail", (it.getString("detail") ?: "").replace("on road", "delivered")) }
     }
 
-    override suspend fun savePayment(draft: PaymentDraft) {
+    override suspend fun savePayment(draft: PaymentDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        post(Postings.payment(draft, p))
+        return post(Postings.payment(draft, p))
     }
 
     override suspend fun payWages(draft: WagesDraft) {
@@ -616,7 +642,8 @@ class FirestoreBusinessRepository(
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         if (person.names.isBlank) throw UserError("Type a name.", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
-        Postings.checkDuplicate(saved, peopleById().values)
+        val known = peopleById()
+        Postings.checkDuplicate(saved, known.values)
         if (person.id.isNotBlank() && initialAdvance != 0L) throw UserError("Record the advance as a payment.", "advanceNow")
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(person.photo, person.cnicPhoto))
@@ -625,6 +652,7 @@ class FirestoreBusinessRepository(
             val created = saved.copy(id = ref.id, balance = openingBalance)
             val advance = Postings.initialWorkshopAdvance(created, initialAdvance)
             batch.set(ref, saved.formFields() + mapOf("balance" to openingBalance, "createdAt" to FieldValue.serverTimestamp()))
+            batch.keepRate(ref, null, saved.ratePerMunn)
             if (openingBalance != 0L) {
                 // So the ledger explains the balance from day one.
                 val l = Postings.openingLine(ref.id, openingBalance)
@@ -644,6 +672,7 @@ class FirestoreBusinessRepository(
             return created.copy(balance = openingBalance + delta.balance, advanceGiven = delta.advanceGiven)
         }
         batch.update(personDoc(person.id), saved.formFields())
+        known[person.id]?.let { batch.keepRate(personDoc(person.id), it.ratePerMunn, saved.ratePerMunn) }
         batch.commit()
         return saved
     }

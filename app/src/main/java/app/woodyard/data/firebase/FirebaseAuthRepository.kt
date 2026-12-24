@@ -1,5 +1,7 @@
 package app.woodyard.data.firebase
 
+import kotlinx.coroutines.NonCancellable
+import app.woodyard.data.Landing
 import com.google.firebase.firestore.Source
 import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.ONE_BUSINESS
@@ -116,8 +118,11 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     /** Bumped after changes Firebase does not announce (connecting Google). */
     private val refresh = MutableStateFlow(0)
 
-    override val session: StateFlow<Session?> = combine(user, profile, refresh) { u, p, _ ->
-        u?.let { sessionOf(it, p?.takeIf { profile -> profile.uid == it.uid }?.data) }
+    /** True from the password until the businesses are loaded: Firebase already has a user, the app does not yet. */
+    private val entering = MutableStateFlow(false)
+
+    override val session: StateFlow<Session?> = combine(user, profile, refresh, entering) { u, p, _, busy ->
+        u?.takeUnless { busy }?.let { sessionOf(it, p?.takeIf { profile -> profile.uid == it.uid }?.data) }
     }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser?.let { sessionOf(it, null) })
 
     /** Known at once from Firebase's saved login (profile may still be loading), so the app opens straight to Home. */
@@ -209,7 +214,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
      * A phone that later added an email signs in with that email inside Firebase, so when the
      * private phone email fails we look it up in logins/{phone} (one small read) and try again.
      */
-    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) = authCall {
+    override suspend fun login(login: String, password: String, stayLoggedIn: Boolean) = enter {
         val id = parse(login)
         try {
             auth.signInWithEmailAndPassword(id.authEmail, password).await()
@@ -219,13 +224,38 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             auth.signInWithEmailAndPassword(mapped, password).await()
         }
         prefs.edit { putBoolean(KEY_STAY, stayLoggedIn) }
-        awaitSession()
     }
 
-    private suspend fun awaitSession() {
-        val uid = auth.currentUser?.uid ?: throw UserError("Log in again first.")
-        if (withTimeoutOrNull(15_000) { session.first { it?.userId == uid } } == null)
-            throw UserError("Could not load your account. Try again.")
+    /**
+     * Every way in: [signIn] with Firebase, load the businesses, open the only one, and only then tell the app
+     * that someone is logged in. If any part fails or the person leaves, nobody is logged in.
+     */
+    private suspend fun enter(signIn: suspend () -> Unit): Landing = authCall {
+        val before = auth.currentUser?.uid
+        entering.value = true
+        try {
+            // Firebase finishes a sign-in even when nobody waits for it, so it is always waited for here.
+            withContext(NonCancellable) { signIn() }
+            val uid = auth.currentUser?.uid ?: throw UserError("Log in again first.")
+            val list = businesses().first()
+            val landing = Landing.of(list)
+            val only = list.firstOrNull()?.takeIf { landing == Landing.Home }
+            if (only != null) { remember(only, uid); selected.value = only }
+            entering.value = false
+            withTimeoutOrNull(15_000) {
+                session.first { it?.userId == uid }
+                if (only != null) business.first { it?.id == only.id }
+                landing
+            } ?: throw UserError("Could not load your account. Try again.")
+        } catch (e: Throwable) {
+            if (auth.currentUser?.uid != before) withContext(NonCancellable) {
+                logout()
+                withTimeoutOrNull(5_000) { user.first { it == null } }
+            }
+            throw e
+        } finally {
+            entering.value = false
+        }
     }
 
     /** Call when the app is closed; signs out if "Stay logged in" was off. */
@@ -233,21 +263,18 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         if (!prefs.getBoolean(KEY_STAY, true)) { clearSavedBusiness(); auth.signOut() }
     }
 
-    override suspend fun signInWithGoogle(idToken: String): Boolean = authCall {
+    override suspend fun signInWithGoogle(idToken: String) = enter {
         val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
-        val u = result.user ?: return@authCall false
-        val isNew = result.additionalUserInfo?.isNewUser == true
-        if (isNew) {
+        val u = result.user ?: throw UserError("Log in again first.")
+        if (result.additionalUserInfo?.isNewUser == true) {
             Paths.user(u.uid).set(mapOf(
                 "name" to u.displayName.orEmpty(), "login" to u.email.orEmpty(),
                 "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
             )).await()
         }
-        awaitSession()
-        isNew
     }
 
-    override suspend fun createAccount(name: String, login: LoginId, password: String) = authCall {
+    override suspend fun createAccount(name: String, login: LoginId, password: String) = enter {
         val phone = login is LoginId.Phone
         val taken = if (phone) UserError("This phone already has an account. Log in instead.", "login")
         else UserError("This email already has an account. Log in instead.", "login")
@@ -267,8 +294,6 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         // A phone also gets its own entry, which keeps it to one account.
         if (phone) batch.set(Paths.login(login.authEmail), mapOf("uid" to u.uid, "authEmail" to login.authEmail))
         batch.commit().await()
-        awaitSession()
-        Unit
     }
 
     override suspend fun sendResetLink(email: String) = authCall {

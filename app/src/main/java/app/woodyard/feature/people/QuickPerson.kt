@@ -67,10 +67,18 @@ internal fun FormScope.QuickPersonFields(type: PersonType, nameModifier: Modifie
         CityField(register("city"), Modifier.weight(1f))
     }
     val money = workshop && can(Permission.AddMoney)
-    if (can(Permission.SeeRates) || money) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-        if (can(Permission.SeeRates)) MoneyInput(register("rate"), if (workshop) "Rate per munn" else "Wage per munn", Modifier.weight(1f))
+    val rated = can(Permission.SeeRates) && type != PersonType.Other
+    if (rated || money) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+        if (rated) MoneyInput(register("rate"), if (type == PersonType.Labourer) "Wage per munn" else "Rate per munn", Modifier.weight(1f))
         if (money) MoneyInput(register("advance"), "Advance given now", Modifier.weight(1f))
     }
+}
+
+private fun addLabel(type: PersonType) = when (type) {
+    PersonType.Workshop -> "Add workshop"
+    PersonType.Labourer -> "Add labourer"
+    PersonType.Buyer -> "Add buyer"
+    else -> "Add person"
 }
 
 /** The same boxes with their own button, for a sheet over another form. [onAdded] gets the saved person. */
@@ -86,7 +94,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             QuickPersonFields(type)
             FormErrorNotice()
-            PrimaryButton(if (type == PersonType.Workshop) "Add workshop" else "Add labourer", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+            PrimaryButton(addLabel(type), submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
         }
     }
 }

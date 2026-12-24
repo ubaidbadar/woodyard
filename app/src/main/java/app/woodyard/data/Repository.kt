@@ -9,6 +9,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Change
 import app.woodyard.data.model.Entry
+import app.woodyard.data.model.RateChange
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.MeasureUnit
@@ -37,13 +38,14 @@ import java.time.LocalDate
  * reset link; phone accounts can add an email or connect Google in Account for the same.
  */
 interface AuthRepository {
+    /** Stays null through a login until its businesses are loaded too, so no screen ever shows a half-finished login. */
     val session: StateFlow<Session?>
     val business: StateFlow<Business?>
-    suspend fun login(login: String, password: String, stayLoggedIn: Boolean)
-    /** [idToken] comes from the phone's Google account picker. Returns true for a new account. */
-    suspend fun signInWithGoogle(idToken: String): Boolean
+    suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing
+    /** [idToken] comes from the phone's Google account picker. Someone new gets an account. */
+    suspend fun signInWithGoogle(idToken: String): Landing
     /** [login] is a phone number or an email, as on the web. Nothing is sent and nothing has to be confirmed. */
-    suspend fun createAccount(name: String, login: LoginId, password: String)
+    suspend fun createAccount(name: String, login: LoginId, password: String): Landing
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
     /** Throws when the reset link is old, used or wrong, so nobody types a new password for nothing. */
@@ -181,6 +183,8 @@ interface BusinessRepository {
     fun people(): Flow<List<Person>>
     fun person(id: String): Flow<Person?>
     fun ledger(personId: String): Flow<List<LedgerLine>>
+    /** Every rate this person has had, newest first. */
+    fun rateHistory(personId: String): Flow<List<RateChange>>
     fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
@@ -208,10 +212,11 @@ interface BusinessRepository {
     /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */
     suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord>
 
+    /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
-    suspend fun savePayment(draft: PaymentDraft)
+    suspend fun savePayment(draft: PaymentDraft): Entry
     suspend fun payWages(draft: WagesDraft)
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person

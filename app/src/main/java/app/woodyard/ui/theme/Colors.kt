@@ -80,6 +80,7 @@ object Wy {
     val PhotoOverlay = Color(0xCC101828)
     val BannerShadow = Color(0x4D3E6E22)
     val PanelShadow = Color(0x2E101828)
+    val BarShadow = Color(0x14101828)
     val TileShadow = Color(0x121E3A8A)
     val ThumbShadow = Color(0x40101828)
     val ShadowNear = Color(0x0F101828)

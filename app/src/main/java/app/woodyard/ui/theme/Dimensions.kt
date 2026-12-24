@@ -13,6 +13,8 @@ object WySize {
     val HeaderPhoto = 40.dp
     val Navigation = 64.dp
     val SheetRadius = 28.dp
+    /** How far a bottom bar covers the page, so the page shows in its round corners. */
+    val BarOverlap = 24.dp
     val SectionGap = 12.dp
     val FieldGap = 10.dp
     /** Between a label and its box. */

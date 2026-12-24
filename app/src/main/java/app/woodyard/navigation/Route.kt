@@ -1,7 +1,6 @@
 package app.woodyard.navigation
 
 import app.woodyard.data.TruckDraft
-import app.woodyard.data.StockInDraft
 import app.woodyard.data.model.PersonType
 /** A route drawn as a bottom sheet over the screen below it (New entry, Cancel entry). */
 interface SheetRoute
@@ -32,8 +31,8 @@ sealed interface Route {
 
     // Home and stock in
     data object NewEntry : Route, SheetRoute
-    /** Stock in can start pre-filled (copy of the last run, or a draft) and on any step. */
-    data class StockIn(val draft: StockInDraft? = null, val workshopId: String? = null) : Route
+    /** [workshopId]: opened from that workshop, which then comes first. */
+    data class StockIn(val workshopId: String? = null) : Route
 
     /** Green tick screen after saving, with a short summary and what to do next. */
     data class Saved(
@@ -58,7 +57,7 @@ sealed interface Route {
     data class Balances(val tab: BalanceTab = BalanceTab.ToTake) : Route
     data class Payment(val personId: String? = null, val moneyIn: Boolean = false) : Route
     data class PayWages(val personId: String) : Route
-    data class GiveAdvance(val personId: String) : Route
+    data class GiveAdvance(val personId: String? = null) : Route
     data object Expense : Route
 
     // Records

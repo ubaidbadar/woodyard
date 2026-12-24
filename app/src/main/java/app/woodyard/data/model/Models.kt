@@ -120,6 +120,10 @@ data class Person(
         ratePerMunn?.let { priceOf(kg, it, kgPerMunn) } ?: dailyWage ?: 0
 }
 
+/** One change of a person's rate per munn, kept for good. [from] is null for the first rate, [to] when it was cleared. */
+@Immutable
+data class RateChange(val id: String, val personId: String, val from: Long?, val to: Long?, val date: LocalDate, val by: String)
+
 /** 20 → "Rs 20 per munn", the way a [Person.rate] is stored. Null when nothing is typed. */
 fun ratePerMunnText(rate: String): String? = rate.ifBlank { null }?.let { "Rs $it per munn" }
 
@@ -175,7 +179,8 @@ fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double)
     return Math.round((stockKg / Fmt.KG_PER_MUNN * average + addCost) / ((stockKg + addKg) / Fmt.KG_PER_MUNN))
 }
 
-enum class WeightUnit(val label: String) { Munn("Munn"), Kg("Kg"), Mixed("Munn + Kg") }
+/** In the order of the tabs. */
+enum class WeightUnit(val label: String) { Kg("Kg"), Munn("Munn"), Mixed("Munn + Kg") }
 
 /** One purchase of sawdust inside a stock in: from a workshop, or a cash purchase from anyone else. */
 @Immutable

@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.InputTransformation
 import app.woodyard.app.tr
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -196,6 +197,32 @@ fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modif
         keyboard = KeyboardType.Decimal, input = Decimals, required = field.required,
         trailing = if (unit.isBlank()) null else ({ Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) }),
     )
+
+/**
+ * Small box for a weight at the end of a list row; the unit is said by the tabs above the list.
+ * [name] is what a screen reader says ("Ali Workshop, kg").
+ */
+@Composable
+fun WeightBox(field: Field<String>, name: String, modifier: Modifier = Modifier, placeholder: String = "0") {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val style = ts(17, 700).forText(field.value).copy(textAlign = TextAlign.Center)
+    TextBox(
+        field.value, field.onChange, style, modifier.semantics { contentDescription = name },
+        source = source, input = Decimals,
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        decoration = { inner ->
+            Box(
+                Modifier.fillMaxWidth().height(FieldSize.Normal.height).fieldBorder(focused, field.error != null, FieldSize.Normal.radius.dp)
+                    .background(Wy.Card, rounded(FieldSize.Normal.radius)).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (field.value.isEmpty()) Text(placeholder, style = ts(if (placeholder == "0") 17 else 14, 500, Wy.Icon), maxLines = 1)
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() }
+            }
+        },
+    )
+}
 
 /** Password field with the eye icon. The show/hide state lives only here. */
 @Composable

@@ -26,7 +26,7 @@ import app.woodyard.ui.theme.ts
 @Composable
 fun WelcomeScreen() {
     val router = LocalRouter.current
-    GoogleOneTap()
+    val oneTap = googleOneTap()
     AuthFrame("Welcome", "Free to use. Set up takes a few minutes.", promise = WELCOME_PROMISE) {
         Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Point(WyIcons.Warehouse, "Every warehouse, every city", "See stock in munn and kg for each warehouse.")
@@ -34,7 +34,7 @@ fun WelcomeScreen() {
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             PrimaryButton("Create account", { router.push(Route.CreateAccount) }, Modifier.fillMaxWidth(), ButtonSize.Block)
-            GoogleButton(Modifier.fillMaxWidth())
+            GoogleButton(Modifier.fillMaxWidth(), busy = oneTap)
             OutlineButton("I already have an account", { router.push(Route.Login) }, Modifier.fillMaxWidth(), color = Wy.Text, border = Wy.Border)
         }
     }

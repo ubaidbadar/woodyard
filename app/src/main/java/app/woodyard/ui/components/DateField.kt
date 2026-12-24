@@ -56,6 +56,15 @@ fun DateField(
     }
 }
 
+/** The day in the top bar, "24 Dec": usually today, so it is only a word there. A tap opens the calendar. */
+@Composable
+fun TopBarDate(field: Field<LocalDate>) {
+    val day = field.value
+    Overlay(trigger = { TopBarPick(if (day.year == LocalDate.now().year) Fmt.dayMonth(day) else Fmt.date(day), "Date", it.show) }) { tools ->
+        DateSheet(day, field.onChange, tools.hide)
+    }
+}
+
 /**
  * Today, Yesterday and 2 days ago are one tap; the arrows change the month, and the month's name opens all
  * twelve months with arrows for the year. There is always room for six weeks, so the arrows never move.

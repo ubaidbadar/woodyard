@@ -4,12 +4,14 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.shape.RoundedCornerShape
+import app.woodyard.app.tr
 import app.woodyard.ui.icons.WyIcons
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -199,6 +201,14 @@ fun IconButton(
         contentAlignment = Alignment.Center,
     ) { WyIcon(icon, iconSize, color, stroke) }
 }
+
+/**
+ * The [IconButton] at the end of a line on the page ("+" beside a list, the camera). Its icon, not its empty
+ * edge, lines up with the cards under it. [name] is what a screen reader says.
+ */
+@Composable
+fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize: Dp = 22.dp) =
+    IconButton(icon, tr(name), onClick, Modifier.offset(x = (44.dp - iconSize) / 2), Wy.Text, iconSize)
 
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */
 @Composable
