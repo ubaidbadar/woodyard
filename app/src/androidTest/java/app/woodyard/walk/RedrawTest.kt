@@ -7,9 +7,11 @@ import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,6 +27,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -72,36 +75,53 @@ class RedrawTest {
 
     private fun counted() = ran.toList().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
 
-    @Test fun report() {
-        val out = StringBuilder("REPORT\n")
-        val warehouse = "lahore"
-        val screens = listOf(
-            Route.Home, Route.Workshops, Route.WorkshopDetail("ali"), Route.Ledger("madina"), Route.Ledger("bashir"), Route.Balances(BalanceTab.ToTake),
-            Route.Reports, Route.StockReport, Route.Warehouses, Route.More, Route.Settings, Route.StockIn(), Route.Payment(), Route.SendTruck(),
-            Route.Expense, Route.MoveStock(warehouse), Route.TruckDetail("les4521"),
+    private fun settle() { t.waitForIdle(); Thread.sleep(1200); t.waitForIdle() }
+
+    private fun open(r: Route) {
+        t.runOnIdle { router.reset(Route.Home); if (r != Route.Home) router.push(r) }
+        settle()
+    }
+
+    /**
+     * How many layout nodes a screen may be built from: what it needs today and a little room. A screen that goes over
+     * has usually got a box around one thing: put the modifier on the thing itself, or draw the decoration.
+     */
+    @Test fun screensStayLight() {
+        val most = mapOf(
+            Route.Home to 110, Route.Workshops to 125, Route.WorkshopDetail("ali") to 85, Route.Ledger("madina") to 75, Route.Balances(BalanceTab.ToTake) to 115,
+            Route.Reports to 120, Route.StockReport to 110, Route.Warehouses to 76, Route.More to 58, Route.Settings to 110, Route.StockIn() to 105,
+            Route.Payment() to 70, Route.SendTruck() to 108, Route.Expense to 80, Route.MoveStock("lahore") to 100, Route.TruckDetail("les4521") to 125,
         )
-        screens.forEach { r ->
-            ran.clear()
-            t.runOnIdle { router.reset(Route.Home); if (r != Route.Home) router.push(r) }
-            t.waitForIdle(); t.mainClock.advanceTimeBy(2_000); Thread.sleep(1200); t.waitForIdle()
-            val opened = counted()
+        val over = most.mapNotNull { (r, max) ->
+            open(r)
             val n = t.runOnIdle { nodes(root) }
-            out.append("@@ SCREEN $r nodes=$n ran=${opened.sumOf { it.value }} top=${opened.take(12).joinToString { "${it.key.substringBefore(' ')}x${it.value}" }}\n")
+            "$r has $n, most $max".takeIf { n > max }
         }
-        listOf(
-            Triple(Route.StockIn(), "Ali Workshop, Kg", "stock"), Triple(Route.SendTruck(), "Al-Madina Bricks, Kg", "truck"),
-            Triple(Route.SendTruck(), "Truck number", "truck number"), Triple(Route.Payment("madina", moneyIn = true), "Amount", "money"),
-        ).forEach { (r, box, name) ->
-            t.runOnIdle { router.reset(Route.Home); router.push(r) }
-            t.waitForIdle(); Thread.sleep(1500); t.waitForIdle()
+        assertTrue(over.joinToString("\n"), over.isEmpty())
+    }
+
+    /** One more digit draws its own box, the total and the button; not the other rows, the chips or the page. */
+    @Test fun typingRedrawsOnlyWhatShowsIt() {
+        val over = listOf(
+            Route.StockIn() to "Ali Workshop, Kg", Route.SendTruck() to "Al-Madina Bricks, Kg", Route.SendTruck() to "Truck number", Route.Payment("madina", moneyIn = true) to "Amount",
+        ).mapNotNull { (r, box) ->
+            open(r)
             val field = t.onAllNodes(hasSetTextAction() and (hasContentDescription(box) or hasText(box))).onFirst()
-            field.performTextInput("4"); t.waitForIdle(); Thread.sleep(500); t.waitForIdle()
-            ran.clear()
-            field.performTextInput("5"); t.waitForIdle(); Thread.sleep(300); t.waitForIdle()
-            val again = counted()
-            out.append("@@ TYPE $name ran=${again.sumOf { it.value }}\n")
-            again.forEach { out.append("@@    ${it.key} x${it.value}\n") }
+            field.performTextInput("4"); settle(); ran.clear()
+            field.performTextInput("5"); settle()
+            "$box: ${counted().joinToString { "${it.key} x${it.value}" }}".takeIf { ran.isEmpty() || ran.size > 15 }
         }
-        throw AssertionError(out.toString())
+        assertTrue(over.joinToString("\n"), over.isEmpty())
+    }
+
+    /** A sliding tab is drawn on every frame, but its icons and names are not built again for it. */
+    @Test fun movingTabsAreOnlyDrawn() {
+        open(Route.Home); ran.clear()
+        t.runOnIdle { router.reset(Route.More) }; settle()
+        val icons = ran.count { "TabIcon" in it }
+        open(Route.Payment()); ran.clear()
+        t.onAllNodes(hasText("Money in") and hasClickAction()).onFirst().performClick(); settle()
+        val names = ran.count { "components.Segment " in it }
+        assertTrue("Tab icons ran $icons times, names $names", icons in 0..6 && names in 1..6)
     }
 }
