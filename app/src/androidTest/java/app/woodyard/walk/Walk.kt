@@ -155,7 +155,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(name); t.waitForIdle()
         // The sheet moves with the keyboard: a tap aimed at a row meanwhile can land above the sheet, which closes it.
         hideKeyboard()
-        t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().performClick()
+        t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().still().performClick()
         // The sheet has closed and the box shows the city.
         gone("Choose city")
     }

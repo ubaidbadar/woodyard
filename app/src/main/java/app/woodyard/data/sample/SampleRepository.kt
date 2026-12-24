@@ -194,6 +194,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _cities.value = listOf(city)
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
         _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap(); _stockIns.value = emptyList()
+        _reminders.value = emptyList()
         cash = 0; cashMoves.clear()
         settingUp.update { it + b.id }
         _business.value = b
