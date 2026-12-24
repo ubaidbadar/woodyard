@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -58,7 +57,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ProgressTrack
-import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
@@ -98,11 +96,6 @@ fun WarehousesScreen() {
                 TotalCards(list)
                 if (list.isEmpty()) EmptyState(WyIcons.Warehouse, "No warehouse yet", "Add the place where you keep sawdust.")
                 list.forEach { w -> WarehouseCard(w, total) { router.push(Route.WarehouseDetail(w.id)) } }
-                // With warehouses already listed, the plus in the top bar is enough.
-                if (list.isEmpty() && can(Permission.ManageStaff)) DashedButton(
-                    "Add warehouse", { router.push(Route.AddWarehouse) }, height = 52.dp, radius = 26.dp,
-                    icon = WyIcons.Plus, color = Wy.Text, fontSize = 15, weight = 600,
-                )
             }
         }
     }
