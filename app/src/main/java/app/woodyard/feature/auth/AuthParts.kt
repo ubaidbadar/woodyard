@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.form.Field
 import androidx.compose.runtime.remember
 import app.woodyard.navigation.Router
 import app.woodyard.data.Landing
@@ -95,14 +96,16 @@ fun LoginField(form: FormScope) {
         height = 44.dp,
         soft = true,
     )
-    TextInput(
-        form.register("login"),
-        if (email) "Email" else "Phone number",
-        placeholder = if (email) "name@gmail.com" else "0300 1234567",
-        keyboard = if (email) KeyboardType.Email else KeyboardType.Phone,
-        leading = { BoxIcon(if (email) WyIcons.Mail else WyIcons.Phone) },
-    )
+    if (email) EmailInput(form.register("login")) else PhoneInput(form.register("login"))
 }
+
+@Composable
+internal fun PhoneInput(field: Field<String>) =
+    TextInput(field, "Phone number", placeholder = "0300 1234567", keyboard = KeyboardType.Phone, leading = { BoxIcon(WyIcons.Phone) })
+
+@Composable
+internal fun EmailInput(field: Field<String>) =
+    TextInput(field, "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email, leading = { BoxIcon(WyIcons.Mail) })
 
 /** Thin line with "or" in the middle. */
 @Composable
@@ -123,6 +126,7 @@ internal fun Router.enter(landing: Landing) = reset(
         Landing.Home -> Route.Home
         Landing.ChooseBusiness -> Route.ChooseBusiness
         Landing.SetUp -> Route.SetUpBusiness
+        Landing.AddPhone -> Route.AddPhone
     },
 )
 

@@ -47,12 +47,14 @@ fun rememberPageSearch(): PageSearch = rememberSaveable(saver = PageSearch.Saver
 
 /**
  * The [TopBar] of a page with a list: a search icon on the right, as on Home. A tap puts the search field in place of the title; back
- * closes it. A main [tab] has no back arrow.
+ * closes it. A main [tab] has no back arrow. [before] stands
+ * in front of the search icon.
  */
 @Composable
-fun SearchTopBar(title: String, search: PageSearch, hint: String, tab: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+fun SearchTopBar(title: String, search: PageSearch, hint: String, tab: Boolean = false, before: @Composable RowScope.() -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
     if (!search.shown) {
         val icons: @Composable RowScope.() -> Unit = {
+            before()
             IconButton(WyIcons.Search, "Search", search::show, color = Wy.Text)
             actions()
         }

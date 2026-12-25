@@ -2,7 +2,7 @@ package app.woodyard.feature.truck
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
@@ -236,7 +236,7 @@ private fun RateSheet(name: String, drop: TruckDrop, usual: Long, onDone: (Strin
                 Text(name, style = WyType.Section)
                 RateInput(usual.takeIf { it > 0 })
                 Bill(drop.kg)
-                SheetButton("Done", submit)
+                SubmitButton("Done", submit)
             }
         }
     }

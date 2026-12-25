@@ -1,10 +1,20 @@
 package app.woodyard.feature.stockin
 
+import java.time.LocalDate
+import app.woodyard.data.costPerMunn
+import app.woodyard.data.Query
+import app.woodyard.data.Days
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.theme.ts
+import androidx.compose.ui.Modifier
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.DaysSheet
+import app.woodyard.ui.components.PickText
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
@@ -44,56 +54,69 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
 import java.time.YearMonth
 
-/** Every stock in that was saved, newest first, with all it cost. A tap opens one in full. */
+/** The stock of the chosen days, newest first, with all it cost. A tap opens one in full. */
 @Composable
 fun StockListScreen() {
+    val repo = useRepo()
     val router = LocalRouter.current
     val search = rememberPageSearch()
+    val stock = useLive { repo.stockList() }
+    val all = stock.data.orEmpty()
+    var chosen by rememberSaveable { mutableStateOf<Days?>(null) }
+    // Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
+    val days = chosen ?: remember(all) { Days.wholeMonth(all.maxOfOrNull { YearMonth.from(it.date) } ?: YearMonth.now(), LocalDate.now()) }
     Screen(
         top = {
-            SearchTopBar("Stock", search, "Workshop or labourer", tab = true) {
+            SearchTopBar("Stock", search, "Workshop or labourer", tab = true, before = { StockDays(days, all) { chosen = it } }) {
                 if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text)
             }
         },
         contentPadding = PaddingValues(0.dp),
         scroll = false,
-    ) { StockRecords(search) }
+    ) { StockRecords(stock, days, search) }
 }
 
-/** One month of stock, from the newest that has any. While something is typed, what was found in all months. */
+/** "December": the days the page shows. A tap opens the calendar, where a dot is a day with stock. */
 @Composable
-private fun StockRecords(search: PageSearch) {
+private fun StockDays(days: Days, all: List<StockInRecord>, onPick: (Days) -> Unit) {
+    if (all.isEmpty()) return
+    Overlay(trigger = { PickText(days.label(), "Dates", it.show) }) { tools ->
+        val marked = remember(all) { all.mapTo(HashSet()) { it.date } }
+        DaysSheet(days, onPick, tools.hide, all = true, marked = marked, button = { chosen ->
+            when (val n = all.count { it.date in chosen }) {
+                0 -> "Show"
+                1 -> "${tr("Show")} 1 ${tr("stock")}"
+                else -> "${tr("Show")} $n ${tr("stocks")}"
+            }
+        })
+    }
+}
+
+/** What came on these days and what it cost, then each stock. While something is typed, what was found on all days. */
+@Composable
+private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: PageSearch) {
     val repo = useRepo()
-    val stock = useLive { repo.stockList() }
     val people = useLive { repo.people() }.data.orEmpty()
     val byId = remember(people) { people.associateBy { it.id } }
     val all = stock.data.orEmpty()
     val name = search.text.trim()
     val finding = name.isNotEmpty()
-    val now = YearMonth.now()
-    var chosen by rememberSaveable { mutableStateOf<YearMonth?>(null) }
-    val months = remember(all) { all.groupBy { YearMonth.from(it.date) } }
-    val month = chosen ?: months.keys.maxOrNull() ?: now
-    val shown = remember(all, months, month, byId, name) { if (finding) all.about(name, byId) else months[month].orEmpty() }
+    val shown = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
     RecordList(
         shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
-        header = {
-            if (!finding && all.isNotEmpty()) {
-                TurnRow(
-                    if (month.year == now.year) Fmt.month(month) else "${tr(Fmt.month(month))} ${month.year}", "Previous month", "Next month",
-                    mayBack = months.keys.any { it < month }, mayForward = month < now,
-                ) { chosen = month.plusMonths(it) }
-                MonthCards(shown)
-            }
-        },
+        header = { if (!finding && all.isNotEmpty()) StockTotals(shown) },
         empty = {
             QueryView(stock, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonStats(2); SkeletonList(4) }
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+                    SkeletonStats(2, lines = 3)
+                    SkeletonStats(3, columns = 3)
+                    SkeletonList(4)
+                }
             }) {
                 when {
                     finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                     all.isEmpty() -> EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
-                    else -> EmptyState(WyIcons.StockIn, "No stock this month", "The arrows show other months.")
+                    else -> EmptyState(WyIcons.StockIn, "No stock on these days", "Tap the date at the top to choose other days.")
                 }
             }
         },
@@ -105,12 +128,27 @@ private fun List<StockInRecord>.about(name: String, people: Map<String, Person>)
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
-/** What came in the month and all that it cost. What the cost is made of is on the page of each stock. */
+/** What came and all that it cost, then what the cost is made of. */
 @Composable
-private fun MonthCards(month: List<StockInRecord>) = EqualCards { half ->
-    StatCard("Collected", Fmt.munn(month.sumOf { it.kg }, unit = false), half, Wy.Primary700, unit = "munn")
-    StatCard("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(month.sumOf { it.total })), half)
+private fun StockTotals(list: List<StockInRecord>) {
+    val kg = list.sumOf { it.kg }
+    val total = list.sumOf { it.total }
+    @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
+    EqualCards { half ->
+        StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "${Fmt.num(kg)} ${tr("kg")}", unit = "munn", size = 22)
+        StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
+    }
+    EqualCards { third ->
+        Part("Sawdust", rupees(list.sumOf { it.sawdust }), third)
+        Part("Wages", rupees(list.sumOf { it.wagesTotal }), third)
+        Part("Expenses", rupees(list.sumOf { it.otherCosts }), third)
+    }
 }
+
+/** One part of the cost in its own small card. */
+@Composable
+private fun Part(label: String, value: String, modifier: Modifier) =
+    Card(modifier, padding = PaddingValues(12.dp)) { Figure(label, value, style = ts(if (value.length > 9) 13 else 15, 800)) }
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */
 @Composable

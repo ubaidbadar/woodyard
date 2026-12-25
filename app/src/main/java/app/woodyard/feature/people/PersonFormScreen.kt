@@ -1,6 +1,6 @@
 package app.woodyard.feature.people
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoError
 import app.woodyard.feature.common.AddFormPhoto
@@ -234,6 +234,6 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         }
         if (opening.value != Opening.None) MoneyInput(register("openingAmount"), "How much")
         TextInput(register("note"), "Note")
-        SheetButton("Done", onDone)
+        SubmitButton("Done", onDone)
     }
 }

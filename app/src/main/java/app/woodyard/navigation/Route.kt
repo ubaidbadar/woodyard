@@ -10,6 +10,8 @@ sealed interface Route {
     // Start and sign in
     data object Login : Route
     data object CreateAccount : Route
+    /** A new Google account without a phone number. */
+    data object AddPhone : Route
     data object ForgotPassword : Route
     /** From the reset link; [code] is its one-time oobCode. */
     data class ResetPassword(val code: String) : Route

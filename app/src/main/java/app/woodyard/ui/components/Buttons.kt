@@ -1,6 +1,5 @@
 package app.woodyard.ui.components
 
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
@@ -84,13 +83,13 @@ fun PrimaryButton(
     }
 }
 
-/** The one button at the end of a sheet: as wide as the sheet, with clear room above it so it does not crowd the last box. */
+/** The one button that ends a form or a sheet: as wide as it, with clear room above. A page with a bar at its bottom has its button there instead. */
 @Composable
-fun SheetButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) =
-    PrimaryButton(text, onClick, SheetEnd.fillMaxWidth(), ButtonSize.Block, enabled = enabled, loading = loading)
+fun SubmitButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) =
+    PrimaryButton(text, onClick, SubmitTop.fillMaxWidth(), ButtonSize.Block, enabled = enabled, loading = loading)
 
-/** The room above the buttons of a sheet, on top of the usual gap. */
-val SheetEnd = Modifier.padding(top = WySize.AddGap)
+/** The room above the buttons that end a form, on top of the usual gap. */
+val SubmitTop = Modifier.padding(top = WySize.SubmitGap)
 
 /** White button with a green border (Use fingerprint, Back). */
 @Composable
@@ -226,14 +225,16 @@ fun RoundArrow(name: String, forward: Boolean, modifier: Modifier = Modifier, en
     )
 }
 
-/** The day or the month a page is about, between the two arrows that turn it. An arrow stops where there is nothing more. */
+/** A day, a month or a year between the two arrows that turn it. An arrow stops where there is nothing more. */
 @Composable
-fun TurnRow(title: String, back: String, forward: String, mayBack: Boolean = true, mayForward: Boolean = true, onTurn: (Long) -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RoundArrow(back, forward = false, enabled = mayBack, background = Wy.Card) { onTurn(-1) }
-        Text(title, Modifier.weight(1f), style = ts(16, 600), textAlign = TextAlign.Center)
-        RoundArrow(forward, forward = true, enabled = mayForward, background = Wy.Card) { onTurn(1) }
-    }
+fun TurnRow(
+    back: String, forward: String, mayBack: Boolean, mayForward: Boolean, onTurn: (Long) -> Unit,
+    modifier: Modifier = Modifier, background: Color = Wy.Card, title: @Composable () -> Unit,
+) = Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    RoundArrow(back, forward = false, enabled = mayBack, background = background) { onTurn(-1) }
+    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { title() }
+    RoundArrow(forward, forward = true, enabled = mayForward, background = background) { onTurn(1) }
+}
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */
 @Composable

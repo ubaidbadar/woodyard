@@ -1,6 +1,6 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,7 +111,7 @@ private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
                 NameFields("City name", known = city == null)
                 if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
                 error?.let { FieldError(it) }
-                SheetButton(if (city == null) "Add city" else "Save city", submit, loading = loading)
+                SubmitButton(if (city == null) "Add city" else "Save city", submit, loading = loading)
             }
         }
     }

@@ -1,7 +1,7 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.SheetEnd
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitTop
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.app.useSearches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -85,7 +85,8 @@ private fun SignInWithRow() {
     val session by useAuth().session.collectAsState()
     val s = session ?: return
     val ways = listOfNotNull(
-        s.login.takeIf { s.password }?.let { if (LoginId.parse(it) is LoginId.Phone) "Phone $it" else it },
+        s.phone.takeIf { s.password && it.isNotBlank() }?.let { "Phone $it" },
+        s.email.takeIf { s.password && it.isNotBlank() },
         if (s.google) "Google connected" else null,
     )
     MenuRow(WyIcons.Person, "Sign in with", ways.joinToString(" · ").ifBlank { s.login }, trailing = null)
@@ -123,7 +124,7 @@ private fun EmailRow() {
                     message?.let { Notice(it, kind = NoticeKind.Success) }
                     FormErrorNotice()
                     TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
-                    SheetButton("Send link", submit, loading = loading)
+                    SubmitButton("Send link", submit, loading = loading)
                 }
             }
         }
@@ -144,7 +145,7 @@ private fun ChangePasswordRow() {
                     FormErrorNotice()
                     PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.")
                     PasswordInput(register("password2"), "Type it again")
-                    SheetButton("Save password", submit, loading = loading)
+                    SubmitButton("Save password", submit, loading = loading)
                 }
             }
         }
@@ -200,7 +201,7 @@ private fun DeleteAccount() {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
                     if (hasPassword) PasswordInput(register("password"), "Your password")
-                    DangerButton("Delete my account", submit, SheetEnd.fillMaxWidth(), filled = true)
+                    DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true)
                 }
             }
         }

@@ -1,6 +1,6 @@
 package app.woodyard.feature.common
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -338,7 +338,7 @@ private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("label"), "What for", placeholder = "Toll, repair")
                 MoneyInput(register("amount"), "Amount")
-                SheetButton("Add", submit)
+                SubmitButton("Add", submit)
             }
         }
     }

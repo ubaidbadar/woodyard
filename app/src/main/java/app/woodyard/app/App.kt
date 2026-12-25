@@ -1,5 +1,6 @@
 package app.woodyard.app
 
+import app.woodyard.feature.auth.AddPhoneScreen
 import androidx.compose.runtime.computedStateOf
 import app.woodyard.feature.workshop.WorkshopsScreen
 import app.woodyard.feature.workshop.WorkshopDetailScreen
@@ -208,7 +209,7 @@ internal fun sessionRedirect(root: Route, signedIn: Boolean, hasBusiness: Boolea
     if (root == Route.Login || root == Route.CreateAccount ||
         root == Route.ForgotPassword || root is Route.ResetPassword) return null
     if (!signedIn) return Route.Login
-    if (!hasBusiness && root != Route.ChooseBusiness && root != Route.SetUpBusiness) return Route.ChooseBusiness
+    if (!hasBusiness && root != Route.ChooseBusiness && root != Route.SetUpBusiness && root != Route.AddPhone) return Route.ChooseBusiness
     return null
 }
 
@@ -229,6 +230,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
     when (route) {
         Route.Login -> LoginScreen()
         Route.CreateAccount -> CreateAccountScreen()
+        Route.AddPhone -> AddPhoneScreen()
         Route.ForgotPassword -> ForgotPasswordScreen()
         is Route.ResetPassword -> ResetPasswordScreen(route.code)
         Route.ChooseBusiness -> ChooseBusinessScreen(canGoBack)

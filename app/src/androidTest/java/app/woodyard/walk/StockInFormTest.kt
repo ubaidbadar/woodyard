@@ -1,6 +1,8 @@
 package app.woodyard.walk
 
-import java.time.YearMonth
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import app.woodyard.data.Days
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.StockInDraft
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -106,9 +108,13 @@ class StockInFormTest {
         runBlocking { repo.saveStockIn(StockInDraft("lahore", old, emptyList(), listOf(Pickup("p", "rana", 777 * 40.0, 300)), emptyList(), emptyList(), "")) }
         t.runOnIdle { router.push(Route.StockList) }
         with(Ui(t, "stock-list")) {
-            see("Total cost"); see(Fmt.month(YearMonth.from(today))); see("170.75 munn"); see("Expenses Rs 1,500"); gone("777"); shot("list")
-            tapIcon("Previous month"); see("777"); see(Fmt.month(YearMonth.from(old))); gone("Expenses Rs 1,500"); shot("month-before")
-            tapIcon("Next month"); see("170.75 munn")
+            see("Total cost"); see(Days.month(today).label(today)); see("170.75 munn"); see("Expenses Rs 1,500"); see("per munn"); gone("777"); shot("list")
+            fun dates() = t.onNodeWithContentDescription("Dates,", substring = true).performClick()
+            dates(); see("Choose dates"); shot("dates"); choose("Last month"); shot("last-month"); tap("Show"); gone("Choose dates")
+            see("777"); gone("Expenses Rs 1,500"); shot("month-before")
+            // One day, then from there to another one.
+            dates(); choose("Today"); tap("Show"); gone("Choose dates"); see("170.75 munn"); gone("777"); gone("Hamid Furniture")
+            dates(); choose("All"); tap("Show 3 stocks"); gone("Choose dates"); see("All dates"); see("Hamid Furniture")
             tapIcon("Search"); typeAmount("hamid"); gone("Total cost"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
             typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Total cost")
             tap("Ali Workshop"); see("What it cost"); see("Rs 42,263"); see("Weight is shared equally"); shot("one")
@@ -117,8 +123,6 @@ class StockInFormTest {
             tapIcon("Close"); gone("Rates and bills")
             tap("Send PDF on WhatsApp"); see("Send PDF to"); see("Rana Furniture"); shot("send"); tapIcon("Close"); gone("Send PDF to")
             tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); gone("Ali Workshop")
-            // The sample's second stock is five days old: early in a month it is in the month before.
-            if (today.dayOfMonth <= 5) tapIcon("Previous month")
             see("Hamid Furniture"); shot("cancelled")
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }

@@ -8,7 +8,7 @@ import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchTopBar
-import app.woodyard.ui.components.SheetEnd
+import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
@@ -192,7 +192,7 @@ private fun FilterSheet(
         FilterGroup("Sort by", "Choose one") {
             WorkshopSort.entries.forEach { s -> Chip(s.label, sort == s, { onSort(s) }) }
         }
-        Row(SheetEnd.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(SubmitTop.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton("Reset", onReset, padding = 22.dp)
             PrimaryButton("Show ${Fmt.count(matching, "workshop")}", onClose, Modifier.weight(1f), size = ButtonSize.Block)
         }

@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.app.tr
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.Spacer
@@ -78,7 +79,11 @@ fun <T> SegmentedTabs(
     soft: Boolean = false,
     /** Inside a white card or a sheet: the same green pill, on a grey track so the tabs stand out from it. */
     inCard: Boolean = LocalOnCard.current,
+    /** Each tab as wide as its name needs, for many tabs in one line; otherwise they are all as wide. */
+    fit: Boolean = false,
 ) {
+    // Where each tab starts and ends, as a share of the line. Every name also needs a little room at its sides.
+    val ends = options.map { (_, label) -> if (fit) (if (translate) tr(label) else label).length + 3f else 1f }.runningFold(0f, Float::plus)
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     val pill = if (soft) Wy.Raised else Wy.Primary
@@ -90,8 +95,14 @@ fun <T> SegmentedTabs(
             .drawBehind {
                 if (index < 0) return@drawBehind
                 val gap = SegmentGap.toPx()
-                val width = (size.width - gap * options.lastIndex) / options.size
-                val start = position.value * (width + gap)
+                val room = size.width - gap * options.lastIndex
+                val left = position.value.toInt()
+                fun edge(i: Int) = room * ends[i.coerceIn(ends.indices)] / ends.last()
+                val part = position.value - left
+                val from = edge(left) + (edge(left + 1) - edge(left)) * part
+                val until = edge(left + 1) + (edge(left + 2) - edge(left + 1)) * part
+                val start = from + position.value * gap
+                val width = until - from
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
                 drawRoundRect(pill, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
             },
@@ -99,10 +110,10 @@ fun <T> SegmentedTabs(
     ) {
         options.forEachIndexed { i, (value, label) ->
             Segment(
-                label, value == selected,
+                label, i == index,
                 // How much of this name the pill covers, which is what turns it white. Asked while drawing only.
                 { if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f) },
-                Modifier.weight(1f), height, fontSize, labelStyle(value), translate, soft,
+                Modifier.weight(ends[i + 1] - ends[i]), height, fontSize, labelStyle(value), translate, soft,
             ) { onSelect(value) }
         }
     }

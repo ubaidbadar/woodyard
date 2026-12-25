@@ -32,7 +32,10 @@ data class Session(
     val google: Boolean = false,
     /** Has a password (false for Google-only accounts). */
     val password: Boolean = true,
-)
+) {
+    /** Google gives a name and an email; a new account needs a phone number too. */
+    val needsPhone get() = google && phone.isBlank()
+}
 
 @Immutable
 data class Business(

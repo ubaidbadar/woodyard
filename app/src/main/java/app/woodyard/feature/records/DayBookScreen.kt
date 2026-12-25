@@ -67,7 +67,7 @@ fun DayBookScreen() {
         scroll = false,
     ) {
         DayEntries(search, entries) {
-            TurnRow(Fmt.dayTitle(day), "Previous day", "Next day", mayForward = day < LocalDate.now()) { day = day.plusDays(it) }
+            TurnRow("Previous day", "Next day", true, day < LocalDate.now(), { day = day.plusDays(it) }) { Text(Fmt.dayTitle(day), style = ts(16, 600)) }
             CashCard(day)
         }
     }

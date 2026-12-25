@@ -1,8 +1,10 @@
 package app.woodyard.feature.common
 
+import app.woodyard.data.Days
+import app.woodyard.ui.components.DaysSheet
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import kotlinx.coroutines.CoroutineScope
 import app.woodyard.ui.components.LinkText
 import app.woodyard.data.AuthRepository
@@ -36,10 +38,8 @@ import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
 import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.DateSheet
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
-import app.woodyard.ui.components.PickButton
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.press
@@ -80,32 +80,6 @@ internal fun ShareSheet(title: String, pdf: PdfChoice, always: String, options: 
             send(tools.hide)
         }
     }
-
-/** From and To days, with a few quick ranges. */
-@Composable
-internal fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, LocalDate) -> Unit, onClose: () -> Unit) {
-    var start by remember { mutableStateOf(from) }
-    var end by remember { mutableStateOf(to) }
-    var picking by remember { mutableStateOf(0) } // 0 = this sheet, 1 = choosing From, 2 = choosing To
-    val today = LocalDate.now()
-    when (picking) {
-        1 -> DateSheet(start, { start = it; if (end.isBefore(it)) end = it }, { picking = 0 })
-        2 -> DateSheet(end, { end = it; if (start.isAfter(it)) start = it }, { picking = 0 })
-        else -> Sheet("Choose dates", onClose) {
-            ScrollRow {
-                Chip("Last 7 days", false, { start = today.minusDays(6); end = today })
-                listOf(PeriodChoice.ThisMonth, PeriodChoice.LastMonth).forEach { choice ->
-                    Chip(choice.label, false, { choice.range(today, start, end)?.let { start = it.first; end = it.second } })
-                }
-            }
-            Text("From", style = WyType.Muted)
-            PickButton(Fmt.date(start), { picking = 1 })
-            Text("To", style = WyType.Muted)
-            PickButton(Fmt.date(end), { picking = 2 })
-            SheetButton("Show report", { onPick(start, end); onClose() })
-        }
-    }
-}
 
 /** Look and language of a PDF, chosen each time it is shared. */
 @Stable
@@ -150,7 +124,7 @@ internal fun PeriodRow(
             val picked = selected == PeriodChoice.Dates
             Chip(if (picked) "${Fmt.dayMonth(from)} to ${Fmt.dayMonth(to)}" else PeriodChoice.Dates.label, picked, tools.show)
         }) { tools ->
-            RangeSheet(from, to, onDates, tools.hide)
+            DaysSheet(Days.between(from, to), { onDates(it.from, it.to) }, tools.hide)
         }
     }
 }
@@ -202,7 +176,7 @@ internal fun SharePdfButton(look: PdfLook, fileName: (Business) -> String, onSha
     val pdf = rememberPdfSender()
     val send = { to: String? -> pdf.send(look, fileName, to, onShared, report) }
     pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
-    SheetButton(
+    SubmitButton(
         when { pdf.busy -> "Preparing PDF…"; whatsapp != null -> "Send on WhatsApp"; else -> "Share PDF" },
         { send(whatsapp) }, enabled = !pdf.busy,
     )

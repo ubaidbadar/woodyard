@@ -1,6 +1,6 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,7 +102,7 @@ private fun UnitSheet(unit: MeasureUnit?, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("name"), "Name", placeholder = "Sack")
                 TextInput(register("kg"), "How many kg in one", placeholder = "20", keyboard = KeyboardType.Decimal)
-                SheetButton(if (unit == null) "Add unit" else "Save", submit, loading = loading)
+                SubmitButton(if (unit == null) "Add unit" else "Save", submit, loading = loading)
             }
         }
     }

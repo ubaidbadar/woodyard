@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.data.Landing
 import app.woodyard.ui.form.FormSaveBar
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
@@ -92,7 +93,8 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         businesses.data?.isEmpty() == true
     LaunchedEffect(uid, needsFirstBusiness) {
         if (needsFirstBusiness && router.root == Route.ChooseBusiness && router.screen == Route.ChooseBusiness) {
-            router.reset(Route.SetUpBusiness)
+            // Closed before the phone number was typed: that page comes back first.
+            router.enter(Landing.of(emptyList(), auth.session.value))
         }
     }
     var chosen by remember { mutableStateOf<String?>(null) }

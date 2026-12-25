@@ -227,7 +227,7 @@ fun <T> MultiChoiceSheet(
     title, onClose, addLabel, addForm,
     onAdded = { field.value = field.value + it }, backToList = true,
     // As much room above "Done" as above the dashed row over it.
-    bottom = { SheetButton("Done", onClose) },
+    bottom = { SubmitButton("Done", onClose) },
 ) {
     ChoiceRows(choices, searchHint) { c ->
         SheetRow(c, c.value in field.value, multiple = true) {
