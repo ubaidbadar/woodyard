@@ -77,7 +77,7 @@ fun SavedScreen(route: Route.Saved) {
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton("Done", { router.reset(Route.Home) }, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
+            PrimaryButton("Done", router::leave, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
             route.again?.let { (label, next) -> OutlineButton(label, { router.replace(next) }, Modifier.fillMaxWidth()) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 route.entryId?.let { id ->

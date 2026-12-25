@@ -120,9 +120,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
             } else PortalHost { ProvideAccess(activeBusiness) {
                 val secondaryTab = router.root == Route.More || router.root == Route.Reports
-                SystemBackHandler(router.canGoBack || secondaryTab) {
-                    if (router.canGoBack) router.back() else router.reset(Route.Home)
-                }
+                SystemBackHandler(router.canGoBack || secondaryTab, router::leave)
                 // Keep the Home snapshot for the open business across tab visits. Neither the
                 // dashboard nor the bar flashes while a new owner is still loading setup.
                 val repo = useRepo()
