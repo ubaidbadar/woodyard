@@ -31,6 +31,9 @@ class Router(start: Route) {
 
     fun push(route: Route) { stack.add(visit(route, stack.size)) }
     fun back() { if (canGoBack) stack.removeAt(stack.lastIndex) }
+
+    /** Done with this page: back to where it was opened from, and Home when there is nothing under it. */
+    fun leave() { if (canGoBack) back() else reset(Route.Home) }
     fun replace(route: Route) { stack[stack.lastIndex] = visit(route, stack.lastIndex) }
     fun reset(route: Route) { stack.clear(); stack.add(visit(route)) }
 

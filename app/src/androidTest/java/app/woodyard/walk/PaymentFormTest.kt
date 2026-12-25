@@ -66,4 +66,23 @@ class PaymentFormTest {
         assertEquals(7_000L, person("bashir").advanceLeft)
         assertEquals(18_000L, person("karim").balance)
     }
+
+    /** A form opened from a workshop's page: Done goes back to that page, not Home. */
+    @Test fun doneGoesBackToTheWorkshop() {
+        val page = Route.WorkshopDetail("ali")
+        t.runOnIdle { router.push(page) }
+        with(Ui(t, "back-to-workshop")) {
+            tap("Give advance"); see("Type the amount"); typeAmount("5000"); see("Advance after this"); tap("Save"); see("Add another payment"); tap("Done")
+            gone("Saved on this phone"); see("Give advance"); shot("after-advance")
+            assertEquals(page, t.runOnIdle { router.current })
+
+            tap("Stock in"); see("Picked up from"); type("Ali Workshop, Kg", "400"); tap("Save"); see("Saved on this phone"); tap("Done")
+            gone("Saved on this phone"); see("Give advance"); shot("after-stock-in")
+            assertEquals(page, t.runOnIdle { router.current })
+        }
+        // Opened from Home, Done is still Home.
+        t.runOnIdle { router.back(); router.push(Route.GiveAdvance("ali")) }
+        with(Ui(t, "back-to-home")) { see("Type the amount"); typeAmount("1000"); tap("Save"); see("Add another payment"); tap("Done"); gone("Saved on this phone") }
+        assertEquals(Route.Home, t.runOnIdle { router.current })
+    }
 }

@@ -1,5 +1,28 @@
 package app.woodyard.feature.common
 
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import app.woodyard.ui.overlay.Sheet
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.components.Rows
+import app.woodyard.ui.components.NoticeKind
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.Avatar
+import app.woodyard.data.whatsappNumber
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.Permission
+import app.woodyard.data.model.Entry
+import app.woodyard.data.export.PdfLook
+import app.woodyard.data.export.PdfLanguage
+import app.woodyard.data.export.Exports
+import app.woodyard.data.UserError
+import app.woodyard.app.tr
+import app.woodyard.app.LocalAccess
+import app.woodyard.app.AppLanguage
+import androidx.compose.runtime.remember
 import kotlin.math.abs
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
@@ -46,6 +69,7 @@ import app.woodyard.ui.theme.ts
 @Composable
 fun SavedScreen(route: Route.Saved) {
     val router = LocalRouter.current
+    val pdf = rememberPdfSender()
     Column(Modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().navigationBarsPadding()) {
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(24.dp),
@@ -77,7 +101,8 @@ fun SavedScreen(route: Route.Saved) {
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton("Done", { router.reset(Route.Home) }, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
+            pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
+            PrimaryButton("Done", router::leave, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
             route.again?.let { (label, next) -> OutlineButton(label, { router.replace(next) }, Modifier.fillMaxWidth()) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
                 route.entryId?.let { id ->
@@ -88,25 +113,68 @@ fun SavedScreen(route: Route.Saved) {
                             style = ts(14, 700, Wy.MoneyOut),
                         )
                     }
-                    ShareEntry(id)
+                    ShareEntry(id, pdf)
                 }
             }
         }
     }
 }
 
-/** "Share on WhatsApp": the entry in a few words, through the phone's share menu. */
+/**
+ * Sends what was saved to the person it is about, as a PDF: straight to their WhatsApp when their number is saved, else
+ * through the share menu. With several people (a stock in) it asks who. Without the right to export, the entry goes in a few words.
+ */
 @Composable
-private fun ShareEntry(entryId: String) {
+private fun ShareEntry(entryId: String, pdf: PdfSender) {
     val repo = useRepo()
-    val share = useShareText()
+    val access = LocalAccess.current
     val entry = useLive(entryId) { repo.entry(entryId) }.data
-    LinkText("Share on WhatsApp", {
-        entry?.let { e ->
-            share(listOfNotNull(
-                e.title, e.detail.ifBlank { null }, if (e.weightKg != 0.0) Fmt.munn(abs(e.weightKg)) else null,
-                if (e.amount != 0L) Fmt.rs(e.amount) else null, Fmt.date(e.date), "WoodYard",
-            ).joinToString("\n"))
+    val people = useLive { repo.people() }.data
+    val about = remember(entry, people, access) {
+        if (!access.can(Permission.Export)) emptyList()
+        else people.orEmpty().filter { it.id in entry?.personIds.orEmpty() && access.can(it.balancePermission) }.sortedBy { it.type != PersonType.Workshop }
+    }
+    val send = { p: Person ->
+        pdf.send(PdfLook.Phone, { "${p.name}-receipt" }, p.whatsappNumber) { business ->
+            // The line is written together with the entry; offline too it is there at once.
+            val lines = withTimeoutOrNull(LINE_WAIT) { repo.ledger(p.id).map { l -> l.filter { it.entryId == entryId } }.first { it.isNotEmpty() } }
+                ?: throw UserError("Could not prepare PDF.")
+            Exports.receipt(business.name, p, lines, if (AppLanguage.urdu) PdfLanguage.Urdu else PdfLanguage.English)
         }
+    }
+    val label = if (pdf.busy) "Preparing PDF…" else "Send PDF on WhatsApp"
+    when {
+        entry == null || people == null -> Unit
+        about.isEmpty() -> ShareWords(entry)
+        about.size == 1 -> LinkText(label, { send(about.single()) }, enabled = !pdf.busy)
+        else -> Overlay(trigger = { LinkText(label, it.show, enabled = !pdf.busy) }) { tools ->
+            Sheet("Send PDF to", tools.hide) {
+                Card {
+                    Rows(about, { it.id }) { p, last ->
+                        ListRow(
+                            p.name, subtitle = if (p.whatsappNumber == null) tr("No phone number") else p.phone, last = last,
+                            onClick = { tools.hide(); send(p) },
+                            leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
+                            trailing = { WyIcon(if (p.whatsappNumber == null) WyIcons.Share else WyIcons.Message, 20.dp, Wy.Primary700) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How long to look for the new line in a ledger before saying it did not work. */
+private const val LINE_WAIT = 5_000L
+
+/** The entry in a few words, through the phone's share menu. */
+@Composable
+private fun ShareWords(e: Entry) {
+    val share = useShareText()
+    LinkText("Share on WhatsApp", {
+        share(listOfNotNull(
+            e.title, e.detail.ifBlank { null }, if (e.weightKg != 0.0) Fmt.munn(abs(e.weightKg)) else null,
+            if (e.amount != 0L) Fmt.rs(e.amount) else null, Fmt.date(e.date), "WoodYard",
+        ).joinToString("\n"))
     })
 }

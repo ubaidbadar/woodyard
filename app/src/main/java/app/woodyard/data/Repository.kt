@@ -232,7 +232,7 @@ interface BusinessRepository {
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
     suspend fun savePayment(draft: PaymentDraft): Entry
-    suspend fun payWages(draft: WagesDraft)
+    suspend fun payWages(draft: WagesDraft): Entry
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person
     suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse

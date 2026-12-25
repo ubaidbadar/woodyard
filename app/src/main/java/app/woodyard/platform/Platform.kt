@@ -1,5 +1,6 @@
 package app.woodyard.platform
 
+import android.content.ClipData
 import app.woodyard.data.RecentSearches
 import java.util.Locale
 import java.security.MessageDigest
@@ -261,21 +262,43 @@ fun useBiometricUnlock(onSuccess: () -> Unit): (() -> Unit)? {
     }
 }
 
+/** WhatsApp and WhatsApp Business. The manifest names them too, so the phone tells us whether they are installed. */
+private val WHATSAPP = listOf("com.whatsapp", "com.whatsapp.w4b")
+
 /**
- * Returns a function that saves [bytes] as a file and opens the share menu (WhatsApp, Gmail,
- * Drive, Files...) so the person can send or keep it.
+ * What opens for a file: the chat of [whatsapp] (a number like 923001234567) with the file in it, or the share menu when
+ * there is no number or no WhatsApp. With both WhatsApps on the phone ([installed]) it asks which one.
+ */
+internal fun shareIntent(send: Intent, title: String, whatsapp: String?, installed: List<String>): Intent {
+    val chats = if (whatsapp == null) emptyList() else installed.map { Intent(send).setPackage(it).putExtra("jid", "$whatsapp@s.whatsapp.net") }
+    return when (chats.size) {
+        0 -> Intent.createChooser(send, title)
+        1 -> chats.single()
+        else -> Intent.createChooser(chats.first(), title).putExtra(Intent.EXTRA_INITIAL_INTENTS, chats.drop(1).toTypedArray())
+    }
+}
+
+/**
+ * Returns a function that saves the bytes as a file and hands it over (see [shareIntent]): to one person's
+ * WhatsApp, or to the share menu (WhatsApp, Gmail, Drive, Files...) so it can be sent or kept.
  */
 @Composable
-fun useShareFile(): (name: String, mime: String, bytes: ByteArray) -> Unit {
+fun useShareFile(): (name: String, mime: String, bytes: ByteArray, whatsapp: String?) -> Unit {
     val context = LocalContext.current
-    return { name, mime, bytes ->
+    return { name, mime, bytes, whatsapp ->
         val file = File(context.cacheDir, "exports").apply { mkdirs() }.let { File(it, name) }
         file.writeBytes(bytes)
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
         val send = Intent(Intent.ACTION_SEND).setType(mime)
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        context.startActivity(Intent.createChooser(send, name))
+        send.clipData = ClipData.newRawUri(null, uri)
+        val installed = WHATSAPP.filter { Intent(send).setPackage(it).resolveActivity(context.packageManager) != null }
+        try {
+            context.startActivity(shareIntent(send, name, whatsapp, installed))
+        } catch (_: ActivityNotFoundException) {
+            context.startActivity(shareIntent(send, name, null, emptyList()))
+        }
     }
 }
 

@@ -152,7 +152,7 @@ private fun DownloadExcelRow() {
                 business?.kgPerMunn ?: Fmt.KG_PER_MUNN,
             )
         }
-        share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes)
+        share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes, null)
     }) {
         Column {
             DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", last = true, onClick = submit)
