@@ -154,10 +154,10 @@ private fun ShareEntry(entryId: String, pdf: PdfSender) {
         about.size == 1 -> LinkText(label, { send(about.single()) }, enabled = !pdf.busy)
         else -> Overlay(trigger = { LinkText(label, it.show, enabled = !pdf.busy) }) { tools ->
             Sheet("Send PDF to", tools.hide) {
-                Card {
+                Column {
                     Rows(about, { it.id }) { p, last ->
                         ListRow(
-                            p.name, subtitle = if (p.whatsappNumber == null) tr("No phone number") else p.phone, last = last,
+                            p.name, subtitle = if (p.whatsappNumber == null) tr("No phone number") else p.phone, last = last, padding = WySize.SheetRow,
                             onClick = { tools.hide(); send(p) },
                             leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
                             trailing = { WyIcon(if (p.whatsappNumber == null) WyIcons.Share else WyIcons.Message, 20.dp, Wy.Primary700) },

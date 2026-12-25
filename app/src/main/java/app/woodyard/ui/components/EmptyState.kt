@@ -51,7 +51,7 @@ fun EmptyState(
 ) {
     val room = LocalPageRoom.current
     Column(
-        modifier.testTag("empty-state").fillMaxWidth().then(if (fill && room != null) Modifier.restOf(room) else Modifier).padding(6.dp),
+        modifier.testTag("empty-state").fillMaxWidth().then(if (fill && room != null) Modifier.restOf(room) else Modifier).padding(horizontal = 16.dp, vertical = if (fill) 6.dp else 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {

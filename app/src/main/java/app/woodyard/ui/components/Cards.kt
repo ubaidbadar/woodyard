@@ -369,10 +369,11 @@ fun MenuRow(
     tone: Tone = Tones.Green,
     titleColor: Color = Wy.Text,
     titleSize: Int = 15,
+    padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
 ) {
     ListRow(
-        title, subtitle = subtitle, last = last, onClick = onClick,
+        title, subtitle = subtitle, last = last, onClick = onClick, padding = padding,
         titleStyle = ts(titleSize, 600, titleColor),
         leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
         trailing = trailing,

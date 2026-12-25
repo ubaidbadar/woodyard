@@ -126,7 +126,7 @@ private fun Heading(title: String, note: String) =
     SectionHeader(title, Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 2.dp), note = note)
 
 @Composable
-private fun Nobody(title: String, body: String) = EmptyState(WyIcons.Check, title, body, Modifier.padding(vertical = 16.dp), fill = false)
+private fun Nobody(title: String, body: String) = EmptyState(WyIcons.Check, title, body, fill = false)
 
 @Composable
 private fun ToTakeList(people: List<Person>) {
