@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.feature.common.AddRowsSheet
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
 import app.woodyard.feature.common.RowField
@@ -31,7 +32,6 @@ import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
-import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
@@ -77,16 +77,15 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     }
 }
 
-/** Opens the other workshops, a cash purchase, or a new workshop. The new row takes the cursor. */
+/** Opens the other workshops, a cash purchase, or a new workshop. */
 @Composable
 private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
     val cash = Choice(NEW_CASH, "Bought with cash", "Not from a workshop", icon = WyIcons.Cash, tone = Tones.Green).takeIf { can(Permission.SeeRates) }
     Overlay(trigger = { trigger(it.show) }) { tools ->
-        ChoiceSheet(
-            "Choose workshop", people.workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), selected = null,
-            onPick = { setValue(RowField.Added, form.addRow(it)) }, onClose = tools.hide,
-            searchHint = "Search workshop or city",
+        AddRowsSheet(
+            "Choose workshops", "workshop", people.workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), { form.addRow(it) }, tools.hide,
+            searchHint = "Search workshop or city", cash = NEW_CASH,
             addLabel = "New workshop".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Workshop) { choose(it.id) } },
         )
@@ -126,7 +125,7 @@ private fun FormScope.LabourerChips(people: RunPeople) {
             Overlay(trigger = { EndIconButton(WyIcons.Plus, "Add labourer", it.show) }) { tools ->
                 val field = register<List<String>>(F.Labourers)
                 MultiChoiceSheet(
-                    field, "Labourers", people.labourers.asChoices { it.rateLabel.ifBlank { it.city } }, { front = field.value; tools.hide() },
+                    field.value, field.onChange, "Labourers", people.labourers.asChoices { it.rateLabel.ifBlank { it.city } }, { front = field.value; tools.hide() },
                     addLabel = "New labourer".takeIf { canAdd },
                     addForm = { choose -> QuickPersonForm(PersonType.Labourer) { choose(it.id) } },
                 )

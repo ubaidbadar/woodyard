@@ -133,8 +133,11 @@ class StockInFormTest {
         t.runOnIdle { router.push(Route.StockIn()) }
         with(Ui(t, "stock-in-plus")) {
             see("Picked up from")
-            tapIcon("Add workshop or cash purchase"); see("Choose workshop"); shot("list")
-            tap("Rahim Saw Mill"); gone("Choose workshop")
+            tapIcon("Add workshop or cash purchase"); see("Choose workshops"); shot("list")
+            // Several at once: tick, untick, tick, and one button adds them all.
+            tap("Rahim Saw Mill"); see("Add 1 workshop"); tap("Bought with cash"); see("Add 1 workshop + cash"); tap("Rahim Saw Mill"); see("Add cash purchase")
+            tap("Rahim Saw Mill"); shot("ticked"); tap("Add 1 workshop + cash"); gone("Choose workshops")
+            see("Bought with cash")
             type("Rahim Saw Mill, Kg", "400"); see("400 kg")
             shot("added")
             tapIcon("Add labourer"); see("New labourer"); shot("labourers"); tap("Done")

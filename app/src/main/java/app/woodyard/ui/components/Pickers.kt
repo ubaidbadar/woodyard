@@ -176,12 +176,13 @@ private fun <T> PickSheet(
     onAdded: (T) -> Unit,
     /** true: show the list again after adding, to tick more. false: [onAdded] closes the sheet. */
     backToList: Boolean = false,
-    bottom: @Composable () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
+    bottom: @Composable () -> Unit = {},
     rows: @Composable () -> Unit,
 ) {
     var adding by remember { mutableStateOf(false) }
     val canAdd = addLabel != null && addForm != null
-    Sheet(if (adding && addLabel != null) addLabel else title, onClose) {
+    Sheet(if (adding && addLabel != null) addLabel else title, onClose, footer = footer.takeUnless { adding }) {
         if (adding && addForm != null) addForm { added ->
             onAdded(added)
             if (backToList) adding = false
@@ -213,25 +214,29 @@ private fun <T> ChoiceRows(choices: List<Choice<T>>, searchHint: String, row: @C
         .forEach { row(it) }
 }
 
-/** Like [ChoiceSheet] for more than one: it stays open while ticking, "Done" closes it. The screen shows who is chosen (chips). */
+/** Like [ChoiceSheet] for more than one: it stays open while ticking, and [button] closes it. */
 @Composable
 fun <T> MultiChoiceSheet(
-    field: Field<List<T>>,
+    chosen: List<T>,
+    onChange: (List<T>) -> Unit,
     title: String,
     choices: List<Choice<T>>,
     onClose: () -> Unit,
     addLabel: String? = null,
     addForm: (@Composable (onAdded: (T) -> Unit) -> Unit)? = null,
     searchHint: String = "Search name or phone",
+    button: String = "Done",
+    enabled: Boolean = true,
+    /** What the button does; the close button and a tap outside only close. */
+    onDone: () -> Unit = onClose,
 ) = PickSheet(
     title, onClose, addLabel, addForm,
-    onAdded = { field.value = field.value + it }, backToList = true,
-    // As much room above "Done" as above the dashed row over it.
-    bottom = { SubmitButton("Done", onClose) },
+    onAdded = { onChange(chosen + it) }, backToList = true,
+    footer = { SubmitButton(button, onDone, enabled = enabled) },
 ) {
     ChoiceRows(choices, searchHint) { c ->
-        SheetRow(c, c.value in field.value, multiple = true) {
-            field.value = if (c.value in field.value) field.value - c.value else field.value + c.value
+        SheetRow(c, c.value in chosen, multiple = true) {
+            onChange(if (c.value in chosen) chosen - c.value else chosen + c.value)
         }
     }
 }

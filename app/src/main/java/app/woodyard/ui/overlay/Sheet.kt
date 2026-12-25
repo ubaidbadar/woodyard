@@ -71,6 +71,8 @@ fun Sheet(
     closeButton: Boolean = true,
     gap: Dp = 8.dp,
     maxHeight: Dp = 560.dp,
+    /** Stays in sight under a long list. */
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var drag by remember { mutableFloatStateOf(0f) }
@@ -148,7 +150,7 @@ fun Sheet(
                     CompositionLocalProvider(LocalImeDone provides null, LocalOnCard provides (background == Wy.Card)) { content() }
                 },
             )
-            Spacer(Modifier)
+            if (footer != null) Box(Modifier.padding(horizontal = SheetSide)) { footer() } else Spacer(Modifier)
         }
     }
 }
