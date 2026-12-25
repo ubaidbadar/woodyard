@@ -1,14 +1,20 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.greyBox
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SummaryCard
+import app.woodyard.ui.components.rememberPageSearch
+import app.woodyard.ui.components.PageSearch
+import app.woodyard.ui.components.SearchTopBar
 import androidx.compose.ui.text.style.TextAlign
 import app.woodyard.ui.components.RoundArrow
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
-import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
-import app.woodyard.ui.components.GlassBox
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,10 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.isPayment
 import app.woodyard.data.matching
@@ -38,7 +42,6 @@ import app.woodyard.data.useLive
 import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
@@ -46,55 +49,45 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SearchBar
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
-/** Day book: one day's cash and every entry, with arrows for other days. The search box looks through the entries of all days. */
+/** Day book: one day's cash and every entry, with arrows for other days. The search looks through the entries of all days. */
 @Composable
 fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
-    val router = LocalRouter.current
     val repo = useRepo()
+    val search = rememberPageSearch()
     val entries = useLive(day) { repo.entries(day) }
     Screen(
         top = {
-            TopBar("Day book") { DayBookShareButton(day) }
+            SearchTopBar("Day book", search, "Name, truck, amount") { DayBookShareButton(day) }
         },
         contentPadding = PaddingValues(0.dp),
         scroll = false,
     ) {
-        DayEntries(day, entries) {
+        DayEntries(search, entries) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RoundArrow("Previous day", forward = false, background = Wy.Card) { day = day.minusDays(1) }
                 Text(Fmt.dayTitle(day), Modifier.weight(1f), style = ts(16, 600), textAlign = TextAlign.Center)
                 RoundArrow("Next day", forward = true, enabled = day < LocalDate.now(), background = Wy.Card) { day = day.plusDays(1) }
             }
-            CashBanner(day)
+            CashCard(day)
         }
     }
 }
 
 @Composable
-private fun CashBanner(day: LocalDate) {
+private fun CashCard(day: LocalDate) {
     val repo = useRepo()
-    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonBanner()
-    BannerCard(spacing = 0.dp) {
-        Row {
-            Text("Opening cash", Modifier.weight(1f), style = WyType.BannerLabel)
-            Text("Closing cash", style = WyType.BannerLabel)
-        }
-        Row {
-            Text(Fmt.rsMinus(cash.opening), Modifier.weight(1f), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
-            Text(Fmt.rsMinus(cash.closing), style = ts(24, 800, Color.White, letterSpacing = (-0.01).em))
-        }
-        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassBox("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f))
-            GlassBox("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f))
+    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonSummary()
+    SummaryCard("Closing cash", Fmt.rsMinus(cash.closing), end = { Figure("Opening cash", Fmt.rsMinus(cash.opening)) }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f).greyBox(), WyType.Section, Wy.MoneyIn)
+            Figure("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f).greyBox(), WyType.Section, Wy.MoneyOut)
         }
     }
 }
@@ -111,8 +104,8 @@ private fun found(text: String): Query<List<Entry>> {
 
 /** Entries of the day, filtered by how they were paid; or, while something is typed, what was found. The state of both stays in here. */
 @Composable
-private fun DayEntries(day: LocalDate, ofDay: Query<List<Entry>>, header: @Composable () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun DayEntries(search: PageSearch, ofDay: Query<List<Entry>>, header: @Composable () -> Unit) {
+    val text = search.text
     val finding = text.isNotBlank()
     val entries = if (finding) found(text) else ofDay
     var method by rememberSaveable { mutableStateOf<PayMethod?>(null) }
@@ -122,9 +115,8 @@ private fun DayEntries(day: LocalDate, ofDay: Query<List<Entry>>, header: @Compo
         if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
     }
     RecordList(
-        list, { it.id }, PaddingValues(16.dp), 16.dp,
+        list, { it.id }, WySize.ListPadding, WySize.SectionGap,
         header = {
-            SearchBar(text, { text = it }, "Name, truck, amount")
             if (!finding) {
                 header()
                 val used = listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).filter { m -> all.any { it.detail.contains(m.label, ignoreCase = true) } }
@@ -166,6 +158,8 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
             // A stock in names the city, workshops and labourers, so keep all of it.
             if (e.kind == EntryKind.StockIn) e.detail else e.detail.substringAfterLast(" · "),
         ).filter { it.isNotBlank() }.joinToString(" · "),
+        // The rest is on its own page, a tap away.
+        subtitleLines = 2,
         last = last,
         titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         onClick = {

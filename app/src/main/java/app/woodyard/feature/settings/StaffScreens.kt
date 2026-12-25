@@ -3,7 +3,7 @@ package app.woodyard.feature.settings
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.Rows
-import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ScrollRow
 import androidx.compose.foundation.layout.Arrangement
@@ -189,7 +189,7 @@ private fun WhereCard(m: StaffMember) {
     Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
         Text("Where they can work", style = WyType.Button)
         if (warehouses.size > 1) FieldLabel("Warehouses")
-        if (warehouses.size > 1) ChipFlow {
+        if (warehouses.size > 1) WrapRow {
             warehouses.forEach { w ->
                 val on = w.id in m.warehouseIds
                 Chip(w.city, on, { scope.launch { repo.setStaffScope(m.id, warehouseIds = if (on) m.warehouseIds - w.id else m.warehouseIds + w.id) } })
@@ -206,7 +206,7 @@ private fun WhereCard(m: StaffMember) {
             },
             height = 44.dp, fontSize = 15,
         )
-        if (only) ChipFlow {
+        if (only) WrapRow {
             cities.forEach { c ->
                 val on = c.id in m.cities
                 Chip(c.name, on, {

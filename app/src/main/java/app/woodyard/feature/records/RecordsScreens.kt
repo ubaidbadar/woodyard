@@ -1,10 +1,13 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.rememberPageSearch
+import app.woodyard.ui.components.SearchField
+import app.woodyard.ui.components.SearchTopBar
 import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.size
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoTile
-import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.LabelRow
 import app.woodyard.ui.components.CardGroup
 import app.woodyard.ui.components.Rows
@@ -29,7 +32,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +43,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -70,12 +71,10 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.components.TextInput
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
@@ -104,15 +103,15 @@ private val slipFilters = listOf(
 fun SlipsScreen() {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    var text by rememberSaveable { mutableStateOf("") }
+    val search = rememberPageSearch()
     var kind by rememberSaveable { mutableStateOf<SlipKind?>(null) }
     val add: (String) -> Unit = { id ->
         val k = kind?.takeIf { it != SlipKind.Person && it != SlipKind.Cnic } ?: SlipKind.Receipt
-        scope.launch { repo.addSlip(id, k, text.ifBlank { "Photo" }) }
+        scope.launch { repo.addSlip(id, k, search.text.ifBlank { "Photo" }) }
     }
     Screen(
         top = {
-            TopBar("Slips and photos") {
+            SearchTopBar("Slips and photos", search, "Person, truck or date") {
                 AddPhoto(add) { open -> IconButton(WyIcons.Camera, "Take photo", open, iconSize = 20.dp) }
             }
         },
@@ -120,6 +119,7 @@ fun SlipsScreen() {
         scroll = false,
     ) {
         val slips = useLive { repo.slips() }
+        val text = search.text
         val tiles = remember(slips.data, kind, text) {
             slips.data.orEmpty().filter {
                 (kind == null || it.kind == kind || (kind == SlipKind.Person && it.kind == SlipKind.Cnic)) &&
@@ -127,8 +127,7 @@ fun SlipsScreen() {
             }.chunked(3)
         }
         // Hundreds of photos: only the ones on screen are loaded.
-        LazyPage(PaddingValues(16.dp), 16.dp, header = {
-            SearchBar(text, { text = it }, "Person, truck or date")
+        LazyPage(WySize.ListPadding, WySize.SectionGap, header = {
             ScrollRow {
                 slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
             }
@@ -178,10 +177,7 @@ fun SearchScreen() {
     DisposableEffect(store, userId, businessId) { onDispose { keep() } }
     Screen(
         top = {
-            Row(Modifier.height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(WyIcons.Back, "Back", router::back, color = Wy.Text)
-                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f))
-            }
+            SearchField(text, { text = it }, "Name, truck, amount", router::back)
         },
         contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
@@ -202,7 +198,7 @@ private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear
         LabelRow("Recent") {
             Text("Clear", Modifier.press(onClick = onClear).padding(horizontal = 8.dp, vertical = 10.dp), style = ts(13, 600, Wy.Primary700))
         }
-        ChipFlow {
+        WrapRow {
             searches.forEach { Chip(it, false, { onPick(it) }) }
         }
     }

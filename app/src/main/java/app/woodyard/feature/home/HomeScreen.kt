@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import androidx.compose.runtime.computedStateOf
 import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.EqualCards
 import androidx.compose.ui.text.style.TextOverflow
@@ -26,12 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.structuralEqualityPolicy
 import app.woodyard.data.HomeSummary
 import app.woodyard.data.Query
 import app.woodyard.ui.components.Screen
@@ -97,7 +96,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
     // Do not show the dashboard until we know whether this business is still being set up.
     if (summary == null) return LoadingHome()
     val dashboard by remember(summary, access.role) {
-        derivedStateOf(structuralEqualityPolicy()) {
+        computedStateOf {
             summary.value.data?.let { access.role != Role.Owner || it.setupDone } == true
         }
     }

@@ -1,23 +1,22 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.RecordList
+import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
 import app.woodyard.ui.components.EndFigure
-import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.lineAbove
 import kotlin.math.abs
 import java.net.URLEncoder
 import androidx.compose.ui.platform.UriHandler
 import android.content.ActivityNotFoundException
 import app.woodyard.data.model.priceOf
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.text.style.TextAlign
-import app.woodyard.ui.components.card
-import app.woodyard.ui.components.SkeletonBanner
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.app.tr
 import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
@@ -40,7 +39,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -144,20 +142,35 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }
-    TabScreen(header = { WarehouseTopBar(warehouses.data?.firstOrNull { it.id == warehouseId }) }) {
-        QueryView(warehouses, loading = { WarehouseSkeleton() }) { list ->
+    Screen(
+        top = { WarehouseTopBar(warehouses.data?.firstOrNull { it.id == warehouseId }) },
+        contentPadding = PaddingValues(0.dp),
+        scroll = false,
+    ) {
+        QueryView(warehouses, Modifier.padding(horizontal = WySize.Gutter), loading = { WarehouseSkeleton() }) { list ->
             val w = list.firstOrNull { it.id == warehouseId }
-            if (w == null) {
-                EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.")
-                return@QueryView
-            }
-            // Same spacing between blocks as the workshop page: TabScreen's own.
-            StockBanner(w)
-            if (can(Permission.MoveStock)) MoveStockButton(w)
-            MonthStats(w.id)
-            Movements(w.id)
+            if (w == null) EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.") else WarehousePage(w)
         }
     }
+}
+
+/** What is in it and this month, then every movement: only the rows on screen exist. */
+@Composable
+private fun WarehousePage(w: Warehouse) {
+    val repo = useRepo()
+    val movements = useLive(w.id) { repo.movements(w.id) }
+    RecordList(
+        movements.data.orEmpty(), { it.id }, WySize.ListPadding, WySize.SectionGap,
+        header = {
+            StockCard(w)
+            if (can(Permission.MoveStock)) MoveStockButton(w)
+            MonthStats(w.id)
+            SectionHeader("Stock movements", note = "in munn")
+        },
+        empty = {
+            QueryView(movements) { EmptyState(WyIcons.History, "No movements yet", "Stock in, trucks and moves for this warehouse show here.") }
+        },
+    ) { e, last -> MovementRow(e, last) }
 }
 
 /** One Edit button for the owner. Units and conversion stay in Settings. */
@@ -211,31 +224,11 @@ private fun WarehouseTopBar(w: Warehouse?) {
 
 /** What is in stock and what it is worth. The average rate is money too, so it hides with the value. */
 @Composable
-private fun StockBanner(w: Warehouse) {
-    BannerCard(spacing = 12.dp) {
-        Column {
-            Text("${tr("In stock")} · ${w.city}", style = ts(14, 600, Wy.OnBanner))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Fmt.munn(w.stockKg, unit = false), Modifier.alignByBaseline(), style = ts(38, 800, Color.White, letterSpacing = (-0.02).em))
-                Text("munn", Modifier.alignByBaseline(), style = ts(16, 700, Wy.OnBanner))
-                Text(
-                    "= ${Fmt.num(w.stockKg)} ${tr("kg")}", Modifier.weight(1f).alignByBaseline(),
-                    style = ts(13, 600, Wy.OnBanner), textAlign = TextAlign.End,
-                )
-            }
-        }
-        Column(Modifier.lineAbove(Color.White.copy(alpha = .28f), 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Stock value", Modifier.weight(1f).alignByBaseline(), style = ts(14, 600, Wy.OnBanner))
-                Text(
-                    money(Permission.SeeMoneyTotals, Fmt.rs(priceOf(w.stockKg, w.avgCostPerMunn))),
-                    Modifier.alignByBaseline(), style = ts(20, 800, Color.White),
-                )
-            }
-            if (can(Permission.SeeMoneyTotals)) Text(
-                "${Fmt.rs(w.avgCostPerMunn)} ${tr("per munn average")}", Modifier.fillMaxWidth(),
-                style = ts(13, 400, Wy.OnBanner), textAlign = TextAlign.End,
-            )
+private fun StockCard(w: Warehouse) {
+    SummaryCard("${tr("In stock")} · ${w.city}", Fmt.munn(w.stockKg), "= ${Fmt.num(w.stockKg)} ${tr("kg")}") {
+        Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(priceOf(w.stockKg, w.avgCostPerMunn))), Modifier.weight(1f))
+            if (can(Permission.SeeMoneyTotals)) Figure("Average per munn", Fmt.rs(w.avgCostPerMunn), Modifier.weight(1f))
         }
     }
 }
@@ -267,16 +260,6 @@ private fun MonthStats(warehouseId: String) {
         ),
         colors = listOf(Wy.MoneyIn, Wy.MoneyOut, Wy.Text),
     )
-}
-
-@Composable
-private fun Movements(warehouseId: String) {
-    val repo = useRepo()
-    SectionHeader("Stock movements", note = "in munn")
-    QueryView(useLive(warehouseId) { repo.movements(warehouseId) }) { list ->
-        if (list.isEmpty()) EmptyState(WyIcons.History, "No movements yet", "Stock in, trucks and moves for this warehouse show here.")
-        else CardRows(list, { it.id }) { e, last -> MovementRow(e, last) }
-    }
 }
 
 private val movementIcon = mapOf(
@@ -321,8 +304,8 @@ private fun WarehousesSkeleton() {
 
 @Composable
 private fun WarehouseSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
-        SkeletonBanner()
+    Column(Modifier.padding(WySize.ListPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+        SkeletonSummary()
         SkeletonList(3)
     }
 }

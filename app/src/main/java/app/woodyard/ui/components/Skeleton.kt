@@ -47,7 +47,8 @@ import app.woodyard.ui.theme.Wy
  *
  *   SkeletonList    rows in a white card       -> ListRow lists (default of QueryView)
  *   SkeletonStats   small white number cards   -> StatCard / SmallStat / Total cards
- *   SkeletonBanner  the green banner           -> BannerCard
+ *   SkeletonBanner  the green banner of Home   -> BannerCard
+ *   SkeletonSummary the card on top of a page  -> SummaryCard
  *   SkeletonTiles   square photo tiles         -> slip photos
  *   SkeletonForm    label + field boxes        -> a form or sheet that waits for its defaults
  *
@@ -139,32 +140,29 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2, l
     }
 }
 
-/**
- * The green banner with see-through bars: a label, the big number, then either [pills] boxes
- * (Home, Day book) or a small bar chart of [chartBars] weeks (Reports).
- */
+/** The green banner of Home with see-through bars: a label, the big number and [pills] boxes. */
 @Composable
-fun SkeletonBanner(modifier: Modifier = Modifier, pills: Int = 2, chartBars: Int = 0) {
-    SkeletonBlock(modifier) {
-        CompositionLocalProvider(LocalOnBanner provides true) {
-            BannerCard(spacing = 10.dp) {
-                Bone(Modifier.fillMaxWidth(0.4f).height(12.dp), soft = true)
-                Bone(Modifier.fillMaxWidth(0.55f).height(28.dp), shape = rounded(8))
-                if (chartBars > 0) {
-                    Bone(Modifier.fillMaxWidth(0.75f).height(10.dp), soft = true)
-                    Row(Modifier.height(104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-                        repeat(chartBars) { i ->
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Bone(Modifier.fillMaxWidth().height((36 + 44 * ((i * 37) % 5) / 4).dp), soft = true, shape = rounded(8))
-                                Bone(Modifier.width(20.dp).height(10.dp), soft = true)
-                            }
-                        }
-                    }
-                } else if (pills > 0) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    repeat(pills) { Bone(Modifier.weight(1f).height(52.dp), soft = true, shape = rounded(14)) }
-                }
-            }
+fun SkeletonBanner(modifier: Modifier = Modifier, pills: Int = 2) = SkeletonBlock(modifier) {
+    CompositionLocalProvider(LocalOnBanner provides true) { BannerCard { SummaryBones(pills, 52.dp) } }
+}
+
+/** The white card at the top of a page: a label, the big number, then [figures] or a bar for each of [weeks]. */
+@Composable
+fun SkeletonSummary(modifier: Modifier = Modifier, figures: Int = 2, weeks: Int = 0) = SkeletonBlock(modifier) {
+    Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
+        SummaryBones(figures, 34.dp)
+        if (weeks > 0) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+            repeat(weeks) { i -> Bone(Modifier.weight(1f).height((56 + 44 * ((i * 37) % 5) / 4).dp), soft = true, shape = rounded(8)) }
         }
+    }
+}
+
+@Composable
+private fun SummaryBones(figures: Int, height: Dp) {
+    Bone(Modifier.fillMaxWidth(0.4f).height(12.dp), soft = true)
+    Bone(Modifier.fillMaxWidth(0.55f).height(28.dp), shape = rounded(8))
+    if (figures > 0) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        repeat(figures) { Bone(Modifier.weight(1f).height(height), soft = true, shape = rounded(10)) }
     }
 }
 

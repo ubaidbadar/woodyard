@@ -1,18 +1,22 @@
 package app.woodyard.feature.records
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.CornerRadius
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.components.SkeletonStats
-import app.woodyard.ui.components.SkeletonBanner
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.MonthReport
 import app.woodyard.data.useLive
@@ -33,7 +35,6 @@ import app.woodyard.data.useQuery
 import app.woodyard.navigation.BalanceTab
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.IconButton
@@ -42,7 +43,6 @@ import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.TabHeader
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -51,7 +51,6 @@ import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import app.woodyard.ui.components.Screen
 import java.time.YearMonth
@@ -82,12 +81,12 @@ private fun MonthSummary(month: YearMonth) {
     val repo = useRepo()
     val report = useQuery(month) { repo.monthReport(month) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        // Skeleton = the same banner with week bars and the same four 3-line cards; the list below is real at once.
+        // Skeleton = the same card with week bars and the same four 3-line cards; the list below is real at once.
         QueryView(report, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SkeletonBanner(chartBars = 4); SkeletonStats(4, lines = 3) }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { SkeletonSummary(figures = 0, weeks = 4); SkeletonStats(4, lines = 3) }
         }) { r ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ProfitBanner(r)
+                ProfitCard(r)
                 EqualCards { half ->
                     StatCard("Bought", Fmt.munn(r.boughtKg), half, note = Fmt.rs(r.bought), size = 16)
                     StatCard("Sold", Fmt.munn(r.soldKg), half, note = Fmt.rs(r.sales), size = 16)
@@ -103,24 +102,26 @@ private fun MonthSummary(month: YearMonth) {
 }
 
 @Composable
-private fun ProfitBanner(r: MonthReport) {
-    BannerCard {
-        Column {
-            Text("Profit in ${r.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)}", style = WyType.BannerLabel)
-            Text(Fmt.rs(r.profit), style = ts(34, 800, Color.White, letterSpacing = (-0.02).em))
-            Text("After sawdust cost, labour, trucks and expenses", style = WyType.BannerLabel)
-        }
+private fun ProfitCard(r: MonthReport) {
+    val month = r.month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+    SummaryCard(
+        "Profit in $month", Fmt.rsMinus(r.profit), "After sawdust cost, labour, trucks and expenses",
+        color = if (r.profit < 0) Wy.MoneyOut else Wy.Primary700,
+    ) {
         val max = (r.weekly.maxOrNull() ?: 1L).coerceAtLeast(1L)
         Row(Modifier.height(104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             r.weekly.forEachIndexed { i, v ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.fillMaxWidth().height((80f * v / max).dp).clip(rounded(8)).background(Color.White.copy(alpha = .2f)))
-                    Text("W${i + 1}", style = WyType.BannerLabel)
-                }
+                // The bar is drawn over its word: one part for each week.
+                Text("W${i + 1}", Modifier.weight(1f).barAbove((80f * v / max).coerceAtLeast(0f).dp, Wy.Primary200), style = WyType.Muted, textAlign = TextAlign.Center)
             }
         }
     }
 }
+
+/** A bar of this [height] standing on the text. */
+private fun Modifier.barAbove(height: Dp, color: Color) = drawBehind {
+    drawRoundRect(color, size = Size(size.width, height.toPx()), cornerRadius = CornerRadius(8.dp.toPx()))
+}.padding(top = height + 6.dp)
 
 /** Each report: opens a screen when there is one, otherwise a sheet with the month's figures. */
 @Composable
@@ -130,7 +131,7 @@ private fun ReportList(report: MonthReport?) {
     val trucks = useLive { repo.trucks() }.data.orEmpty()
     data class Item(val title: String, val icon: WyIconPath, val rows: (() -> List<Pair<String, String>>)? = null, val route: Route? = null)
     val items = listOf(
-        Item("Profit by truck", WyIcons.Truck, rows = { trucks.map { it.number to Fmt.rs(it.profit) } }),
+        Item("Profit by truck", WyIcons.Truck, rows = { trucks.map { it.number to Fmt.rsMinus(it.profit) } }),
         Item("Purchase by workshop", WyIcons.StockIn, route = Route.Balances(BalanceTab.Advance)),
         Item("Purchase by city", WyIcons.Pin, rows = { report?.byCity.orEmpty().map { it.first to Fmt.munn(it.second) } }),
         Item("Sales by buyer", WyIcons.Upload, rows = { report?.topBuyers.orEmpty().map { it.first to Fmt.rs(it.second) } }),

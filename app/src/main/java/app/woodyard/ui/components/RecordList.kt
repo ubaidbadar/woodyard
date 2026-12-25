@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -34,7 +35,7 @@ internal fun LazyPage(
     val outside = padding.calculateTopPadding() + padding.calculateBottomPadding() + LocalPageEnd.current
     CompositionLocalProvider(LocalPageRoom provides room) { LazyColumn(Modifier.fillMaxSize().pageRoom(room, outside), contentPadding = padding) {
         item(key = "header", contentType = "header") {
-            Column(Modifier.onPlaced { room.start = it }.padding(bottom = gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
+            Column(Modifier.onPlaced { room.start = it }.gapBelow(gap), verticalArrangement = Arrangement.spacedBy(gap), content = header)
         }
         rows()
         item(key = "end", contentType = "end") {
@@ -72,3 +73,9 @@ internal fun <T> RecordList(
 @Composable
 private fun CardPart(first: Boolean, last: Boolean, content: @Composable () -> Unit) =
     Box(Modifier.fillMaxWidth().cardPart(first, last)) { content() }
+
+/** [gap] under this part, and nothing at all when the part is empty. */
+private fun Modifier.gapBelow(gap: Dp) = layout { measurable, constraints ->
+    val part = measurable.measure(constraints)
+    layout(part.width, if (part.height == 0) 0 else part.height + gap.roundToPx()) { part.place(0, 0) }
+}

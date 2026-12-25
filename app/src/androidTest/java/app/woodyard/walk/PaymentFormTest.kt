@@ -94,7 +94,7 @@ class PaymentFormTest {
         t.runOnIdle { router.push(Route.DayBook) }
         with(Ui(t, "day-book-search")) {
             see("Opening cash"); shot("day")
-            typeAmount("43210"); see("Rs 43,210"); gone("Opening cash"); shot("amount")
+            tapIcon("Search"); typeAmount("43210"); see("Rs 43,210"); gone("Opening cash"); shot("amount")
             typeAmount("ali work"); see("Rs 43,210"); shot("name")
             typeAmount("zzzz"); see("Nothing found")
             typeAmount("43,210"); tap("Advance to Ali Workshop"); see("Edit payment"); see("43,210"); shot("open")

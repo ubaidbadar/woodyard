@@ -104,6 +104,14 @@ class SharedPartsTest {
         ui.choose("Ledger"); clearOfBar("Opening balance"); ui.shot("end")
     }
 
+    /** The search icon puts the field in place of the title; back brings the title and the whole list again. */
+    @Test fun searchOpensInTheTopBar() {
+        val ui = open({ Route.People }, "search-in-bar")
+        ui.see("Al-Madina Bricks"); ui.shot("closed")
+        ui.tapIcon("Search"); ui.gone("People"); ui.typeAmount("jave"); ui.see("Javed"); ui.gone("Al-Madina Bricks"); ui.shot("open")
+        ui.tapIcon("Back"); ui.see("People"); ui.see("Al-Madina Bricks")
+    }
+
     @Test fun changeHistoryFiltersAndEndsWithItsNote() {
         val ui = open({ Route.ChangeLog }, "change-history")
         ui.see("Stock in \u00b7 Ali Workshop"); ui.shot("all")

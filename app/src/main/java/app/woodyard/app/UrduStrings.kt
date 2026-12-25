@@ -142,7 +142,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Business details" to "کاروبار کی تفصیلات",
     "Name, phone, address and logo" to "نام، فون، پتہ اور لوگو",
     "Units and conversion" to "اکائیاں اور تبدیلی",
-    "per munn average" to "فی من اوسط",
+    "Average per munn" to "اوسط فی من",
     "Warehouses" to "گودام",
     "Waste" to "ضائع",
     "Weight" to "وزن",

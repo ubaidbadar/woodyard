@@ -1,21 +1,18 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.feature.people.AdvanceCard
+import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.CardRows
 import app.woodyard.feature.people.PersonTopBar
 import app.woodyard.feature.people.RateHistory
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -27,27 +24,21 @@ import app.woodyard.data.useLive
 import app.woodyard.feature.people.LedgerActivityRow
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
-import app.woodyard.ui.components.SkeletonBanner
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.YearMonth
-import kotlin.math.roundToInt
 
 /** Workshop overview, using the same components and navigation as the other main screens. */
 @Composable
@@ -59,35 +50,15 @@ fun WorkshopDetailScreen(workshopId: String) {
         if (!workshop.loading && workshop.data == null && workshop.error == null) {
             EmptyState(WyIcons.Factory, "Workshop not found", "It may have been removed.")
         } else QueryView(workshop, loading = {
-            SkeletonBanner()
+            SkeletonSummary()
             SkeletonList(3)
         }) { w ->
             if (w == null) return@QueryView
-            AdvanceBanner(w)
+            AdvanceCard(w)
             Actions(w)
             WorkshopStats(w)
             Recent(w)
             if (can(Permission.SeeRates)) RateHistory(w)
-        }
-    }
-}
-
-@Composable
-private fun AdvanceBanner(w: Person) {
-    val visible = can(Permission.SeeAdvance)
-    val used = if (w.advanceGiven > 0L) w.advanceUsed.toDouble() / w.advanceGiven else 0.0
-    BannerCard(spacing = 10.dp) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(if (visible && w.balance < 0L) "You owe" else "Advance left", style = ts(14, 600, Wy.OnBanner))
-            Text(money(Permission.SeeAdvance, Fmt.rs(w.balance)), style = ts(34, 800, Color.White, letterSpacing = (-0.02).em))
-        }
-        if (visible) {
-            ProgressTrack(used.toFloat(), height = 10.dp, trackColor = Color.White.copy(alpha = .28f), fillColor = Color.White)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                val percent = if (w.advanceGiven > 0) " · ${(used * 100).roundToInt()}%" else ""
-                Text("${tr("Used")} ${Fmt.rs(w.advanceUsed)}$percent", Modifier.weight(1f), style = ts(13, 600, Wy.OnBanner))
-                Text("${tr("Given")} ${Fmt.rs(w.advanceGiven)}", style = ts(13, 600, Wy.OnBanner), textAlign = TextAlign.End)
-            }
         }
     }
 }

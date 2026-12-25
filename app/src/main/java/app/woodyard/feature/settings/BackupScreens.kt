@@ -1,5 +1,8 @@
 package app.woodyard.feature.settings
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.woodyard.ui.components.Figure
 import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.lineBelow
@@ -15,17 +18,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -41,7 +40,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TopBar
@@ -69,7 +67,7 @@ import app.woodyard.util.Fmt
 @Composable
 fun BackupScreen() {
     Screen(top = { TopBar("Backup and sync") { BackUpNow() } }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
-        BackupBanner()
+        BackupCard()
         Card(padding = PaddingValues(16.dp), spacing = 14.dp) {
             SettingSwitch("Back up automatically", "Every night, when online", { it.autoBackup }) { copy(autoBackup = it) }
             SettingSwitch("Photos on Wi-Fi only", "Saves your mobile data", { it.photosOnWifiOnly }) { copy(photosOnWifiOnly = it) }
@@ -93,33 +91,21 @@ fun BackupScreen() {
 }
 
 @Composable
-private fun BackupBanner() {
+private fun BackupCard() {
     val repo = useRepo()
     val info = useLive { repo.backupInfo() }.data
-    BannerCard(spacing = 12.dp) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).background(Color.White.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-                WyIcon(WyIcons.Cloud, 26.dp, Color.White)
-            }
-            Column {
-                val waiting = (info?.waiting ?: 0) > 0
-                Text(if (waiting) "Some entries are waiting" else "Everything is saved online", style = ts(18, 800, Color.White))
-                Text("Last backup ${info?.lastBackup ?: "…"}", style = WyType.BannerLabel)
-            }
+    fun number(value: Int?) = value?.let { Fmt.int(it.toLong()) } ?: "…"
+    Card {
+        ListRow(
+            if ((info?.waiting ?: 0) > 0) "Some entries are waiting" else "Everything is saved online",
+            subtitle = "Last backup ${info?.lastBackup ?: "…"}", titleStyle = WyType.Button, titleLines = 2,
+            leading = { IconCircle(WyIcons.Cloud, Tones.Green, 48.dp, 26.dp) },
+        )
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure("Entries", number(info?.entries), Modifier.weight(1f), WyType.Button)
+            Figure("Photos", number(info?.photos), Modifier.weight(1f), WyType.Button)
+            Figure("Waiting", number(info?.waiting), Modifier.weight(1f), WyType.Button)
         }
-        Row {
-            BannerNumber("Entries", info?.entries, Modifier.weight(1f))
-            BannerNumber("Photos", info?.photos, Modifier.weight(1f))
-            BannerNumber("Waiting", info?.waiting, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun BannerNumber(label: String, value: Int?, modifier: Modifier) {
-    Column(modifier) {
-        Text(label, style = WyType.BannerLabel)
-        Text(value?.let { Fmt.int(it.toLong()) } ?: "…", style = WyType.BannerValue)
     }
 }
 
