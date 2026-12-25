@@ -222,22 +222,45 @@ fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modif
  * [name] is what a screen reader says ("Ali Workshop, kg").
  */
 @Composable
-fun WeightBox(field: Field<String>, name: String, modifier: Modifier = Modifier, placeholder: String = "0") {
+fun WeightBox(field: Field<String>, name: String, modifier: Modifier = Modifier, placeholder: String = "0") =
+    RowBox(field.value, field.onChange, name, modifier, placeholder, field.error != null, KeyboardType.Decimal, Decimals)
+
+/** Small box for rupees at the end of a list row, with "Rs" in front. */
+@Composable
+fun MoneyBox(value: String, onChange: (String) -> Unit, name: String, modifier: Modifier = Modifier) =
+    RowBox(value, onChange, name, modifier, "0", false, KeyboardType.Number, Rupees, Thousands, before = "Rs")
+
+/** The box itself: the number in the middle, [before] at the start. */
+@Composable
+private fun RowBox(
+    value: String,
+    onChange: (String) -> Unit,
+    name: String,
+    modifier: Modifier,
+    placeholder: String,
+    error: Boolean,
+    keyboard: KeyboardType,
+    input: InputTransformation,
+    output: OutputTransformation? = null,
+    before: String? = null,
+) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val style = ts(17, 700).forText(field.value).copy(textAlign = TextAlign.Center)
+    val style = ts(17, 700).forText(value).copy(textAlign = TextAlign.Center)
     TextBox(
-        field.value, field.onChange, style, modifier.semantics { contentDescription = name },
-        source = source, input = Decimals,
-        keyboard = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        value, onChange, style, modifier.semantics { contentDescription = name },
+        source = source, input = input, output = output,
+        keyboard = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
         decoration = { inner ->
             Box(
-                Modifier.fillMaxWidth().height(FieldSize.Normal.height).fieldBorder(focused, field.error != null, FieldSize.Normal.radius.dp)
-                    .background(Wy.Card, rounded(FieldSize.Normal.radius)).padding(horizontal = 6.dp),
+                Modifier.fillMaxWidth().height(FieldSize.Normal.height).fieldBorder(focused, error, FieldSize.Normal.radius.dp)
+                    .background(Wy.Card, rounded(FieldSize.Normal.radius)).padding(horizontal = if (before == null) 6.dp else 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (field.value.isEmpty()) Text(placeholder, style = ts(if (placeholder == "0") 17 else 14, 500, Wy.Icon), maxLines = 1)
-                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { inner() }
+                if (before != null) Text(before, Modifier.align(Alignment.CenterStart), style = ts(15, 400, Wy.Muted))
+                val middle = Modifier.padding(start = if (before == null) 0.dp else 20.dp)
+                if (value.isEmpty()) Text(placeholder, middle, style = ts(if (placeholder == "0") 17 else 14, 500, Wy.Icon), maxLines = 1)
+                Box(middle.fillMaxWidth(), propagateMinConstraints = true) { inner() }
             }
         },
     )

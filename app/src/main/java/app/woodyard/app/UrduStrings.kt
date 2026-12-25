@@ -941,4 +941,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "City name (Urdu)" to "شہر کا نام (اردو)",
     "Workshop name (English)" to "آرے کا نام (انگریزی)",
     "Workshop name (Urdu)" to "آرے کا نام (اردو)",
+    "Unloading" to "ان لوڈنگ",
+    "Food" to "کھانا",
+    "Tea" to "چائے",
+    "Toll, repair" to "ٹول، مرمت",
 )
