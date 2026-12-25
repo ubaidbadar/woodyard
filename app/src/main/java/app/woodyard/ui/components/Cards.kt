@@ -55,6 +55,14 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 
+/** What stands under each other on a card or a banner. [look] is its width, shadow and colour. */
+@Composable
+private fun CardColumn(look: Modifier, onClick: (() -> Unit)?, padding: PaddingValues, spacing: Dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    look.then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier).padding(padding),
+    verticalArrangement = Arrangement.spacedBy(spacing),
+    content = content,
+)
+
 /** White card, radius 20, soft shadow. Pass [onClick] to make the whole card tappable. */
 @Composable
 fun Card(
@@ -64,15 +72,7 @@ fun Card(
     spacing: Dp = 0.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .card()
-            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
-            .padding(padding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content,
-    )
+    CardColumn(modifier.fillMaxWidth().card(), onClick, padding, spacing, content)
 }
 
 /** Round avatar with initials (`.av`), coloured by person type. */
@@ -298,17 +298,7 @@ fun BannerCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = rounded(24)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow)
-            .clip(shape)
-            .background(Wy.Banner)
-            .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
-            .padding(padding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content,
-    )
+    CardColumn(modifier.fillMaxWidth().boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow).clip(shape).background(Wy.Banner), onClick, padding, spacing, content)
 }
 
 /** Small white number card ("Cash in hand Rs 184,500"), with a grey [note] under the number when it needs one. */
