@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.Figure
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.theme.Tones
@@ -7,7 +9,6 @@ import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.owedByMe
@@ -34,7 +34,6 @@ import app.woodyard.navigation.BalanceTab
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.ListRow
@@ -64,7 +63,7 @@ fun BalancesScreen(start: BalanceTab) {
         spacing = 12.dp,
     ) {
         QueryView(useLive { repo.people() }, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SkeletonBanner(pills = 0); SkeletonList(4) }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SkeletonSummary(figures = 0); SkeletonList(4) }
         }) { people ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (tab) {
@@ -84,15 +83,6 @@ fun BalancesScreen(start: BalanceTab) {
     }
 }
 
-@Composable
-private fun Total(label: String, amount: Long, line: String) {
-    BannerCard(padding = 16.dp, spacing = 0.dp) {
-        Text(label, style = WyType.BannerLabel)
-        Text(Fmt.rs(amount), style = ts(28, 800, Color.White, letterSpacing = (-0.01).em))
-        Text(line, style = WyType.BannerLabel)
-    }
-}
-
 /** What a buyer owes that is not from trucks or payments: the balance before the app, or other entries. */
 private val Person.earlierBalance get() = balance - (sold - received)
 
@@ -105,8 +95,8 @@ private fun ToTakeTotal(people: List<Person>) {
     val b = people.buyers
     // The total must add up: sold - received + what they owed before the app (opening balance) and other entries.
     val earlier = b.sumOf { it.earlierBalance }
-    Total(
-        "Total to take from buyers", b.sumOf { it.balance },
+    SummaryCard(
+        "Total to take from buyers", Fmt.rs(b.sumOf { it.balance }),
         listOfNotNull(
             "${tr("Sold")} ${Fmt.rs(b.sumOf { it.sold })}", "${tr("Received")} ${Fmt.rs(b.sumOf { it.received })}",
             if (earlier != 0L) "${tr("Earlier balance")} ${Fmt.rsMinus(earlier)}" else null,
@@ -119,14 +109,14 @@ private fun AdvanceTotal(people: List<Person>) {
     val a = people.withAdvance
     val w = a.filter { it.type == PersonType.Workshop }.sumOf { it.advanceLeft }
     val l = a.filter { it.type == PersonType.Labourer }.sumOf { it.advanceLeft }
-    Total("Advance still given out", w + l, "Workshops ${Fmt.rs(w)} · Labour ${Fmt.rs(l)}")
+    SummaryCard("Advance still given out", Fmt.rs(w + l), "Workshops ${Fmt.rs(w)} · Labour ${Fmt.rs(l)}")
 }
 
 @Composable
 private fun ToGiveTotal(people: List<Person>) {
     val list = people.toGive
     // Same number as Home. Monthly warehouse rent is listed below as a reminder, not added here.
-    Total("Total you have to give", list.sumOf { it.owedByMe }, "${list.size} ${if (list.size == 1) "person" else "people"} · wages, truck rent and unpaid bills")
+    SummaryCard("Total you have to give", Fmt.rs(list.sumOf { it.owedByMe }), "${list.size} ${if (list.size == 1) "person" else "people"} · wages, truck rent and unpaid bills")
 }
 
 // ---------- lists, inside the card with the tabs ----------

@@ -15,7 +15,6 @@ import app.woodyard.data.NewBusiness
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import app.woodyard.platform.PrefsRecentSearches
@@ -41,7 +40,7 @@ class RecentSearchesTest {
     }
 
     @Test fun onlyRealSearchesAreRemembered() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.signInWithGoogle("new")
             repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))

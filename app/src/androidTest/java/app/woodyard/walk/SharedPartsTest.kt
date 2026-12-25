@@ -78,7 +78,7 @@ class SharedPartsTest {
     }
 
     private fun open(route: (SampleRepository) -> Route, name: String): Ui {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -104,6 +104,14 @@ class SharedPartsTest {
         ui.choose("Ledger"); clearOfBar("Opening balance"); ui.shot("end")
     }
 
+    /** The search icon puts the field in place of the title; back brings the title and the whole list again. */
+    @Test fun searchOpensInTheTopBar() {
+        val ui = open({ Route.People }, "search-in-bar")
+        ui.see("Al-Madina Bricks"); ui.shot("closed")
+        ui.tapIcon("Search"); ui.gone("People"); ui.typeAmount("jave"); ui.see("Javed"); ui.gone("Al-Madina Bricks"); ui.shot("open")
+        ui.tapIcon("Back"); ui.see("People"); ui.see("Al-Madina Bricks")
+    }
+
     @Test fun changeHistoryFiltersAndEndsWithItsNote() {
         val ui = open({ Route.ChangeLog }, "change-history")
         ui.see("Stock in \u00b7 Ali Workshop"); ui.shot("all")
@@ -118,7 +126,7 @@ class SharedPartsTest {
     }
 
     @Test fun reportsWarehousesAndBalancesUseTheSameCards() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -136,7 +144,7 @@ class SharedPartsTest {
 
     /** Every form that takes slips or bills has the same camera beside its label. */
     @Test fun everyFormAddsPhotosTheSameWay() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -159,7 +167,7 @@ class SharedPartsTest {
     @Test fun settingsAddFromTheTopBarInTheDark() {
         AppTheme.mode = ThemeMode.Dark
         try {
-            val repo = SampleRepository()
+            val repo = testRepository()
             runBlocking {
                 repo.login("0300 1234567", "secret123", true)
                 repo.openBusiness(repo.businesses().first().first().id)
@@ -183,7 +191,7 @@ class SharedPartsTest {
 
     /** "No people yet" and the like stand in the middle of what is left of the page, on lazy pages and on scrolling ones. */
     @Test fun emptyMessagesStandInTheMiddle() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.signInWithGoogle("new")
             repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))

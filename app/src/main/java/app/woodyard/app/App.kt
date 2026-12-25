@@ -1,5 +1,6 @@
 package app.woodyard.app
 
+import androidx.compose.runtime.computedStateOf
 import app.woodyard.feature.workshop.WorkshopsScreen
 import app.woodyard.feature.workshop.WorkshopDetailScreen
 import app.woodyard.feature.settings.StaffPermissionsScreen
@@ -15,9 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.woodyard.data.useLiveState
@@ -122,7 +121,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
             } else PortalHost { ProvideAccess(activeBusiness) {
-                val secondaryTab = router.root == Route.More || router.root == Route.Reports
+                val secondaryTab = router.root == Route.More || router.root == Route.StockList
                 SystemBackHandler(router.canGoBack || secondaryTab, router::leave)
                 // Keep the Home snapshot for the open business across tab visits. Neither the
                 // dashboard nor the bar flashes while a new owner is still loading setup.
@@ -154,7 +153,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
 @Composable
 private fun barReady(summary: State<Query<HomeSummary>>?, role: Role?, staff: Boolean): Boolean {
     val ready by remember(summary, role, staff) {
-        derivedStateOf(structuralEqualityPolicy()) {
+        computedStateOf {
             staff || summary?.value?.data?.let { role != Role.Owner || it.setupDone } == true
         }
     }

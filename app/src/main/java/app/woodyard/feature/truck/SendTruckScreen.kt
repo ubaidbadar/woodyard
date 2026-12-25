@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.RateInput
@@ -9,10 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
@@ -116,7 +116,7 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
                         "Weight" to Fmt.munnAndKg(sent.kg),
                         "Buyers" to "${sent.drops.size}",
                         ("Sale" to Fmt.rs(sent.sale)).takeIf { access.can(Permission.SeeRates) },
-                        ("Profit" to Fmt.rs(sent.profit)).takeIf { access.can(Permission.SeeProfit) },
+                        ("Profit" to Fmt.rsMinus(sent.profit)).takeIf { access.can(Permission.SeeProfit) },
                     ),
                     again = "Open truck" to Route.TruckDetail(sent.id),
                 ),

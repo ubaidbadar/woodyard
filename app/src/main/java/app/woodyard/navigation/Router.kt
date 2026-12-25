@@ -1,10 +1,9 @@
 package app.woodyard.navigation
 
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -19,11 +18,11 @@ class Router(start: Route) {
     private fun visit(route: Route, depth: Int = 0) = Visit(route, nextKey++, depth)
     private val stack = mutableStateListOf(visit(start))
     val current: Route get() = stack.last().route
-    val root by derivedStateOf(structuralEqualityPolicy()) { stack.first().route }
+    val root by computedStateOf { stack.first().route }
     val canGoBack: Boolean get() = stack.size > 1
 
     /** The full screen to draw (the top visit that is not a sheet), with its key. */
-    val screenVisit by derivedStateOf(structuralEqualityPolicy()) { stack.last { it.route !is SheetRoute } }
+    val screenVisit by computedStateOf { stack.last { it.route !is SheetRoute } }
     val screen: Route get() = screenVisit.route
 
     /** A sheet open on top of [screen], if any. */

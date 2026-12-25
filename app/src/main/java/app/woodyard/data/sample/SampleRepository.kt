@@ -85,9 +85,9 @@ import java.util.UUID
  * In-memory version of the app's data, seeded with the design's sample business.
  * It behaves like Firestore with offline persistence: writes apply at once and every
  * screen listening with `useLive` updates. Swap for a Firestore version without touching screens.
+ * [latency] is how long a save or a read takes, in ms, as with a real server.
  */
-class SampleRepository : AuthRepository, BusinessRepository {
-    private val latency = 350L
+class SampleRepository(private val latency: Long = 350) : AuthRepository, BusinessRepository {
     private fun id() = UUID.randomUUID().toString().take(8)
     private fun now() = Fmt.timeNow()
 

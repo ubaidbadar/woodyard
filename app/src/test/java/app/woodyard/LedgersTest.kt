@@ -39,6 +39,11 @@ class LedgersTest {
         assertEquals("Rs 366,300", pdf.totalsRow.last())
     }
 
+    @Test fun aCancelledLineIsNotOnPaper() {
+        val wrong = line("9", "Advance given", 500, 25, cancelled = true)
+        assertEquals(Exports.ledger("Biz", shop, saved.byDate(shop)), Exports.ledger("Biz", shop, (listOf(wrong) + saved).byDate(shop)))
+    }
+
     @Test fun aReceiptForAnEarlierDaySaysWhatIsLeftNow() {
         val receipt = Exports.receipt("Biz", shop, saved.filter { it.entryId == "4" })
         assertEquals(listOf("Advance given" to "Rs 75,000", "Advance left" to "Rs 366,300"), receipt.totals)

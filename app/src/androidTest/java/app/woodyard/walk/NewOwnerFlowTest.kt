@@ -11,7 +11,6 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.owedByMe
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.BalanceTab
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
@@ -45,7 +44,7 @@ class NewOwnerFlowTest {
     @After fun english() { AppLanguage.current = Language.English }
 
     @Test fun newOwnerFullDay() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         val router = Router(Route.Login)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "new-owner")

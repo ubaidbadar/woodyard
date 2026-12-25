@@ -1,6 +1,9 @@
 package app.woodyard.feature.truck
 
-import app.woodyard.ui.components.GlassPill
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.draw.drawBehind
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
@@ -10,11 +13,9 @@ import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -32,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Truck
@@ -46,7 +46,6 @@ import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChipButton
 import app.woodyard.ui.components.IconButton
@@ -95,12 +94,12 @@ fun TruckDetailScreen(truckId: String) {
             },
         ) {
             QueryView(truck, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonBanner(); SkeletonList(2) }
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonSummary(figures = 3); SkeletonList(2) }
             }) { t ->
                 if (t == null) return@QueryView Text("This truck was removed.", style = WyType.Muted)
                 val people = useLive { repo.people() }.data.orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    TruckBanner(t, people)
+                    TruckCard(t, people)
                     SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
                     t.drops.forEach { DropCard(it, people.firstOrNull { p -> p.id == it.buyerId }) }
                     SectionHeader("Costs of this truck")
@@ -112,45 +111,33 @@ fun TruckDetailScreen(truckId: String) {
     }
 }
 
-/** Green banner: where it goes, weight, driver and owner, date, and the 3 status steps. */
+/** Where it goes, weight, driver and owner, date, and the 3 status steps. */
 @Composable
-private fun TruckBanner(t: Truck, people: List<Person>) {
+private fun TruckCard(t: Truck, people: List<Person>) {
     val repo = useRepo()
     val from = useLive { repo.warehouses() }.data?.firstOrNull { it.id == t.warehouseId }?.city.orEmpty()
     val to = t.drops.mapNotNull { d -> people.firstOrNull { it.id == d.buyerId }?.city }.distinct()
     val owner = people.firstOrNull { it.id == t.ownerId }?.name
-    BannerCard(spacing = 16.dp) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text("$from to ${to.joinToString(" and ")}", style = WyType.BannerLabel)
-                Text(Fmt.munn(t.kg), style = ts(30, 800, Color.White, letterSpacing = (-0.02).em))
-                Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = WyType.BannerLabel)
-            }
-            GlassPill(Fmt.dayMonth(t.date))
-        }
-        Row {
+    SummaryCard(
+        "$from to ${to.joinToString(" and ")}", Fmt.munn(t.kg), listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "),
+        end = { Tag(Fmt.dayMonth(t.date), Tones.Off, size = 13) },
+    ) {
+        Row(Modifier.lineAbove(gap = WySize.SectionGap)) {
             TruckStep.entries.forEach { s -> StepDot(s, t.step, Modifier.weight(1f)) }
         }
     }
 }
 
+/** A green tick when the step is done, a green ring with a dot when the truck is there now, a grey circle before that. */
 @Composable
 private fun StepDot(s: TruckStep, current: TruckStep, modifier: Modifier) {
     val done = s.ordinal < current.ordinal || current == TruckStep.Delivered
     val now = s == current && !done
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(
-            Modifier.size(28.dp).clip(CircleShape)
-                .background(if (done || now) Color.White else Color.White.copy(alpha = .2f))
-                .border(2.dp, Color.White.copy(alpha = .35f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            when {
-                done -> WyIcon(WyIcons.Check, 14.dp, Wy.Primary700, 3f)
-                now -> Box(Modifier.size(8.dp).clip(CircleShape).background(Wy.Primary))
-            }
-        }
-        Text(s.label, style = ts(13, 600, if (done || now) Color.White else Wy.OnBanner))
+        val dot = Modifier.size(28.dp).clip(CircleShape)
+        if (done) WyIcon(WyIcons.Check, 14.dp, Color.White, 3f, dot.background(Wy.Primary).wrapContentSize())
+        else Spacer(dot.background(Wy.Page).border(2.dp, if (now) Wy.Primary else Wy.Border, CircleShape).drawBehind { if (now) drawCircle(Wy.Primary, 4.dp.toPx()) })
+        Text(s.label, style = ts(13, 600, if (done || now) Wy.Text else Wy.Muted))
     }
 }
 
@@ -194,7 +181,7 @@ private fun CostsCard(t: Truck) {
 internal fun ProfitTotal(profit: Long) {
     Row(Modifier.lineAbove(Wy.Line)) {
         Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
-        Text(Fmt.rs(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
+        Text(Fmt.rsMinus(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
     }
 }
 

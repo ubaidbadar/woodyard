@@ -1,9 +1,9 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.FlexWrap
+import androidx.compose.foundation.layout.FlexBox
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
@@ -289,17 +289,16 @@ fun RadioDot(checked: Boolean, modifier: Modifier = Modifier) {
 private fun Tick(checked: Boolean, box: Modifier) =
     if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f, box.wrapContentSize()) else Spacer(box)
 
-/** Chips that go on to the next line when one is full, like `flex-wrap`. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Things that go on to the next line when one is full, like CSS `flex-wrap`. Chips always sit in one. */
 @Composable
-fun ChipFlow(content: @Composable () -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+fun WrapRow(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) =
+    FlexBox(modifier, config = { wrap(FlexWrap.Wrap); gap(spacing) }) { content() }
 
 /** One choice of a few, as chips under a label. [more] is a chip after them that does something else. */
 @Composable
 fun <T> ChipField(field: Field<T>, label: String, options: List<Pair<T, String>>, more: (@Composable () -> Unit)? = null) =
     LabeledField(label, error = field.error, required = field.required) {
-        ChipFlow {
+        WrapRow {
             options.forEach { (value, text) -> Chip(text, field.value == value, { field.value = value }) }
             more?.invoke()
         }

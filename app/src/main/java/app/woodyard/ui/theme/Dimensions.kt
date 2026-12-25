@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.dp
 object WySize {
     val Gutter = 16.dp
     val PagePadding = PaddingValues(horizontal = Gutter, vertical = 14.dp)
+    /** Around a page that is one long list, right under its top bar. */
+    val ListPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = Gutter)
     val CardRadius = 20.dp
     val Header = 60.dp
     /** Photo beside the name in a detail page's header. */

@@ -19,7 +19,6 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.BalanceTab
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
@@ -38,7 +37,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RedrawTest {
     @get:Rule val t = createComposeRule()
-    private val repo = SampleRepository()
+    private val repo = testRepository()
     private val router = Router(Route.Home)
     private lateinit var root: View
     private val ran = ConcurrentLinkedQueue<String>()
@@ -89,12 +88,14 @@ class RedrawTest {
     @Test fun screensStayLight() {
         val most = mapOf(
             Route.Home to 110, Route.Workshops to 125, Route.WorkshopDetail("ali") to 85, Route.Ledger("madina") to 75, Route.Balances(BalanceTab.ToTake) to 115,
-            Route.Reports to 120, Route.StockReport to 110, Route.Warehouses to 76, Route.More to 58, Route.Settings to 110, Route.StockIn() to 105,
+            Route.Reports to 110, Route.StockReport to 110, Route.Warehouses to 76, Route.More to 58, Route.Settings to 110, Route.StockIn() to 105,
             Route.Payment() to 70, Route.SendTruck() to 108, Route.Expense to 80, Route.MoveStock("lahore") to 100, Route.TruckDetail("les4521") to 125,
+            Route.StockList to 70, Route.DayBook to 95, Route.People to 110, Route.Slips to 82, Route.WarehouseDetail("lahore") to 115,
         )
         val over = most.mapNotNull { (r, max) ->
             open(r)
             val n = t.runOnIdle { nodes(root) }
+            android.util.Log.i("TestRunner", "nodes: $r has $n, most $max")
             "$r has $n, most $max".takeIf { n > max }
         }
         assertTrue(over.joinToString("\n"), over.isEmpty())

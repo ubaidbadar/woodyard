@@ -1,7 +1,9 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.rememberPageSearch
+import app.woodyard.ui.components.PageSearch
+import app.woodyard.ui.components.SearchTopBar
 import app.woodyard.ui.components.ScrollRow
-import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
@@ -32,7 +34,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -45,21 +46,21 @@ private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 @Composable
 fun PeopleScreen() {
     val router = LocalRouter.current
+    val search = rememberPageSearch()
     Screen(
         scroll = false,
         contentPadding = PaddingValues(0.dp),
         top = {
-            TopBar("People") {
+            SearchTopBar("People", search, "Name, phone or city") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
             }
         },
-    ) { PeopleList() }
+    ) { PeopleList(search) }
 }
 
 @Composable
-private fun PeopleList() {
+private fun PeopleList(search: PageSearch) {
     val repo = useRepo()
-    var text by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf<PersonType?>(null) }
     // Workshops have their own list (Warehouses tab › Workshops).
     QueryView(useLive { repo.people() }) { all ->
@@ -69,11 +70,11 @@ private fun PeopleList() {
         val filtered = remember(people, selected) {
             if (selected == null) people else people.filter { selected in it.types }
         }
+        val text = search.text
         val shown = remember(filtered, text) { filtered.matchingPeople(text) }
         RecordList(
-            shown, { it.id }, WySize.PagePadding, 12.dp,
+            shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
             header = {
-                SearchBar(text, { text = it }, "Name, phone or city")
                 PeopleFilters(people, type) { type = it }
                 if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
                     Notice("Money is hidden for you.", "The owner decides who can see balances.", icon = WyIcons.Lock)

@@ -181,6 +181,7 @@ fun ListRow(
     titleStyle: TextStyle = ts(15, 600),
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
+    subtitleLines: Int = Int.MAX_VALUE,
     /** Small thing right after the title, like a "Default" tag. */
     badge: (@Composable () -> Unit)? = null,
     /** Replaces the plain grey [subtitle] line (Urdu text, coloured parts). */
@@ -208,7 +209,7 @@ fun ListRow(
                 badge()
             }
             if (subtitleContent != null) subtitleContent()
-            else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted)
+            else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke(this)
     }
@@ -260,7 +261,25 @@ fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: T
 fun BalanceText(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 13) =
     Text(text, modifier.widthIn(max = 120.dp), style = ts(size, 700, color), textAlign = TextAlign.End)
 
-/** Big green gradient card with white text (stock banner, totals). */
+/**
+ * White card at the top of a page: a grey [label], the big [value] and a grey [note], with [end] at its right and [more]
+ * under them. Every page but Home uses this; Home has the green [BannerCard].
+ */
+@Composable
+fun SummaryCard(
+    label: String, value: String, note: String? = null, color: Color = Wy.Text,
+    end: (@Composable () -> Unit)? = null, more: (@Composable ColumnScope.() -> Unit)? = null,
+) = Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
+    @Composable fun Numbers(modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, style = WyType.Muted)
+        Text(value, style = ts(28, 800, color, letterSpacing = (-0.01).em))
+        if (note != null) Text(note, style = WyType.Muted)
+    }
+    if (end == null) Numbers(Modifier) else Row { Numbers(Modifier.weight(1f)); end() }
+    more?.invoke(this)
+}
+
+/** Big green gradient card with white text: the stock on Home. */
 @Composable
 fun BannerCard(
     modifier: Modifier = Modifier,

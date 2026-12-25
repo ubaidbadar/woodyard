@@ -1,5 +1,7 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.SheetButton
 import kotlinx.coroutines.CoroutineScope
 import app.woodyard.ui.components.LinkText
@@ -65,6 +67,19 @@ internal fun ShareOption(title: String, detail: String, checked: Boolean, locked
         }
     }
 }
+
+/** The share icon of a page's top bar and its sheet: how the PDF looks, what is in it ([always], then the [options] to tick), and [send], the button. */
+@Composable
+internal fun ShareSheet(title: String, pdf: PdfChoice, always: String, options: @Composable () -> Unit, send: @Composable (close: () -> Unit) -> Unit) =
+    Overlay(trigger = { tools -> IconButton(WyIcons.Share, title, tools.show, iconSize = 20.dp) }) { tools ->
+        Sheet(title, tools.hide) {
+            PdfChoices(pdf)
+            Text("Include", style = WyType.BodyStrong)
+            ShareOption(always, "Always included", true, locked = true)
+            options()
+            send(tools.hide)
+        }
+    }
 
 /** From and To days, with a few quick ranges. */
 @Composable

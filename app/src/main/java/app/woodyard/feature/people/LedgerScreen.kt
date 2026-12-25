@@ -1,9 +1,9 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.EqualCards
-import app.woodyard.ui.components.Figure
 import app.woodyard.ui.components.EndFigure
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +19,6 @@ import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -28,11 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
@@ -40,7 +37,6 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.ChipButton
@@ -96,9 +92,9 @@ private fun LedgerPage(p: Person) {
         lines, { it.id }, LedgerPadding, 16.dp,
         header = {
             when (p.type) {
-                PersonType.Workshop -> AdvanceCard(p, "Used in bills", note = "When the bills are more than the advance, it shows \"You owe ${p.name}\".")
+                PersonType.Workshop -> AdvanceCard(p)
                 PersonType.Labourer -> LabourBalances(p)
-                else -> OwesBanner(p)
+                else -> OwesCard(p)
             }
         },
         tabs = { CardTabs(LedgerTab.entries.map { it to it.label(p.type) }, tab, { tab = it }) },
@@ -117,35 +113,14 @@ private fun LedgerPage(p: Person) {
     }
 }
 
-/** Buyers and others: green banner "They owe you Rs 303,600" or "You owe them". */
+/** Buyers and others: "They owe you Rs 303,600" or "You owe them". */
 @Composable
-private fun OwesBanner(p: Person) {
+private fun OwesCard(p: Person) {
     val theyOwe = if (p.type == PersonType.Buyer) p.balance >= 0 else p.balance < 0
-    BannerCard {
-        Text(if (theyOwe) "They owe you" else "You owe them", style = WyType.BannerLabel)
-        Text(Fmt.rs(p.balance), style = ts(32, 800, Color.White, letterSpacing = (-0.02).em))
-        if (p.lastActivity.isNotBlank()) Text(p.lastActivity.replaceFirstChar(Char::uppercase), style = WyType.BannerLabel)
-    }
-}
-
-/** Advance given, used (bills or wages) and left, with a bar. */
-@Composable
-private fun AdvanceCard(p: Person, usedLabel: String, note: String? = null) {
-    val left = p.advanceLeft
-    Card(padding = PaddingValues(16.dp), spacing = 12.dp) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(if (left >= 0) "Advance left with ${p.name}" else "You owe ${p.name}", Modifier.weight(1f), style = WyType.BodyMuted)
-            Text(Fmt.rs(left), style = ts(26, 700, if (left >= 0) Wy.Primary700 else Wy.MoneyOut))
-        }
-        val share = if (p.advanceGiven > 0) (left.toFloat() / p.advanceGiven).coerceIn(0f, 1f) else 0f
-        ProgressTrack(share)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Advance given", Fmt.rs(p.advanceGiven), Modifier.weight(1f))
-            Figure(usedLabel, Fmt.rs(p.advanceUsed), Modifier.weight(1f))
-            Figure("Left", Fmt.rs(left), Modifier.weight(1f), color = if (left >= 0) Wy.Primary700 else Wy.MoneyOut)
-        }
-        if (note != null) Text(note, style = WyType.Muted)
-    }
+    SummaryCard(
+        if (theyOwe) "They owe you" else "You owe them", Fmt.rs(p.balance), p.lastActivity.replaceFirstChar(Char::uppercase).ifBlank { null },
+        color = if (theyOwe) Wy.Primary700 else Wy.MoneyOut,
+    )
 }
 
 /** Wages still due and advance left are separate balances, not the net person balance. */

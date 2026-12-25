@@ -25,7 +25,6 @@ import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Role
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.data.export.PdfLanguage
 import app.woodyard.data.export.PdfLook
 import app.woodyard.platform.PdfFonts
@@ -88,7 +87,7 @@ class PdfExportTest {
     @Test fun reportAndLedgerUseCompactPagesAndBusinessLogo() = runBlocking {
         PhotoFiles.init(context)
         var remoteReads = 0
-        val auth = object : AuthRepository by SampleRepository() {
+        val auth = object : AuthRepository by testRepository() {
             override suspend fun businessLogo(businessId: String, photoId: String): ByteArray {
                 assertEquals(this@PdfExportTest.business.id, businessId)
                 assertEquals(this@PdfExportTest.business.logoPhotoId, photoId)
@@ -143,7 +142,7 @@ class PdfExportTest {
     }
 
     @Test fun exportsWithoutALogoAndReportsMissingUploadedLogo() = runBlocking {
-        val auth = object : AuthRepository by SampleRepository() {
+        val auth = object : AuthRepository by testRepository() {
             override suspend fun businessLogo(businessId: String, photoId: String): ByteArray? = null
         }
         val report = Exports.report(business.name, date, date, emptyList(), emptyList(), emptySet())

@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.feature.common.ShareSheet
+import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.CardRows
@@ -9,8 +11,6 @@ import app.woodyard.feature.common.rememberPdfChoice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -29,7 +29,6 @@ import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.useRepo
-import app.woodyard.data.Collected
 import app.woodyard.data.StockReport
 import app.woodyard.data.StockShareOptions
 import app.woodyard.data.WorkshopStock
@@ -44,7 +43,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
-import app.woodyard.feature.common.PdfChoices
 import app.woodyard.feature.common.RangeSheet
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
@@ -54,7 +52,6 @@ import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.DateSheet
 import app.woodyard.ui.components.EmptyState
-import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
@@ -204,7 +201,6 @@ private fun ReportBody(r: StockReport) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorkshopCard(w: WorkshopStock) {
     Card(padding = PaddingValues(16.dp)) {
@@ -222,7 +218,7 @@ private fun WorkshopCard(w: WorkshopStock) {
             InfoRow("Advance left after", Fmt.rsMinus(left), Modifier.padding(top = 6.dp), Wy.Primary700, bold = true)
         }
         Text("Collected by", Modifier.padding(top = 10.dp), style = WyType.Muted)
-        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        WrapRow(Modifier.padding(top = 6.dp), spacing = 6.dp) {
             w.collectors.forEach { c -> Pill("${c.name} ${Fmt.munn(c.kg, unit = false)}") }
         }
     }
@@ -245,17 +241,13 @@ private fun ShareReport(title: String, report: StockReport, inLanguage: (urdu: B
     val pdf = rememberPdfChoice(PdfLook.Phone)
     val options = StockShareOptions(money && canMoney, advance && canAdvance, who)
 
-    Overlay(trigger = { tools -> IconButton(WyIcons.Share, "Share report", tools.show, iconSize = 20.dp) }) { tools ->
-        Sheet("Share report", tools.hide) {
-            PdfChoices(pdf)
-            Text("Include", style = WyType.BodyStrong)
-            ShareOption("Munn collected", "Always included", true, locked = true)
-            if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
-            if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
-            ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
-            SharePdfButton(pdf.look, { "Stock-report-${report.from}" }, tools.hide) { business ->
-                Exports.stockReport(business.name, inLanguage(pdf.language == PdfLanguage.Urdu), title, options, pdf.language)
-            }
+    ShareSheet("Share report", pdf, "Munn collected", options = {
+        if (canMoney) ShareOption("Money charged and rate", "What each workshop charged, and Rs per munn", money) { money = !money }
+        if (canAdvance) ShareOption("Advance left with each workshop", "After the last stock in of the period", advance) { advance = !advance }
+        ShareOption("Who collected from which workshop", "Each labourer next to the workshop", who) { who = !who }
+    }) { close ->
+        SharePdfButton(pdf.look, { "Stock-report-${report.from}" }, close) { business ->
+            Exports.stockReport(business.name, inLanguage(pdf.language == PdfLanguage.Urdu), title, options, pdf.language)
         }
     }
 }

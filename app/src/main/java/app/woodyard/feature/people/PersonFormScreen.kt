@@ -6,7 +6,7 @@ import app.woodyard.feature.common.PhotoError
 import app.woodyard.feature.common.AddFormPhoto
 import app.woodyard.feature.common.PhotoTile
 import app.woodyard.feature.common.PhotoField
-import app.woodyard.ui.components.ChipFlow
+import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
@@ -182,7 +182,7 @@ private fun FormScope.CnicPhoto() {
 private fun FormScope.TypeChips() {
     val types = register<Set<PersonType>>("types")
     LabeledField("Type (choose one or more)", error = types.error, required = true) {
-        ChipFlow {
+        WrapRow {
             typeChoices.forEach { t ->
                 val on = t in types.value
                 Chip(t.label, on, { types.value = if (on) types.value - t else types.value + t })

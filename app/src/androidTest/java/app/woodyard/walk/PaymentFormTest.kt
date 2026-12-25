@@ -9,7 +9,6 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.model.PayMethod
-import app.woodyard.data.sample.SampleRepository
 import java.time.LocalDate
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
@@ -25,7 +24,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PaymentFormTest {
     @get:Rule val t = createComposeRule()
-    private val repo = SampleRepository()
+    private val repo = testRepository()
     private val router = Router(Route.Home)
 
     @Before fun open() {
@@ -95,7 +94,7 @@ class PaymentFormTest {
         t.runOnIdle { router.push(Route.DayBook) }
         with(Ui(t, "day-book-search")) {
             see("Opening cash"); shot("day")
-            typeAmount("43210"); see("Rs 43,210"); gone("Opening cash"); shot("amount")
+            tapIcon("Search"); typeAmount("43210"); see("Rs 43,210"); gone("Opening cash"); shot("amount")
             typeAmount("ali work"); see("Rs 43,210"); shot("name")
             typeAmount("zzzz"); see("Nothing found")
             typeAmount("43,210"); tap("Advance to Ali Workshop"); see("Edit payment"); see("43,210"); shot("open")

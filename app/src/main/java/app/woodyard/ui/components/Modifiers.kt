@@ -1,12 +1,12 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.unit.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.padding
 import kotlinx.coroutines.launch
@@ -57,29 +57,22 @@ fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: C
     softShadow(shape).clip(shape).background(color, shape)
 
 /**
- * One piece of a [card] that is drawn in pieces, such as a row of a long list: round only at the card's two ends, and its
- * shadow or edge never falls on the piece above or below it.
+ * One piece of a [card] that is drawn in pieces, such as a row of a long list. Past a cut the card goes on outside this
+ * piece, where nothing is drawn, so its sides run on from piece to piece and only its two ends are round.
  */
 fun Modifier.cardPart(first: Boolean, last: Boolean): Modifier {
-    val radius = WySize.CardRadius
-    val top = if (first) radius else 0.dp
-    val bottom = if (last) radius else 0.dp
-    val shape = RoundedCornerShape(top, top, bottom, bottom)
-    val dark = Wy.dark
+    val above = if (first) 0.dp else WySize.CardRadius * 2
+    val below = if (last) 0.dp else WySize.CardRadius * 2
     return drawWithContent {
-        val room = 8.dp.toPx()
-        clipRect(-room, if (first) -room else 0f, size.width + room, if (last) size.height + room else size.height) {
+        val shadow = 8.dp.toPx()
+        clipRect(-shadow, if (first) -shadow else 0f, size.width + shadow, if (last) size.height + shadow else size.height) {
             this@drawWithContent.drawContent()
-            if (dark) {
-                // The edge of the whole card: past a cut it goes on outside this piece, where it is not drawn.
-                val line = 1.dp.toPx()
-                val over = radius.toPx() * 2
-                val start = if (first) line / 2 else -over
-                val end = if (last) size.height - line / 2 else size.height + over
-                drawRoundRect(Wy.Edge, Offset(line / 2, start), Size(size.width - line, end - start), CornerRadius(radius.toPx()), Stroke(line))
-            }
         }
-    }.then(if (dark) Modifier else Modifier.cardShadow(shape)).clip(shape).background(Wy.Card)
+    }.layout { measurable, constraints ->
+        val outside = above.roundToPx() + below.roundToPx()
+        val whole = measurable.measure(constraints.offset(vertical = outside))
+        layout(whole.width, whole.height - outside) { whole.place(0, -above.roundToPx()) }
+    }.card().padding(top = above, bottom = below)
 }
 
 /** See-through white on the green banner, with a thin edge. */

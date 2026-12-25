@@ -7,7 +7,6 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import app.woodyard.ui.theme.AppTheme
@@ -27,7 +26,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class StockInFormTest {
     @get:Rule val t = createComposeRule()
-    private val repo = SampleRepository()
+    private val repo = testRepository()
     private val router = Router(Route.Home)
 
     @Before fun open() {
@@ -102,14 +101,14 @@ class StockInFormTest {
         t.runOnIdle { router.push(Route.StockList) }
         with(Ui(t, "stock-list")) {
             see("Collected this month"); see("170.75 munn"); see("Hamid Furniture"); see("Expenses Rs 1,500"); shot("list")
-            typeAmount("hamid"); gone("Collected this month"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
-            typeAmount("zzzz"); see("Nothing found"); typeAmount("")
+            tapIcon("Search"); typeAmount("hamid"); gone("Collected this month"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
+            typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Collected this month")
             tap("Ali Workshop"); see("What it cost"); see("Rs 42,263"); see("Weight is shared equally"); shot("one")
             see("Loader rickshaw"); see("Rs 64,539"); see("Wet sawdust")
             tapIcon("Share stock in"); see("Rates and bills"); see("Share PDF"); shot("share"); tap("Other expenses"); see("The total cost shows only when everything is ticked.")
             tapIcon("Close"); gone("Rates and bills")
             tap("Send PDF on WhatsApp"); see("Send PDF to"); see("Rana Furniture"); shot("send"); tapIcon("Close"); gone("Send PDF to")
-            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("Stock list"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
+            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("Collected this month"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }
         with(Ui(t, "stock-list-dark")) { shot("list"); tap("Hamid Furniture"); see("What it cost"); shot("one") }
