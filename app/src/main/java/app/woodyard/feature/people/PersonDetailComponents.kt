@@ -57,11 +57,13 @@ fun PersonTopBar(person: Person?, showType: Boolean = true) {
 internal fun LedgerLine.isWagesEarned() =
     title.startsWith("Wages earned", ignoreCase = true) || title.startsWith("Wages · stock in", ignoreCase = true)
 
-/** What a tap on a ledger line does: a payment opens to be changed, anything else can be cancelled. Trucks are changed on their own page. */
+/** What a tap on a ledger line does: a stock in opens in full, a payment opens to be changed, anything else can be cancelled. Trucks are changed on their own page. */
 @Composable
 internal fun LedgerLine.onTap(): (() -> Unit)? {
     val router = LocalRouter.current
-    if (cancelled || entryId.isBlank() || title.startsWith("Truck") || !can(Permission.EditOld)) return null
+    if (cancelled || entryId.isBlank() || title.startsWith("Truck")) return null
+    if (title.startsWith("Stock in", true) || isWagesEarned()) return { router.push(Route.StockInDetail(entryId)) }
+    if (!can(Permission.EditOld)) return null
     return { router.push(if (isPayment) Route.EditPayment(entryId) else Route.CancelEntry(entryId)) }
 }
 

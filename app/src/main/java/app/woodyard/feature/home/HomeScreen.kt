@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.EntryKind
+import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import app.woodyard.feature.auth.BusinessTitle
@@ -321,7 +322,15 @@ private fun TodayList() {
                     last = i == shown.lastIndex,
                     titleStyle = WyType.Body,
                     divider = Wy.Line,
-                    onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) else router.push(Route.DayBook) },
+                    onClick = {
+                        router.push(
+                            when {
+                                e.kind == EntryKind.Truck && e.refId != null -> Route.TruckDetail(e.refId)
+                                e.kind == EntryKind.StockIn && e.status != EntryStatus.Cancelled -> Route.StockInDetail(e.id)
+                                else -> Route.DayBook
+                            },
+                        )
+                    },
                     leading = { IconCircle(icon, tone) },
                     trailing = { Text(Fmt.rs(e.amount), style = WyType.Body) },
                 )

@@ -90,6 +90,7 @@ internal fun DocumentSnapshot.toEntry() = Entry(
 )
 
 /** A saved, not cancelled stock in with its pick-ups and labourers; null for any other entry. */
+@Suppress("UNCHECKED_CAST")
 internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
     if (getString("kind") != EntryKind.StockIn.name || getString("status") == EntryStatus.Cancelled.name) return null
     val pickups = maps("pickups").mapIndexedNotNull { i, m ->
@@ -101,7 +102,13 @@ internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
         )
     }
     if (pickups.isEmpty()) return null
-    return StockInRecord(id, day("day"), strings("labourerIds"), pickups)
+    val effects = (get("effects") as? Map<String, Any?>)?.get("people") as? Map<String, Map<String, Any?>>
+    return StockInRecord(
+        id, day("day"), strings("labourerIds"), pickups, str("warehouseId"),
+        costs = maps("costs").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
+        wages = effects.orEmpty().mapValues { it.value.num("wagesEarned")?.toLong() ?: 0 }.filterValues { it > 0 },
+        note = str("note"), photos = strings("photos"),
+    )
 }
 
 internal fun DocumentSnapshot.toTruck() = Truck(

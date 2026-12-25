@@ -5,7 +5,10 @@ import app.woodyard.data.isOpening
 import kotlin.math.abs
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.StockShareOptions
+import app.woodyard.data.StockInRecord
+import app.woodyard.data.StockInShare
 import app.woodyard.data.StockReport
+import app.woodyard.data.sourceName
 import app.woodyard.data.NOT_RECORDED
 import app.woodyard.data.inLanguage
 import app.woodyard.data.inWords
@@ -62,6 +65,8 @@ data class Report(
     val chips: List<Pair<String, String>> = emptyList(),
     /** Heading of the first column of the chips table. */
     val chipsHeader: String = "",
+    /** Heading of its second column when that is not munn, such as rupees; blank is munn, with bars on the phone page. */
+    val chipsValue: String = "",
     /** How many leading table columns hold text (the rest are numbers). */
     val textColumns: Int = 2,
     /** True when [chips] are people with munn (a short table or bars); false for a few figures in one line. */
@@ -247,6 +252,52 @@ object Exports {
             },
             urdu = w.urdu,
             words = wordsOf(w, "STOCK REPORT"),
+        )
+    }
+
+    /** All of one stock in: who it was collected from, the labourers, what else was paid, and the full cost when nothing is left out. */
+    fun stockIn(
+        business: String, r: StockInRecord, warehouse: String, named: Map<String, Person>, o: StockInShare,
+        language: PdfLanguage = PdfLanguage.English,
+    ): Report {
+        val w = PdfWords(language)
+        val people = named.mapValues { it.value.inLanguage(w.urdu) }
+        val tiles = buildList {
+            add(Triple(w.t("Munn collected"), w.munn(r.kg), TileTone.Good))
+            if (o.rates) add(Triple(w.t("Sawdust"), w.rs(r.sawdust), TileTone.Plain))
+            if (o.all) add(Triple(w.t("Total cost"), w.rs(r.total), TileTone.Bad))
+        }
+        val more = buildList {
+            if (o.labourers) r.labourerIds.forEach { id ->
+                add("${people[id]?.name ?: w.t("Labourer")} \u00b7 ${w.munn(r.kgEach)}" to (r.wages[id]?.let(w::rs) ?: w.t("No wage")))
+            }
+            if (o.expenses) r.costs.forEach { add(w.t(it.label) to w.rs(it.amount)) }
+            if (o.all) add("${w.t("Total cost")} \u00b7 ${w.rs(r.costPerMunn)} ${w.t("per munn")}" to w.rs(r.total))
+        }
+        return Report(
+            businessName = business,
+            title = w.t("Stock in"),
+            subtitle = listOf(w.period(r.date, r.date), warehouse).filter(String::isNotBlank).joinToString(" \u00b7 "),
+            totals = tiles.map { it.first to it.second },
+            totalTones = tiles.map { it.third },
+            heroes = listOf(0) + if (o.all) listOf(tiles.lastIndex) else emptyList(),
+            chipsTitle = w.t(if (o.labourers && o.expenses) "Labourers and expenses" else if (o.labourers) "Labourers" else "Expenses"),
+            chips = more,
+            chipsList = true,
+            chipsHeader = w.t("Description"),
+            chipsValue = w.t("Amount"),
+            textColumns = 1,
+            sectionTitle = w.t("Collected from"),
+            header = listOfNotNull(w.t("Workshop"), w.t("Munn"), w.t("Rate per munn").takeIf { o.rates }, w.t("Bill").takeIf { o.rates }),
+            rows = r.pickups.map { p ->
+                val name = p.sourceName(people).let { if (p.isDirect) w.t(it) else it }
+                listOfNotNull(name, w.munn(p.kg, unit = false), w.rs(p.ratePerMunn).takeIf { o.rates }, w.rs(p.bill).takeIf { o.rates })
+            },
+            totalsRow = listOfNotNull(w.t("Totals"), w.munn(r.kg, unit = false), "".takeIf { o.rates }, w.rs(r.sawdust).takeIf { o.rates }),
+            weights = if (o.rates) listOf(40, 16, 22, 22) else listOf(70, 30),
+            tones = if (o.rates) List(4) { CellTone.Plain } else List(2) { CellTone.Plain },
+            urdu = w.urdu,
+            words = wordsOf(w, "STOCK IN"),
         )
     }
 

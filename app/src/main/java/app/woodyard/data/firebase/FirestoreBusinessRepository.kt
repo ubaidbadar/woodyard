@@ -239,10 +239,7 @@ class FirestoreBusinessRepository(
     /** Firestore has no text search, so the search boxes look through the entries themselves; after the first time they come from the phone. */
     override fun allEntries(): Flow<List<Entry>> = worded(shared("allEntries") {
         col("entries").orderBy("day", Query.Direction.DESCENDING).live().map { s ->
-            s.documents.sortedWith(
-                compareByDescending<DocumentSnapshot> { it.getString("day") }
-                    .thenByDescending { it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) },
-            ).map { it.toEntry() }
+            s.documents.sortedWith(newestFirst).map { it.toEntry() }
         }.flowOn(Dispatchers.Default)
     })
 
@@ -387,6 +384,16 @@ class FirestoreBusinessRepository(
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> =
         col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
             .get().await().documents.mapNotNull { it.toStockInRecord() }
+
+    override fun stockList(): Flow<List<StockInRecord>> = shared("stockList") {
+        col("entries").whereEqualTo("kind", EntryKind.StockIn.name).live().map { s ->
+            s.documents.sortedWith(newestFirst).mapNotNull { it.toStockInRecord() }
+        }.flowOn(Dispatchers.Default)
+    }
+
+    override fun stockIn(id: String): Flow<StockInRecord?> = shared("stockIn/$id") {
+        col("entries").document(id).live().map { if (it.exists()) it.toStockInRecord() else null }
+    }
 
     override fun slips(): Flow<List<Slip>> = combine(recent(), entries(null), people(), looseSlips()) { docs, worded, people, loose ->
         val titles = worded.associate { it.id to it.title }
@@ -870,6 +877,9 @@ class FirestoreBusinessRepository(
 
     private companion object {
         const val RECENT = 300L
+        /** By the day it was for; entries of one day by when they were saved. */
+        val newestFirst = compareByDescending<DocumentSnapshot> { it.getString("day") }
+            .thenByDescending { it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
         const val KEY_LAST_SYNC = "lastSyncAt"
     }
 }

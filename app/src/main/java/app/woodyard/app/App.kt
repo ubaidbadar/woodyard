@@ -61,6 +61,8 @@ import app.woodyard.feature.warehouse.MoveStockScreen
 import app.woodyard.feature.warehouse.StockCorrectionScreen
 import app.woodyard.feature.warehouse.WarehouseDetailScreen
 import app.woodyard.feature.warehouse.WarehousesScreen
+import app.woodyard.feature.stockin.StockInDetailScreen
+import app.woodyard.feature.stockin.StockListScreen
 import app.woodyard.feature.truck.SendTruckScreen
 import app.woodyard.feature.truck.TruckDetailScreen
 import app.woodyard.feature.stockin.StockInScreen
@@ -236,6 +238,8 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Home -> HomeScreen(homeSummary)
         is Route.StockIn -> StockInScreen(route.workshopId)
         is Route.Saved -> SavedScreen(route)
+        Route.StockList -> StockListScreen()
+        is Route.StockInDetail -> StockInDetailScreen(route.entryId)
         is Route.SendTruck -> SendTruckScreen(route.truck, route.buyerId)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()

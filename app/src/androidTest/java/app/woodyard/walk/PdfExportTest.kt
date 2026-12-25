@@ -1,5 +1,9 @@
 package app.woodyard.walk
 
+import app.woodyard.data.model.Pickup
+import app.woodyard.data.model.Cost
+import app.woodyard.data.StockInShare
+import app.woodyard.data.StockInRecord
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -225,6 +229,18 @@ class PdfExportTest {
                 listOf(LedgerLine("1", "Stock in", "Imran, Bilal", -42_000, 58_000, date, balanceLabel = "Advance left")),
                 language = PdfLanguage.Urdu)
             pdf("urdu-ledger-$look", renderPdf(ledger, null, look)) { assertEquals(1, it.pageCount) }
+        }
+    }
+
+    @Test fun oneStockInRendersInBothLooksAndLanguages() {
+        val people = listOf(Person("ali", "Ali Workshop", PersonType.Workshop, "Lahore"), Person("imran", "Imran", PersonType.Labourer, "Lahore")).associateBy { it.id }
+        val saved = StockInRecord(
+            "s", date, listOf("imran"), listOf(Pickup("1", "ali", 4_000.0, 350), Pickup("2", "", 2_000.0, 340, seller = "", paidCash = true)),
+            costs = listOf(Cost("Loader rickshaw", 1_500)), wages = mapOf("imran" to 3_000L),
+        )
+        for (look in PdfLook.entries) for (language in PdfLanguage.entries) {
+            val report = Exports.stockIn(business.name, saved, "Lahore", people, StockInShare(), language)
+            pdf("stock-in-$look-$language", renderPdf(report, null, look)) { assertEquals(1, it.pageCount) }
         }
     }
 }

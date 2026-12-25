@@ -40,6 +40,8 @@ sealed interface Route {
         val entryId: String? = null,
         val again: Pair<String, Route>? = null,
     ) : Route
+    data object StockList : Route
+    data class StockInDetail(val entryId: String) : Route
     data class SendTruck(val truck: Truck? = null, val buyerId: String? = null) : Route
     data class TruckDetail(val truckId: String) : Route
 

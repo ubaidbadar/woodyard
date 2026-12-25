@@ -152,7 +152,7 @@ internal fun TapToChange() {
     if (can(Permission.EditOld)) Text("Tap an entry to change or cancel it.", Modifier.padding(start = 2.dp), style = WyType.Muted)
 }
 
-/** One entry as in the day book. A tap opens a payment to be changed, and asks "Cancel this entry?" for anything else. */
+/** One entry as in the day book. A tap opens a stock in, or a payment to be changed, and asks "Cancel this entry?" for anything else. */
 @Composable
 internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
     val router = LocalRouter.current
@@ -168,7 +168,13 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
         ).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
         titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
-        onClick = { if (!cancelled && mayEdit) router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id)) },
+        onClick = {
+            when {
+                cancelled -> Unit
+                e.kind == EntryKind.StockIn -> router.push(Route.StockInDetail(e.id))
+                mayEdit -> router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id))
+            }
+        },
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {
             if (e.amount != 0L) Text(

@@ -374,6 +374,11 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
         _entries.value.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
 
+    override fun stockList(): Flow<List<StockInRecord>> = combine(_stockIns, _entries) { all, entries ->
+        val cancelled = entries.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
+        all.filter { it.id !in cancelled }.sortedByDescending { it.date }
+    }
+    override fun stockIn(id: String): Flow<StockInRecord?> = stockList().map { list -> list.firstOrNull { it.id == id } }
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> {
         val cancelled = _entries.value.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
         return _stockIns.value.filter { it.id !in cancelled && !it.date.isBefore(from) && !it.date.isAfter(to) }
@@ -432,7 +437,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
             )
             _ledgers.update { it + (l.personId to (listOf(line) + it[l.personId].orEmpty())) }
         }
-        _stockIns.update { it + StockInRecord(e.id, draft.date, draft.labourerIds, resolved.pickups) }
+        _stockIns.update { it + StockInRecord(
+            e.id, draft.date, draft.labourerIds, resolved.pickups, draft.warehouseId, draft.costs,
+            posting.people.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos,
+        ) }
         addEntry(e)
         return e
     }

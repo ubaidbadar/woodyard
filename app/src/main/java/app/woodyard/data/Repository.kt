@@ -228,6 +228,10 @@ interface BusinessRepository {
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>
     /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */
     suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord>
+    /** Every stock in that was not cancelled, newest first. */
+    fun stockList(): Flow<List<StockInRecord>>
+    /** One of them; null when it was cancelled. */
+    fun stockIn(id: String): Flow<StockInRecord?>
 
     /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
