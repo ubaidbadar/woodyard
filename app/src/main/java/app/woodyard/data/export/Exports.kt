@@ -15,6 +15,7 @@ import app.woodyard.data.moneyOut
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
 import java.time.LocalDate
 
@@ -249,6 +250,19 @@ object Exports {
         )
     }
 
+    /** The words for what adds to someone's account, what comes off it, and what is left; [below] when it went past nothing. */
+    private class LedgerWords(
+        val plus: String, val minus: String, val left: String, val below: String,
+        val plusColumn: String = plus, val minusColumn: String = minus, val leftColumn: String = "Balance",
+    )
+
+    private val PersonType.ledgerWords get() = when (this) {
+        PersonType.Workshop -> LedgerWords("Advance given", "Used in bills", "Advance left", "Left to pay", "Given", "Used", "Left")
+        PersonType.Buyer -> LedgerWords("Sold", "Received", "Left to pay", "Advance left")
+        PersonType.Labourer -> LedgerWords("Earned", "Paid", "Left to pay", "Advance left")
+        else -> LedgerWords("Total bill", "Paid", "Left to pay", "Advance left", plusColumn = "Bill")
+    }
+
     /** What may be left out of a ledger PDF that goes to someone else. Amounts and dates are always there. */
     data class LedgerOptions(val details: Boolean = true, val balance: Boolean = true)
 
@@ -266,22 +280,26 @@ object Exports {
         val reduced = live.filter { it.change < 0 }.sumOf { -it.change }
         val closing = sorted.lastOrNull()?.balanceAfter ?: person.balance
         val span = range ?: sorted.takeIf { it.isNotEmpty() }?.let { it.first().date to it.last().date }
-        val closingLabel = sorted.lastOrNull()?.balanceLabel?.takeIf { it != "Bal" } ?: "Closing balance"
+        val says = person.type.ledgerWords
+        // What was given, what was taken off it, and what is left. A figure of nothing is left out.
+        val tiles = listOfNotNull(
+            Triple(w.t(says.plus), w.rs(added), TileTone.Good).takeIf { added > 0 },
+            Triple(w.t(says.minus), w.minusRs(reduced), TileTone.Bad).takeIf { reduced > 0 },
+            Triple(w.t(if (closing < 0) says.below else says.left), w.rs(abs(closing)), if (closing < 0 && person.type == PersonType.Workshop) TileTone.Bad else TileTone.Good),
+        )
         return Report(
             businessName = business,
             title = person.name,
             subtitle = listOf(w.t(person.type.label), person.city, person.phone, span?.let { w.period(it.first, it.second) }.orEmpty())
                 .filter { it.isNotBlank() }.joinToString(" \u00b7 "),
-            totals = listOf(
-                w.t("Added") to w.plusRs(added), w.t("Reduced") to w.minusRs(reduced), w.t(closingLabel) to w.rsSigned(closing),
-            ),
-            totalTones = listOf(TileTone.Good, TileTone.Bad, if (closing < 0) TileTone.Bad else TileTone.Good),
-            heroes = listOf(2),
+            totals = tiles.map { it.first to it.second },
+            totalTones = tiles.map { it.third },
+            heroes = listOf(tiles.lastIndex),
             heroNote = if (w.urdu) "${person.name} \u06a9\u06d2 \u067e\u0627\u0633 \u00b7 ${w.count(lines.size, "line", "lines")}"
             else "with ${person.name} \u00b7 ${w.count(lines.size, "line", "lines")}",
             header = buildList {
-                add(w.t("Date")); add(w.t("Description")); add(w.t("Added")); add(w.t("Reduced"))
-                if (options.balance) add(w.t("Balance"))
+                add(w.t("Date")); add(w.t("Description")); add(w.t(says.plusColumn)); add(w.t(says.minusColumn))
+                if (options.balance) add(w.t(says.leftColumn))
             },
             rows = sorted.map {
                 buildList {

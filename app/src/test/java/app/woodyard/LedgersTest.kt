@@ -26,15 +26,22 @@ class LedgersTest {
 
     @Test fun thePdfEndsWithWhatThePageShows() {
         val pdf = Exports.ledger("Biz", shop, saved.byDate(shop))
-        assertEquals(listOf("+Rs 381,480", "\u2212Rs 15,180", "Rs 366,300"), pdf.totals.map { it.second })
+        assertEquals(listOf("Rs 381,480", "\u2212Rs 15,180", "Rs 366,300"), pdf.totals.map { it.second })
         assertEquals(listOf("\u2212Rs 8,580", "Rs 66,420", "Rs 59,820", "Rs 366,300"), pdf.rows.map { it.last() })
         assertEquals("Rs 366,300", pdf.totalsRow.last())
     }
 
     @Test fun aReceiptForAnEarlierDaySaysWhatIsLeftNow() {
         val receipt = Exports.receipt("Biz", shop, saved.filter { it.entryId == "4" })
-        assertEquals("+Rs 75,000", receipt.totals.first().second)
-        assertEquals("Rs 366,300", receipt.totals.last().second)
+        assertEquals(listOf("Advance given" to "Rs 75,000", "Advance left" to "Rs 366,300"), receipt.totals)
+    }
+
+    @Test fun eachKindOfPersonHasItsOwnWords() {
+        fun words(type: PersonType, balance: Long) = Exports.ledger("Biz", shop.copy(type = type, balance = balance),
+            listOf(LedgerLine("2", "b", "", -400, balance, LocalDate.of(2026, 12, 2)), LedgerLine("1", "a", "", 1_000, 1_000, LocalDate.of(2026, 12, 1)))).totals
+        assertEquals(listOf("Sold" to "Rs 1,000", "Received" to "\u2212Rs 400", "Left to pay" to "Rs 600"), words(PersonType.Buyer, 600))
+        assertEquals(listOf("Earned", "Paid", "Advance left"), words(PersonType.Labourer, -200).map { it.first })
+        assertEquals("Left to pay" to "Rs 200", words(PersonType.Workshop, -200).last())
     }
 
     @Test fun theOpeningBalanceComesFirstAndCancelledLinesCountNothing() {
