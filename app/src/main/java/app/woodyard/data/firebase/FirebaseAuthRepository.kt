@@ -142,6 +142,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             pendingEmail = (p?.get("pendingEmail") as? String).orEmpty().takeIf { it != email }.orEmpty(),
             google = GoogleAuthProvider.PROVIDER_ID in providers,
             password = EmailAuthProvider.PROVIDER_ID in providers,
+            photoUrl = u.photoUrl?.toString(),
         )
     }
 

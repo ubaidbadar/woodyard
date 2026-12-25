@@ -1,5 +1,16 @@
 package app.woodyard.feature.auth
 
+import java.net.URL
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.border
+import app.woodyard.util.Fmt
+import app.woodyard.ui.theme.Tones
+import app.woodyard.ui.components.Avatar
+import app.woodyard.feature.common.PhotoImage
+import app.woodyard.data.model.Session
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -94,12 +105,25 @@ fun AddPhoneScreen() {
         },
     ) {
         AuthFrame("Your phone number", "You signed up with Google, so we only need your phone number.", onBack = { scope.launch { auth.logout() } }) {
-            if (session != null) ListRow(
-                session.name, Modifier.background(Wy.Page, rounded(16)), subtitle = session.email, last = true, leading = { GoogleMark() },
-            )
+            if (session != null) GoogleAccount(session)
             PhoneInput(register("phone"))
             AuthError(this@Form)
             SubmitButton("Continue", submit, loading = loading)
         }
     }
 }
+
+/** The Google account as Google shows it: the person's picture, name and email, and the "G". */
+@Composable
+private fun GoogleAccount(session: Session) = ListRow(
+    session.name, Modifier.background(Wy.Card, rounded(16)).border(1.dp, Wy.Border, rounded(16)),
+    subtitle = session.email, last = true, padding = PaddingValues(start = 14.dp, top = 12.dp, end = 20.dp, bottom = 12.dp),
+    leading = {
+        PhotoImage(session.photoUrl?.let { "google-${session.userId}" }, Modifier.size(44.dp), CircleShape, remote = { readWebPicture(session.photoUrl) }) {
+            Avatar(Fmt.initials(session.name).take(1), Tones.Green, 44.dp, 18)
+        }
+    },
+    trailing = { GoogleMark() },
+)
+
+private fun readWebPicture(address: String?) = address?.takeIf { it.startsWith("https://") }?.let { url -> runCatching { URL(url).readBytes() }.getOrNull() }
