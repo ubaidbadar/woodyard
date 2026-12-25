@@ -143,9 +143,14 @@ fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier:
 /** A white card with tabs on top and what they are about under them: the workshops and their weights, who paid. */
 @Composable
 fun <T> TabsCard(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, content: @Composable ColumnScope.() -> Unit) = Card {
-    SegmentedTabs(options, selected, onSelect, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), inCard = true)
+    CardTabs(options, selected, onSelect)
     content()
 }
+
+/** The tabs at the top of a white card. */
+@Composable
+fun <T> CardTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
+    SegmentedTabs(options, selected, onSelect, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), inCard = true)
 
 /** Pill chip (`.chip`, `.chip.on`). */
 @Composable

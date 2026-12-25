@@ -51,7 +51,10 @@ internal fun LazyPage(
     } }
 }
 
-/** A [LazyPage] whose rows look like one white card. With no rows, [empty] has the rest of the page to itself. */
+/**
+ * A [LazyPage] whose rows look like one white card. With [tabs] they are the top of that card, like [TabsCard], and [empty]
+ * stands under them in it; without, [empty] has the rest of the page to itself.
+ */
 @Composable
 internal fun <T> RecordList(
     rows: List<T>,
@@ -61,14 +64,20 @@ internal fun <T> RecordList(
     header: @Composable ColumnScope.() -> Unit,
     empty: @Composable () -> Unit,
     footer: (@Composable () -> Unit)? = null,
+    tabs: (@Composable () -> Unit)? = null,
     row: @Composable (T, Boolean) -> Unit,
-) = LazyPage(padding, gap, header, footer.takeIf { rows.isNotEmpty() }) {
-    if (rows.isEmpty()) item(key = "empty", contentType = "empty") { empty() }
+) = LazyPage(padding, gap, header, footer.takeIf { rows.isNotEmpty() || tabs != null }) {
+    if (tabs != null) item(key = "tabs", contentType = "tabs") { CardPart(first = true, last = false, tabs) }
+    if (rows.isEmpty()) item(key = "empty", contentType = "empty") { if (tabs == null) empty() else CardPart(first = false, last = true, empty) }
     itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
-        val top = if (index == 0) WySize.CardRadius else 0.dp
-        val bottom = if (index == rows.lastIndex) WySize.CardRadius else 0.dp
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Wy.Card)) {
-            row(value, index == rows.lastIndex)
-        }
+        CardPart(first = index == 0 && tabs == null, last = index == rows.lastIndex) { row(value, index == rows.lastIndex) }
     }
+}
+
+/** One piece of a white card that is drawn in pieces: round only at its two ends. */
+@Composable
+private fun CardPart(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
+    val top = if (first) WySize.CardRadius else 0.dp
+    val bottom = if (last) WySize.CardRadius else 0.dp
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Wy.Card)) { content() }
 }

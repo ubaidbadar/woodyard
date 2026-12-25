@@ -52,7 +52,7 @@ import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SegmentedTabs
+import app.woodyard.ui.components.CardTabs
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
@@ -99,12 +99,15 @@ private fun LedgerPage(p: Person) {
                 PersonType.Labourer -> LabourBalances(p)
                 else -> OwesBanner(p)
             }
-            SegmentedTabs(LedgerTab.entries.map { it to it.label(p.type) }, tab, { tab = it })
         },
+        tabs = { CardTabs(LedgerTab.entries.map { it to it.label(p.type) }, tab, { tab = it }) },
         empty = {
             if (tab == LedgerTab.Details) Details(p)
-            else QueryView(ledger) { EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.") }
+            else QueryView(ledger, loading = { SkeletonList(3, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false) }) {
+                EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.", fill = false)
+            }
         },
+        footer = { if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { RateHistory(p) } },
     ) { line, last ->
         if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last) else LineRow(line, p.type, last)
     }
@@ -217,8 +220,8 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
 }
 
 @Composable
-private fun Details(p: Person) = Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
+private fun Details(p: Person) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow("Phone", p.phone.ifBlank { "—" })
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
         InfoRow("City", p.place)
@@ -228,7 +231,6 @@ private fun Details(p: Person) = Column(verticalArrangement = Arrangement.spaced
         if (!p.rate.isNullOrBlank()) InfoRow(if (p.type == PersonType.Workshop) "Sawdust price per munn" else "Usual rate", p.rateLabel)
         if (p.note.isNotBlank()) InfoRow("Note", p.note)
     }
-    if (can(Permission.SeeRates)) RateHistory(p)
 }
 
 /** Bottom buttons change with the type: Take payment, Give advance, Pay wages. */
