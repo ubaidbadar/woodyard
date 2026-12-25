@@ -121,7 +121,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
             // Do not animate stale data out against a signed-out account.
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
-            } else PortalHost { ProvideAccess(activeBusiness) {
+            } else PortalHost(Modifier.background(Wy.Page)) { ProvideAccess(activeBusiness) {
                 val secondaryTab = router.root == Route.More || router.root == Route.StockList
                 SystemBackHandler(router.canGoBack || secondaryTab, router::leave)
                 // Keep the Home snapshot for the open business across tab visits. Neither the
@@ -134,14 +134,12 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
                     useLiveState(session?.userId, currentBusiness.id) { repo.home() }
                 } else null
                 // The bar floats over the screens: nothing is painted behind it.
-                Box(Modifier.fillMaxSize().background(Wy.Page)) {
-                    val ready = barReady(homeSummary, currentBusiness?.role, staffHome)
-                    ScreenHost(router, homeSummary, ready, Modifier.fillMaxSize())
-                    // One bar, outside AnimatedContent: no duplicated/fading add button,
-                    // and selected-tab animations have the previous state to animate from.
-                    mainTabForRoute(router.screen, router.root, ready)?.let {
-                        BottomNav(it, Modifier.align(Alignment.BottomCenter))
-                    }
+                val ready = barReady(homeSummary, currentBusiness?.role, staffHome)
+                ScreenHost(router, homeSummary, ready, Modifier.fillMaxSize())
+                // One bar, outside AnimatedContent: no duplicated/fading add button,
+                // and selected-tab animations have the previous state to animate from.
+                mainTabForRoute(router.screen, router.root, ready)?.let {
+                    BottomNav(it, Modifier.align(Alignment.BottomCenter))
                 }
                 SheetHost(router.sheet) { SheetFor(it) }
                 ReminderAlarms(currentBusiness?.id)

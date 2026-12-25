@@ -176,20 +176,21 @@ fun Chip(
     modifier: Modifier = Modifier,
     icon: WyIconPath? = null,
 ) {
-    Row(
-        modifier
-            .height(40.dp)
-            .clip(Pill)
-            .background(if (selected) Wy.Primary else Wy.Card)
-            .border(1.dp, if (selected) Wy.Primary else Wy.Border, Pill)
-            .press(onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) WyIcon(icon, 16.dp, if (selected) Color.White else Wy.Label)
-        Text(text, style = ts(14, 600, if (selected) Color.White else Wy.Label), maxLines = 1)
+    val color = if (selected) Color.White else Wy.Label
+    val style = ts(14, 600, color)
+    val pill = modifier
+        .height(40.dp)
+        .clip(Pill)
+        .background(if (selected) Wy.Primary else Wy.Card)
+        .border(1.dp, if (selected) Wy.Primary else Wy.Border, Pill)
+        .press(onClick = onClick)
+        .semantics { this.selected = selected }
+        .padding(horizontal = 14.dp)
+    // Only words: the text is the chip itself.
+    if (icon == null) return Text(text, pill.wrapContentSize(), style = style, maxLines = 1)
+    Row(pill, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        WyIcon(icon, 16.dp, color)
+        Text(text, style = style, maxLines = 1)
     }
 }
 

@@ -68,7 +68,7 @@ internal fun LedgerLine.onTap(): (() -> Unit)? {
 
 /** Transaction row shared by workshop recent activity and the labourer's ledger. */
 @Composable
-fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
+fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean, modifier: Modifier = Modifier) {
     val visible = can(Permission.SeeAdvance)
     val stock = line.title.startsWith("Stock in", ignoreCase = true)
     val earned = line.isWagesEarned()
@@ -91,7 +91,7 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
         tr("Cancelled").takeIf { line.cancelled }).joinToString(" · ")
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
-        title, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
+        title, modifier, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
         titleStyle = WyType.Body, cancelled = line.cancelled,
         leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
         trailing = {

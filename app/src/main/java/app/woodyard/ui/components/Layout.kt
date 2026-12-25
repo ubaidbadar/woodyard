@@ -140,9 +140,10 @@ fun TopBar(
     ) {
         IconButton(WyIcons.Back, "Back", onBack ?: router::back, color = Wy.Text)
         if (leading != null) Box(Modifier.padding(end = 6.dp)) { leading() }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(
+        if (subtitle.isNullOrBlank()) BarTitle(title, Modifier.weight(1f))
+        else Column(Modifier.weight(1f)) {
+            BarTitle(title)
+            Text(
                 subtitle,
                 if (onSubtitleClick != null) Modifier.press(onClick = onSubtitleClick) else Modifier,
                 style = WyType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -151,6 +152,9 @@ fun TopBar(
         actions()
     }
 }
+
+@Composable
+private fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(title, modifier, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** White bar fixed at the bottom, round at the top, with the one main action (`Saved with date and time · Save`). */
 @Composable

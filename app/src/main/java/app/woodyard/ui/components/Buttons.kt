@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
@@ -51,6 +52,19 @@ enum class ButtonSize(val height: Dp, val font: Int, val weight: Int) {
     Hero(52.dp, 19, 800),
 }
 
+/** What every button with words is inside: pressed as a whole, its icon and words in the middle. [look] is its height, shape and colour. */
+@Composable
+private fun ButtonRow(look: Modifier, onClick: () -> Unit, padding: Dp, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) = Row(
+    look.press(enabled, onClick).semantics { role = Role.Button }.padding(horizontal = padding),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    verticalAlignment = Alignment.CenterVertically,
+    content = content,
+)
+
+/** The ring that turns while a button is working. */
+@Composable
+private fun ButtonProgress(color: Color) = CircularProgressIndicator(Modifier.size(20.dp), color = color, strokeWidth = 2.5.dp)
+
 /** The one green main button. Disabled = grey, as on the "Form with errors" screen. */
 @Composable
 fun PrimaryButton(
@@ -66,18 +80,8 @@ fun PrimaryButton(
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
     val fg = if (enabled) Color.White else Wy.Icon
-    Row(
-        modifier
-            .height(size.height)
-            .clip(shape)
-            .background(bg)
-            .press(enabled && !loading, onClick)
-            .semantics { role = Role.Button }
-            .padding(horizontal = padding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = fg, strokeWidth = 2.5.dp)
+    ButtonRow(modifier.height(size.height).clip(shape).background(bg), onClick, padding, enabled && !loading) {
+        if (loading) ButtonProgress(fg)
         else if (icon != null) WyIcon(icon, 20.dp, fg, 2.4f)
         Text(text, style = ts(size.font, size.weight, fg), maxLines = 1)
     }
@@ -107,18 +111,7 @@ fun OutlineButton(
     weight: Int = 700,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier
-            .height(height)
-            .clip(shape)
-            .background(Wy.Card)
-            .border(1.5.dp, border, shape)
-            .press(onClick = onClick)
-            .semantics { role = Role.Button }
-            .padding(horizontal = padding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ButtonRow(modifier.height(height).clip(shape).background(Wy.Card).border(1.5.dp, border, shape), onClick, padding) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
         leading?.invoke()
         Text(text, style = ts(fontSize, weight, color), maxLines = 1)
@@ -130,12 +123,8 @@ fun OutlineButton(
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false, loading: Boolean = false) {
     if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
     val foreground = Wy.OnDanger
-    Box(
-        modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut).press(enabled = !loading, onClick = onClick)
-            .semantics { role = Role.Button }.padding(horizontal = 20.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = foreground, strokeWidth = 2.5.dp)
+    ButtonRow(modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut), onClick, 20.dp, !loading) {
+        if (loading) ButtonProgress(foreground)
         else Text(text, style = ts(16, 700, foreground), maxLines = 1)
     }
 }
@@ -156,18 +145,7 @@ fun DashedButton(
     /** 0 only when the button sits right under its own label. */
     gap: Dp = WySize.AddGap,
 ) {
-    Row(
-        modifier
-            .padding(top = gap)
-            .fillMaxWidth()
-            .height(height)
-            .dashedBorder(border, radius)
-            .clip(RoundedCornerShape(radius))
-            .press(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    ButtonRow(modifier.padding(top = gap).fillMaxWidth().height(height).dashedBorder(border, radius).clip(RoundedCornerShape(radius)), onClick, 14.dp) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
         Text(text, style = ts(fontSize, weight, color))
     }

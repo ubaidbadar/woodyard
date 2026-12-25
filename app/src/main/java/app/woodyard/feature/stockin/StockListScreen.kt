@@ -120,7 +120,7 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
                 }
             }
         },
-    ) { r, last -> StockRow(r, byId, last) }
+    ) { r, last, part -> StockRow(r, byId, last, part) }
 }
 
 /** Those with a workshop, seller or labourer of this name. */
@@ -153,12 +153,12 @@ private fun Part(label: String, value: String, size: Int, modifier: Modifier) =
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */
 @Composable
-private fun StockRow(r: StockInRecord, people: Map<String, Person>, last: Boolean) {
+private fun StockRow(r: StockInRecord, people: Map<String, Person>, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
     val from = remember(r, people) { r.pickups.map { it.sourceName(people) }.distinct() }
     val others = if (from.size > 1) " +${from.size - 1}" else ""
     ListRow(
-        Fmt.munn(r.kg),
+        Fmt.munn(r.kg), modifier,
         subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others",
         subtitleLines = 2,
         last = last,

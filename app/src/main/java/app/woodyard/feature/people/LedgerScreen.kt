@@ -107,8 +107,8 @@ private fun LedgerPage(p: Person) {
             if (tab == LedgerTab.Ledger && lines.isNotEmpty()) TapToChange()
             if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { RateHistory(p) }
         },
-    ) { line, last ->
-        if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last) else LineRow(line, p.type, last)
+    ) { line, last, part ->
+        if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last, part) else LineRow(line, p.type, last, part)
     }
 }
 
@@ -175,7 +175,7 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
 }
 
 @Composable
-private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
+private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean, modifier: Modifier) {
     val withRs = type != PersonType.Buyer
     val color = when {
         l.cancelled -> Wy.Muted
@@ -186,7 +186,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
     }
     val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(abs(l.change)))
     ListRow(
-        l.title,
+        l.title, modifier,
         subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
         last = last,
         onClick = l.onTap(),
