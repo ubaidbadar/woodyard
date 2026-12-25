@@ -30,7 +30,7 @@ data class StockInRecord(
     val otherCosts get() = costs.sumOf { it.amount }
     val total get() = sawdust + wagesTotal + otherCosts
     /** What one munn really cost, with everything in it. */
-    val costPerMunn get() = costPerMunn(total, kg)
+    val costPerMunn: Long get() = costPerMunn(total, kg)
     val kgEach get() = pickups.kgShare(labourerIds.size)
 }
 

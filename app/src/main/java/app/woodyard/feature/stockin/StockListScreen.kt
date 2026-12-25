@@ -96,7 +96,7 @@ private fun MonthCards(all: List<StockInRecord>) {
     @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
     EqualCards { half ->
         StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "This month", unit = "munn")
-        StatCard("Total cost", rupees(total), half, note = "${rupees(costPerMunn(total, kg))} ${tr("per munn")}")
+        StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null)
     }
     CompactStats(listOf("Sawdust" to rupees(month.sumOf { it.sawdust }), "Wages" to rupees(month.sumOf { it.wagesTotal }), "Expenses" to rupees(month.sumOf { it.otherCosts })))
 }
