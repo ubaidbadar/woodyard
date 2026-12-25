@@ -115,7 +115,7 @@ class RedrawTest {
             open(r)
             val n = t.runOnIdle { nodes(root) }
             android.util.Log.i("TestRunner", "nodes: $r has $n, most $max")
-            t.runOnIdle { lonely(root) }.forEach { android.util.Log.i("TestRunner", "tree: ${r.toString().substringBefore('(')} $it") }
+            t.runOnIdle { lonely(root) }.forEach { android.util.Log.i("TestRunner", "nodes: tree ${r.toString().substringBefore('(')} $it") }
             "$r has $n, most $max".takeIf { n > max }
         }
         assertTrue(over.joinToString("\n"), over.isEmpty())
