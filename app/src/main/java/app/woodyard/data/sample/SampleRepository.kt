@@ -290,6 +290,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         }
     override fun entries(day: LocalDate?): Flow<List<Entry>> =
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
+    override fun allEntries(): Flow<List<Entry>> = _entries.map { list -> list.sortedByDescending { it.date } }
     override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
         _entries.map { list -> list.filter { (it.warehouseId == warehouseId || it.toWarehouseId == warehouseId) && it.weightKg != 0.0 }.map { it.seenFrom(warehouseId) } }
@@ -376,13 +377,6 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> {
         val cancelled = _entries.value.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
         return _stockIns.value.filter { it.id !in cancelled && !it.date.isBefore(from) && !it.date.isAfter(to) }
-    }
-
-    override suspend fun search(text: String): List<Entry> {
-        delay(150)
-        val q = text.trim()
-        if (q.isEmpty()) return emptyList()
-        return _entries.value.filter { it.title.contains(q, true) || it.detail.contains(q, true) }
     }
 
     private fun addEntry(e: Entry) = _entries.update { listOf(e) + it }

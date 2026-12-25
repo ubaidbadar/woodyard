@@ -203,6 +203,8 @@ interface BusinessRepository {
     fun rateHistory(personId: String): Flow<List<RateChange>>
     fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
+    /** Every entry there is, newest day first, for the search boxes. */
+    fun allEntries(): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>
     fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth>
@@ -222,7 +224,6 @@ interface BusinessRepository {
     fun waiting(): Flow<List<WaitingEntry>>
     fun cashDay(day: LocalDate): Flow<CashDay>
     suspend fun monthReport(month: YearMonth): MonthReport
-    suspend fun search(text: String): List<Entry>
     /** Every entry between two days (for downloads). One query; works from the phone's copy offline. */
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>
     /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */

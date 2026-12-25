@@ -236,6 +236,16 @@ class FirestoreBusinessRepository(
             }.flowOn(Dispatchers.Default)
         } else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
 
+    /** Firestore has no text search, so the search boxes look through the entries themselves; after the first time they come from the phone. */
+    override fun allEntries(): Flow<List<Entry>> = worded(shared("allEntries") {
+        col("entries").orderBy("day", Query.Direction.DESCENDING).live().map { s ->
+            s.documents.sortedWith(
+                compareByDescending<DocumentSnapshot> { it.getString("day") }
+                    .thenByDescending { it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) },
+            ).map { it.toEntry() }
+        }.flowOn(Dispatchers.Default)
+    })
+
     override fun entry(id: String): Flow<Entry?> = worded(
         shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) listOf(it.toEntry()) else emptyList() } },
     ).map { it.firstOrNull() }
@@ -364,13 +374,6 @@ class FirestoreBusinessRepository(
             costsByType = pairs("costsByType").map { it.first to it.second.toLong() },
             bought = n("bought").toLong(), expenses = n("expenses").toLong(), wages = n("wages").toLong(),
         )
-    }
-
-    /** Firestore has no text search; recent entries are already on the phone, so search them there (0 reads). */
-    override suspend fun search(text: String): List<Entry> {
-        val q = text.trim()
-        if (q.isEmpty()) return emptyList()
-        return entries(null).first().filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(abs(it.amount)).contains(q) }
     }
 
     /**

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.isPayment
+import app.woodyard.data.matching
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
@@ -45,6 +46,7 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
+import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -52,7 +54,7 @@ import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
-/** Day book: one day's cash and every entry, with arrows for other days. */
+/** Day book: one day's cash and every entry, with arrows for other days. The search box looks through the entries of all days. */
 @Composable
 fun DayBookScreen() {
     var day by rememberSaveable { mutableStateOf(LocalDate.now()) }
@@ -97,32 +99,51 @@ private fun CashBanner(day: LocalDate) {
     }
 }
 
-/** Entries of the day, filtered by how they were paid. The chip state stays in here. */
+/** Entries of all days that match [text]. Kept apart, so nothing is read before something is typed. */
 @Composable
-private fun DayEntries(day: LocalDate, entries: Query<List<Entry>>, header: @Composable () -> Unit) {
+private fun found(text: String): Query<List<Entry>> {
+    val repo = useRepo()
+    val all = useLive { repo.allEntries() }
+    val people = useLive { repo.people() }.data
+    val match = remember(all.data, people, text) { if (people == null) null else all.data?.matching(text, people) }
+    return Query(match == null && all.error == null, all.error, match, all.refetch)
+}
+
+/** Entries of the day, filtered by how they were paid; or, while something is typed, what was found. The state of both stays in here. */
+@Composable
+private fun DayEntries(day: LocalDate, ofDay: Query<List<Entry>>, header: @Composable () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val finding = text.isNotBlank()
+    val entries = if (finding) found(text) else ofDay
     var method by rememberSaveable { mutableStateOf<PayMethod?>(null) }
     val all = entries.data.orEmpty()
-    val payment = method
+    val payment = method.takeUnless { finding }
     val list = remember(all, payment) {
         if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
     }
     RecordList(
         list, { it.id }, PaddingValues(16.dp), 16.dp,
         header = {
-            header()
-            val used = listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).filter { m -> all.any { it.detail.contains(m.label, ignoreCase = true) } }
-            if (used.size > 1 || method != null) ScrollRow {
-                Chip("All", method == null, { method = null })
-                used.forEach { m ->
-                    Chip(m.label, method == m, { method = m })
+            SearchBar(text, { text = it }, "Name, truck, amount", bordered = false)
+            if (!finding) {
+                header()
+                val used = listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).filter { m -> all.any { it.detail.contains(m.label, ignoreCase = true) } }
+                if (used.size > 1 || method != null) ScrollRow {
+                    Chip("All", method == null, { method = null })
+                    used.forEach { m ->
+                        Chip(m.label, method == m, { method = m })
+                    }
                 }
             }
         },
         empty = {
-            QueryView(entries) { EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.") }
+            QueryView(entries) {
+                if (finding) EmptyState(WyIcons.Search, "Nothing found", "Try a name, a truck number or an amount.")
+                else EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.")
+            }
         },
         footer = { TapToChange() },
-    ) { entry, last -> EntryRow(entry, last) }
+    ) { entry, last -> EntryRow(entry, last, showDay = finding) }
 }
 
 /** Said once under a list of entries, for those who may change them. */
