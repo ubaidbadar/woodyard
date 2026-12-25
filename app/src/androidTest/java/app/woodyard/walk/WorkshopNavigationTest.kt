@@ -26,7 +26,6 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import kotlinx.coroutines.flow.first
@@ -66,7 +65,7 @@ class WorkshopNavigationTest {
     }
 
     @Test fun plusButtonRemainsOneStableNodeDuringTabTransitionAndAccountHasNoFakeDate() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -103,7 +102,7 @@ class WorkshopNavigationTest {
     }
 
     @Test fun ownerEditsBusinessDetailsAndCorrectsStockFromTheHeader() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -131,7 +130,7 @@ class WorkshopNavigationTest {
 
     /** The rate is optional: it can be left out, and taken away again. */
     @Test fun aWorkshopIsSavedWithoutARate() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -150,7 +149,7 @@ class WorkshopNavigationTest {
     }
 
     @Test fun labourerShowsSeparateBalancesAndSharedActions() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)
@@ -191,7 +190,7 @@ class WorkshopNavigationTest {
     }
 
     @Test fun moreDestinationsAndWorkshopDetailUseSharedBottomNavigation() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
             repo.openBusiness(repo.businesses().first().first().id)

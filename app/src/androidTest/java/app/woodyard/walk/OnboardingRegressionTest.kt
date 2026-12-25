@@ -79,7 +79,7 @@ class OnboardingRegressionTest {
     @After fun resetLanguage() { AppLanguage.current = Language.English }
 
     @Test fun logoutCancelReloginAndDelayedBusinessList() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("03001234567", "secret123", true)
             repo.openBusiness("b1")
@@ -141,7 +141,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun ownerWithOneBusinessGoesFromLoginStraightToHome() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.createAccount("Rehan", LoginId.parse("03017654321")!!, "secret123")
             repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
@@ -167,7 +167,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun aLoginThatCannotLoadBusinessesStaysOnTheForm() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         val failing = object : AuthRepository by repo {
             override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing =
                 throw UserError("Could not load businesses. Try again.")
@@ -185,7 +185,7 @@ class OnboardingRegressionTest {
 
     /** The app was closed before the first business was made: the logo, then setup. No list, no placeholders. */
     @Test fun openingWithoutABusinessShowsTheLogoThenSetup() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking { repo.signInWithGoogle("new") }
         val gate = CompletableDeferred<Unit>()
         val delayed = object : AuthRepository by repo {
@@ -207,7 +207,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun accountWithoutBusinessesReturnsToFirstSetupAfterLogin() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.createAccount("New Owner", LoginId.parse("03017654321")!!, "secret123")
             repo.logout()
@@ -252,7 +252,7 @@ class OnboardingRegressionTest {
     private fun plainHeader() = t.runOnIdle { assertEquals("Green tops on this page", 0, AppTheme.greenTops) }
 
     @Test fun ownerSwitchesToStaffBusinessButCannotCreateAnother() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("03001234567", "secret123", true)
             repo.openBusiness("b1")
@@ -275,7 +275,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun onlyBusinessOpensWithoutAPicker() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.newYard()
         }
@@ -290,7 +290,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun setupFailureUsesFriendlyNoticeWithRoomAboveStartAndCanRetry() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking { repo.signInWithGoogle("new") }
         var attempt = 0
         val failing = object : AuthRepository by repo {
@@ -346,7 +346,7 @@ class OnboardingRegressionTest {
                 }
             }
         }
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking { repo.signInWithGoogle("new") }
         val router = Router(Route.SetUpBusiness)
         t.setContent {
@@ -436,7 +436,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun googleSetupWaitsForSummaryAndWorkshopAdvanceIsSaved() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking { repo.signInWithGoogle("new") }
         val gate = CompletableDeferred<Unit>()
         val delayed = object : BusinessRepository by repo {
@@ -534,7 +534,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun warehouseCannotBeSkippedAndLabourCanBeAddedThere() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.signInWithGoogle("new")
             repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
@@ -570,7 +570,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun skipRemainingSetupWithoutRecordingMoneyOrStock() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.newYard()
         }
@@ -600,7 +600,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun setupOpensAgainOnTheLastStepWithSomethingInIt() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.newYard()
             repo.savePerson(app.woodyard.data.model.Person("", "Ali Workshop", PersonType.Workshop, "Lahore"),
@@ -623,7 +623,7 @@ class OnboardingRegressionTest {
     }
 
     @Test fun signOutWhileOnProtectedScreenReturnsToLogin() {
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.newYard()
         }

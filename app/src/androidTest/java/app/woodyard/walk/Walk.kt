@@ -1,5 +1,6 @@
 package app.woodyard.walk
 
+import app.woodyard.data.sample.SampleRepository
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,6 +34,11 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import java.io.File
 
+/** The sample business, answering almost at once: the walkthrough waits for what it sees, not for a clock. */
+internal fun testRepository() = SampleRepository(latency = 20)
+
+private val pictures = InstrumentationRegistry.getArguments().getString("pictures") == "true"
+
 /**
  * Small "user" helpers for walking through the app like a person: tap a word, type under a label,
  * wait to see a word. A picture of every step is saved to the phone (CI downloads them).
@@ -41,8 +47,10 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     private val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "walk/$name").apply { deleteRecursively(); mkdirs() }
     private var n = 0
 
+    /** Taking and saving a picture is slow, so a run makes them only when asked (`-e pictures true`), and always of a failure. */
     fun shot(name: String) {
         t.waitForIdle()
+        if (!pictures && !name.startsWith("FAIL")) return
         val bmp = t.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
         File(dir, "%02d-%s.png".format(++n, name)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }

@@ -7,7 +7,6 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import app.woodyard.ui.theme.AppTheme
@@ -27,7 +26,7 @@ import java.time.LocalDate
 @RunWith(AndroidJUnit4::class)
 class StockInFormTest {
     @get:Rule val t = createComposeRule()
-    private val repo = SampleRepository()
+    private val repo = testRepository()
     private val router = Router(Route.Home)
 
     @Before fun open() {

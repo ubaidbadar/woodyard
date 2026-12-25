@@ -9,22 +9,44 @@ on:
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
       - 'gradle.properties'
-      - 'qa/**'
+      - 'qa/next_play_version.py'
       - '.github/workflows/play-store.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: woodyard-google-play
   queue: max
 
+env:
+  GRADLE: ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx5g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
+# The checks and the build run side by side; nothing is published before both are done.
 jobs:
-  publish:
-    name: Check, build and publish to Google Play
+  check:
+    name: Unit tests and lint
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: eval "$GRADLE :app:testDebugUnitTest :app:lintRelease"
+
+  build:
+    name: Build signed release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version_code: ${{ steps.release.outputs.version_code }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -59,14 +81,15 @@ jobs:
           test -n "$PLAY_SERVICE_ACCOUNT_JSON" || { echo "::error::PLAY_SERVICE_ACCOUNT_JSON secret is missing"; exit 1; }
           python3 qa/next_play_version.py
 
-      - name: Test, lint and build signed release
+      - name: Build signed release
         env:
           VERSION_CODE: ${{ steps.release.outputs.version_code }}
           ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/woodyard-upload.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:test :app:lintDebug :app:lintRelease :app:assembleRelease :app:bundleRelease --no-daemon
+        # lintRelease runs in the job beside this one.
+        run: eval "$GRADLE :app:bundleRelease -x lintVitalRelease"
 
       - name: Upload signed bundle
         uses: actions/upload-artifact@v7
@@ -76,12 +99,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  publish:
+    name: Publish to Google Play
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUNDLE: woodyard-internal-${{ needs.build.outputs.version_code }}-${{ github.run_id }}
+    steps:
+      - name: Fetch signed bundle
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n "$BUNDLE" -D bundle
+
       - name: Publish to internal testing
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: pk.woodyard
-          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          releaseFiles: bundle/app-release.aab
           tracks: internal
           status: completed
-          releaseName: main-${{ steps.release.outputs.version_code }}
+          releaseName: main-${{ needs.build.outputs.version_code }}

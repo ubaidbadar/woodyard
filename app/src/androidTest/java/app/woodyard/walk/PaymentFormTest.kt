@@ -9,7 +9,6 @@ import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.model.PayMethod
-import app.woodyard.data.sample.SampleRepository
 import java.time.LocalDate
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
@@ -25,7 +24,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class PaymentFormTest {
     @get:Rule val t = createComposeRule()
-    private val repo = SampleRepository()
+    private val repo = testRepository()
     private val router = Router(Route.Home)
 
     @Before fun open() {

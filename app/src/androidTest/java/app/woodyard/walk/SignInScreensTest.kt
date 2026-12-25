@@ -30,7 +30,7 @@ class SignInScreensTest {
     @After fun reset() { AppLanguage.current = Language.English; AppTheme.mode = ThemeMode.System }
 
     private fun start(route: Route): Pair<Router, SampleRepository> {
-        val repo = SampleRepository()
+        val repo = testRepository()
         val router = Router(route)
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         return router to repo

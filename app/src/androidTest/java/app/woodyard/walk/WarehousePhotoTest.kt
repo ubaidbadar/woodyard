@@ -30,7 +30,6 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
-import app.woodyard.data.sample.SampleRepository
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import app.woodyard.platform.PhotoFiles
@@ -81,7 +80,7 @@ class WarehousePhotoTest {
                 }
             }
         }
-        val repo = SampleRepository()
+        val repo = testRepository()
         runBlocking {
             repo.login("03001234567", "secret123", true)
             repo.openBusiness("b1")
