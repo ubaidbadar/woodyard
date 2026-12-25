@@ -38,7 +38,7 @@ private val crossedOut: TextDecoration? @Composable get() = TextDecoration.LineT
 
 /** Puts a line through every text of a cancelled entry: its name, its details and its amount. */
 @Composable
-fun CrossedOut(on: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(LocalCrossedOut provides on, content = content)
+internal fun CrossedOut(on: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(LocalCrossedOut provides on, content = content)
 
 /**
  * The app's Text: Material's Text, but every label is looked up in the Urdu list when Urdu is on.

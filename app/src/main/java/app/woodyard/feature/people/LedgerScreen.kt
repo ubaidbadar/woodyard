@@ -1,6 +1,5 @@
 package app.woodyard.feature.people
 
-import app.woodyard.ui.components.CrossedOut
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
@@ -186,20 +185,18 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         else -> Wy.MoneyOut
     }
     val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(abs(l.change)))
-    CrossedOut(l.cancelled) {
-        ListRow(
-            l.title,
-            subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
-            last = last,
-            onClick = l.onTap(),
-            titleLines = 2,
-            titleStyle = if (l.cancelled) WyType.Body.copy(color = Wy.Icon) else WyType.Body,
-            leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
-            trailing = {
-                EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
-            },
-        )
-    }
+    ListRow(
+        l.title,
+        subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
+        last = last,
+        onClick = l.onTap(),
+        titleLines = 2,
+        titleStyle = WyType.Body, cancelled = l.cancelled,
+        leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
+        trailing = {
+            EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
+        },
+    )
 }
 
 @Composable

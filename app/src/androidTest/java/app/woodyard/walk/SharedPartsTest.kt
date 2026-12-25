@@ -5,7 +5,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.CrossedOut
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
@@ -80,8 +79,8 @@ class SharedPartsTest {
     /** The name, the details and the amount, not only the name. */
     @Test fun aCancelledEntryIsCrossedOutWhole() {
         t.setContent {
-            CrossedOut(true) { ListRow("Expense", subtitle = "Diesel", trailing = { Text("Rs 500") }) }
-            CrossedOut(false) { ListRow("Truck", last = true) }
+            ListRow("Expense", subtitle = "Diesel", cancelled = true, trailing = { Text("Rs 500") })
+            ListRow("Truck", last = true)
         }
         fun line(text: String): TextDecoration? {
             val found = mutableListOf<TextLayoutResult>()

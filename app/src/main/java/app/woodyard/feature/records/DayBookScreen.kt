@@ -1,6 +1,5 @@
 package app.woodyard.feature.records
 
-import app.woodyard.ui.components.CrossedOut
 import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.greyBox
@@ -144,32 +143,30 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
     val (icon, tone) = e.kind.visual()
     val cancelled = e.status == EntryStatus.Cancelled
     val mayEdit = can(Permission.EditOld)
-    CrossedOut(cancelled) {
-        ListRow(
-            e.title,
-            subtitle = listOf(
-                if (showDay) Fmt.dayMonth(e.date) else e.time,
-                // A stock in names the city, workshops and labourers, so keep all of it.
-                if (e.kind == EntryKind.StockIn) e.detail else e.detail.substringAfterLast(" · "),
-            ).filter { it.isNotBlank() }.joinToString(" · "),
-            // The rest is on its own page, a tap away.
-            subtitleLines = 2,
-            last = last,
-            titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text),
-            onClick = {
-                when {
-                    cancelled -> Unit
-                    e.kind == EntryKind.StockIn -> router.push(Route.StockInDetail(e.id))
-                    mayEdit -> router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id))
-                }
-            },
-            leading = { IconCircle(icon, tone, 40.dp) },
-            trailing = {
-                if (e.amount != 0L) Text(
-                    Fmt.sign(e.amount > 0) + Fmt.rs(e.amount),
-                    style = ts(14, 700, if (cancelled) Wy.Icon else if (e.amount > 0) Wy.MoneyIn else Wy.MoneyOut),
-                )
-            },
-        )
-    }
+    ListRow(
+        e.title,
+        subtitle = listOf(
+            if (showDay) Fmt.dayMonth(e.date) else e.time,
+            // A stock in names the city, workshops and labourers, so keep all of it.
+            if (e.kind == EntryKind.StockIn) e.detail else e.detail.substringAfterLast(" · "),
+        ).filter { it.isNotBlank() }.joinToString(" · "),
+        // The rest is on its own page, a tap away.
+        subtitleLines = 2,
+        last = last,
+        titleLines = 2, titleStyle = ts(14, 600), cancelled = cancelled,
+        onClick = {
+            when {
+                cancelled -> Unit
+                e.kind == EntryKind.StockIn -> router.push(Route.StockInDetail(e.id))
+                mayEdit -> router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id))
+            }
+        },
+        leading = { IconCircle(icon, tone, 40.dp) },
+        trailing = {
+            if (e.amount != 0L) Text(
+                Fmt.sign(e.amount > 0) + Fmt.rs(e.amount),
+                style = ts(14, 700, if (cancelled) Wy.Icon else if (e.amount > 0) Wy.MoneyIn else Wy.MoneyOut),
+            )
+        },
+    )
 }
