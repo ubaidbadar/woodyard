@@ -342,6 +342,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Advances to workshops and labourers show here." to "آروں اور مزدوروں کی پیشگی یہاں نظر آئے گی۔",
     "Workshop or labourer" to "ورکشاپ یا مزدور",
     "No stock yet" to "ابھی کوئی مال نہیں",
+    "No stock this month" to "اس مہینے کوئی مال نہیں",
+    "The arrows show other months." to "تیر سے دوسرے مہینے دیکھیں۔",
     "Every stock in you save shows here." to "آپ کی ہر مال آمد یہاں نظر آئے گی۔",
     "Try another name." to "دوسرا نام لکھ کر دیکھیں۔",
     "Collected from" to "کہاں سے اٹھایا",

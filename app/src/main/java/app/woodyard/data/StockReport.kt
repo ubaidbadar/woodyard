@@ -8,8 +8,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
 import java.time.LocalDate
 
-internal fun costPerMunn(cost: Long, kg: Double) = if (kg > 0) Math.round(cost / (kg / Fmt.KG_PER_MUNN)) else 0L
-
 /** One saved stock in: who collected together, each pick-up, and all that was paid for it. */
 data class StockInRecord(
     val id: String,
@@ -30,7 +28,7 @@ data class StockInRecord(
     val otherCosts get() = costs.sumOf { it.amount }
     val total get() = sawdust + wagesTotal + otherCosts
     /** What one munn really cost, with everything in it. */
-    val costPerMunn: Long get() = costPerMunn(total, kg)
+    val costPerMunn get() = if (kg > 0) Math.round(total / (kg / Fmt.KG_PER_MUNN)) else 0L
     val kgEach get() = pickups.kgShare(labourerIds.size)
 }
 

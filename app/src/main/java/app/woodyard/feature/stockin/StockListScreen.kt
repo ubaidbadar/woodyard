@@ -1,8 +1,11 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.data.costPerMunn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.components.SkeletonStats
-import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
 import androidx.compose.foundation.layout.Column
@@ -39,7 +42,6 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
-import java.time.LocalDate
 import java.time.YearMonth
 
 /** Every stock in that was saved, newest first, with all it cost. A tap opens one in full. */
@@ -58,7 +60,7 @@ fun StockListScreen() {
     ) { StockRecords(search) }
 }
 
-/** The month so far, then every stock in; while something is typed, only what was found. */
+/** One month of stock, from the newest that has any. While something is typed, what was found in all months. */
 @Composable
 private fun StockRecords(search: PageSearch) {
     val repo = useRepo()
@@ -67,38 +69,47 @@ private fun StockRecords(search: PageSearch) {
     val byId = remember(people) { people.associateBy { it.id } }
     val all = stock.data.orEmpty()
     val name = search.text.trim()
-    val shown = remember(all, byId, name) { all.about(name, byId) }
+    val finding = name.isNotEmpty()
+    val now = YearMonth.now()
+    var chosen by rememberSaveable { mutableStateOf<YearMonth?>(null) }
+    val months = remember(all) { all.groupBy { YearMonth.from(it.date) } }
+    val month = chosen ?: months.keys.maxOrNull() ?: now
+    val shown = remember(all, months, month, byId, name) { if (finding) all.about(name, byId) else months[month].orEmpty() }
     RecordList(
         shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
-        header = { if (name.isEmpty() && all.isNotEmpty()) MonthCards(all) },
+        header = {
+            if (!finding && all.isNotEmpty()) {
+                TurnRow(
+                    if (month.year == now.year) Fmt.month(month) else "${tr(Fmt.month(month))} ${month.year}", "Previous month", "Next month",
+                    mayBack = months.keys.any { it < month }, mayForward = month < now,
+                ) { chosen = month.plusMonths(it) }
+                MonthCards(shown)
+            }
+        },
         empty = {
             QueryView(stock, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonStats(2, lines = 3); SkeletonStats(3, columns = 3); SkeletonList(4) }
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonStats(2); SkeletonList(4) }
             }) {
-                if (name.isEmpty()) EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
-                else EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
+                when {
+                    finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
+                    all.isEmpty() -> EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
+                    else -> EmptyState(WyIcons.StockIn, "No stock this month", "The arrows show other months.")
+                }
             }
         },
     ) { r, last -> StockRow(r, byId, last) }
 }
 
 /** Those with a workshop, seller or labourer of this name. */
-private fun List<StockInRecord>.about(name: String, people: Map<String, Person>) = if (name.isEmpty()) this else filter { r ->
+private fun List<StockInRecord>.about(name: String, people: Map<String, Person>) = filter { r ->
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
-/** This month: what came, what it cost, and what that cost is made of. */
+/** What came in the month and all that it cost. What the cost is made of is on the page of each stock. */
 @Composable
-private fun MonthCards(all: List<StockInRecord>) {
-    val month = remember(all) { all.filter { YearMonth.from(it.date) == YearMonth.from(LocalDate.now()) } }
-    val kg = month.sumOf { it.kg }
-    val total = month.sumOf { it.total }
-    @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
-    EqualCards { half ->
-        StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "This month", unit = "munn")
-        StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null)
-    }
-    CompactStats(listOf("Sawdust" to rupees(month.sumOf { it.sawdust }), "Wages" to rupees(month.sumOf { it.wagesTotal }), "Expenses" to rupees(month.sumOf { it.otherCosts })))
+private fun MonthCards(month: List<StockInRecord>) = EqualCards { half ->
+    StatCard("Collected", Fmt.munn(month.sumOf { it.kg }, unit = false), half, Wy.Primary700, unit = "munn")
+    StatCard("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(month.sumOf { it.total })), half)
 }
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */

@@ -1,5 +1,8 @@
 package app.woodyard.walk
 
+import java.time.YearMonth
+import app.woodyard.data.model.Pickup
+import app.woodyard.data.StockInDraft
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -98,17 +101,25 @@ class StockInFormTest {
 
     /** The list of what was saved, one of them in full, its PDF choices, and back to the list when it is cancelled. */
     @Test fun savedStockIsListedAndOpensInFull() {
+        val today = LocalDate.now()
+        val old = today.withDayOfMonth(1).minusMonths(1)
+        runBlocking { repo.saveStockIn(StockInDraft("lahore", old, emptyList(), listOf(Pickup("p", "rana", 777 * 40.0, 300)), emptyList(), emptyList(), "")) }
         t.runOnIdle { router.push(Route.StockList) }
         with(Ui(t, "stock-list")) {
-            see("This month"); see("170.75 munn"); see("per munn"); see("Hamid Furniture"); see("Expenses Rs 1,500"); shot("list")
-            tapIcon("Search"); typeAmount("hamid"); gone("This month"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
-            typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("This month")
+            see("Total cost"); see(Fmt.month(YearMonth.from(today))); see("170.75 munn"); see("Expenses Rs 1,500"); gone("777"); shot("list")
+            tapIcon("Previous month"); see("777"); see(Fmt.month(YearMonth.from(old))); gone("Expenses Rs 1,500"); shot("month-before")
+            tapIcon("Next month"); see("170.75 munn")
+            tapIcon("Search"); typeAmount("hamid"); gone("Total cost"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
+            typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Total cost")
             tap("Ali Workshop"); see("What it cost"); see("Rs 42,263"); see("Weight is shared equally"); shot("one")
             see("Loader rickshaw"); see("Rs 64,539"); see("Wet sawdust")
             tapIcon("Share stock in"); see("Rates and bills"); see("Share PDF"); shot("share"); tap("Other expenses"); see("The total cost shows only when everything is ticked.")
             tapIcon("Close"); gone("Rates and bills")
             tap("Send PDF on WhatsApp"); see("Send PDF to"); see("Rana Furniture"); shot("send"); tapIcon("Close"); gone("Send PDF to")
-            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("This month"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
+            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); gone("Ali Workshop")
+            // The sample's second stock is five days old: early in a month it is in the month before.
+            if (today.dayOfMonth <= 5) tapIcon("Previous month")
+            see("Hamid Furniture"); shot("cancelled")
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }
         with(Ui(t, "stock-list-dark")) { shot("list"); tap("Hamid Furniture"); see("What it cost"); shot("one") }

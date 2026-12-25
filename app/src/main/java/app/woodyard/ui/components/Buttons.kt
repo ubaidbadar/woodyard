@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
@@ -224,6 +225,15 @@ fun RoundArrow(name: String, forward: Boolean, modifier: Modifier = Modifier, en
             .semantics { role = Role.Button; contentDescription = name }.wrapContentSize().rotate(if (forward) 180f else 0f),
     )
 }
+
+/** The day or the month a page is about, between the two arrows that turn it. An arrow stops where there is nothing more. */
+@Composable
+fun TurnRow(title: String, back: String, forward: String, mayBack: Boolean = true, mayForward: Boolean = true, onTurn: (Long) -> Unit) =
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RoundArrow(back, forward = false, enabled = mayBack, background = Wy.Card) { onTurn(-1) }
+        Text(title, Modifier.weight(1f), style = ts(16, 600), textAlign = TextAlign.Center)
+        RoundArrow(forward, forward = true, enabled = mayForward, background = Wy.Card) { onTurn(1) }
+    }
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */
 @Composable
