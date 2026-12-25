@@ -298,7 +298,7 @@ fun BannerCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = rounded(24)
-    CardColumn(modifier.fillMaxWidth().boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow).clip(shape).background(Wy.Banner), onClick, padding, spacing, content)
+    CardColumn(modifier.fillMaxWidth().boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow).clip(shape).background(Wy.Banner), onClick, PaddingValues(padding), spacing, content)
 }
 
 /** Small white number card ("Cash in hand Rs 184,500"), with a grey [note] under the number when it needs one. */
