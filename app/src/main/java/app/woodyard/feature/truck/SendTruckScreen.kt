@@ -5,9 +5,7 @@ import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -36,8 +34,8 @@ import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.RowField
+import app.woodyard.feature.common.RowsCard
 import app.woodyard.feature.common.UndoBar
-import app.woodyard.feature.common.UnitTabs
 import app.woodyard.feature.common.WarehousePick
 import app.woodyard.feature.common.WeightRow
 import app.woodyard.feature.common.asChoices
@@ -47,7 +45,6 @@ import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
@@ -196,14 +193,10 @@ private fun FormScope.Buyers(people: TruckPeople, new: Boolean, buyerId: String?
     val rows = watch<List<String>>(RowField.Rows)
     Column {
         LabelRow("Who buys it") { AddBuyer(people, rows) { EndIconButton(WyIcons.Plus, "Add buyer", it) } }
-        UnitTabs()
-        Spacer(Modifier.height(WySize.LabelGap))
-        if (rows.isNotEmpty()) Card {
-            Rows(rows, { it }) { row, last ->
-                WeightRow(row, people.name(row), last) { drop(row, people).let { rateLabel(it.ratePerMunn, it.kg) } }
-            }
-        } else if (started) AddBuyer(people, rows) { open ->
-            Card(onClick = open) { ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true) }
+        RowsCard(rows, empty = {
+            if (started) AddBuyer(people, rows) { ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = it) }
+        }) { row, last ->
+            WeightRow(row, people.name(row), last) { drop(row, people).let { rateLabel(it.ratePerMunn, it.kg) } }
         }
     }
 }
@@ -278,7 +271,7 @@ private fun FormScope.TruckMore(people: TruckPeople?) {
             MoneyInput(register(T.Rent), "Truck rent", Modifier.weight(1f))
         }
         val rent = live { read(T.Rent).number(T.Rent) > 0 }
-        if (rent) LabeledField("Who pays the rent") { SegmentedTabs(register<RentBy>(T.RentBy), RentBy.entries.map { it to it.label }) }
+        if (rent) LabeledField("Who pays the rent") { SegmentedTabs(register<RentBy>(T.RentBy), RentBy.entries.map { it to it.label }, inCard = true) }
         OtherCosts()
         WeightInput(register(T.Munn), "Total weight on truck", hint = "Only when it is more than the buyers get")
     }

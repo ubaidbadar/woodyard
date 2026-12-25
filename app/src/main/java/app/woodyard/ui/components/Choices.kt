@@ -71,13 +71,15 @@ fun <T> SegmentedTabs(
     translate: Boolean = true,
     /** White pill on grey, for a choice inside a white page; otherwise a green pill on white. */
     soft: Boolean = false,
+    /** Inside a white card: the same green pill, on a grey track so the tabs stand out from the card. */
+    inCard: Boolean = false,
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     val pill = if (soft) Wy.Raised else Wy.Primary
     Row(
         modifier
-            .then(if (soft) Modifier.background(Wy.Page, Pill) else Modifier.raised(Pill))
+            .then(if (soft || inCard) Modifier.background(Wy.Page, Pill) else Modifier.raised(Pill))
             .padding(4.dp)
             // One pill behind all the names; it travels to the chosen one.
             .drawBehind {
@@ -134,8 +136,8 @@ private fun Segment(
 
 /** [SegmentedTabs] bound to a form field. */
 @Composable
-fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier) =
-    SegmentedTabs(options, field.value, field.onChange, modifier)
+fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier, inCard: Boolean = false) =
+    SegmentedTabs(options, field.value, field.onChange, modifier, inCard = inCard)
 
 /** Pill chip (`.chip`, `.chip.on`). */
 @Composable

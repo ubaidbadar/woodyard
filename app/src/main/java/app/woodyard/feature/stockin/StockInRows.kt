@@ -3,7 +3,7 @@ package app.woodyard.feature.stockin
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
 import app.woodyard.feature.common.RowField
-import app.woodyard.feature.common.UnitTabs
+import app.woodyard.feature.common.RowsCard
 import app.woodyard.feature.common.WeightRow
 import app.woodyard.feature.common.rateLabel
 import app.woodyard.feature.common.PhotosField
@@ -11,8 +11,6 @@ import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +18,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -32,7 +29,6 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.startWorkshops
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.QuickPersonForm
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.ChoiceSheet
@@ -48,7 +44,6 @@ import app.woodyard.ui.form.live
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Tones
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
@@ -76,13 +71,9 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
         LabelRow("Picked up from") {
             AddRow(people, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
         }
-        UnitTabs()
-        Spacer(Modifier.height(WySize.LabelGap))
-        if (rows.isNotEmpty()) Card {
-            Rows(rows, { it }) { row, last -> PurchaseRow(row, people.all.firstOrNull { it.id == row }, last) }
-        } else if (started) AddRow(people, rows) { open ->
-            Card(onClick = open) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true) }
-        }
+        RowsCard(rows, empty = {
+            if (started) AddRow(people, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
+        }) { row, last -> PurchaseRow(row, people.all.firstOrNull { it.id == row }, last) }
     }
 }
 

@@ -41,6 +41,7 @@ import app.woodyard.ui.components.MoneyBox
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PickText
 import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Text
@@ -140,9 +141,18 @@ internal fun FormState.changeUnit(unit: WeightUnit) {
     texts.forEach { (c, text) -> setValue(c.munn, text.first); setValue(c.kg, text.second) }
 }
 
+/** The card of a page's rows: the unit tabs on top, then a [row] for each, or [empty] while there are none. */
 @Composable
-internal fun FormScope.UnitTabs() =
-    SegmentedTabs(WeightUnit.entries.map { it to it.label }, watch(RowField.Unit), { form.changeUnit(it) })
+internal fun FormScope.RowsCard(rows: List<String>, empty: @Composable () -> Unit, row: @Composable (row: String, last: Boolean) -> Unit) = Card {
+    UnitTabs()
+    if (rows.isEmpty()) empty() else Rows(rows, { it }, row)
+}
+
+@Composable
+private fun FormScope.UnitTabs() = SegmentedTabs(
+    WeightUnit.entries.map { it to it.label }, watch(RowField.Unit), { form.changeUnit(it) },
+    Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), inCard = true,
+)
 
 /** One person: the name, the rate as a small text button ([rate]), the weight box, and the bin that takes the row away. */
 @Composable
