@@ -254,6 +254,7 @@ object Exports {
     fun ledger(
         business: String, whose: Person, lines: List<LedgerLine>,
         range: Pair<LocalDate, LocalDate>? = null, options: LedgerOptions = LedgerOptions(), language: PdfLanguage = PdfLanguage.English,
+        kind: String = "STATEMENT OF ACCOUNT",
     ): Report {
         val w = PdfWords(language)
         val person = whose.inLanguage(w.urdu)
@@ -303,9 +304,13 @@ object Exports {
             else listOf(CellTone.Plain, CellTone.Plain, CellTone.Good, CellTone.Bad),
             dated = true,
             urdu = w.urdu,
-            words = wordsOf(w, "STATEMENT OF ACCOUNT"),
+            words = wordsOf(w, kind),
         )
     }
+
+    /** One payment, advance or stock in for the person it is about: the balance before it, the line itself, the balance after. */
+    fun receipt(business: String, whose: Person, lines: List<LedgerLine>, language: PdfLanguage = PdfLanguage.English): Report =
+        ledger(business, whose, lines, options = LedgerOptions(details = true, balance = false), language = language, kind = "RECEIPT")
 
     private fun round2(v: Double) = Math.round(v * 100) / 100.0
 }

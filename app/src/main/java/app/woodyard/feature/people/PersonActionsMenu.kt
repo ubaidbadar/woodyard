@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.intlPhone
 import app.woodyard.ui.theme.Wy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +38,7 @@ fun PersonActionsMenu(person: Person) {
     val ledgerShare = useShow()
     val phone = person.phone.filter { it.isDigit() || it == '+' }
     val digits = phone.filter(Char::isDigit)
-    val intl = if (digits.startsWith("0")) "92" + digits.drop(1) else digits
+    val intl = person.intlPhone ?: digits
     val moneyPermission = if (person.type == PersonType.Buyer) Permission.SeeBuyerBalances else Permission.SeeAdvance
     val exportAllowed = can(Permission.Export) && can(moneyPermission)
     val editAllowed = can(Permission.EditPeople)

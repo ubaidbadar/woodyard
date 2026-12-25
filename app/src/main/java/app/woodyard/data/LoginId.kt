@@ -1,5 +1,13 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.Person
+
+/** Their phone number the way WhatsApp wants it, like 923001234567. Null when none is saved or it is not a full number. */
+val Person.intlPhone: String? get() = (LoginId.parse(phone) as? LoginId.Phone)?.digits
+
+/** [intlPhone], unless "Same number on WhatsApp" is off for them. */
+val Person.whatsappNumber: String? get() = intlPhone.takeIf { whatsapp }
+
 /**
  * What people type to log in: a phone number or an email. No username, no confirmation step.
  *

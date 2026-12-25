@@ -281,7 +281,7 @@ class FirestoreBusinessRepository(
                 val after = now.getValue(measure)
                 if (!cancelled) now[measure] = after - change
                 LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), change, after,
-                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label, d.getLong("paid") ?: 0)
+                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label, d.getLong("paid") ?: 0, d.getString("entryId").orEmpty())
             }
         }
     }
@@ -658,9 +658,9 @@ class FirestoreBusinessRepository(
         return post(Postings.payment(draft, p))
     }
 
-    override suspend fun payWages(draft: WagesDraft) {
+    override suspend fun payWages(draft: WagesDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
-        post(Postings.wages(draft, p))
+        return post(Postings.wages(draft, p))
     }
 
     override suspend fun saveExpense(draft: ExpenseDraft) {

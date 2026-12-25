@@ -51,6 +51,7 @@ class PdfWords(val language: PdfLanguage) {
         /** Words only the PDFs use, or word differently; they win over the app's own labels so the wording matches the design. */
         private val OWN = mapOf(
             "STATEMENT OF ACCOUNT" to "کھاتے کا گوشوارہ",
+            "RECEIPT" to "رسید",
             "BUSINESS REPORT" to "کاروبار کی رپورٹ",
             "STOCK REPORT" to "مال کی رپورٹ",
             "Printed on" to "پرنٹ کی تاریخ",

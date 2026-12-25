@@ -1,5 +1,8 @@
 package app.woodyard.feature.common
 
+import kotlinx.coroutines.CoroutineScope
+import app.woodyard.ui.components.LinkText
+import app.woodyard.data.AuthRepository
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -138,40 +141,58 @@ internal fun PeriodRow(
     }
 }
 
+/** Builds a PDF for the open business and hands it over. One at a time; [busy] and [error] are for the button that asked. */
+@Stable
+internal class PdfSender(private val auth: AuthRepository, private val scope: CoroutineScope, private val share: (String, String, ByteArray, String?) -> Unit) {
+    var busy by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<String?>(null)
+        private set
+
+    /** [fileName] is cleaned up and gets ".pdf". With [whatsapp], a number, it goes to that chat instead of the share menu. */
+    fun send(look: PdfLook, fileName: (Business) -> String, whatsapp: String? = null, onShared: () -> Unit = {}, report: suspend (Business) -> Report) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                val business = auth.business.value ?: throw UserError("Choose a business first.")
+                val bytes = renderBusinessPdf(auth, business, report(business), look)
+                share(safeFileName(fileName(business)) + ".pdf", Exports.PDF, bytes, whatsapp)
+                onShared()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Could not prepare PDF."
+            } finally {
+                busy = false
+            }
+        }
+    }
+}
+
+@Composable
+internal fun rememberPdfSender(): PdfSender {
+    val auth = useAuth()
+    val scope = rememberCoroutineScope()
+    val share = useShareFile()
+    return remember(auth, scope) { PdfSender(auth, scope, share) }
+}
+
 /**
- * The one "Share PDF" button: builds the report for the current business, draws it in the chosen look and opens the
- * phone's share menu. It shows its own progress and errors. [fileName] is cleaned up and gets ".pdf".
+ * The one "Share PDF" button: builds the report in the chosen look and opens the phone's share menu. It shows its own
+ * progress and errors. With [whatsapp], the number of the person it is about, sending it to their chat comes first.
  */
 @Composable
-internal fun SharePdfButton(look: PdfLook, fileName: (Business) -> String, onShared: () -> Unit = {}, report: suspend (Business) -> Report) {
-    val auth = useAuth()
-    val share = useShareFile()
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    error?.let { Notice(it, kind = NoticeKind.Error) }
+internal fun SharePdfButton(look: PdfLook, fileName: (Business) -> String, onShared: () -> Unit = {}, whatsapp: String? = null, report: suspend (Business) -> Report) {
+    val pdf = rememberPdfSender()
+    val send = { to: String? -> pdf.send(look, fileName, to, onShared, report) }
+    pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
     PrimaryButton(
-        if (busy) "Preparing PDF…" else "Share PDF",
-        {
-            busy = true
-            error = null
-            scope.launch {
-                try {
-                    val business = auth.business.value ?: throw UserError("Choose a business first.")
-                    val bytes = renderBusinessPdf(auth, business, report(business), look)
-                    share(safeFileName(fileName(business)) + ".pdf", Exports.PDF, bytes)
-                    onShared()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    error = e.message ?: "Could not prepare PDF."
-                } finally {
-                    busy = false
-                }
-            }
-        },
-        Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !busy,
+        when { pdf.busy -> "Preparing PDF…"; whatsapp != null -> "Send on WhatsApp"; else -> "Share PDF" },
+        { send(whatsapp) }, Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !pdf.busy,
     )
+    if (whatsapp != null) LinkText("Share another way", { send(null) }, Modifier.fillMaxWidth(), enabled = !pdf.busy)
 }
 
 /** Letters, digits and dashes only, so every app that receives the file can keep its name. */

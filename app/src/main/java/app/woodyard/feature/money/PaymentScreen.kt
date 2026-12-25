@@ -360,8 +360,19 @@ fun PayWagesScreen(personId: String) {
         },
         onSubmit = {
             val fromAdvance = if (data.bool("useAdvance")) data.number("fromAdvance").toLong() else 0
-            repo.payWages(WagesDraft(data.string("personId"), fromAdvance, data.number("cash").toLong()))
-            router.back()
+            val cash = data.number("cash").toLong()
+            val entry = repo.payWages(WagesDraft(data.string("personId"), fromAdvance, cash))
+            router.replace(
+                Route.Saved(
+                    body = "The balance is updated.",
+                    rows = listOfNotNull(
+                        "Wages paid" to labourers.firstOrNull { it.id == data.string("personId") }?.name.orEmpty(),
+                        "Pay in cash" to Fmt.rs(cash),
+                        ("Cut from advance" to Fmt.rs(fromAdvance)).takeIf { fromAdvance > 0 },
+                    ),
+                    entryId = entry.id,
+                ),
+            )
         },
     ) {
         val p = labourers.firstOrNull { it.id == watch<String>("personId") }

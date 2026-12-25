@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.whatsappNumber
 import app.woodyard.feature.common.rememberPdfChoice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +48,7 @@ fun LedgerShareSheet(person: Person, onClose: () -> Unit) {
         ShareOption("Dates and amounts", "Always included", true, locked = true)
         ShareOption("Balance after each line", "A running balance column", balance) { balance = !balance }
         ShareOption("Notes on each line", "What each line was for, such as who collected", details) { details = !details }
-        SharePdfButton(pdf.look, { "${person.name}-ledger" }, onClose) { business ->
+        SharePdfButton(pdf.look, { "${person.name}-ledger" }, onClose, person.whatsappNumber) { business ->
             val range = period.range(today, from, to)
             val all = repo.ledger(person.id).first()
             val lines = if (range == null) all else all.filter { !it.date.isBefore(range.first) && !it.date.isAfter(range.second) }

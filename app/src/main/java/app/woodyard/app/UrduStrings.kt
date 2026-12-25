@@ -945,4 +945,9 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Food" to "کھانا",
     "Tea" to "چائے",
     "Toll, repair" to "ٹول، مرمت",
+    "Send PDF on WhatsApp" to "پی ڈی ایف واٹس ایپ پر بھیجیں",
+    "Send on WhatsApp" to "واٹس ایپ پر بھیجیں",
+    "Share another way" to "کسی اور طریقے سے بھیجیں",
+    "Send PDF to" to "پی ڈی ایف کس کو بھیجیں",
+    "Wages paid" to "مزدوری دی",
 )

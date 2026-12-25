@@ -331,6 +331,8 @@ data class LedgerLine(
     val balanceLabel: String = "Bal",
     /** Cash handed over for this line on the spot; it does not move the balance. */
     val paid: Long = 0,
+    /** The entry that made this line; "" for an opening balance. */
+    val entryId: String = "",
 ) {
     /** How much was cash, when the rest went on the account. Null otherwise. */
     val partPaid: String? get() = if (paid > 0 && change != 0L) Fmt.rs(paid) else null

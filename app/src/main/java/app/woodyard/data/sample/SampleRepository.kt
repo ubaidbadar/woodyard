@@ -423,7 +423,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         if (posting.cash != 0L) moveCash(draft.date, posting.cash)
         val e = Entry(
             entryId, EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
-            draft.warehouseId, photos = posting.photos.size,
+            draft.warehouseId, photos = posting.photos.size, personIds = posting.personIds,
         )
         _purchaseWeights.update { it + (e.id to resolved.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
         // Mirror the sellers' ledgers so their screens update in the sample app too.
@@ -432,7 +432,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
             val advance = l.measure == Measure.AdvanceLeft
             val line = LedgerLine(
                 id(), l.title, l.detail, l.change, if (advance) person.advanceLeft else person.balance, draft.date,
-                l.hasSlip, balanceLabel = l.measure.label, paid = l.paid,
+                l.hasSlip, balanceLabel = l.measure.label, paid = l.paid, entryId = entryId,
             )
             _ledgers.update { it + (l.personId to (listOf(line) + it[l.personId].orEmpty())) }
         }
@@ -484,22 +484,20 @@ class SampleRepository : AuthRepository, BusinessRepository {
         applyDelta(p.id, post.people.getValue(p.id))
         if (post.cash != 0L) moveCash(post.date, post.cash)
         val line = post.ledger.first()
+        val entryId = id()
         _ledgers.update { m ->
             val old = m[p.id].orEmpty()
             val bal = (old.firstOrNull()?.balanceAfter ?: 0) + line.change
-            m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, post.date, line.hasSlip)) + old)
+            m + (p.id to listOf(LedgerLine(id(), line.title, line.detail, line.change, bal, post.date, line.hasSlip, entryId = entryId)) + old)
         }
-        return Entry(id(), post.kind, post.title, post.detail, post.amount, 0.0, post.date, now(), "You", photos = post.photos.size, refId = post.refId).also(::addEntry)
+        return Entry(entryId, post.kind, post.title, post.detail, post.amount, 0.0, post.date, now(), "You", photos = post.photos.size, refId = post.refId, personIds = post.personIds).also(::addEntry)
     }
 
-    override suspend fun payWages(draft: WagesDraft) {
+    override suspend fun payWages(draft: WagesDraft): Entry {
         delay(latency)
         val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
         if (draft.fromAdvance > p.advanceLeft) throw UserError("He has only ${Fmt.rs(p.advanceLeft)} advance.", "fromAdvance")
-        applyDelta(p.id, Postings.wages(draft, p).people.getValue(p.id))
-        moveCash(LocalDate.now(), -draft.cash)
-        addEntry(Entry(id(), EntryKind.Wages, "Wages paid · ${p.name}", if (draft.fromAdvance > 0) "cut from advance" else "cash",
-            -draft.cash, 0.0, LocalDate.now(), now(), "You"))
+        return recordPayment(Postings.wages(draft, p), p)
     }
 
     override suspend fun saveExpense(draft: ExpenseDraft) {
