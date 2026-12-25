@@ -1,7 +1,11 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.Entry
+import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.LedgerLine
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Person
+import kotlin.math.abs
 
 /** What someone owed before the app comes before everything else, whatever day it was typed. */
 internal val LedgerLine.isOpening get() = title == "Opening balance"
@@ -21,3 +25,16 @@ internal fun List<LedgerLine>.byDate(p: Person?): List<LedgerLine> {
         line.copy(balanceAfter = after)
     }
 }
+
+/** A payment or an advance, which can be changed on the page it was made on. */
+val Entry.isPayment get() = kind in setOf(EntryKind.MoneyIn, EntryKind.MoneyOut, EntryKind.Advance) && personIds.size == 1
+
+/** The same, for its line in a ledger. */
+val LedgerLine.isPayment get() = listOf("Advance given ·", "Payment taken ·", "Payment given ·").any(title::startsWith)
+
+/** What was typed for this payment. Its photos stay on it, so only new ones are listed. */
+fun Entry.asPayment() = PaymentDraft(
+    personIds.single(), moneyIn = kind == EntryKind.MoneyIn, amount = abs(amount),
+    method = PayMethod.entries.firstOrNull { it.label.equals(detail, ignoreCase = true) } ?: PayMethod.Cash,
+    isAdvance = kind == EntryKind.Advance, linkTo = refId, photos = emptyList(), date = date, changes = id,
+)

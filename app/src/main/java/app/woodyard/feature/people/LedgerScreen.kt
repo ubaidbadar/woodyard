@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.EqualCards
 import app.woodyard.ui.components.Figure
@@ -107,7 +108,10 @@ private fun LedgerPage(p: Person) {
                 EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.", fill = false)
             }
         },
-        footer = { if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { RateHistory(p) } },
+        footer = {
+            if (tab == LedgerTab.Ledger && lines.isNotEmpty()) TapToChange()
+            if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { RateHistory(p) }
+        },
     ) { line, last ->
         if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last) else LineRow(line, p.type, last)
     }
@@ -210,6 +214,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         l.title,
         subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
         last = last,
+        onClick = l.onTap(),
         titleLines = 2,
         titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },

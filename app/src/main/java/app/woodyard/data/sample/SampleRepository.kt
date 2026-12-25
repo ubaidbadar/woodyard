@@ -49,7 +49,9 @@ import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
+import app.woodyard.data.asPayment
 import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.MeasureUnit
@@ -477,7 +479,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        return recordPayment(Postings.payment(draft, p), p)
+        val posting = Postings.payment(draft, p)
+        _entries.value.firstOrNull { it.id == draft.changes }?.let { old ->
+            val was = old.asPayment()
+            applyDelta(was.personId, -Postings.payment(was, checkNotNull(findPerson(was.personId))).people.getValue(was.personId))
+            if (was.method == PayMethod.Cash) moveCash(was.date, -old.amount)
+            _entries.update { list -> list.map { if (it.id == old.id) it.copy(status = EntryStatus.Cancelled) else it } }
+            _ledgers.update { all -> all.mapValues { (_, lines) -> lines.filter { it.entryId != old.id } } }
+        }
+        return recordPayment(posting, p)
     }
 
     private fun recordPayment(post: Posting, p: Person): Entry {

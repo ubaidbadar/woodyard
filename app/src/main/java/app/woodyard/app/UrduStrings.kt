@@ -336,6 +336,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Drag to change the order. Turn off a type to hide it. Past entries are never lost." to "ترتیب بدلنے کے لیے کھینچیں۔ چھپانے کے لیے بند کریں۔ پرانے اندراجات ضائع نہیں ہوتے۔",
     "Edit or cancel old entries" to "پرانے اندراجات بدلیں یا منسوخ کریں",
     "Edit person" to "شخص کی تفصیل بدلیں",
+    "Edit payment" to "ادائیگی بدلیں",
+    "Tap an entry to change or cancel it." to "بدلنے یا منسوخ کرنے کے لیے اندراج پر ٹیپ کریں۔",
     "Edit truck" to "ٹرک بدلیں",
     "Edits and cancelled entries show here." to "تبدیلیاں اور منسوخ اندراجات یہاں نظر آتے ہیں۔",
     "Enter your 4 digit PIN" to "اپنا 4 ہندسوں کا پن لکھیں",

@@ -121,6 +121,8 @@ data class PaymentDraft(
     val linkTo: String?,
     val photos: List<String>,
     val date: LocalDate,
+    /** The saved entry this one takes the place of; null for a new payment. */
+    val changes: String? = null,
 )
 
 data class WagesDraft(val personId: String, val fromAdvance: Long, val cash: Long)
@@ -231,6 +233,7 @@ interface BusinessRepository {
     /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
+    /** Saves a payment or advance, or changes one: its old entry is cancelled and a new one takes its place. */
     suspend fun savePayment(draft: PaymentDraft): Entry
     suspend fun payWages(draft: WagesDraft): Entry
     suspend fun saveExpense(draft: ExpenseDraft)

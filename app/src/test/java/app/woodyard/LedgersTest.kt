@@ -1,11 +1,19 @@
 package app.woodyard
 
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.Postings
+import app.woodyard.data.asPayment
 import app.woodyard.data.byDate
 import app.woodyard.data.export.Exports
+import app.woodyard.data.isPayment
+import app.woodyard.data.model.Entry
 import app.woodyard.data.model.LedgerLine
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -42,6 +50,20 @@ class LedgersTest {
         assertEquals(listOf("Sold" to "Rs 1,000", "Received" to "\u2212Rs 400", "Left to pay" to "Rs 600"), words(PersonType.Buyer, 600))
         assertEquals(listOf("Earned", "Paid", "Advance left"), words(PersonType.Labourer, -200).map { it.first })
         assertEquals("Left to pay" to "Rs 200", words(PersonType.Workshop, -200).last())
+    }
+
+    @Test fun aSavedPaymentOpensWithWhatWasTyped() {
+        val draft = PaymentDraft("h", false, 75_000, PayMethod.Bank, isAdvance = true, null, emptyList(), LocalDate.of(2026, 12, 23))
+        val posting = Postings.payment(draft, shop)
+        val entry = Entry("e", posting.kind, posting.title, posting.detail, posting.amount, date = posting.date, personIds = posting.personIds)
+        assertTrue(entry.isPayment)
+        assertEquals(draft.copy(changes = "e"), entry.asPayment())
+        assertTrue(line("4", posting.ledger.single().title, 75_000, 23).isPayment)
+        assertFalse(line("3", "Stock in · 5 munn", -6_600, 24).isPayment)
+        // Changing it counts from the balance without it.
+        val without = Postings.without(draft, shop)
+        assertEquals(291_300L, without.advanceLeft)
+        assertEquals(291_300L, without.balance)
     }
 
     @Test fun theOpeningBalanceComesFirstAndCancelledLinesCountNothing() {

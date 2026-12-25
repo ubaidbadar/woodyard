@@ -271,7 +271,7 @@ class FirestoreBusinessRepository(
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()
         }
         combine(person(personId), lines) { p, s ->
-            s.documents.map { d ->
+            s.documents.filter { it.getBoolean("replaced") != true }.map { d ->
                 val measure = Measure.entries.firstOrNull { it.name == d.getString("measure") } ?: Measure.Balance
                 LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), d.getLong("change") ?: 0, 0,
                     d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, d.getBoolean("cancelled") ?: false,
@@ -633,7 +633,7 @@ class FirestoreBusinessRepository(
         // What the old entry took out of this warehouse is back before the new one leaves.
         val posting = Postings.truck(truck, known, if (old.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
         val batch = Fire.db.batch()
-        takeBack(batch, entry, "Truck changed")
+        takeBack(batch, entry, "Truck changed", replaced = true)
         post(posting.copy(photos = draft.slipPhotos, payload = posting.payload + ("photos" to truck.photos)), batch) { new ->
             update(ref, truck.toMap(truck.photos))
             keepRates(Postings.newRates(truck, known), known, truck.date, new.id)
@@ -649,7 +649,18 @@ class FirestoreBusinessRepository(
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        return post(Postings.payment(draft, p))
+        return if (draft.changes == null) post(Postings.payment(draft, p)) else changePayment(draft, draft.changes, p)
+    }
+
+    /** Takes back the old entry and posts the new one in one batch, so balances and cash never count both. */
+    private suspend fun changePayment(draft: PaymentDraft, id: String, p: Person): Entry {
+        val old = col("entries").document(id).get().await()
+        if (!old.exists() || old.getString("status") == EntryStatus.Cancelled.name) throw UserError("This entry was cancelled.")
+        val photos = (old.get("photos") as? List<*>).orEmpty().filterIsInstance<String>() + draft.photos
+        val posting = Postings.payment(draft.copy(photos = photos), p)
+        val batch = Fire.db.batch()
+        takeBack(batch, old, "Payment changed", replaced = true)
+        return post(posting.copy(photos = draft.photos, payload = posting.payload + ("photos" to photos)), batch)
     }
 
     override suspend fun payWages(draft: WagesDraft): Entry {
@@ -738,8 +749,8 @@ class FirestoreBusinessRepository(
         batch.commit()
     }
 
-    /** Marks an entry cancelled and puts back everything it changed. */
-    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String) {
+    /** Marks an entry cancelled and puts back everything it changed. When another one [replaced] it, ledgers show only that one. */
+    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String, replaced: Boolean = false) {
         val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
         apply(
             batch,
@@ -749,7 +760,7 @@ class FirestoreBusinessRepository(
             (fx["month"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
             doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,
         )
-        (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), "cancelled", true) }
+        (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), mapOf("cancelled" to true, "replaced" to replaced)) }
         batch.update(doc.reference, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
         logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason)
     }

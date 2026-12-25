@@ -295,6 +295,11 @@ object Postings {
         )
     }
 
+    /** [p] as if payment [d] had never been saved: the page that changes it counts from there. */
+    fun without(d: PaymentDraft, p: Person): Person = payment(d, p).people.getValue(p.id).let {
+        p.copy(balance = p.balance - it.balance, advanceGiven = p.advanceGiven - it.advanceGiven, wagesSettled = p.wagesSettled - it.wagesSettled, received = p.received - it.received)
+    }
+
     fun wages(d: WagesDraft, p: Person): Posting {
         if (d.fromAdvance > p.advanceLeft) throw UserError("Only ${Fmt.rs(p.advanceLeft)} advance is left.", "fromAdvance")
         val total = d.fromAdvance + d.cash

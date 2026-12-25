@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
+import app.woodyard.data.isPayment
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
@@ -120,10 +121,17 @@ private fun DayEntries(day: LocalDate, entries: Query<List<Entry>>, header: @Com
         empty = {
             QueryView(entries) { EmptyState(WyIcons.Slip, "No entries", "Nothing was added on this day.") }
         },
+        footer = { TapToChange() },
     ) { entry, last -> EntryRow(entry, last) }
 }
 
-/** One entry as in the day book. Tapping it opens "Cancel this entry?". */
+/** Said once under a list of entries, for those who may change them. */
+@Composable
+internal fun TapToChange() {
+    if (can(Permission.EditOld)) Text("Tap an entry to change or cancel it.", Modifier.padding(start = 2.dp), style = WyType.Muted)
+}
+
+/** One entry as in the day book. A tap opens a payment to be changed, and asks "Cancel this entry?" for anything else. */
 @Composable
 internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
     val router = LocalRouter.current
@@ -139,7 +147,7 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
         ).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
         titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
-        onClick = { if (!cancelled && mayEdit) router.push(Route.CancelEntry(e.id)) },
+        onClick = { if (!cancelled && mayEdit) router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id)) },
         leading = { IconCircle(icon, tone, 40.dp) },
         trailing = {
             if (e.amount != 0L) Text(

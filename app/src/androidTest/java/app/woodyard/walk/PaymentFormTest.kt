@@ -67,6 +67,25 @@ class PaymentFormTest {
         assertEquals(18_000L, person("karim").balance)
     }
 
+    /** A wrong advance: tap it in the ledger, type the right amount, save. Then the same one is cancelled from its page. */
+    @Test fun aWrongAdvanceIsChangedFromTheLedger() {
+        val before = person("ali").advanceLeft
+        t.runOnIdle { router.push(Route.GiveAdvance("ali")) }
+        with(Ui(t, "edit-advance")) {
+            see("Type the amount"); typeAmount("75000"); tap("Save"); see("Add another payment")
+            t.runOnIdle { router.reset(Route.Home); router.push(Route.Ledger("ali")) }
+            see("+Rs 75,000"); see("Tap an entry to change or cancel it."); shot("ledger")
+            tap("+Rs 75,000"); see("Edit payment"); see("75,000"); see("Cancel this entry"); shot("edit")
+            typeAmount("7500"); see("Advance after this"); see("Rs ${"%,d".format(before + 7_500)}"); shot("typed")
+            tap("Save"); gone("Edit payment"); see("+Rs 7,500"); gone("+Rs 75,000"); shot("changed")
+            assertEquals(Route.Ledger("ali"), t.runOnIdle { router.current })
+            assertEquals(before + 7_500, person("ali").advanceLeft)
+
+            tap("+Rs 7,500"); see("Edit payment"); tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); gone("Edit payment"); shot("cancelled")
+            assertEquals(Route.Ledger("ali"), t.runOnIdle { router.current })
+        }
+    }
+
     /** A form opened from a workshop's page: Done goes back to that page, not Home. */
     @Test fun doneGoesBackToTheWorkshop() {
         val page = Route.WorkshopDetail("ali")
