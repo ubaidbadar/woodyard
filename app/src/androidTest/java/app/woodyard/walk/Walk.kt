@@ -42,6 +42,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     private var n = 0
 
     fun shot(name: String) {
+        android.util.Log.i("TestRunner", "started: shot $name")
         t.waitForIdle()
         val bmp = t.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap()
         File(dir, "%02d-%s.png".format(++n, name)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -53,10 +54,12 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         .joinToString("\n") { it.trim().trimStart('|', '-', ' ') }
 
     fun see(text: String, ms: Long = 8000) = try {
+        android.util.Log.i("TestRunner", "started: see $text")
         t.waitUntil(ms) { t.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     } catch (e: Throwable) { shot("FAIL-see"); throw AssertionError("No '$text' on screen.\n" + dump().take(6000), e) }
 
     fun gone(text: String, ms: Long = 8000) = try {
+        android.util.Log.i("TestRunner", "started: gone $text")
         t.waitUntil(ms) { t.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty() }
     } catch (e: Throwable) { shot("FAIL-gone"); throw AssertionError("'$text' still on screen.\n" + dump().take(6000), e) }
 
@@ -93,6 +96,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** Taps the last matching thing (sheets are drawn last, on top). */
     fun tap(text: String) {
+        android.util.Log.i("TestRunner", "started: tap $text")
         see(text)
         // Let the keyboard finish sliding away first: a button in the bottom bar moves with it,
         // and a tap aimed while it moves can land beside the button (PR 9: Expense Save missed).
@@ -105,6 +109,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** Taps a button that shows only an icon, by the name a screen reader says. */
     fun tapIcon(name: String) {
+        android.util.Log.i("TestRunner", "started: tapIcon $name")
         t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }
         // The keyboard may cover it, as in tap().
         hideKeyboard()
