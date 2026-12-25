@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
@@ -28,6 +30,15 @@ import app.woodyard.app.tr
 import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.theme.forText
 import app.woodyard.ui.theme.withLatinWords
+
+/** Whether texts are crossed out here, see [CrossedOut]. */
+private val LocalCrossedOut = staticCompositionLocalOf { false }
+
+private val crossedOut: TextDecoration? @Composable get() = TextDecoration.LineThrough.takeIf { LocalCrossedOut.current }
+
+/** Puts a line through every text of a cancelled entry: its name, its details and its amount. */
+@Composable
+fun CrossedOut(on: Boolean, content: @Composable () -> Unit) = CompositionLocalProvider(LocalCrossedOut provides on, content = content)
 
 /**
  * The app's Text: Material's Text, but every label is looked up in the Urdu list when Urdu is on.
@@ -58,12 +69,12 @@ fun Text(
     // One font and nothing to report: Android's lighter kind of text. Urdu needs the rich one, for its Latin words.
     if (fitted.fontFamily != NastaliqUrdu && onTextLayout == null) androidx.compose.material3.Text(
         text = shown, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
         textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
         minLines = minLines, style = fitted,
     ) else Text(
         text = AnnotatedString(shown), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
         textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
         minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style,
     )
@@ -110,7 +121,7 @@ fun Text(
     val parts = remember(text, fitted.fontFamily) { if (fitted.fontFamily == NastaliqUrdu) withLatinWords(text) else text }
     androidx.compose.material3.Text(
         text = parts, modifier = modifier.urduLine(fitted), color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
         textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
         minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = fitted,
     )

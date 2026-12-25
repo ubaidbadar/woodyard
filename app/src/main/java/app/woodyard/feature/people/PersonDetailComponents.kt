@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.CrossedOut
 import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.TopBar
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -91,26 +91,28 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
     val detail = listOfNotNull(Fmt.dayMonth(line.date), line.detail.takeIf { it.isNotBlank() }, line.partPaid?.let { money(Permission.SeeAdvance, it) },
         tr("Cancelled").takeIf { line.cancelled }).joinToString(" · ")
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
-    ListRow(
-        title, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
-        titleStyle = WyType.Body.let { if (line.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
-        leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
-        trailing = {
-            // Paid on the spot: the balance did not move, so show what was handed over.
-            val onlyCash = line.paid > 0 && line.change == 0L
-            val balance = if (person.type == PersonType.Labourer && line.balanceLabel == "Wages due") Fmt.int(line.balanceAfter) else Fmt.rs(line.balanceAfter)
-            EndFigure(
-                if (onlyCash) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
-                "$label $balance".takeIf { visible && !line.cancelled },
-                when {
-                    !visible || line.cancelled || onlyCash -> Wy.Muted
-                    earned -> Wy.Text
-                    line.change >= 0 -> Wy.MoneyIn
-                    else -> Wy.MoneyOut
-                },
-            )
-        }
-    )
+    CrossedOut(line.cancelled) {
+        ListRow(
+            title, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
+            titleStyle = if (line.cancelled) WyType.Body.copy(color = Wy.Icon) else WyType.Body,
+            leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
+            trailing = {
+                // Paid on the spot: the balance did not move, so show what was handed over.
+                val onlyCash = line.paid > 0 && line.change == 0L
+                val balance = if (person.type == PersonType.Labourer && line.balanceLabel == "Wages due") Fmt.int(line.balanceAfter) else Fmt.rs(line.balanceAfter)
+                EndFigure(
+                    if (onlyCash) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
+                    "$label $balance".takeIf { visible && !line.cancelled },
+                    when {
+                        !visible || line.cancelled || onlyCash -> Wy.Muted
+                        earned -> Wy.Text
+                        line.change >= 0 -> Wy.MoneyIn
+                        else -> Wy.MoneyOut
+                    },
+                )
+            }
+        )
+    }
 }
 
 private const val RATES_SHOWN = 3

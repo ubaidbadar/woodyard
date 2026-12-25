@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.CrossedOut
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
@@ -9,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
 import kotlin.math.abs
-import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -179,24 +179,27 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
 private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
     val withRs = type != PersonType.Buyer
     val color = when {
+        l.cancelled -> Wy.Muted
         l.change == 0L -> Wy.Label
         l.balanceLabel == "Wages due" -> Wy.Text
         l.change > 0 -> if (type == PersonType.Buyer) Wy.MoneyIn else Wy.Primary700
         else -> Wy.MoneyOut
     }
     val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(abs(l.change)))
-    ListRow(
-        l.title,
-        subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
-        last = last,
-        onClick = l.onTap(),
-        titleLines = 2,
-        titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
-        leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
-        trailing = {
-            EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
-        },
-    )
+    CrossedOut(l.cancelled) {
+        ListRow(
+            l.title,
+            subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
+            last = last,
+            onClick = l.onTap(),
+            titleLines = 2,
+            titleStyle = if (l.cancelled) WyType.Body.copy(color = Wy.Icon) else WyType.Body,
+            leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
+            trailing = {
+                EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
+            },
+        )
+    }
 }
 
 @Composable
