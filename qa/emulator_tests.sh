@@ -25,7 +25,7 @@ run_tests() { # share count
   adb install -t "$(find /tmp/apks -name 'app-debug.apk')" && adb install -t "$(find /tmp/apks -name '*androidTest.apk')" || exit 1
   # Names each test in the job log as it runs, so a run that hangs says where.
   adb logcat -c || true
-  adb logcat -v time -s TestRunner:I AndroidRuntime:E ActivityManager:E | grep --line-buffered -E "started:|failed:|FATAL|ANR|Reason" &
+  adb logcat -v time -s TestRunner:I AndroidRuntime:E ActivityManager:E | grep --line-buffered -E "started:|failed:|nodes:|FATAL|ANR|Reason" &
   timeout 600 adb shell am instrument -w -e class "$tests" -e pictures "${PICTURES:-false}" \
     pk.woodyard.test/androidx.test.runner.AndroidJUnitRunner > /tmp/result.txt
   pkill -f "adb logcat" || true
@@ -43,7 +43,7 @@ open_release() {
   tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
   key=/tmp/smoke.jks
   keytool -genkeypair -keystore "$key" -storepass smoketest -keypass smoketest -alias smoke -keyalg RSA -dname "CN=smoke" -validity 1 2>/dev/null
-  "$tools/zipalign" -f 4 /tmp/release/*.apk /tmp/smoke.apk
+  "$tools/zipalign" -f 4 "$(find /tmp/release -name '*.apk')" /tmp/smoke.apk || exit 1
   "$tools/apksigner" sign --ks "$key" --ks-pass pass:smoketest /tmp/smoke.apk
   adb uninstall pk.woodyard >/dev/null 2>&1 || true
   adb install /tmp/smoke.apk || exit 1
