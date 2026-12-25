@@ -138,17 +138,18 @@ private fun StockTotals(list: List<StockInRecord>) {
         StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "${Fmt.num(kg)} ${tr("kg")}", unit = "munn", size = 22)
         StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
     }
-    EqualCards { third ->
-        Part("Sawdust", rupees(list.sumOf { it.sawdust }), third)
-        Part("Wages", rupees(list.sumOf { it.wagesTotal }), third)
-        Part("Expenses", rupees(list.sumOf { it.otherCosts }), third)
-    }
+    val parts = listOf(
+        "Sawdust" to rupees(list.sumOf { it.sawdust }), "Wages" to rupees(list.sumOf { it.wagesTotal }), "Expenses" to rupees(list.sumOf { it.otherCosts }),
+    )
+    // All three in one size, also when only one of them is long.
+    val size = if (parts.any { it.second.length > 10 }) 13 else 15
+    EqualCards { third -> parts.forEach { (label, value) -> Part(label, value, size, third) } }
 }
 
 /** One part of the cost in its own small card. */
 @Composable
-private fun Part(label: String, value: String, modifier: Modifier) =
-    Card(modifier, padding = PaddingValues(12.dp)) { Figure(label, value, style = ts(if (value.length > 9) 13 else 15, 800)) }
+private fun Part(label: String, value: String, size: Int, modifier: Modifier) =
+    Card(modifier, padding = PaddingValues(12.dp)) { Figure(label, value, style = ts(size, 800)) }
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */
 @Composable
