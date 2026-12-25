@@ -338,6 +338,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Edit person" to "شخص کی تفصیل بدلیں",
     "These are the newest. The Day book search shows all of them." to "یہ تازہ ترین ہیں۔ روزنامچے کی تلاش سب دکھاتی ہے۔",
     "This entry was cancelled." to "یہ اندراج منسوخ ہو چکا ہے۔",
+    "No advance given out" to "کوئی پیشگی باقی نہیں",
+    "Advances to workshops and labourers show here." to "آروں اور مزدوروں کی پیشگی یہاں نظر آئے گی۔",
     "Edit payment" to "ادائیگی بدلیں",
     "Tap an entry to change or cancel it." to "بدلنے یا منسوخ کرنے کے لیے اندراج پر ٹیپ کریں۔",
     "Edit truck" to "ٹرک بدلیں",

@@ -127,6 +127,7 @@ class SharedPartsTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val ui = Ui(t, "shared-cards")
         ui.see("Still to take"); ui.shot("balances")
+        ui.choose("Advance"); ui.see("Cut from wages"); ui.shot("balances-advance"); ui.choose("To give"); ui.see("Who to pay"); ui.shot("balances-give")
         listOf(Route.Reports to "sawdust cost", Route.Warehouses to "All warehouses", Route.Workshops to "Bills this month", Route.StockReport to "Collected").forEach { (route, text) ->
             t.runOnIdle { router.push(route) }
             ui.see(text); ui.shot(text.lowercase().replace(' ', '-'))
