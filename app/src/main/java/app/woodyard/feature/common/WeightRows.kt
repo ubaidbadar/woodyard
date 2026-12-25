@@ -23,7 +23,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
-import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
@@ -31,16 +30,18 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.LabelRow
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
+import app.woodyard.ui.components.MoneyBox
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PickText
 import app.woodyard.ui.components.PrimaryButton
+import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
@@ -49,6 +50,7 @@ import app.woodyard.ui.components.lineBelow
 import app.woodyard.ui.components.press
 import app.woodyard.ui.components.requestAfterSheet
 import app.woodyard.ui.components.rounded
+import app.woodyard.ui.form.Field
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormState
@@ -277,17 +279,44 @@ internal fun MoreDetails(filled: List<String>, empty: String, content: @Composab
     }
 }
 
-/** Tea, toll and the like, added one by one. The form keeps them under "costs". */
+/** What a trip often costs besides loading and rent: one tap puts it on the page. */
+private val usualCosts = listOf("Unloading", "Food", "Tea")
+
+/** The other costs that have an amount. One that was only tapped, with nothing typed, is not a cost. */
+internal fun FormValues.otherCosts(): List<Cost> = get<List<Cost>>("costs").filter { it.amount > 0 }
+
+/** Unloading, food, tea: tap it and type the amount. "+" is for anything else. The form keeps them under "costs". */
 @Composable
 internal fun FormScope.OtherCosts() {
     val costs = register<List<Cost>>("costs")
+    // The cost just tapped: its box takes the cursor.
+    var added by remember { mutableStateOf("") }
     Column {
         LabelRow("Other costs") {
             Overlay(trigger = { EndIconButton(WyIcons.Plus, "Add cost", it.show) }) { tools ->
                 AddCostSheet(onAdd = { costs.value = costs.value + it }, onClose = tools.hide)
             }
         }
-        costs.value.forEach { InfoRow(it.label, money(Permission.SeeRates, Fmt.rs(it.amount))) }
+        val more = usualCosts.filter { usual -> costs.value.none { it.label == usual } }
+        if (more.isNotEmpty()) ScrollRow { more.forEach { Chip(it, false, { costs.value += Cost(it, 0); added = it }) } }
+        costs.value.forEachIndexed { i, cost -> CostRow(costs, i, cost, focus = cost.label == added) { added = "" } }
+    }
+}
+
+/** One cost: its name, the amount in a box, and the bin that takes it away. */
+@Composable
+private fun CostRow(costs: Field<List<Cost>>, at: Int, cost: Cost, focus: Boolean, onFocused: () -> Unit) {
+    val cursor = remember { FocusRequester() }
+    LaunchedEffect(focus) { if (focus) { cursor.requestFocus(); onFocused() } }
+    val name = tr(cost.label)
+    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f).padding(end = 10.dp), style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MoneyBox(
+            if (cost.amount > 0) "${cost.amount}" else "",
+            { typed -> costs.value = costs.value.mapIndexed { i, c -> if (i == at) c.copy(amount = typed.toLongOrNull() ?: 0) else c } },
+            "$name, ${tr("Amount")}", Modifier.width(128.dp).focusRequester(cursor),
+        )
+        EndIconButton(WyIcons.Trash, "${tr("Remove")} $name", { costs.value = costs.value.filterIndexed { i, _ -> i != at } }, iconSize = 20.dp)
     }
 }
 
@@ -304,7 +333,7 @@ private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             onSubmit = { onAdd(Cost(data.string("label"), data.number("amount").toLong())); onClose() },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                TextInput(register("label"), "What for", placeholder = "Tea and food")
+                TextInput(register("label"), "What for", placeholder = "Toll, repair")
                 MoneyInput(register("amount"), "Amount")
                 PrimaryButton("Add", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
             }

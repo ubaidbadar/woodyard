@@ -7,6 +7,7 @@ import app.woodyard.data.model.kgShare
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.WeightCells
 import app.woodyard.feature.common.addRow
+import app.woodyard.feature.common.otherCosts
 import app.woodyard.feature.common.rowKg
 import app.woodyard.feature.common.rowValues
 import app.woodyard.ui.form.FormState
@@ -103,7 +104,7 @@ internal val Pickup.paymentIsClear: Boolean
 
 /** Rent has its own box; the rest are added one by one. */
 internal fun FormValues.costs(): List<Cost> =
-    listOfNotNull(number(F.Rent).toLong().takeIf { it > 0 }?.let { Cost("Loader rickshaw rent", it) }) + get<List<Cost>>(F.Costs)
+    listOfNotNull(number(F.Rent).toLong().takeIf { it > 0 }?.let { Cost("Loader rickshaw rent", it) }) + otherCosts()
 
 /** Wage of each labourer: their rate on an equal share of what was collected together. */
 internal fun wagesOf(pickups: List<Pickup>, labourerIds: List<String>, people: List<Person>): Map<String, Long> =

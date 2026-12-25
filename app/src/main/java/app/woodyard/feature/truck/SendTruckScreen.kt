@@ -22,7 +22,6 @@ import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.useRepo
 import app.woodyard.data.Query
-import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.RentBy
@@ -42,6 +41,7 @@ import app.woodyard.feature.common.UnitTabs
 import app.woodyard.feature.common.WarehousePick
 import app.woodyard.feature.common.WeightRow
 import app.woodyard.feature.common.asChoices
+import app.woodyard.feature.common.otherCosts
 import app.woodyard.feature.common.rateLabel
 import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.navigation.LocalRouter
@@ -264,7 +264,7 @@ private fun FormScope.TruckMore(people: TruckPeople?) {
     val driver = live { read(T.Driver).string(T.Driver) }
     val spent = live {
         val v = read(T.Loading, T.Rent, T.Costs)
-        v.number(T.Loading).toLong() + v.number(T.Rent).toLong() + v.get<List<Cost>>(T.Costs).sumOf { it.amount }
+        v.number(T.Loading).toLong() + v.number(T.Rent).toLong() + v.otherCosts().sumOf { it.amount }
     }
     MoreDetails(
         listOfNotNull(driver.ifEmpty { null }, money(Permission.SeeRates, Fmt.rs(spent)).takeIf { spent > 0 }),

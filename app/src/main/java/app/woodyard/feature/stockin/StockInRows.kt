@@ -26,7 +26,6 @@ import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.data.lastLabourers
-import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -172,13 +171,12 @@ private fun FormScope.ChosenNote(last: List<String>) {
 
 @Composable
 internal fun FormScope.StockInMore() {
-    val rent = live { read(F.Rent).number(F.Rent).toLong() }
+    val spent = live { read(F.Rent, F.Costs).costs().sumOf { it.amount } }
     val noted = live { watch<String>(F.Note).isNotBlank() }
-    val costs = watch<List<Cost>>(F.Costs)
     val photos = watch<List<String>>(F.Photos)
     MoreDetails(
         listOfNotNull(
-            money(Permission.SeeRates, Fmt.rs(rent + costs.sumOf { it.amount })).takeIf { rent > 0 || costs.isNotEmpty() },
+            money(Permission.SeeRates, Fmt.rs(spent)).takeIf { spent > 0 },
             tr("Note").takeIf { noted },
             "${photos.size} ${tr("photos")}".takeIf { photos.isNotEmpty() },
         ),

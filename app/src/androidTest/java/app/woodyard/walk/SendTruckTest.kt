@@ -57,10 +57,20 @@ class SendTruckTest {
             see("Rs 79,500"); choose("Munn"); see("150 munn"); shot("typed")
             tap("Rs 79,500"); see("Cost of sawdust"); see("Rs 24,750"); shot("profit"); tapIcon("Close"); gone("Cost of sawdust")
             tap("More details"); see("Loading labour"); type("Truck rent", "4000"); see("Who pays the rent"); shot("more")
+
+            // Other costs: one tap and the amount. A wrong one goes with the bin; one left empty is not a cost.
+            tap("Unloading"); type("Unloading, Amount", "1500"); tap("Tea"); type("Tea, Amount", "600"); see("Rs 6,100")
+            tap("Food"); type("Food, Amount", "900"); see("Rs 7,000"); shot("costs")
+            tapIcon("Remove Food"); see("Rs 6,100"); tap("Food")
+            tapIcon("Add cost"); type("What for", "Toll"); typeAmount("200", last = true); tap("Add"); see("Rs 6,300"); shot("costs-other")
+            tap("Rs 79,500"); see("Rs 18,450"); see("− Rs 1,500"); shot("profit-costs"); tapIcon("Close"); gone("Cost of sawdust")
             tap("Send truck"); see("Open truck"); shot("saved")
         }
         assertEquals(303_600L + 52_000, balance("madina"))
         assertEquals(stock - 6_000, stock(), .01)
+        val costs = listOf("Unloading" to 1_500L, "Tea" to 600L, "Toll" to 200L)
+        fun saved() = runBlocking { repo.trucks().first() }.first().otherCosts.map { it.label to it.amount }
+        assertEquals(costs, saved())
         // Both rates are the buyers' own now, with their history.
         assertEquals(listOf(null to 550L), runBlocking { repo.rateHistory("sharif").first() }.map { it.from to it.to })
         assertEquals(520L, runBlocking { repo.person("madina").first() }!!.ratePerMunn)
@@ -75,5 +85,6 @@ class SendTruckTest {
         assertEquals(303_600L + 57_200, balance("madina"))
         assertEquals(stock - 6_400, stock(), .01)
         assertEquals(4_000L, runBlocking { repo.trucks().first() }.first().rent)
+        assertEquals(costs, saved())
     }
 }

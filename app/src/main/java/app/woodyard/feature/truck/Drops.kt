@@ -11,6 +11,7 @@ import app.woodyard.data.model.rentShare
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.WeightCells
 import app.woodyard.feature.common.addRow
+import app.woodyard.feature.common.otherCosts
 import app.woodyard.feature.common.rowKg
 import app.woodyard.feature.common.rowValues
 import app.woodyard.feature.common.weightTexts
@@ -108,7 +109,7 @@ internal fun FormValues.draft(people: TruckPeople, id: String?): TruckDraft {
     return TruckDraft(
         id = id, warehouseId = get(T.Warehouse), number = string(T.Number), driver = string(T.Driver), ownerId = string(T.Owner).ifBlank { null },
         kg = truckKg(drops), drops = drops, loadingLabour = number(T.Loading).toLong(), rent = number(T.Rent).toLong(), rentBy = get(T.RentBy),
-        otherCosts = get(T.Costs), slipPhotos = get(T.Photos), date = get(T.Date),
+        otherCosts = otherCosts(), slipPhotos = get(T.Photos), date = get(T.Date),
     )
 }
 
@@ -128,6 +129,6 @@ internal fun FormState.truckTotal(people: TruckPeople, averageCost: Long): Truck
     val drops = watch<List<String>>(RowField.Rows).map { drop(it, people) }.filter { it.kg > 0 }
     val v = read(T.Munn, T.Loading, T.Rent, T.RentBy, T.Costs)
     return TruckTotal(
-        drops, v.truckKg(drops), v.number(T.Loading).toLong(), rentShare(v.number(T.Rent).toLong(), v.get(T.RentBy)), v.get(T.Costs), averageCost,
+        drops, v.truckKg(drops), v.number(T.Loading).toLong(), rentShare(v.number(T.Rent).toLong(), v.get(T.RentBy)), v.otherCosts(), averageCost,
     )
 }
