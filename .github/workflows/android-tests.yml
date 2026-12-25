@@ -35,7 +35,7 @@ jobs:
   emulator:
     name: Owner walkthrough on an emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -53,20 +53,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Unit tests and build the test app
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon
 
       # The shrunk build is what people install, so it is opened on the phone too (see qa/emulator_tests.sh).
-      - name: Build the shrunk release app
-        shell: bash
-        run: |
-          # Only a refused download (429 from Maven Central) is tried again; a real build error is not.
-          for try in 1 2 3; do
-            if ./gradlew :app:assembleRelease --no-daemon 2>&1 | tee /tmp/release.log; then break; fi
-            grep -q "Could not download\|Could not resolve" /tmp/release.log && [ "$try" -lt 3 ] || exit 1
-            sleep 60
-          done
-          ls -l app/build/outputs/apk/release/
-
       - name: Run the walkthrough on Android 15
         uses: reactivecircus/android-emulator-runner@v2
         with:

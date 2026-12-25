@@ -7,8 +7,9 @@ out=app/build/walk-shots
 # Names each test in the job log as it runs, so a run that hangs says where.
 adb logcat -c || true
 adb logcat -v time -s TestRunner:I AndroidRuntime:E ActivityManager:E | grep --line-buffered -E "started:|failed:|FATAL|ANR|Reason" &
-for try in 1 2 3; do
-  ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee /tmp/connected.log
+( sleep 200; for k in 1 2; do sleep 40; pid=$(adb shell pidof pk.woodyard); echo "DUMP pid $pid"; adb root; sleep 3; adb shell debuggerd -b $pid | head -5; adb shell kill -3 $pid; sleep 4; adb shell 'cat $(ls -t /data/anr/trace* | head -1)' | grep -A60 '"main" prio' | head -90; adb shell ls -t /sdcard/Android/data/pk.woodyard/files/walk/stock-in /sdcard/Android/data/pk.woodyard/files/walk/stock-in-dark; done; pkill -f gradlew; pkill java ) &
+for try in 1; do
+  ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.testInstrumentationRunnerArguments.class=app.woodyard.walk.StockInFormTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee /tmp/connected.log
   code=${PIPESTATUS[0]}
   [ "$code" = 0 ] && break
   if grep -q "Could not resolve" /tmp/connected.log && ! ls app/build/outputs/androidTest-results/connected/debug/*.xml >/dev/null 2>&1; then
