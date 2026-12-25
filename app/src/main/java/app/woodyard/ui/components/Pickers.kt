@@ -3,7 +3,6 @@ package app.woodyard.ui.components
 import app.woodyard.data.Names
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -100,24 +98,21 @@ fun PickButton(
     }
 }
 
-/** One big row in a sheet. Chosen = green tint, green border, tick. */
+/** One big row in a sheet, in line with the title and the search box above it. The tick alone says it is chosen. */
 @Composable
 fun SheetRow(choice: Choice<*>, selected: Boolean, multiple: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(rounded(14))
-            .background(if (selected) Wy.Primary50 else Color.Transparent)
-            .border(1.5.dp, if (selected) Wy.Primary else Color.Transparent, rounded(14))
             .press(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChoicePicture(choice)
         Column(Modifier.weight(1f)) {
-            Text(choice.title, style = ts(15, if (selected) 700 else 600))
+            Text(choice.title, style = ts(15, 600))
             if (choice.subtitle != null) Text(choice.subtitle, style = WyType.Muted)
         }
         if (multiple) CheckBox(selected) else RadioDot(selected)

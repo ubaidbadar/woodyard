@@ -30,20 +30,19 @@ class WyIconPath(val data: String) {
 
 /** Draws a line icon exactly like the design's `<svg stroke-linecap="round" stroke-linejoin="round">`. */
 @Composable
-fun WyIcon(
-    icon: WyIconPath,
-    size: Dp = 22.dp,
-    color: Color = Wy.Label,
-    stroke: Float = 2f,
-    modifier: Modifier = Modifier,
-) {
+fun WyIcon(icon: WyIconPath, size: Dp = 22.dp, color: Color = Wy.Label, stroke: Float = 2f, modifier: Modifier = Modifier) =
+    WyIcon(icon, size, stroke, modifier) { color }
+
+/** The same icon in a colour that is moving: [color] is asked only while drawing, so nothing is built again for it. */
+@Composable
+fun WyIcon(icon: WyIconPath, size: Dp, stroke: Float = 2f, modifier: Modifier = Modifier, color: () -> Color) {
     // In Urdu (right to left) back and "open" arrows point the other way, like the rest of the screen.
     val flip = icon in mirrored && LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / 24f
         scale(if (flip) -1f else 1f, 1f, pivot = center) {
             scale(k, pivot = Offset.Zero) {
-                drawPath(icon.path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                drawPath(icon.path, color(), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }

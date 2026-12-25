@@ -1,0 +1,79 @@
+package app.woodyard.walk
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.woodyard.app.AppLanguage
+import app.woodyard.app.Language
+import app.woodyard.app.Services
+import app.woodyard.app.WoodYardApp
+import app.woodyard.data.sample.SampleRepository
+import app.woodyard.navigation.Route
+import app.woodyard.navigation.Router
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Send truck on one page, and changing it afterwards. */
+@RunWith(AndroidJUnit4::class)
+class SendTruckTest {
+    @get:Rule val t = createComposeRule()
+    private val repo = SampleRepository()
+    private val router = Router(Route.Home)
+
+    @Before fun open() {
+        AppLanguage.current = Language.English
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val i = InstrumentationRegistry.getInstrumentation()
+            i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        runBlocking { repo.login("0300 1234567", "secret123", true); repo.openBusiness(repo.businesses().first().first().id) }
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+    }
+
+    private fun balance(id: String) = runBlocking { repo.person(id).first() }!!.balance
+    private fun stock() = runBlocking { repo.warehouses().first() }.first { it.id == "lahore" }.stockKg
+
+    @Test fun sentOnOnePageThenChanged() {
+        val stock = stock()
+        val trucks = runBlocking { repo.trucks().first() }.size
+        t.runOnIdle { router.push(Route.SendTruck()) }
+        with(Ui(t, "send-truck")) {
+            // The usual buyers are there, at the rate of their last truck.
+            see("Who buys it"); see("Al-Madina Bricks"); see("Rs 520 per munn"); see("Type a weight to send"); shot("open")
+            fits("Truck number", "Who buys it", "Type a weight to send")
+            type("Al-Madina Bricks, Kg", "4000"); see("Rs 52,000")
+
+            // Nothing is sent without the truck's number; a truck used lately is one tap.
+            tap("Send truck"); see("Type the truck number"); shot("no-number")
+            tap("LES-4521")
+
+            type("Sharif Board Factory, Kg", "2000"); see("Rs 78,000")
+            tap("Rs 520 per munn"); see("Rate per munn"); typeAmount("550", last = true); shot("rate"); tap("Done"); gone("Rate per munn")
+            see("Rs 79,500"); choose("Munn"); see("150 munn"); shot("typed")
+            tap("Rs 79,500"); see("Cost of sawdust"); see("Rs 24,750"); shot("profit"); tapIcon("Close"); gone("Cost of sawdust")
+            tap("More details"); see("Loading labour"); type("Truck rent", "4000"); see("Who pays the rent"); shot("more")
+            tap("Send truck"); see("Open truck"); shot("saved")
+        }
+        assertEquals(303_600L + 52_000, balance("madina"))
+        assertEquals(stock - 6_000, stock(), .01)
+        // Both rates are the buyers' own now, with their history.
+        assertEquals(listOf(null to 550L), runBlocking { repo.rateHistory("sharif").first() }.map { it.from to it.to })
+        assertEquals(520L, runBlocking { repo.person("madina").first() }!!.ratePerMunn)
+
+        with(Ui(t, "edit-truck")) {
+            tap("Open truck"); see("Mark delivered"); shot("detail")
+            tap("Edit"); see("Who buys it"); see("Rs 550 per munn"); shot("open")
+            type("Al-Madina Bricks, Kg", "4400"); see("Rs 84,700"); tap("Save"); see("Mark delivered"); shot("changed")
+        }
+        // The same truck with new figures: nothing is counted twice.
+        assertEquals(trucks + 1, runBlocking { repo.trucks().first() }.size)
+        assertEquals(303_600L + 57_200, balance("madina"))
+        assertEquals(stock - 6_400, stock(), .01)
+        assertEquals(4_000L, runBlocking { repo.trucks().first() }.first().rent)
+    }
+}

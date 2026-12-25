@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.homeSummary
 import kotlin.math.abs
 import app.woodyard.data.BusinessDetails
 import kotlinx.coroutines.flow.catch
@@ -67,7 +68,6 @@ import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.WaitReason
 import app.woodyard.data.model.WaitingEntry
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentSnapshot
@@ -304,13 +304,8 @@ class FirestoreBusinessRepository(
         }
 
     override fun home(): Flow<HomeSummary> = combine(businessDoc, people(), warehouses()) { doc, people, warehouses ->
-        HomeSummary(
-            cashInHand = doc.getLong("cash") ?: 0,
-            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
-            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
+        homeSummary(
+            doc.getLong("cash") ?: 0, people, warehouses,
             // Businesses made before this field was always written count as set up once they have entries.
             setupDone = doc.getBoolean("onboardingSkipped") ?: ((doc.getLong("entryCount") ?: 0) > 0),
         )
@@ -599,12 +594,15 @@ class FirestoreBusinessRepository(
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
         return post(posting, batch, refs) { entry ->
-            Postings.newRates(resolved, known).forEach { (id, rate) ->
-                val ref = personDoc(id)
-                update(ref, "rate", ratePerMunnText(rate.toString()))
-                keepRate(ref, known[id]?.ratePerMunn, rate, draft.date, entry.id)
-            }
+            keepRates(Postings.newRates(resolved, known), known, draft.date, entry.id)
         }
+    }
+
+    /** The rates changed on this entry become the usual ones, each with its line in the history. */
+    private fun WriteBatch.keepRates(rates: Map<String, Long>, known: Map<String, Person>, day: LocalDate, entryId: String) = rates.forEach { (id, rate) ->
+        val ref = personDoc(id)
+        update(ref, "rate", ratePerMunnText(rate.toString()))
+        keepRate(ref, known[id]?.ratePerMunn, rate, day, entryId)
     }
 
     /** One line in the person's rate history, in the same batch as the change itself. */
@@ -618,10 +616,33 @@ class FirestoreBusinessRepository(
 
     override suspend fun sendTruck(draft: TruckDraft): Truck {
         val wh = warehouse(draft.warehouseId)
+        if (draft.id != null) return changeTruck(draft, draft.id, wh)
         val ref = col("trucks").document()
         val truck = Postings.newTruck(ref.id, draft, wh).copy(time = now())
-        post(Postings.truck(truck, peopleById(), wh).copy(photos = draft.slipPhotos)) {
+        val known = peopleById()
+        post(Postings.truck(truck, known, wh).copy(photos = draft.slipPhotos)) { entry ->
             set(ref, truck.toMap(draft.slipPhotos) + ("createdAt" to FieldValue.serverTimestamp()))
+            keepRates(Postings.newRates(truck, known), known, truck.date, entry.id)
+        }
+        return truck
+    }
+
+    /** Takes back the old entry and posts the new one in one batch, so stock and balances never count both. */
+    private suspend fun changeTruck(draft: TruckDraft, id: String, wh: Warehouse): Truck {
+        val ref = col("trucks").document(id)
+        val old = ref.get().await().toTruck()
+        val entry = col("entries").whereEqualTo("refId", id).get().await().documents
+            .firstOrNull { it.getString("kind") == EntryKind.Truck.name && it.getString("status") != EntryStatus.Cancelled.name }
+            ?: throw UserError("This truck was cancelled.")
+        val truck = Postings.changedTruck(old, draft, wh)
+        val known = peopleById()
+        // What the old entry took out of this warehouse is back before the new one leaves.
+        val posting = Postings.truck(truck, known, if (old.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
+        val batch = Fire.db.batch()
+        takeBack(batch, entry, "Truck changed")
+        post(posting.copy(photos = draft.slipPhotos, payload = posting.payload + ("photos" to truck.photos)), batch) { new ->
+            update(ref, truck.toMap(truck.photos))
+            keepRates(Postings.newRates(truck, known), known, truck.date, new.id)
         }
         return truck
     }
@@ -717,9 +738,15 @@ class FirestoreBusinessRepository(
         val ref = col("entries").document(entryId)
         val doc = ref.get().await()
         if (doc.getString("status") == EntryStatus.Cancelled.name) return
-        val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
         peopleById() // so personDoc knows which ids are workshops
         val batch = Fire.db.batch()
+        takeBack(batch, doc, reason)
+        batch.commit()
+    }
+
+    /** Marks an entry cancelled and puts back everything it changed. */
+    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String) {
+        val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
         apply(
             batch,
             (fx["people"] as? Map<String, Map<String, Any?>>).orEmpty().mapValues { PersonDelta.from(it.value) },
@@ -729,9 +756,8 @@ class FirestoreBusinessRepository(
             doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,
         )
         (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), "cancelled", true) }
-        batch.update(ref, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
+        batch.update(doc.reference, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
         logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason)
-        batch.commit()
     }
 
     private fun logChange(batch: WriteBatch, what: String, kind: ChangeKind, from: String? = null, to: String? = null, reason: String? = null) {

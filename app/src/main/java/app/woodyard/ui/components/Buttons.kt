@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -187,14 +188,15 @@ fun IconButton(
     iconSize: Dp = 22.dp,
     stroke: Float = 2f,
 ) {
-    Box(
+    WyIcon(
+        icon, iconSize, color, stroke,
         modifier
             .size(44.dp)
             .clip(rounded(12))
             .press(onClick = onClick)
-            .semantics { role = Role.Button; this.contentDescription = contentDescription },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(icon, iconSize, color, stroke) }
+            .semantics { role = Role.Button; this.contentDescription = contentDescription }
+            .wrapContentSize(),
+    )
 }
 
 /**
@@ -208,11 +210,11 @@ fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize:
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */
 @Composable
 fun RoundArrow(name: String, forward: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, background: Color = Wy.LineSoft, onClick: () -> Unit) {
-    Box(
+    WyIcon(
+        WyIcons.Back, 22.dp, if (enabled) Wy.Text else Wy.Border, 2.2f,
         modifier.size(44.dp).clip(CircleShape).background(background).press(enabled, onClick)
-            .semantics { role = Role.Button; contentDescription = name },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(WyIcons.Back, 22.dp, if (enabled) Wy.Text else Wy.Border, 2.2f, Modifier.rotate(if (forward) 180f else 0f)) }
+            .semantics { role = Role.Button; contentDescription = name }.wrapContentSize().rotate(if (forward) 180f else 0f),
+    )
 }
 
 /** Text link in dark green, 44 px tall so it is easy to tap. */
@@ -226,26 +228,26 @@ fun LinkText(
     color: Color = Wy.Primary700,
     enabled: Boolean = true,
 ) {
-    Box(
-        modifier.height(44.dp).press(enabled = enabled, onClick = onClick).semantics { role = Role.Button },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = ts(size, weight, if (enabled) color else Wy.Icon))
-    }
+    Text(
+        text, modifier.height(44.dp).press(enabled = enabled, onClick = onClick).semantics { role = Role.Button }.wrapContentSize(),
+        style = ts(size, weight, if (enabled) color else Wy.Icon),
+    )
 }
 
 
 /** `.chip` sized as a 52 px bar button ("Back", "Cancel", "+ Entry" in save bars). */
 @Composable
 fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, padding: Dp = 20.dp) {
-    Box(
+    Text(
+        text,
         modifier
             .height(52.dp)
             .clip(Pill)
             .background(Wy.Card)
             .border(1.dp, Wy.Border, Pill)
             .press(onClick = onClick)
-            .padding(horizontal = padding),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = ts(14, 600, Wy.Label), maxLines = 1) }
+            .padding(horizontal = padding)
+            .wrapContentSize(),
+        style = ts(14, 600, Wy.Label), maxLines = 1,
+    )
 }

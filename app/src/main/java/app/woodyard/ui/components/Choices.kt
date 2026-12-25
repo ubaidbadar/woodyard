@@ -1,11 +1,12 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -73,15 +74,13 @@ fun <T> SegmentedTabs(
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
-    Box(
+    val pill = if (soft) Wy.Raised else Wy.Primary
+    Row(
         modifier
             .then(if (soft) Modifier.background(Wy.Page, Pill) else Modifier.raised(Pill))
-            .padding(4.dp),
-    ) {
-        val pill = if (soft) Wy.Raised else Wy.Primary
-        // One pill behind all the names; it travels to the chosen one.
-        Box(
-            Modifier.matchParentSize().drawBehind {
+            .padding(4.dp)
+            // One pill behind all the names; it travels to the chosen one.
+            .drawBehind {
                 if (index < 0) return@drawBehind
                 val gap = SegmentGap.toPx()
                 val width = (size.width - gap * options.lastIndex) / options.size
@@ -89,15 +88,15 @@ fun <T> SegmentedTabs(
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
                 drawRoundRect(pill, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
             },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(SegmentGap)) {
-            options.forEachIndexed { i, (value, label) ->
-                // How much of this name the pill covers, which is what turns it white.
-                val covered = if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f)
-                Segment(
-                    label, value == selected, covered, Modifier.weight(1f), height, fontSize, labelStyle(value), translate, soft,
-                ) { onSelect(value) }
-            }
+        horizontalArrangement = Arrangement.spacedBy(SegmentGap),
+    ) {
+        options.forEachIndexed { i, (value, label) ->
+            Segment(
+                label, value == selected,
+                // How much of this name the pill covers, which is what turns it white. Asked while drawing only.
+                { if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f) },
+                Modifier.weight(1f), height, fontSize, labelStyle(value), translate, soft,
+            ) { onSelect(value) }
         }
     }
 }
@@ -108,7 +107,7 @@ private val SegmentGap = 4.dp
 private fun Segment(
     label: String,
     on: Boolean,
-    covered: Float,
+    covered: () -> Float,
     modifier: Modifier,
     height: Dp,
     fontSize: Int,
@@ -117,21 +116,20 @@ private fun Segment(
     soft: Boolean,
     onSelect: () -> Unit,
 ) {
-    val textColor = lerp(if (soft) Wy.Muted else Wy.Label, if (soft) Wy.Text else Color.White, covered)
-    Box(
+    val plain = if (soft) Wy.Muted else Wy.Label
+    val chosen = if (soft) Wy.Text else Color.White
+    val base = ts(fontSize, if (on) 700 else 600)
+    MovingText(
+        label, overrideStyle?.let { base.merge(it) } ?: base,
         modifier
             .height(height)
             .clip(Pill)
             .press(enabled = !on) { onSelect() }
             .semantics { role = Role.Tab; this.selected = on }
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        val base = ts(fontSize, if (on) 700 else 600, textColor)
-        val style = overrideStyle?.let { base.merge(it) } ?: base
-        if (translate) Text(label, style = style, maxLines = 1, textAlign = TextAlign.Center)
-        else androidx.compose.material3.Text(label, Modifier.urduLine(style), style = style, maxLines = 1, textAlign = TextAlign.Center)
-    }
+            .padding(horizontal = 6.dp)
+            .wrapContentSize(),
+        translate,
+    ) { lerp(plain, chosen, covered()) }
 }
 
 /** [SegmentedTabs] bound to a form field. */
@@ -231,14 +229,14 @@ fun SwitchRow(
 /** Square tick box, 26 px, radius 8. */
 @Composable
 fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
-    Box(
+    Tick(
+        checked,
         modifier
             .size(26.dp)
             .clip(rounded(8))
             .background(if (checked) Wy.Primary else Wy.Card)
             .border(2.dp, if (checked) Wy.Primary else Wy.Border, rounded(8)),
-        contentAlignment = Alignment.Center,
-    ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }
+    )
 }
 
 /** A tick box with its words; both can be tapped. */
@@ -257,15 +255,20 @@ fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modif
 /** Round tick used on the right of sheet rows. */
 @Composable
 fun RadioDot(checked: Boolean, modifier: Modifier = Modifier) {
-    Box(
+    Tick(
+        checked,
         modifier
             .size(26.dp)
             .clip(CircleShape)
             .background(if (checked) Wy.Primary else Color.Transparent)
             .then(if (checked) Modifier else Modifier.border(2.dp, Wy.Border, CircleShape)),
-        contentAlignment = Alignment.Center,
-    ) { if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f) }
+    )
 }
+
+/** The white tick in the middle of its [box], or the empty box. */
+@Composable
+private fun Tick(checked: Boolean, box: Modifier) =
+    if (checked) WyIcon(WyIcons.Check, 16.dp, Color.White, 3f, box.wrapContentSize()) else Spacer(box)
 
 /** Chips that go on to the next line when one is full, like `flex-wrap`. */
 @OptIn(ExperimentalLayoutApi::class)

@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
@@ -51,12 +52,36 @@ fun Text(
     minLines: Int = 1,
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
     style: TextStyle = LocalTextStyle.current,
-) = Text(
-    text = AnnotatedString(tr(text)), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-    fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
-    textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-    minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style,
-)
+) {
+    val shown = tr(text)
+    val fitted = style.forText(shown)
+    // One font and nothing to report: Android's lighter kind of text. Urdu needs the rich one, for its Latin words.
+    if (fitted.fontFamily != NastaliqUrdu && onTextLayout == null) androidx.compose.material3.Text(
+        text = shown, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
+        minLines = minLines, style = fitted,
+    ) else Text(
+        text = AnnotatedString(shown), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
+        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration,
+        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
+        minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style,
+    )
+}
+
+/**
+ * One line of text in a colour that is moving (the name on a sliding tab): [color] is asked only while drawing.
+ * [translate] is false for a label that is already in its own language and font.
+ */
+@Composable
+internal fun MovingText(text: String, style: TextStyle, modifier: Modifier = Modifier, translate: Boolean = true, color: () -> Color) {
+    val shown = if (translate) tr(text) else text
+    val fitted = if (translate) style.forText(shown) else style
+    val parts = remember(shown, fitted.fontFamily) {
+        AnnotatedString(shown).let { if (translate && fitted.fontFamily == NastaliqUrdu) withLatinWords(it) else it }
+    }
+    BasicText(parts, modifier.urduLine(fitted), fitted, maxLines = 1, color = { color() })
+}
 
 /** Rich text (coloured parts) is shown as built; translate its parts with `tr` when building it. */
 @Composable

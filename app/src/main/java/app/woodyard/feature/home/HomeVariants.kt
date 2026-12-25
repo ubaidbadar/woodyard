@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.CardRows
 import app.woodyard.data.Query
 import app.woodyard.app.LocalAccess

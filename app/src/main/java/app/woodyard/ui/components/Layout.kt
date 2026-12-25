@@ -1,5 +1,11 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.key
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,6 +177,14 @@ fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     )
 }
 
+/** Keeps the height of [room]: this scrolling part without the [end] that stays free under its last thing. */
+internal fun Modifier.pageRoom(room: PageRoom, end: Dp) = layout { measurable, constraints ->
+    // Written before the page is measured, so an empty message on it reads the right height at once.
+    room.height = constraints.maxHeight - end.roundToPx()
+    val part = measurable.measure(constraints)
+    layout(part.width, part.height) { part.place(0, 0) }
+}
+
 /** Room to leave after the last thing on a page, so it can scroll clear of what floats over the page. */
 internal val LocalPageEnd = compositionLocalOf { 0.dp }
 
@@ -191,17 +205,21 @@ fun Screen(
     step: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val room = remember { PageRoom() }
     Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding().imePadding()) {
         top()
         CompositionLocalProvider(
+            LocalPageRoom provides room,
             LocalBringIntoViewSpec provides if (bottom != null) aboveBar() else LocalBringIntoViewSpec.current,
             LocalPageEnd provides LocalBottomBarSpace.current + if (bottom != null) WySize.BarOverlap else 0.dp,
         ) { Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .pageRoom(room, contentPadding.calculateBottomPadding() + if (scroll) LocalPageEnd.current else 0.dp)
                 .then(if (step == null) Modifier else stepMotion(step))
                 .then(if (scroll) key(step) { Modifier.verticalScroll(rememberScrollState()) } else Modifier)
+                .onPlaced { room.start = it }
                 .padding(contentPadding)
                 // A list that scrolls itself (scroll = false) leaves this space at its own end: see LazyPage.
                 .padding(bottom = if (scroll) LocalPageEnd.current else 0.dp),
@@ -244,20 +262,29 @@ fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifi
 /** One bar per step, green up to this one. */
 @Composable
 fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(total) { i ->
-            Box(Modifier.weight(1f).height(barHeight).clip(rounded(3)).background(if (i < step) Wy.Primary else Wy.Border))
-        }
-    }
+    val done = Wy.Primary
+    val ahead = Wy.Border
+    Spacer(
+        Modifier.fillMaxWidth().height(barHeight).drawBehind {
+            val gap = 6.dp.toPx()
+            val bar = (size.width - gap * (total - 1)) / total
+            repeat(total) { i ->
+                val start = i * (bar + gap)
+                val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar - start else start
+                drawRoundRect(if (i < step) done else ahead, Offset(x, 0f), Size(bar, size.height), CornerRadius(3.dp.toPx()))
+            }
+        },
+    )
 }
 
 /** One line of a calculation: "Loading labour  Rs 1,200", with how it was worked out in grey under the name. */
 @Composable
 fun SumLine(label: String, value: String, under: String? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+        if (under == null) Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
+        else Column(Modifier.weight(1f)) {
             Text(label, style = WyType.BodyRegular)
-            if (under != null) Text(under, style = WyType.Muted)
+            Text(under, style = WyType.Muted)
         }
         Text(value, style = WyType.BodyStrong)
     }

@@ -1,6 +1,6 @@
 package app.woodyard.navigation
 
-import app.woodyard.data.TruckDraft
+import app.woodyard.data.model.Truck
 import app.woodyard.data.model.PersonType
 /** A route drawn as a bottom sheet over the screen below it (New entry, Cancel entry). */
 interface SheetRoute
@@ -40,7 +40,7 @@ sealed interface Route {
         val entryId: String? = null,
         val again: Pair<String, Route>? = null,
     ) : Route
-    data class SendTruck(val draft: TruckDraft? = null, val step: Int = 1) : Route
+    data class SendTruck(val truck: Truck? = null, val buyerId: String? = null) : Route
     data class TruckDetail(val truckId: String) : Route
 
     // Warehouses

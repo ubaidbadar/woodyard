@@ -1,11 +1,11 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.GlassPill
 import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.greyBox
 import app.woodyard.ui.components.Figure
-import app.woodyard.data.TruckDraft
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
@@ -50,7 +50,6 @@ import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChipButton
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
@@ -75,19 +74,21 @@ fun TruckDetailScreen(truckId: String) {
     val router = LocalRouter.current
     val truck = useLive(truckId) { repo.truck(truckId) }
     val number = truck.data?.number.orEmpty()
+    // Changing a truck takes back its old entry, which not everyone may do.
+    val canEdit = can(Permission.SendTrucks) && can(Permission.EditOld)
 
     Form(onSubmit = { repo.markDelivered(truckId); router.back() }) {
         Screen(
             top = {
                 TopBar("Truck $number") {
-                    if (can(Permission.SendTrucks)) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } }, iconSize = 20.dp)
+                    if (canEdit) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it)) } }, iconSize = 20.dp)
                 }
             },
             contentPadding = PaddingValues(16.dp),
             spacing = 16.dp,
             bottom = {
                 if (truck.data?.step != TruckStep.Delivered) SaveBar {
-                    if (can(Permission.SendTrucks)) ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it.asDraft())) } })
+                    if (canEdit) ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it)) } })
                     Spacer(Modifier.weight(1f))
                     PrimaryButton("Mark delivered", submit, loading = loading)
                 }
@@ -111,10 +112,6 @@ fun TruckDetailScreen(truckId: String) {
     }
 }
 
-private fun Truck.asDraft() = TruckDraft(
-    warehouseId, number, driver, ownerId, kg, drops, loadingLabour, rent, rentBy, otherCosts, emptyList(), date,
-)
-
 /** Green banner: where it goes, weight, driver and owner, date, and the 3 status steps. */
 @Composable
 private fun TruckBanner(t: Truck, people: List<Person>) {
@@ -129,12 +126,7 @@ private fun TruckBanner(t: Truck, people: List<Person>) {
                 Text(Fmt.munn(t.kg), style = ts(30, 800, Color.White, letterSpacing = (-0.02).em))
                 Text(listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "), style = WyType.BannerLabel)
             }
-            Text(
-                Fmt.dayMonth(t.date),
-                Modifier.clip(Pill).background(Color.White.copy(alpha = .2f)).border(1.dp, Color.White.copy(alpha = .35f), Pill)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                style = ts(13, 600, Color.White),
-            )
+            GlassPill(Fmt.dayMonth(t.date))
         }
         Row {
             TruckStep.entries.forEach { s -> StepDot(s, t.step, Modifier.weight(1f)) }

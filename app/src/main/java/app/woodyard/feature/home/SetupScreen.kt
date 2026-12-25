@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.StepHeader
@@ -50,7 +51,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.Text
@@ -165,7 +165,11 @@ private suspend fun BusinessRepository.add(step: SetupStep, data: FormValues) {
 @Composable
 private fun FormScope.QuickAdd(step: SetupStep, nameModifier: Modifier, onAdd: () -> Unit) {
     Card(padding = PaddingValues(WySize.Gutter), spacing = WySize.SectionGap) {
-        SectionHeader(step.one)
+        // The keyboard's last Next adds too, and the button at the bottom saves what is still typed here.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionHeader(step.one, Modifier.weight(1f))
+            EndIconButton(WyIcons.Plus, step.add, onAdd)
+        }
         when (step) {
             SetupStep.Labourers -> QuickPersonFields(PersonType.Labourer, nameModifier)
             SetupStep.Workshops -> QuickPersonFields(PersonType.Workshop, nameModifier)
@@ -178,7 +182,6 @@ private fun FormScope.QuickAdd(step: SetupStep, nameModifier: Modifier, onAdd: (
                 InChargeField(register("inCharge"))
             }
         }
-        OutlineButton(step.add, onAdd, Modifier.fillMaxWidth(), icon = WyIcons.Plus, height = 48.dp)
     }
 }
 

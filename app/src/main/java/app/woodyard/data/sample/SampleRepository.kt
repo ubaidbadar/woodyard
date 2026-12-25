@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.homeSummary
 import app.woodyard.data.Landing
 import app.woodyard.data.Postings
 import app.woodyard.data.Posting
@@ -63,7 +64,6 @@ import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.blendAverage
-import app.woodyard.data.model.owedByMe
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -194,6 +194,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         _cities.value = listOf(city)
         _people.value = emptyList(); _entries.value = emptyList(); _trucks.value = emptyList()
         _purchaseWeights.value = emptyMap(); _ledgers.value = emptyMap(); _stockIns.value = emptyList()
+        _reminders.value = emptyList()
         cash = 0; cashMoves.clear()
         settingUp.update { it + b.id }
         _business.value = b
@@ -227,15 +228,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override fun sync(): Flow<SyncStatus> = _sync
 
     override fun home(): Flow<HomeSummary> = combine(_people, _entries, _warehouses, settingUp, business) { people, _, warehouses, unfinished, opened ->
-        HomeSummary(
-            cashInHand = cash,
-            advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
-            toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
-            toGive = people.sumOf { it.owedByMe },
-            hasWarehouse = warehouses.isNotEmpty(),
-            hasWorkshop = people.any { it.type == PersonType.Workshop },
-            setupDone = opened?.id !in unfinished,
-        )
+        homeSummary(cash, people, warehouses, setupDone = opened?.id !in unfinished)
     }
 
     /** Phone and address, which the sample business list does not carry. */
@@ -451,18 +444,27 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun sendTruck(draft: TruckDraft): Truck {
         delay(latency)
         val wh = warehouse(draft.warehouseId)
-        if (draft.kg > wh.stockKg) throw UserError("Only ${Fmt.munn(wh.stockKg)} in ${wh.name}.", "kg")
-        val t = Truck(
-            id(), draft.number.uppercase(), draft.warehouseId, draft.ownerId, draft.driver, draft.kg, draft.drops,
-            draft.loadingLabour, draft.rent, draft.rentBy, draft.otherCosts, wh.avgCostPerMunn, TruckStep.OnRoad,
-            draft.date, now(), draft.slipPhotos,
-        )
-        _trucks.update { listOf(t) + it }
+        val old = draft.id?.let { id -> _trucks.value.first { it.id == id } }
+        val t = if (old == null) Postings.newTruck(id(), draft, wh).copy(time = now()) else Postings.changedTruck(old, draft, wh)
+        val known = _people.value.associateBy { it.id }
+        val posting = Postings.truck(t, known, if (old?.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
+        if (old != null) {
+            old.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold - d.amount, balance = it.balance - d.amount) } }
+            changeStock(old.warehouseId, old.kg)
+            if (old.costs > 0) moveCash(old.date, old.costs)
+            _entries.update { list -> list.map { if (it.refId == old.id) it.copy(status = EntryStatus.Cancelled) else it } }
+        }
+        _trucks.update { list -> if (old == null) listOf(t) + list else list.map { if (it.id == old.id) t else it } }
+        val entryId = id()
+        Postings.newRates(t, known).forEach { (pid, rate) ->
+            keepRate(pid, known[pid]?.ratePerMunn, rate, t.date, entryId)
+            changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
+        }
         draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
         changeStock(draft.warehouseId, -draft.kg)
         if (t.costs > 0) moveCash(t.date, -t.costs)
-        addEntry(Entry(id(), EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${Fmt.count(t.drops.size, "buyer")} · on road",
-            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, EntryStatus.OnRoad, t.slipPhotos, refId = t.id))
+        addEntry(Entry(entryId, EntryKind.Truck, posting.title, posting.detail,
+            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, posting.status, t.slipPhotos, refId = t.id))
         return t
     }
 

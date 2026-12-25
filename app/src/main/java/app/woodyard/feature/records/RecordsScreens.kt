@@ -282,7 +282,7 @@ fun RemindersScreen() {
                         }
                     }
                 }
-                InfoBox(WyIcons.Bell, "You get a phone notification at 9 AM on the day. It works without internet.")
+                if (groups.isNotEmpty()) InfoBox(WyIcons.Bell, "You get a phone notification at 9 AM on the day. It works without internet.")
             }
         }
     }

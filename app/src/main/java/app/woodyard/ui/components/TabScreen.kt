@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.asPaddingValues
@@ -20,20 +22,15 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -201,23 +198,25 @@ private fun NavItem(tab: MainTab, index: Int, active: Boolean, position: State<F
 
 @Composable
 private fun TabIcon(tab: MainTab, index: Int, position: State<Float>) {
-    val coverage = ((0.56f - abs(position.value - index)) * 8f).coerceIn(0f, 1f)
-    WyIcon(tab.icon, 24.dp, lerp(Wy.Nav, Wy.OnBanner, coverage), 2f)
+    val plain = Wy.Nav
+    val covered = Wy.OnBanner
+    WyIcon(tab.icon, 24.dp) { lerp(plain, covered, ((0.56f - abs(position.value - index)) * 8f).coerceIn(0f, 1f)) }
 }
 
 /** Separate circular add action, aligned to the navigation capsule. */
 @Composable
 private fun PlusButton(onClick: () -> Unit) {
-    Box(
+    WyIcon(
+        WyIcons.Plus, 30.dp, Color.White, 2.8f,
         Modifier
             .size(WySize.Navigation)
             .softShadow(CircleShape)
             .clip(CircleShape)
             .background(Wy.Primary)
             .press(onClick = onClick)
-            .semantics { contentDescription = tr("New entry"); role = Role.Button },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(WyIcons.Plus, 30.dp, Color.White, 2.8f) }
+            .semantics { contentDescription = tr("New entry"); role = Role.Button }
+            .wrapContentSize(),
+    )
 }
 
 /** The root app owns the one persistent bar; forms and onboarding never render one. */
@@ -250,16 +249,6 @@ fun TabScreen(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.fillMaxSize().background(Wy.Page).statusBarsPadding()) {
-        header()
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp + LocalBottomBarSpace.current),
-            verticalArrangement = Arrangement.spacedBy(WySize.SectionGap),
-            content = content,
-        )
-    }
+    // Clear of the bar, if there is one.
+    Screen(modifier, header, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), spacing = WySize.SectionGap, content = content)
 }

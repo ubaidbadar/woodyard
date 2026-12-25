@@ -28,6 +28,7 @@ import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.owedByMe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalDate
@@ -107,6 +108,8 @@ data class TruckDraft(
     val otherCosts: List<Cost>,
     val slipPhotos: List<String>,
     val date: LocalDate,
+    /** The truck being changed; null sends a new one. */
+    val id: String? = null,
 )
 
 data class PaymentDraft(
@@ -143,6 +146,17 @@ data class HomeSummary(
     val hasWorkshop: Boolean = true,
     /** False until a new owner finishes or skips the last setup step. Home opens after that. */
     val setupDone: Boolean = true,
+)
+
+/** The same sums for the real app and the sample. */
+internal fun homeSummary(cash: Long, people: List<Person>, warehouses: List<Warehouse>, setupDone: Boolean) = HomeSummary(
+    cashInHand = cash,
+    advanceGiven = people.sumOf { it.advanceLeft.coerceAtLeast(0) },
+    toTake = people.filter { it.type == PersonType.Buyer }.sumOf { it.balance.coerceAtLeast(0) },
+    toGive = people.sumOf { it.owedByMe },
+    hasWarehouse = warehouses.isNotEmpty(),
+    hasWorkshop = people.any { it.type == PersonType.Workshop },
+    setupDone = setupDone,
 )
 
 /** One warehouse in one month: kept as a small counter document, so the screen reads 1 doc. */
@@ -214,6 +228,7 @@ interface BusinessRepository {
 
     /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
+    /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
     suspend fun savePayment(draft: PaymentDraft): Entry

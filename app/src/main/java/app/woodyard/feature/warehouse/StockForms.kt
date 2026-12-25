@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipField
@@ -57,7 +58,6 @@ import app.woodyard.ui.components.press
 import app.woodyard.data.UserError
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
@@ -249,13 +249,10 @@ private fun WarehouseForm(existing: Warehouse?) {
         Screen(
             top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
             bottom = {
-                Column {
-                    FormErrorNotice(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), summarizeFields = true)
-                    SaveBar {
-                        Text(if (existing == null) "Add as many as you need" else "You can edit later",
-                            Modifier.weight(1f), style = WyType.Muted)
-                        PrimaryButton("Save", submit, loading = loading)
-                    }
+                FormSaveBar {
+                    Text(if (existing == null) "Add as many as you need" else "You can edit later",
+                        Modifier.weight(1f), style = WyType.Muted)
+                    PrimaryButton("Save", submit, loading = loading)
                 }
             },
         ) {

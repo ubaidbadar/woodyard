@@ -4,6 +4,11 @@ import app.woodyard.data.PaymentDraft
 import app.woodyard.data.Postings
 import app.woodyard.data.StockInDraft
 import app.woodyard.data.UserError
+import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.RentBy
+import app.woodyard.data.model.TruckStep
+import app.woodyard.data.model.TruckDrop
+import app.woodyard.data.TruckDraft
 import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Person
@@ -100,6 +105,29 @@ class PostingsTest {
         // 100 munn at 400 already there, 100 more at 500 -> 450
         val more = draft.copy(pickups = listOf(Pickup("p1", "ali", 100.0 * 40, 500)))
         assertEquals(450L, Postings.stockIn(more, people, empty.copy(stockKg = 4_000.0, avgCostPerMunn = 400), 40.0).average.getValue("lahore"))
+    }
+
+    private val kiln = Person("kiln", "Kiln", PersonType.Buyer, "Kasur", rate = "Rs 500 per munn")
+    private fun truck(vararg drops: TruckDrop) = TruckDraft(
+        warehouseId = "lahore", number = "les-1", driver = "", ownerId = null, kg = drops.sumOf { it.kg }, drops = drops.toList(),
+        loadingLabour = 0, rent = 1_000, rentBy = RentBy.Me, otherCosts = emptyList(), slipPhotos = listOf("new"), date = LocalDate.of(2026, 12, 24),
+    )
+
+    @Test fun twoDropsForOneBuyerCountTogether() {
+        val t = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500), TruckDrop("kiln", 800.0, 550)), lahore)
+        val p = Postings.truck(t, mapOf("kiln" to kiln), lahore)
+        assertEquals(16_000L, p.people.getValue("kiln").balance)
+        assertEquals(16_000.0, p.month.getValue("topBuyers.Kiln"), 0.0)
+        assertEquals(mapOf("kiln" to 550L), Postings.newRates(t, mapOf("kiln" to kiln)))
+    }
+
+    @Test fun aChangedTruckKeepsWhatWasNotTyped() {
+        val old = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500)), lahore.copy(avgCostPerMunn = 300))
+            .copy(step = TruckStep.Delivered, time = "1:40 PM", photos = listOf("old"))
+        val new = Postings.changedTruck(old, truck(TruckDrop("kiln", 800.0, 500)), lahore.copy(avgCostPerMunn = 400))
+        assertEquals(listOf("old", "new"), new.photos)
+        assertEquals(listOf("t", "1:40 PM", 300L, TruckStep.Delivered, 800.0), listOf(new.id, new.time, new.avgCostPerMunn, new.step, new.kg))
+        assertEquals(EntryStatus.Done, Postings.truck(new, mapOf("kiln" to kiln), lahore).status)
     }
 
     @Test fun truckProfitUsesAverageCost() {

@@ -1,0 +1,4 @@
+# The app's own code is prepared when it is installed, so its first opening does not have to.
+# Compose, Firebase and the other libraries bring their own lists.
+Lapp/woodyard/**;
+HSPLapp/woodyard/**;->**(**)**
