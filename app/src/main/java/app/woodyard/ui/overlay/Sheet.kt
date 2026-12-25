@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -55,6 +54,9 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
 private val SheetShape = RoundedCornerShape(topStart = WySize.SheetRadius, topEnd = WySize.SheetRadius)
+
+/** The room at both sides of a sheet. */
+private val SheetSide = 20.dp
 
 /**
  * Bottom sheet from the Dropdowns board: grey scrim, white top-rounded panel, grab handle,
@@ -117,7 +119,7 @@ fun Sheet(
                 .focusGroup()
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .navigationBarsPadding()
-                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
+                .padding(top = 10.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
@@ -133,12 +135,13 @@ fun Sheet(
                         ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
                     },
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The X itself, not the empty edge of its button, lines up with the boxes under it.
+            Row(Modifier.padding(start = SheetSide, end = if (closeButton) SheetSide - 12.dp else SheetSide), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = ts(titleSize, 700))
-                if (closeButton) IconButton(WyIcons.Close, "Close", close, Modifier.offset(x = 12.dp), color = Wy.Label)
+                if (closeButton) IconButton(WyIcons.Close, "Close", close, color = Wy.Label)
             }
             Column(
-                Modifier.weight(1f, fill = false).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).padding(horizontal = SheetSide).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 content = {
                     // Do not submit a screen's form from the keyboard in an overlay.
