@@ -72,7 +72,7 @@ class PaymentFormTest {
         val page = Route.WorkshopDetail("ali")
         t.runOnIdle { router.push(page) }
         with(Ui(t, "back-to-workshop")) {
-            tap("Give advance"); see("Advance after this"); typeAmount("5000"); tap("Save"); see("Add another payment"); tap("Done")
+            tap("Give advance"); see("Type the amount"); typeAmount("5000"); see("Advance after this"); tap("Save"); see("Add another payment"); tap("Done")
             gone("Saved on this phone"); see("Give advance"); shot("after-advance")
             assertEquals(page, t.runOnIdle { router.current })
 
@@ -82,7 +82,7 @@ class PaymentFormTest {
         }
         // Opened from Home, Done is still Home.
         t.runOnIdle { router.back(); router.push(Route.GiveAdvance("ali")) }
-        with(Ui(t, "back-to-home")) { typeAmount("1000"); tap("Save"); see("Add another payment"); tap("Done"); gone("Saved on this phone") }
+        with(Ui(t, "back-to-home")) { see("Type the amount"); typeAmount("1000"); tap("Save"); see("Add another payment"); tap("Done"); gone("Saved on this phone") }
         assertEquals(Route.Home, t.runOnIdle { router.current })
     }
 }
