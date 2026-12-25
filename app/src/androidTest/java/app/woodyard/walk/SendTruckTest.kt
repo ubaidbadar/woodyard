@@ -40,7 +40,8 @@ class SendTruckTest {
     @Test fun severalBuyersAreAddedAtOnce() {
         t.runOnIdle { router.push(Route.SendTruck()) }
         with(Ui(t, "send-truck-buyers")) {
-            see("Who buys it"); tapIcon("Add buyer"); see("Choose buyers")
+            // Ghazi Bricks is on the page already, as a usual buyer.
+            see("Who buys it"); tapIcon("Remove Ghazi Bricks"); gone("Ghazi Bricks, Kg"); tapIcon("Add buyer"); see("Choose buyers")
             tap("Ghazi Bricks"); tap("Noor Bricks"); shot("ticked"); tap("Add 2 buyers"); gone("Choose buyers")
             type("Ghazi Bricks, Kg", "400"); type("Noor Bricks, Kg", "800"); see("1,200 kg"); shot("added")
         }
