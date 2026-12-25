@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.byDate
 import app.woodyard.data.homeSummary
 import kotlin.math.abs
 import app.woodyard.data.BusinessDetails
@@ -270,19 +271,12 @@ class FirestoreBusinessRepository(
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()
         }
         combine(person(personId), lines) { p, s ->
-            // Running balance, newest first: start from the person's totals and step back.
-            val now = mutableMapOf(
-                Measure.Balance to (p?.balance ?: 0), Measure.AdvanceLeft to (p?.advanceLeft ?: 0), Measure.WagesDue to (p?.wagesDue ?: 0),
-            )
             s.documents.map { d ->
                 val measure = Measure.entries.firstOrNull { it.name == d.getString("measure") } ?: Measure.Balance
-                val change = d.getLong("change") ?: 0
-                val cancelled = d.getBoolean("cancelled") ?: false
-                val after = now.getValue(measure)
-                if (!cancelled) now[measure] = after - change
-                LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), change, after,
-                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label, d.getLong("paid") ?: 0, d.getString("entryId").orEmpty())
-            }
+                LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), d.getLong("change") ?: 0, 0,
+                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, d.getBoolean("cancelled") ?: false,
+                    measure.label, d.getLong("paid") ?: 0, d.getString("entryId").orEmpty())
+            }.byDate(p)
         }
     }
 

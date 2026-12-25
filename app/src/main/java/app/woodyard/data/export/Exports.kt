@@ -1,5 +1,7 @@
 package app.woodyard.data.export
 
+import app.woodyard.data.byDate
+import app.woodyard.data.isOpening
 import kotlin.math.abs
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.StockShareOptions
@@ -250,7 +252,7 @@ object Exports {
     /** What may be left out of a ledger PDF that goes to someone else. Amounts and dates are always there. */
     data class LedgerOptions(val details: Boolean = true, val balance: Boolean = true)
 
-    /** One person's ledger, oldest first. [range] is the days it covers; without it the first and last line decide. */
+    /** One person's ledger, oldest first; [lines] come newest first, with their balances. [range] is the days it covers; without it the first and last line decide. */
     fun ledger(
         business: String, whose: Person, lines: List<LedgerLine>,
         range: Pair<LocalDate, LocalDate>? = null, options: LedgerOptions = LedgerOptions(), language: PdfLanguage = PdfLanguage.English,
@@ -258,11 +260,11 @@ object Exports {
     ): Report {
         val w = PdfWords(language)
         val person = whose.inLanguage(w.urdu)
-        val sorted = lines.sortedBy { it.date }
+        val sorted = lines.asReversed().sortedWith(compareBy({ !it.isOpening }, { it.date }))
         val live = sorted.filter { !it.cancelled }
         val added = live.filter { it.change > 0 }.sumOf { it.change }
         val reduced = live.filter { it.change < 0 }.sumOf { -it.change }
-        val opening = sorted.firstOrNull()?.let { it.balanceAfter - it.change } ?: person.balance
+        val opening = sorted.firstOrNull()?.let { it.balanceAfter - if (it.cancelled) 0 else it.change } ?: person.balance
         val closing = sorted.lastOrNull()?.balanceAfter ?: person.balance
         val span = range ?: sorted.takeIf { it.isNotEmpty() }?.let { it.first().date to it.last().date }
         val closingLabel = sorted.lastOrNull()?.balanceLabel?.takeIf { it != "Bal" } ?: "Closing balance"
@@ -308,9 +310,9 @@ object Exports {
         )
     }
 
-    /** One payment, advance or stock in for the person it is about: the balance before it, the line itself, the balance after. */
+    /** One payment, advance or stock in for the person it is about: the balance before it, the line itself, and what is true now, also when it was for an earlier day. */
     fun receipt(business: String, whose: Person, lines: List<LedgerLine>, language: PdfLanguage = PdfLanguage.English): Report =
-        ledger(business, whose, lines, options = LedgerOptions(details = true, balance = false), language = language, kind = "RECEIPT")
+        ledger(business, whose, lines.byDate(whose), options = LedgerOptions(details = true, balance = false), language = language, kind = "RECEIPT")
 
     private fun round2(v: Double) = Math.round(v * 100) / 100.0
 }
