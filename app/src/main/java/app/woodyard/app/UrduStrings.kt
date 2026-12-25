@@ -344,7 +344,6 @@ internal val urduStrings: Map<String, String> = mapOf(
     "No stock yet" to "ابھی کوئی مال نہیں",
     "Every stock in you save shows here." to "آپ کی ہر مال آمد یہاں نظر آئے گی۔",
     "Try another name." to "دوسرا نام لکھ کر دیکھیں۔",
-    "Collected this month" to "اس مہینے جمع کیا",
     "Collected from" to "کہاں سے اٹھایا",
     "Weight is shared equally" to "وزن برابر تقسیم ہے",
     "What it cost" to "کل خرچ",

@@ -1,21 +1,20 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.data.costPerMunn
+import app.woodyard.ui.components.SkeletonStats
+import app.woodyard.ui.components.CompactStats
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
 import androidx.compose.foundation.layout.Column
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.lineAbove
-import app.woodyard.ui.components.Figure
-import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
 import app.woodyard.ui.components.SearchTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -39,7 +38,6 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 import java.time.YearMonth
@@ -72,10 +70,10 @@ private fun StockRecords(search: PageSearch) {
     val shown = remember(all, byId, name) { all.about(name, byId) }
     RecordList(
         shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
-        header = { if (name.isEmpty() && all.isNotEmpty()) MonthCard(all) },
+        header = { if (name.isEmpty() && all.isNotEmpty()) MonthCards(all) },
         empty = {
             QueryView(stock, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(figures = 3); SkeletonList(4) }
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonStats(2, lines = 3); SkeletonStats(3, columns = 3); SkeletonList(4) }
             }) {
                 if (name.isEmpty()) EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
                 else EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
@@ -89,17 +87,18 @@ private fun List<StockInRecord>.about(name: String, people: Map<String, Person>)
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
+/** This month: what came, what it cost, and what that cost is made of. */
 @Composable
-private fun MonthCard(all: List<StockInRecord>) {
+private fun MonthCards(all: List<StockInRecord>) {
     val month = remember(all) { all.filter { YearMonth.from(it.date) == YearMonth.from(LocalDate.now()) } }
-    @Composable fun rupees(of: (StockInRecord) -> Long) = money(Permission.SeeMoneyTotals, Fmt.rs(month.sumOf(of)))
-    SummaryCard("Collected this month", Fmt.munn(month.sumOf { it.kg }), end = { EndFigure(rupees { it.total }, tr("Total cost"), Wy.Text, ts(18, 800)) }) {
-        Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Sawdust", rupees { it.sawdust }, Modifier.weight(1f))
-            Figure("Wages", rupees { it.wagesTotal }, Modifier.weight(1f))
-            Figure("Expenses", rupees { it.otherCosts }, Modifier.weight(1f))
-        }
+    val kg = month.sumOf { it.kg }
+    val total = month.sumOf { it.total }
+    @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
+    EqualCards { half ->
+        StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "This month", unit = "munn")
+        StatCard("Total cost", rupees(total), half, note = "${rupees(costPerMunn(total, kg))} ${tr("per munn")}")
     }
+    CompactStats(listOf("Sawdust" to rupees(month.sumOf { it.sawdust }), "Wages" to rupees(month.sumOf { it.wagesTotal }), "Expenses" to rupees(month.sumOf { it.otherCosts })))
 }
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */

@@ -91,7 +91,7 @@ class WorkshopNavigationTest {
         } finally {
             t.mainClock.autoAdvance = true
         }
-        ui.see("Collected this month")
+        ui.see("Total cost")
         t.onNodeWithContentDescription("Stock").assertIsSelected()
         t.onNodeWithContentDescription("Back").assertDoesNotExist()
         t.onNodeWithContentDescription("More").performClick()
@@ -256,7 +256,7 @@ class WorkshopNavigationTest {
         ui.see("Day book")
         ui.tap("Reports"); ui.see("Stock report"); t.onNodeWithContentDescription("More").assertIsSelected()
         t.onNodeWithContentDescription("Stock").performClick()
-        ui.see("Collected this month")
+        ui.see("Total cost")
         t.onNodeWithContentDescription("Stock").assertIsSelected()
         t.onNodeWithContentDescription("New entry").performClick()
         ui.see("Add new")
