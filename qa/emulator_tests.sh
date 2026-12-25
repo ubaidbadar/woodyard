@@ -4,6 +4,9 @@
 # a download problem, not a test result, so only that case is tried again. A failing test is never retried.
 set -uo pipefail
 out=app/build/walk-shots
+# Names each test in the job log as it runs, so a run that hangs says where.
+adb logcat -c || true
+adb logcat -v time -s TestRunner:I AndroidRuntime:E ActivityManager:E | grep --line-buffered -E "started:|failed:|FATAL|ANR|Reason" &
 for try in 1 2 3; do
   ./gradlew :app:connectedDebugAndroidTest --no-daemon -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tee /tmp/connected.log
   code=${PIPESTATUS[0]}
@@ -13,6 +16,7 @@ for try in 1 2 3; do
   fi
   break
 done
+kill %1 2>/dev/null || true
 adb pull /sdcard/Android/data/pk.woodyard/files/walk "$out" || true
 if [ "$code" != 0 ]; then
   # Print the test's own message (what was or wasn't on screen) into the job log.
