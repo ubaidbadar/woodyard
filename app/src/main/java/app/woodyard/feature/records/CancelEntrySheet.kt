@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SheetEnd
 import app.woodyard.ui.components.ChipField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ fun CancelEntrySheet(entryId: String) {
                 ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
                 TextInput(register("note"), "Note (optional)")
                 error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(SheetEnd, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Keep entry", router::back, Modifier.weight(1f))
                     DangerButton(if (loading) "Cancelling…" else "Cancel entry", submit, Modifier.weight(1f), filled = true)
                 }

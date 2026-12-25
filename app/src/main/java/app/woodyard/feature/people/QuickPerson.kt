@@ -1,9 +1,9 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -23,10 +23,8 @@ import app.woodyard.feature.common.nameValues
 import app.woodyard.feature.common.names
 import app.woodyard.feature.common.setNames
 import app.woodyard.platform.useContactPicker
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
@@ -94,7 +92,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             QuickPersonFields(type)
             FormErrorNotice()
-            PrimaryButton(addLabel(type), submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+            SheetButton(addLabel(type), submit, loading = loading)
         }
     }
 }

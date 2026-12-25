@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.StatCard
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -49,7 +49,6 @@ import app.woodyard.feature.common.RangeSheet
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
@@ -61,7 +60,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PickButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SheetRow
@@ -174,7 +172,7 @@ private fun LabourerPicker(labourers: List<Person>, chosen: List<String>, onChan
                     onChange(if (p.id in chosen) chosen - p.id else chosen + p.id)
                 }
             }
-            PrimaryButton("Done", tools.hide, Modifier.fillMaxWidth(), ButtonSize.Block)
+            SheetButton("Done", tools.hide)
         }
     }
 }

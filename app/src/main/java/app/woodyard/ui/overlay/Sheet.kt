@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.IconButton
+import app.woodyard.ui.components.LocalOnCard
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -115,7 +117,7 @@ fun Sheet(
                 .focusGroup()
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .navigationBarsPadding()
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 18.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
@@ -131,16 +133,16 @@ fun Sheet(
                         ) { _, dy -> drag = (drag + dy).coerceAtLeast(0f) }
                     },
             )
-            Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = ts(titleSize, 700))
-                if (closeButton) IconButton(WyIcons.Close, "Close", close, color = Wy.Label)
+                if (closeButton) IconButton(WyIcons.Close, "Close", close, Modifier.offset(x = 12.dp), color = Wy.Label)
             }
             Column(
                 Modifier.weight(1f, fill = false).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 content = {
                     // Do not submit a screen's form from the keyboard in an overlay.
-                    CompositionLocalProvider(LocalImeDone provides null) { content() }
+                    CompositionLocalProvider(LocalImeDone provides null, LocalOnCard provides (background == Wy.Card)) { content() }
                 },
             )
             Spacer(Modifier)

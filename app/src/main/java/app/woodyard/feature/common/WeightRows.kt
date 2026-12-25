@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,6 @@ import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ChoiceSheet
@@ -40,7 +40,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyBox
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PickText
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.TabsCard
@@ -339,7 +338,7 @@ private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("label"), "What for", placeholder = "Toll, repair")
                 MoneyInput(register("amount"), "Amount")
-                PrimaryButton("Add", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
+                SheetButton("Add", submit)
             }
         }
     }

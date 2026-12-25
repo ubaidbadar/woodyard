@@ -50,16 +50,16 @@ object Wy {
     val Primary100 get() = c(Brand.GreenBand, 0xFF2A4020)
     val Primary50 get() = c(Brand.GreenSoft, 0xFF1F2A1B)
 
-    val Page get() = c(0xFFF3F4F6, 0xFF0E120F)
-    val Card get() = c(0xFFFFFFFF, 0xFF181E19)
+    val Page get() = c(0xFFF3F4F6, 0xFF0D110E)
+    val Card get() = c(0xFFFFFFFF, 0xFF1A211B)
     /** What lies over cards or the page: the bottom bars and the track of tabs. See `Modifier.raised`. */
-    val Raised get() = c(0xFFFFFFFF, 0xFF232B24)
-    val Line get() = c(0xFFEAECF0, 0xFF313A32)
-    val LineSoft get() = c(0xFFF2F4F7, 0xFF29312A)
-    val Border get() = c(0xFFD0D5DD, 0xFF4A564B)
-    val BarBorder get() = c(Brand.Rule, 0xFF313A32)
+    val Raised get() = c(0xFFFFFFFF, 0xFF2A332B)
+    val Line get() = c(0xFFEAECF0, 0xFF353F36)
+    val LineSoft get() = c(0xFFF2F4F7, 0xFF303A31)
+    val Border get() = c(0xFFD0D5DD, 0xFF5A6859)
+    val BarBorder get() = c(Brand.Rule, 0xFF353F36)
     /** The thin edge of every card on a dark page, where a shadow does not show. */
-    val Edge = Color(0xFF29312A)
+    val Edge = Color(0xFF2C352D)
 
     val Text get() = c(Brand.Ink, 0xFFEFF3ED)
     val Label get() = c(0xFF344054, 0xFFCED6CD)
@@ -68,11 +68,11 @@ object Wy {
     /** Grey icons. */
     val Icon get() = c(0xFF667085, 0xFF96A195)
     /** Placeholder / very soft text. */
-    val Faint get() = c(0xFF98A2B3, 0xFF879286)
+    val Faint get() = c(0xFF98A2B3, 0xFF8B968A)
 
     val MoneyIn get() = c(0xFF15803D, 0xFF4ADE80)
     val MoneyOut get() = c(Brand.Red, 0xFFF97066)
-    val OnDanger get() = c(0xFFFFFFFF, 0xFF0E120F)
+    val OnDanger get() = c(0xFFFFFFFF, 0xFF0D110E)
     val Warning get() = c(0xFF92400E, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
     val ToGive get() = c(0xFFA8261B, 0xFFF97066)

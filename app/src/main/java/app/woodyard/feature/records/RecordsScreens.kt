@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.size
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoTile
@@ -57,7 +58,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoViewer
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
@@ -68,7 +68,6 @@ import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SearchBar
@@ -317,7 +316,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
                 PhotosField("Photo (optional)", "Add photo")
-                PrimaryButton("Add reminder", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block, loading = loading)
+                SheetButton("Add reminder", submit, loading = loading)
             }
         }
     }

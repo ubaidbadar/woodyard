@@ -2,6 +2,6 @@
 <resources>
     <!-- Dark window behind the app while it starts, when the phone is in dark mode. -->
     <style name="Theme.WoodYard" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF0E120F</item>
+        <item name="android:windowBackground">#FF0D110E</item>
     </style>
 </resources>

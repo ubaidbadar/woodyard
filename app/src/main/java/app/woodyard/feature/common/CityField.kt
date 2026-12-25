@@ -1,8 +1,8 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,13 +19,11 @@ import app.woodyard.data.knownCities
 import app.woodyard.data.model.City
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.LocalFieldSize
 import app.woodyard.ui.components.PickButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SheetAddRow
 import app.woodyard.ui.components.SheetRow
 import app.woodyard.ui.components.SheetSearch
@@ -89,7 +87,7 @@ private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, o
                 if (adding) {
                     NameFields("City name", known = true)
                     error?.let { FieldError(it) }
-                    PrimaryButton("Add city", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                    SheetButton("Add city", submit, loading = loading)
                 } else CityRows(cities, chosen, onPick, mayAdd = onAdd != null) { typed -> setNames(completeCity(typed)); adding = true }
             }
         }

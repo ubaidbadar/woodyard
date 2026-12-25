@@ -1,11 +1,11 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -26,13 +26,11 @@ import app.woodyard.feature.common.citySchema
 import app.woodyard.feature.common.nameValues
 import app.woodyard.feature.common.names
 import app.woodyard.feature.common.uses
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SkeletonList
@@ -113,7 +111,7 @@ private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
                 NameFields("City name", known = city == null)
                 if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
                 error?.let { FieldError(it) }
-                PrimaryButton(if (city == null) "Add city" else "Save city", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                SheetButton(if (city == null) "Add city" else "Save city", submit, loading = loading)
             }
         }
     }

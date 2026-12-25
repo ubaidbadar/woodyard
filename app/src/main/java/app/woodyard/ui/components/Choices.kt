@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +56,9 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
+/** True on something white, such as a sheet, where white tabs would not be seen. */
+val LocalOnCard = compositionLocalOf { false }
+
 /**
  * 2-3 option tabs on a white track (Money in | Money out, Paid now | Pay later, language).
  * [labelStyle] lets one option use another font (Urdu).
@@ -72,8 +76,8 @@ fun <T> SegmentedTabs(
     translate: Boolean = true,
     /** White pill on grey, for a choice inside a white page; otherwise a green pill on white. */
     soft: Boolean = false,
-    /** Inside a white card: the same green pill, on a grey track so the tabs stand out from the card. */
-    inCard: Boolean = false,
+    /** Inside a white card or a sheet: the same green pill, on a grey track so the tabs stand out from it. */
+    inCard: Boolean = LocalOnCard.current,
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
@@ -137,7 +141,7 @@ private fun Segment(
 
 /** [SegmentedTabs] bound to a form field. */
 @Composable
-fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier, inCard: Boolean = false) =
+fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier, inCard: Boolean = LocalOnCard.current) =
     SegmentedTabs(options, field.value, field.onChange, modifier, inCard = inCard)
 
 /** A white card with tabs on top and what they are about under them: the workshops and their weights, who paid. */
