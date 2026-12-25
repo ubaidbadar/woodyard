@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchField
 import app.woodyard.ui.components.SearchTopBar
