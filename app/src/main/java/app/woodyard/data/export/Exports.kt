@@ -264,7 +264,6 @@ object Exports {
         val live = sorted.filter { !it.cancelled }
         val added = live.filter { it.change > 0 }.sumOf { it.change }
         val reduced = live.filter { it.change < 0 }.sumOf { -it.change }
-        val opening = sorted.firstOrNull()?.let { it.balanceAfter - if (it.cancelled) 0 else it.change } ?: person.balance
         val closing = sorted.lastOrNull()?.balanceAfter ?: person.balance
         val span = range ?: sorted.takeIf { it.isNotEmpty() }?.let { it.first().date to it.last().date }
         val closingLabel = sorted.lastOrNull()?.balanceLabel?.takeIf { it != "Bal" } ?: "Closing balance"
@@ -274,11 +273,10 @@ object Exports {
             subtitle = listOf(w.t(person.type.label), person.city, person.phone, span?.let { w.period(it.first, it.second) }.orEmpty())
                 .filter { it.isNotBlank() }.joinToString(" \u00b7 "),
             totals = listOf(
-                w.t("Opening balance") to w.rsSigned(opening), w.t("Added") to w.plusRs(added),
-                w.t("Reduced") to w.minusRs(reduced), w.t(closingLabel) to w.rsSigned(closing),
+                w.t("Added") to w.plusRs(added), w.t("Reduced") to w.minusRs(reduced), w.t(closingLabel) to w.rsSigned(closing),
             ),
-            totalTones = listOf(TileTone.Plain, TileTone.Good, TileTone.Bad, if (person.balance < 0) TileTone.Bad else TileTone.Good),
-            heroes = listOf(3),
+            totalTones = listOf(TileTone.Good, TileTone.Bad, if (closing < 0) TileTone.Bad else TileTone.Good),
+            heroes = listOf(2),
             heroNote = if (w.urdu) "${person.name} \u06a9\u06d2 \u067e\u0627\u0633 \u00b7 ${w.count(lines.size, "line", "lines")}"
             else "with ${person.name} \u00b7 ${w.count(lines.size, "line", "lines")}",
             header = buildList {
@@ -310,7 +308,7 @@ object Exports {
         )
     }
 
-    /** One payment, advance or stock in for the person it is about: the balance before it, the line itself, and what is true now, also when it was for an earlier day. */
+    /** One payment, advance or stock in for the person it is about: the line itself and what is true now, also when it was for an earlier day. */
     fun receipt(business: String, whose: Person, lines: List<LedgerLine>, language: PdfLanguage = PdfLanguage.English): Report =
         ledger(business, whose, lines.byDate(whose), options = LedgerOptions(details = true, balance = false), language = language, kind = "RECEIPT")
 

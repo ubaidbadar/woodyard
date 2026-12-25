@@ -26,14 +26,14 @@ class LedgersTest {
 
     @Test fun thePdfEndsWithWhatThePageShows() {
         val pdf = Exports.ledger("Biz", shop, saved.byDate(shop))
-        assertEquals(listOf("Rs 0", "+Rs 381,480", "\u2212Rs 15,180", "Rs 366,300"), pdf.totals.map { it.second })
+        assertEquals(listOf("+Rs 381,480", "\u2212Rs 15,180", "Rs 366,300"), pdf.totals.map { it.second })
         assertEquals(listOf("\u2212Rs 8,580", "Rs 66,420", "Rs 59,820", "Rs 366,300"), pdf.rows.map { it.last() })
         assertEquals("Rs 366,300", pdf.totalsRow.last())
     }
 
     @Test fun aReceiptForAnEarlierDaySaysWhatIsLeftNow() {
         val receipt = Exports.receipt("Biz", shop, saved.filter { it.entryId == "4" })
-        assertEquals("Rs 291,300", receipt.totals.first().second)
+        assertEquals("+Rs 75,000", receipt.totals.first().second)
         assertEquals("Rs 366,300", receipt.totals.last().second)
     }
 
