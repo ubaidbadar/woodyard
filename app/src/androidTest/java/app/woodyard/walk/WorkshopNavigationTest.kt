@@ -57,11 +57,11 @@ class WorkshopNavigationTest {
             }
         }
         val home = t.onNodeWithContentDescription("Home").fetchSemanticsNode().boundsInRoot
-        val reports = t.onNodeWithContentDescription("Reports")
-        val middle = reports.fetchSemanticsNode().boundsInRoot
+        val stock = t.onNodeWithContentDescription("Stock")
+        val middle = stock.fetchSemanticsNode().boundsInRoot
         org.junit.Assert.assertTrue(middle.width >= 48f && home.width <= 2f * middle.width + 2f)
-        reports.performTouchInput { click() }
-        t.runOnIdle { assertEquals(Route.Reports, router.current) }
+        stock.performTouchInput { click() }
+        t.runOnIdle { assertEquals(Route.StockList, router.current) }
     }
 
     @Test fun plusButtonRemainsOneStableNodeDuringTabTransitionAndAccountHasNoFakeDate() {
@@ -78,11 +78,11 @@ class WorkshopNavigationTest {
         val before = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
         t.mainClock.autoAdvance = false
         try {
-            t.onNodeWithContentDescription("Reports").performClick()
+            t.onNodeWithContentDescription("Stock").performClick()
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
-            for (tab in listOf("More", "Home", "Reports")) {
+            for (tab in listOf("More", "Home", "Stock")) {
                 t.onNodeWithContentDescription(tab).performClick()
                 t.mainClock.advanceTimeBy(48)
                 t.onNodeWithContentDescription(tab).assertIsSelected()
@@ -91,8 +91,8 @@ class WorkshopNavigationTest {
         } finally {
             t.mainClock.autoAdvance = true
         }
-        ui.see("Stock report")
-        t.onNodeWithContentDescription("Reports").assertIsSelected()
+        ui.see("Collected this month")
+        t.onNodeWithContentDescription("Stock").assertIsSelected()
         t.onNodeWithContentDescription("Back").assertDoesNotExist()
         t.onNodeWithContentDescription("More").performClick()
         ui.tap("Settings")
@@ -254,9 +254,10 @@ class WorkshopNavigationTest {
         t.onNodeWithContentDescription("More").assertIsSelected()
         t.onNodeWithContentDescription("Back").performClick()
         ui.see("Day book")
-        t.onNodeWithContentDescription("Reports").performClick()
-        ui.see("Stock report")
-        t.onNodeWithContentDescription("Reports").assertIsSelected()
+        ui.tap("Reports"); ui.see("Stock report"); t.onNodeWithContentDescription("More").assertIsSelected()
+        t.onNodeWithContentDescription("Stock").performClick()
+        ui.see("Collected this month")
+        t.onNodeWithContentDescription("Stock").assertIsSelected()
         t.onNodeWithContentDescription("New entry").performClick()
         ui.see("Add new")
     }

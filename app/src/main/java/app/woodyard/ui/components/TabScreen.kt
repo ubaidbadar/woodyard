@@ -45,10 +45,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.woodyard.app.Access
-import app.woodyard.app.LocalAccess
 import app.woodyard.app.tr
-import app.woodyard.data.model.Permission
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.icons.WyIcon
@@ -57,16 +54,11 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 
-/** Main navigation. People, warehouses, workshops and other destinations are grouped under More. */
+/** Main navigation. People, warehouses, workshops, reports and other destinations are grouped under More. */
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
-    Reports("Reports", WyIcons.Chart, Route.Reports),
+    Stock("Stock", WyIcons.Stock, Route.StockList),
     More("More", WyIcons.Menu, Route.More),
-}
-
-/** The tabs this login gets: Reports only for someone who may see the business's money. */
-fun mainTabs(access: Access): List<MainTab> = MainTab.entries.filter {
-    it != MainTab.Reports || access.can(Permission.SeeProfit) || access.can(Permission.SeeMoneyTotals)
 }
 
 private val BarPadding = 8.dp
@@ -102,7 +94,7 @@ fun BottomNav(current: MainTab, modifier: Modifier = Modifier) {
 @Composable
 private fun TabStrip(current: MainTab, modifier: Modifier) {
     val router = LocalRouter.current
-    val tabs = mainTabs(LocalAccess.current)
+    val tabs = MainTab.entries
     val selectedIndex = tabs.indexOf(current).coerceAtLeast(0)
     val position = animateFloatAsState(selectedIndex.toFloat(), tween(WyMotion.Tab), label = "tab position")
     Layout(
@@ -222,8 +214,8 @@ private fun PlusButton(onClick: () -> Unit) {
 /** The root app owns the one persistent bar; forms and onboarding never render one. */
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
-    Route.Reports -> MainTab.Reports
-    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.StockList, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
+    Route.StockList -> MainTab.Stock
+    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.Reports, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
     Route.Settings -> MainTab.More.takeIf { root == Route.More }
     // The day book opens from More or from Home; the bar keeps showing where it came from.
     Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }

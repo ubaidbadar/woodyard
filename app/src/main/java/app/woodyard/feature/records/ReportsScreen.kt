@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.TopBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.style.TextAlign
@@ -42,7 +43,6 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.TabHeader
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -62,9 +62,8 @@ import java.util.Locale
 fun ReportsScreen() {
     val router = LocalRouter.current
     var month by rememberSaveable { mutableStateOf(YearMonth.now()) }
-    // A main tab, so it has the tab header and no back arrow.
     Screen(top = {
-        TabHeader("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
+        TopBar("Reports") { if (can(Permission.Export)) IconButton(WyIcons.FileDown, "Download", { router.push(Route.Backup) }, color = Wy.Text) }
     }) {
         ScrollRow {
             (0..2).map { YearMonth.now().minusMonths(it.toLong()) }.forEach { m ->

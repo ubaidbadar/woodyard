@@ -340,7 +340,6 @@ internal val urduStrings: Map<String, String> = mapOf(
     "This entry was cancelled." to "یہ اندراج منسوخ ہو چکا ہے۔",
     "No advance given out" to "کوئی پیشگی باقی نہیں",
     "Advances to workshops and labourers show here." to "آروں اور مزدوروں کی پیشگی یہاں نظر آئے گی۔",
-    "Stock list" to "مال کی فہرست",
     "Workshop or labourer" to "ورکشاپ یا مزدور",
     "No stock yet" to "ابھی کوئی مال نہیں",
     "Every stock in you save shows here." to "آپ کی ہر مال آمد یہاں نظر آئے گی۔",

@@ -45,12 +45,18 @@ class PageSearch(shown: Boolean = false, text: String = "") {
 @Composable
 fun rememberPageSearch(): PageSearch = rememberSaveable(saver = PageSearch.Saver) { PageSearch() }
 
-/** The [TopBar] of a page with a list: a search icon on the right, as on Home. A tap puts the search field in place of the title; back closes it. */
+/**
+ * The [TopBar] of a page with a list: a search icon on the right, as on Home. A tap puts the search field in place of the title; back
+ * closes it. A main [tab] has no back arrow.
+ */
 @Composable
-fun SearchTopBar(title: String, search: PageSearch, hint: String, actions: @Composable RowScope.() -> Unit = {}) {
-    if (!search.shown) return TopBar(title) {
-        IconButton(WyIcons.Search, "Search", search::show, color = Wy.Text)
-        actions()
+fun SearchTopBar(title: String, search: PageSearch, hint: String, tab: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
+    if (!search.shown) {
+        val icons: @Composable RowScope.() -> Unit = {
+            IconButton(WyIcons.Search, "Search", search::show, color = Wy.Text)
+            actions()
+        }
+        return if (tab) TabHeader(title, actions = icons) else TopBar(title, actions = icons)
     }
     SystemBackHandler(true, search::hide)
     SearchField(search.text, { search.text = it }, hint, search::hide)

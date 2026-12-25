@@ -28,6 +28,8 @@ object WyIcons {
     val Plus = WyIconPath("M12 5v14M5 12h14")
     val Eye = WyIconPath("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
     val Share = WyIconPath("M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M15.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M15.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6")
+    /** A closed box: the stock there is. */
+    val Stock = WyIconPath("M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9M8 5.25l8 4.5")
     val StockIn = WyIconPath("M12 4v12M6 10l6 6 6-6M4 20h16")
     val Truck = WyIconPath("M2 6h12v10H2zM14 10h4l3 3v3h-7M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
     val Cash = WyIconPath("M4 6h16a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2zM9.5 12.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0")

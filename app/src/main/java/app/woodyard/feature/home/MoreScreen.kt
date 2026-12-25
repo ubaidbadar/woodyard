@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.model.Permission
+import app.woodyard.app.can
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,8 +34,8 @@ fun MoreScreen() {
             MenuRow(WyIcons.People, "People", onClick = { router.push(Route.People) }, tone = Tones.Plain)
             MenuRow(WyIcons.Warehouse, "Warehouses", onClick = { router.push(Route.Warehouses) }, tone = Tones.Plain)
             MenuRow(WyIcons.Factory, "Workshops", onClick = { router.push(Route.Workshops) }, tone = Tones.Plain)
-            MenuRow(WyIcons.StockIn, "Stock list", onClick = { router.push(Route.StockList) }, tone = Tones.Plain)
             MenuRow(WyIcons.Slip, "Day book", onClick = { router.push(Route.DayBook) }, tone = Tones.Plain)
+            if (can(Permission.SeeProfit) || can(Permission.SeeMoneyTotals)) MenuRow(WyIcons.Chart, "Reports", onClick = { router.push(Route.Reports) }, tone = Tones.Plain)
             MenuRow(WyIcons.Settings, "Settings", onClick = { router.push(Route.Settings) }, last = true, tone = Tones.Plain)
         }
         LogoutAction(Modifier.fillMaxWidth())

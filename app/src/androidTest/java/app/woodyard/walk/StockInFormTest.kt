@@ -108,7 +108,7 @@ class StockInFormTest {
             tapIcon("Share stock in"); see("Rates and bills"); see("Share PDF"); shot("share"); tap("Other expenses"); see("The total cost shows only when everything is ticked.")
             tapIcon("Close"); gone("Rates and bills")
             tap("Send PDF on WhatsApp"); see("Send PDF to"); see("Rana Furniture"); shot("send"); tapIcon("Close"); gone("Send PDF to")
-            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("Stock list"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
+            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("Collected this month"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }
         with(Ui(t, "stock-list-dark")) { shot("list"); tap("Hamid Furniture"); see("What it cost"); shot("one") }

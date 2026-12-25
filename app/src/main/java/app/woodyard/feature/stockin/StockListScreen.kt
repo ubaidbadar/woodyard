@@ -1,5 +1,8 @@
 package app.woodyard.feature.stockin
 
+import androidx.compose.foundation.layout.Column
+import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.Figure
@@ -48,7 +51,7 @@ fun StockListScreen() {
     val search = rememberPageSearch()
     Screen(
         top = {
-            SearchTopBar("Stock list", search, "Workshop or labourer") {
+            SearchTopBar("Stock", search, "Workshop or labourer", tab = true) {
                 if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text)
             }
         },
@@ -71,7 +74,9 @@ private fun StockRecords(search: PageSearch) {
         shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
         header = { if (name.isEmpty() && all.isNotEmpty()) MonthCard(all) },
         empty = {
-            QueryView(stock) {
+            QueryView(stock, loading = {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(figures = 3); SkeletonList(4) }
+            }) {
                 if (name.isEmpty()) EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
                 else EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
             }

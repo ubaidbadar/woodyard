@@ -1,12 +1,9 @@
 package app.woodyard
 
-import app.woodyard.app.Access
 import app.woodyard.data.WorkshopPurchase
-import app.woodyard.data.model.Role
 import app.woodyard.data.summarizeWorkshopPurchases
 import app.woodyard.ui.components.MainTab
 import app.woodyard.ui.components.mainTabForRoute
-import app.woodyard.ui.components.mainTabs
 import app.woodyard.navigation.Route
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -31,7 +28,8 @@ class WorkshopPurchasesTest {
     @Test fun navigationBelongsToTheAppFrameAndIsHiddenDuringSetupAndForms() {
         assertEquals(null, mainTabForRoute(Route.Home, Route.Home, false))
         assertEquals(MainTab.Home, mainTabForRoute(Route.Home, Route.Home, true))
-        assertEquals(MainTab.Reports, mainTabForRoute(Route.Reports, Route.Reports, true))
+        assertEquals(MainTab.Stock, mainTabForRoute(Route.StockList, Route.StockList, true))
+        assertEquals(MainTab.More, mainTabForRoute(Route.Reports, Route.More, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.People, Route.More, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.DayBook, Route.More, true))
         assertEquals(MainTab.Home, mainTabForRoute(Route.DayBook, Route.Home, true))
@@ -43,9 +41,6 @@ class WorkshopPurchasesTest {
     }
 
     @Test fun mainNavigationHasOnlyTheChosenTabs() {
-        assertEquals(listOf("Home", "Reports", "More"), MainTab.entries.map { it.label })
-        assertEquals(MainTab.entries.toList(), mainTabs(Access.Owner))
-        val noMoney = Access(Role.Manager, emptySet())
-        assertEquals(listOf(MainTab.Home, MainTab.More), mainTabs(noMoney))
+        assertEquals(listOf("Home", "Stock", "More"), MainTab.entries.map { it.label })
     }
 }
