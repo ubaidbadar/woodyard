@@ -1,5 +1,7 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.EMAIL_TAKEN
+import app.woodyard.data.PHONE_TAKEN
 import app.woodyard.data.homeSummary
 import app.woodyard.data.Landing
 import app.woodyard.data.Postings
@@ -95,6 +97,8 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     // Keyed by the email Firebase Auth would see (see LoginId).
     private val accounts = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "secret123")
     private val names = mutableMapOf("923001234567@${LoginId.PHONE_DOMAIN}" to "Rehan")
+    /** The email account a phone number belongs to, as logins/{phone} in the real app. */
+    private val phones = mutableMapOf<String, LoginId.Email>()
     private val _session = MutableStateFlow<Session?>(null)
     private val _business = MutableStateFlow<Business?>(null)
     private val _businesses = MutableStateFlow(SampleData.businesses)
@@ -108,19 +112,21 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     /** As the real app: the only business is open before anyone counts as logged in. */
     private fun enter(session: Session): Landing {
-        val landing = Landing.of(_businesses.value)
+        val landing = Landing.of(_businesses.value, session)
         if (landing == Landing.Home) _business.value = _businesses.value.single()
         _session.value = session
         return landing
     }
 
-    private fun start(id: LoginId, name: String) = enter(Session(
-        id.authEmail, name, id.display, phone = (id as? LoginId.Phone)?.display.orEmpty(), email = (id as? LoginId.Email)?.address.orEmpty(),
-    ))
+    private fun start(id: LoginId, name: String): Landing {
+        val phone = id as? LoginId.Phone ?: phones.entries.firstOrNull { it.value == id }?.let { LoginId.fromAuthEmail(it.key) }
+        return enter(Session(id.authEmail, name, (phone ?: id).display, phone?.display.orEmpty(), (id as? LoginId.Email)?.address.orEmpty()))
+    }
 
     override suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing {
         delay(latency)
-        val id = idOf(login)
+        val typed = idOf(login)
+        val id = phones[typed.authEmail] ?: typed
         if (id.authEmail !in accounts) throw UserError("No account with this phone or email. Check it, or create an account.", "login")
         if (accounts[id.authEmail] != password) throw UserError("Wrong password. Try again or tap Forgot password.", "password")
         return start(id, names[id.authEmail] ?: id.display)
@@ -128,19 +134,29 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun signInWithGoogle(idToken: String): Landing {
         delay(latency)
-        // Tests pass "new" for a Google login that has no business yet.
-        if (idToken == "new") _businesses.value = emptyList()
-        return enter(Session("google:rehan", "Rehan", "rehan@gmail.com", email = "rehan@gmail.com", google = true, password = false))
+        // Tests pass "new" for a Google login that has no business yet, and "newer" for one without a phone number too.
+        if (idToken.startsWith("new")) _businesses.value = emptyList()
+        val phone = if (idToken == "newer") "" else "0300 7654321"
+        return enter(Session("google:rehan", "Rehan", "rehan@gmail.com", phone, "rehan@gmail.com", google = true, password = false))
     }
 
-    override suspend fun createAccount(name: String, login: LoginId, password: String): Landing {
+    private fun taken(phone: LoginId.Phone) = phone.authEmail in accounts || phone.authEmail in phones
+
+    override suspend fun createAccount(name: String, phone: LoginId.Phone, email: LoginId.Email, password: String): Landing {
         delay(latency)
-        val phone = login is LoginId.Phone
-        if (login.authEmail in accounts) throw UserError("This ${if (phone) "phone" else "email"} already has an account. Log in instead.", "login")
-        accounts[login.authEmail] = password
-        names[login.authEmail] = name.trim()
+        if (taken(phone)) throw UserError(PHONE_TAKEN, "phone")
+        if (email.authEmail in accounts) throw UserError(EMAIL_TAKEN, "email")
+        phones[phone.authEmail] = email
+        accounts[email.authEmail] = password
+        names[email.authEmail] = name.trim()
         _businesses.value = emptyList()
-        return start(login, name.trim())
+        return start(email, name.trim())
+    }
+
+    override suspend fun addPhone(phone: LoginId.Phone) {
+        delay(latency)
+        if (taken(phone)) throw UserError(PHONE_TAKEN, "phone")
+        _session.update { it?.copy(phone = phone.display) }
     }
 
     override suspend fun sendResetLink(email: String) {

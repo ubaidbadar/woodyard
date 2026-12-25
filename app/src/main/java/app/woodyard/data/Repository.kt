@@ -35,8 +35,8 @@ import java.time.LocalDate
 
 /**
  * Sign in and businesses. Log in with phone or email + password, or Google. No username and
- * no confirmation step: nothing is sent by SMS (see [LoginId]). Email accounts can get a free
- * reset link; phone accounts can add an email or connect Google in Account for the same.
+ * no confirmation step: nothing is sent by SMS (see [LoginId]). A new account has both, so it can always get a
+ * free reset link; an older one with only a phone can add an email or connect Google in Account for the same.
  */
 interface AuthRepository {
     /** Stays null through a login until its businesses are loaded too, so no screen ever shows a half-finished login. */
@@ -45,8 +45,10 @@ interface AuthRepository {
     suspend fun login(login: String, password: String, stayLoggedIn: Boolean): Landing
     /** [idToken] comes from the phone's Google account picker. Someone new gets an account. */
     suspend fun signInWithGoogle(idToken: String): Landing
-    /** [login] is a phone number or an email, as on the web. Nothing is sent and nothing has to be confirmed. */
-    suspend fun createAccount(name: String, login: LoginId, password: String): Landing
+    /** Both are needed, and either one logs in afterwards. Nothing is sent and nothing has to be confirmed. */
+    suspend fun createAccount(name: String, phone: LoginId.Phone, email: LoginId.Email, password: String): Landing
+    /** The phone number of a new Google account, which has only its email. */
+    suspend fun addPhone(phone: LoginId.Phone)
     /** Firebase emails a free link to choose a new password. */
     suspend fun sendResetLink(email: String)
     /** Throws when the reset link is old, used or wrong, so nobody types a new password for nothing. */

@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,11 +12,9 @@ import app.woodyard.app.useAuth
 import app.woodyard.data.LoginId
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.CheckRow
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.PasswordInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.schema
@@ -50,7 +49,7 @@ fun LoginScreen() {
                 LinkText("Forgot password?", { router.push(Route.ForgotPassword) })
             }
             AuthError(this@Form)
-            PrimaryButton("Log in", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+            SubmitButton("Log in", submit, loading = loading)
             OrDivider()
             GoogleButton(Modifier.fillMaxWidth(), busy = oneTap)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {

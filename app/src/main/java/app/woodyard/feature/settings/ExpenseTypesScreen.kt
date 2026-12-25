@@ -1,6 +1,6 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -150,7 +150,7 @@ private fun NewTypeSheet(onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("name"), "Name", placeholder = "Diesel")
                 TextInput(register("urdu"), "Name in Urdu (optional)", placeholder = "ڈیزل")
-                SheetButton("Add type", submit, loading = loading)
+                SubmitButton("Add type", submit, loading = loading)
             }
         }
     }

@@ -37,6 +37,16 @@ class SendTruckTest {
     private fun balance(id: String) = runBlocking { repo.person(id).first() }!!.balance
     private fun stock() = runBlocking { repo.warehouses().first() }.first { it.id == "lahore" }.stockKg
 
+    @Test fun severalBuyersAreAddedAtOnce() {
+        t.runOnIdle { router.push(Route.SendTruck()) }
+        with(Ui(t, "send-truck-buyers")) {
+            // Ghazi Bricks is on the page already, as a usual buyer.
+            see("Who buys it"); tapIcon("Remove Ghazi Bricks"); gone("Ghazi Bricks, Kg"); tapIcon("Add buyer"); see("Choose buyers")
+            tap("Ghazi Bricks"); tap("Noor Bricks"); shot("ticked"); tap("Add 2 buyers"); gone("Choose buyers")
+            type("Ghazi Bricks, Kg", "400"); type("Noor Bricks, Kg", "800"); see("1,200 kg"); shot("added")
+        }
+    }
+
     @Test fun sentOnOnePageThenChanged() {
         val stock = stock()
         val trucks = runBlocking { repo.trucks().first() }.size

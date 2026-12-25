@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.greyBox
 import app.woodyard.ui.components.Figure
@@ -8,13 +9,10 @@ import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
 import app.woodyard.ui.components.SearchTopBar
-import androidx.compose.ui.text.style.TextAlign
-import app.woodyard.ui.components.RoundArrow
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
-import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -70,11 +67,7 @@ fun DayBookScreen() {
         scroll = false,
     ) {
         DayEntries(search, entries) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundArrow("Previous day", forward = false, background = Wy.Card) { day = day.minusDays(1) }
-                Text(Fmt.dayTitle(day), Modifier.weight(1f), style = ts(16, 600), textAlign = TextAlign.Center)
-                RoundArrow("Next day", forward = true, enabled = day < LocalDate.now(), background = Wy.Card) { day = day.plusDays(1) }
-            }
+            TurnRow("Previous day", "Next day", true, day < LocalDate.now(), { day = day.plusDays(it) }) { Text(Fmt.dayTitle(day), style = ts(16, 600)) }
             CashCard(day)
         }
     }

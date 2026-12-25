@@ -56,7 +56,7 @@ class CashPurchaseTest {
         with(ui) {
             // Cash is one of the choices behind "+"; it has no usual rate, so Save asks for it.
             tapIcon("Add workshop or cash purchase")
-            tap("Bought with cash")
+            tap("Bought with cash"); tap("Add cash purchase")
             type("Bought with cash, Kg", "4000")
             shot("no-rate-yet")
             tap("Add rate")
@@ -76,7 +76,7 @@ class CashPurchaseTest {
         t.runOnIdle { router.push(Route.StockIn()) }
         with(ui) {
             tapIcon("Add workshop or cash purchase")
-            tap("Bought with cash")
+            tap("Bought with cash"); tap("Add cash purchase")
             type("Bought with cash, Kg", "400")
             tap("Add rate")
             choose("Pay later")

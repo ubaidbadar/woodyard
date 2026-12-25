@@ -58,7 +58,7 @@ class NewOwnerFlowTest {
         with(ui) {
             see("New to WoodYard?"); shot("login")
             tap("Create account"); see("Your name"); shot("create-account")
-            type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Password", "secret123")
+            type("Your name", "Rehan Test"); type("Phone number", "0301 7654321"); type("Email", "rehan@example.com"); type("Password", "secret123")
             tap("Create account"); see("Set up your business")
             t.waitForIdle()
             t.onNodeWithContentDescription("Back").assertDoesNotExist()

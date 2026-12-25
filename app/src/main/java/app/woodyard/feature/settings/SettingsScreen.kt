@@ -1,7 +1,7 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.SheetEnd
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitTop
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardGroup
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.ListRow
@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.AppLanguage
-import app.woodyard.app.Language
 import app.woodyard.app.useAuth
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.AppSettings
@@ -222,7 +221,7 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                         }
                     }
                 }
-                SheetButton("Save rates", submit, loading = loading)
+                SubmitButton("Save rates", submit, loading = loading)
             }
         }
     }
@@ -242,7 +241,7 @@ private fun PinRow() {
                 Form(onSubmit = { lock.setPin(null); repo.saveSettings(settings.copy(pinOn = false)); tools.hide() }) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
-                        DangerButton("Turn off PIN", submit, SheetEnd.fillMaxWidth())
+                        DangerButton("Turn off PIN", submit, SubmitTop.fillMaxWidth())
                     }
                 }
             } else {
@@ -269,7 +268,7 @@ private fun NewPinForm(onSave: suspend (String) -> Unit) {
             Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
             PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
             PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
-            SheetButton("Turn on PIN", submit, loading = loading)
+            SubmitButton("Turn on PIN", submit, loading = loading)
         }
     }
 }

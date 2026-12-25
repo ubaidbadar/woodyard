@@ -1,21 +1,33 @@
 package app.woodyard.feature.stockin
 
+import java.time.LocalDate
+import app.woodyard.data.costPerMunn
+import app.woodyard.data.Query
+import app.woodyard.data.Days
+import app.woodyard.ui.overlay.Overlay
+import app.woodyard.ui.theme.ts
+import androidx.compose.ui.Modifier
+import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.Card
+import app.woodyard.ui.components.DaysSheet
+import app.woodyard.ui.components.PickText
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.woodyard.ui.components.SkeletonStats
+import app.woodyard.ui.components.StatCard
+import app.woodyard.ui.components.EqualCards
 import androidx.compose.foundation.layout.Column
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.lineAbove
-import app.woodyard.ui.components.Figure
-import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
 import app.woodyard.ui.components.SearchTopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -39,68 +51,105 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-import java.time.LocalDate
 import java.time.YearMonth
 
-/** Every stock in that was saved, newest first, with all it cost. A tap opens one in full. */
+/** The stock of the chosen days, newest first, with all it cost. A tap opens one in full. */
 @Composable
 fun StockListScreen() {
+    val repo = useRepo()
     val router = LocalRouter.current
     val search = rememberPageSearch()
+    val stock = useLive { repo.stockList() }
+    val all = stock.data.orEmpty()
+    var chosen by rememberSaveable { mutableStateOf<Days?>(null) }
+    // Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
+    val days = chosen ?: remember(all) { Days.wholeMonth(all.maxOfOrNull { YearMonth.from(it.date) } ?: YearMonth.now(), LocalDate.now()) }
     Screen(
         top = {
-            SearchTopBar("Stock", search, "Workshop or labourer", tab = true) {
+            SearchTopBar("Stock", search, "Workshop or labourer", tab = true, before = { StockDays(days, all) { chosen = it } }) {
                 if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text)
             }
         },
         contentPadding = PaddingValues(0.dp),
         scroll = false,
-    ) { StockRecords(search) }
+    ) { StockRecords(stock, days, search) }
 }
 
-/** The month so far, then every stock in; while something is typed, only what was found. */
+/** "December": the days the page shows. A tap opens the calendar, where a dot is a day with stock. */
 @Composable
-private fun StockRecords(search: PageSearch) {
+private fun StockDays(days: Days, all: List<StockInRecord>, onPick: (Days) -> Unit) {
+    if (all.isEmpty()) return
+    Overlay(trigger = { PickText(days.label(), "Dates", it.show) }) { tools ->
+        val marked = remember(all) { all.mapTo(HashSet()) { it.date } }
+        DaysSheet(days, onPick, tools.hide, all = true, marked = marked, button = { chosen ->
+            when (val n = all.count { it.date in chosen }) {
+                0 -> "Show"
+                1 -> "${tr("Show")} 1 ${tr("stock")}"
+                else -> "${tr("Show")} $n ${tr("stocks")}"
+            }
+        })
+    }
+}
+
+/** What came on these days and what it cost, then each stock. While something is typed, what was found on all days. */
+@Composable
+private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: PageSearch) {
     val repo = useRepo()
-    val stock = useLive { repo.stockList() }
     val people = useLive { repo.people() }.data.orEmpty()
     val byId = remember(people) { people.associateBy { it.id } }
     val all = stock.data.orEmpty()
     val name = search.text.trim()
-    val shown = remember(all, byId, name) { all.about(name, byId) }
+    val finding = name.isNotEmpty()
+    val shown = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
     RecordList(
         shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
-        header = { if (name.isEmpty() && all.isNotEmpty()) MonthCard(all) },
+        header = { if (!finding && all.isNotEmpty()) StockTotals(shown) },
         empty = {
             QueryView(stock, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(figures = 3); SkeletonList(4) }
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+                    SkeletonStats(2, lines = 3)
+                    SkeletonStats(3, columns = 3)
+                    SkeletonList(4)
+                }
             }) {
-                if (name.isEmpty()) EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
-                else EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
+                when {
+                    finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
+                    all.isEmpty() -> EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
+                    else -> EmptyState(WyIcons.StockIn, "No stock on these days", "Tap the date at the top to choose other days.")
+                }
             }
         },
     ) { r, last -> StockRow(r, byId, last) }
 }
 
 /** Those with a workshop, seller or labourer of this name. */
-private fun List<StockInRecord>.about(name: String, people: Map<String, Person>) = if (name.isEmpty()) this else filter { r ->
+private fun List<StockInRecord>.about(name: String, people: Map<String, Person>) = filter { r ->
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
+/** What came and all that it cost, then what the cost is made of. */
 @Composable
-private fun MonthCard(all: List<StockInRecord>) {
-    val month = remember(all) { all.filter { YearMonth.from(it.date) == YearMonth.from(LocalDate.now()) } }
-    @Composable fun rupees(of: (StockInRecord) -> Long) = money(Permission.SeeMoneyTotals, Fmt.rs(month.sumOf(of)))
-    SummaryCard("Collected this month", Fmt.munn(month.sumOf { it.kg }), end = { EndFigure(rupees { it.total }, tr("Total cost"), Wy.Text, ts(18, 800)) }) {
-        Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Sawdust", rupees { it.sawdust }, Modifier.weight(1f))
-            Figure("Wages", rupees { it.wagesTotal }, Modifier.weight(1f))
-            Figure("Expenses", rupees { it.otherCosts }, Modifier.weight(1f))
-        }
+private fun StockTotals(list: List<StockInRecord>) {
+    val kg = list.sumOf { it.kg }
+    val total = list.sumOf { it.total }
+    @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
+    EqualCards { half ->
+        StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "${Fmt.num(kg)} ${tr("kg")}", unit = "munn", size = 22)
+        StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
     }
+    val parts = listOf(
+        "Sawdust" to rupees(list.sumOf { it.sawdust }), "Wages" to rupees(list.sumOf { it.wagesTotal }), "Expenses" to rupees(list.sumOf { it.otherCosts }),
+    )
+    // All three in one size, also when only one of them is long.
+    val size = if (parts.any { it.second.length > 10 }) 13 else 15
+    EqualCards { third -> parts.forEach { (label, value) -> Part(label, value, size, third) } }
 }
+
+/** One part of the cost in its own small card. */
+@Composable
+private fun Part(label: String, value: String, size: Int, modifier: Modifier) =
+    Card(modifier, padding = PaddingValues(12.dp)) { Figure(label, value, style = ts(size, 800)) }
 
 /** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */
 @Composable

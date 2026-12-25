@@ -1,6 +1,6 @@
 package app.woodyard.feature.common
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
@@ -87,7 +87,7 @@ private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, o
                 if (adding) {
                     NameFields("City name", known = true)
                     error?.let { FieldError(it) }
-                    SheetButton("Add city", submit, loading = loading)
+                    SubmitButton("Add city", submit, loading = loading)
                 } else CityRows(cities, chosen, onPick, mayAdd = onAdd != null) { typed -> setNames(completeCity(typed)); adding = true }
             }
         }

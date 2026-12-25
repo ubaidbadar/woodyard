@@ -1,6 +1,9 @@
 package app.woodyard.feature.common
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.MultiChoiceSheet
+import app.woodyard.ui.components.Choice
+import app.woodyard.app.AppLanguage
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -108,6 +111,37 @@ internal fun FormState.addRow(row: String, cells: List<String>): Boolean {
     cells.forEach { setValue(it, "") }
     setValue(RowField.Rows, rows + row)
     return true
+}
+
+/**
+ * The people behind "+" who are not on the page yet: tick as many as needed, and one button adds them all. The first of them
+ * takes the cursor. [onAdd] puts one on the page and returns its row; [cash] is the choice that is not a person.
+ */
+@Composable
+internal fun FormScope.AddRowsSheet(
+    title: String, word: String, choices: List<Choice<String>>, onAdd: (String) -> String, onClose: () -> Unit,
+    searchHint: String, addLabel: String?, addForm: @Composable (onAdded: (String) -> Unit) -> Unit, cash: String? = null,
+) {
+    var picked by remember { mutableStateOf(emptyList<String>()) }
+    MultiChoiceSheet(
+        picked, { picked = it }, title, choices, onClose, addLabel, addForm, searchHint,
+        button = if (picked.isEmpty()) title else addText(picked.count { it != cash }, word, cash in picked),
+        enabled = picked.isNotEmpty(),
+        onDone = {
+            setValue(RowField.Added, picked.map(onAdd).first())
+            onClose()
+        },
+    )
+}
+
+/** "Add 3 workshops", "Add 2 workshops + cash", "Add cash purchase". */
+internal fun addText(count: Int, word: String, cash: Boolean): String {
+    val what = listOfNotNull(
+        "$count ${tr(if (count == 1) word else word + "s")}".takeIf { count > 0 },
+        tr(if (count > 0) "cash" else "cash purchase").takeIf { cash },
+    ).joinToString(" + ")
+    // Urdu puts the verb last.
+    return if (AppLanguage.urdu) "$what ${tr("Add")}" else "${tr("Add")} $what"
 }
 
 /** A row taken off the page, and where it was. Its boxes keep what was typed. */
@@ -338,7 +372,7 @@ private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("label"), "What for", placeholder = "Toll, repair")
                 MoneyInput(register("amount"), "Amount")
-                SheetButton("Add", submit)
+                SubmitButton("Add", submit)
             }
         }
     }

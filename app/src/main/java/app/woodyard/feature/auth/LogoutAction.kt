@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.SubmitTop
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -27,7 +28,7 @@ internal fun LogoutAction(modifier: Modifier = Modifier) {
             Form(onSubmit = { auth.logout() }) {
                 FormErrorNotice(Modifier.padding(bottom = WySize.FieldGap))
                 LinkText("Cancel", tools.hide, Modifier.fillMaxWidth(), size = 16, enabled = !loading)
-                DangerButton("Log out", submit, Modifier.padding(top = WySize.FieldGap).fillMaxWidth(), filled = true, loading = loading)
+                DangerButton("Log out", submit, SubmitTop.fillMaxWidth(), filled = true, loading = loading)
             }
         }
     }

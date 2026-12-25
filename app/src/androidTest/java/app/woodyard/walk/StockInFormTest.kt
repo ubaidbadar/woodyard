@@ -1,5 +1,10 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import app.woodyard.data.Days
+import app.woodyard.data.model.Pickup
+import app.woodyard.data.StockInDraft
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -98,17 +103,27 @@ class StockInFormTest {
 
     /** The list of what was saved, one of them in full, its PDF choices, and back to the list when it is cancelled. */
     @Test fun savedStockIsListedAndOpensInFull() {
+        val today = LocalDate.now()
+        val old = today.withDayOfMonth(1).minusMonths(1)
+        runBlocking { repo.saveStockIn(StockInDraft("lahore", old, emptyList(), listOf(Pickup("p", "rana", 777 * 40.0, 300)), emptyList(), emptyList(), "")) }
         t.runOnIdle { router.push(Route.StockList) }
         with(Ui(t, "stock-list")) {
-            see("Collected this month"); see("170.75 munn"); see("Hamid Furniture"); see("Expenses Rs 1,500"); shot("list")
-            tapIcon("Search"); typeAmount("hamid"); gone("Collected this month"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
-            typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Collected this month")
+            see("Total cost"); see(Days.month(today).label(today)); see("170.75 munn"); see("Expenses Rs 1,500"); see("per munn"); gone("777"); shot("list")
+            fun dates() = t.onNodeWithContentDescription("Dates,", substring = true).performClick()
+            dates(); see("Choose dates"); shot("dates"); choose("Last month"); shot("last-month"); tap("Show"); gone("Choose dates")
+            see("777"); gone("Expenses Rs 1,500"); shot("month-before")
+            // One day, then from there to another one.
+            dates(); choose("Today"); tap("Show"); gone("Choose dates"); see("170.75 munn"); gone("777"); gone("Hamid Furniture")
+            dates(); choose("All"); tap("Show 3 stocks"); gone("Choose dates"); see("All dates"); see("Hamid Furniture")
+            tapIcon("Search"); typeAmount("hamid"); gone("Total cost"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
+            typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Total cost")
             tap("Ali Workshop"); see("What it cost"); see("Rs 42,263"); see("Weight is shared equally"); shot("one")
             see("Loader rickshaw"); see("Rs 64,539"); see("Wet sawdust")
             tapIcon("Share stock in"); see("Rates and bills"); see("Share PDF"); shot("share"); tap("Other expenses"); see("The total cost shows only when everything is ticked.")
             tapIcon("Close"); gone("Rates and bills")
             tap("Send PDF on WhatsApp"); see("Send PDF to"); see("Rana Furniture"); shot("send"); tapIcon("Close"); gone("Send PDF to")
-            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); see("Collected this month"); gone("Ali Workshop"); see("Hamid Furniture"); shot("cancelled")
+            tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); gone("Ali Workshop")
+            see("Hamid Furniture"); shot("cancelled")
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }
         with(Ui(t, "stock-list-dark")) { shot("list"); tap("Hamid Furniture"); see("What it cost"); shot("one") }
@@ -118,8 +133,11 @@ class StockInFormTest {
         t.runOnIdle { router.push(Route.StockIn()) }
         with(Ui(t, "stock-in-plus")) {
             see("Picked up from")
-            tapIcon("Add workshop or cash purchase"); see("Choose workshop"); shot("list")
-            tap("Rahim Saw Mill"); gone("Choose workshop")
+            tapIcon("Add workshop or cash purchase"); see("Choose workshops"); shot("list")
+            // Several at once: tick, untick, tick, and one button adds them all.
+            tap("Rahim Saw Mill"); see("Add 1 workshop"); tap("Bought with cash"); see("Add 1 workshop + cash"); tap("Rahim Saw Mill"); see("Add cash purchase")
+            tap("Rahim Saw Mill"); shot("ticked"); tap("Add 1 workshop + cash"); gone("Choose workshops")
+            see("Bought with cash")
             type("Rahim Saw Mill, Kg", "400"); see("400 kg")
             shot("added")
             tapIcon("Add labourer"); see("New labourer"); shot("labourers"); tap("Done")

@@ -1,5 +1,7 @@
 package app.woodyard
 
+import app.woodyard.data.sample.SampleData
+import app.woodyard.data.UserError
 import app.woodyard.data.LoginId
 import app.woodyard.data.Landing
 import app.woodyard.data.Names
@@ -17,11 +19,33 @@ class LandingTest {
         assertEquals(Landing.ChooseBusiness, repo.login("03001234567", "secret123", true))
         assertNull(repo.business.value)
         repo.logout()
-        assertEquals(Landing.SetUp, repo.createAccount("Rehan", LoginId.parse("03017654321")!!, "secret123"))
+        assertEquals(Landing.SetUp, repo.createAccount("Rehan", LoginId.phone("03017654321")!!, LoginId.email("rehan@example.com")!!, "secret123"))
         repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
         repo.logout()
         assertNull(repo.business.value)
         assertEquals(Landing.Home, repo.login("03017654321", "secret123", true))
         assertEquals("Test Yard", repo.business.value?.name)
+        // The email of the same account opens it too.
+        repo.logout()
+        assertEquals(Landing.Home, repo.login("Rehan@example.com", "secret123", true))
+        assertEquals("0301 7654321", repo.session.value?.phone)
+    }
+
+    @Test fun aNewGoogleAccountAddsItsPhoneFirst(): Unit = runBlocking {
+        val repo = SampleRepository()
+        assertEquals(Landing.AddPhone, repo.signInWithGoogle("newer"))
+        repo.addPhone(LoginId.phone("0301 7654321")!!)
+        assertEquals(Landing.SetUp, Landing.of(emptyList(), repo.session.value))
+        // One that already has a business is left alone.
+        assertEquals(Landing.Home, Landing.of(SampleData.businesses.take(1), repo.session.value?.copy(phone = "")))
+    }
+
+    @Test fun aPhoneAndAnEmailBelongToOneAccount(): Unit = runBlocking {
+        val repo = SampleRepository()
+        repo.createAccount("A", LoginId.phone("03017654321")!!, LoginId.email("a@example.com")!!, "secret123")
+        fun field(phone: String, email: String) = runCatching { runBlocking { repo.createAccount("B", LoginId.phone(phone)!!, LoginId.email(email)!!, "secret123") } }
+            .exceptionOrNull().let { (it as UserError).field }
+        assertEquals("phone", field("0301 7654321", "b@example.com"))
+        assertEquals("email", field("0302 7654321", "a@example.com"))
     }
 }

@@ -1,8 +1,9 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.common.AddRowsSheet
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,6 @@ import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.LabelRow
@@ -200,13 +200,12 @@ private fun FormScope.Buyers(people: TruckPeople, new: Boolean, buyerId: String?
     }
 }
 
-/** Opens the other buyers, or a new one. The new row takes the cursor. */
+/** Opens the other buyers, or a new one. */
 @Composable
 private fun FormScope.AddBuyer(people: TruckPeople, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
     Overlay(trigger = { trigger(it.show) }) { tools ->
-        ChoiceSheet(
-            "Choose the buyer", people.buyers.filterNot { it.id in rows }.asChoices(), selected = null,
-            onPick = { setValue(RowField.Added, form.addBuyer(it)) }, onClose = tools.hide,
+        AddRowsSheet(
+            "Choose buyers", "buyer", people.buyers.filterNot { it.id in rows }.asChoices(), { form.addBuyer(it) }, tools.hide,
             searchHint = "Search factory or brick kiln",
             addLabel = "New buyer".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Buyer) { choose(it.id) } },
@@ -236,7 +235,7 @@ private fun RateSheet(name: String, drop: TruckDrop, usual: Long, onDone: (Strin
                 Text(name, style = WyType.Section)
                 RateInput(usual.takeIf { it > 0 })
                 Bill(drop.kg)
-                SheetButton("Done", submit)
+                SubmitButton("Done", submit)
             }
         }
     }

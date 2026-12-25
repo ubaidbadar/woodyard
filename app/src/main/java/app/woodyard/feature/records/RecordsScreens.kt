@@ -4,7 +4,7 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchField
 import app.woodyard.ui.components.SearchTopBar
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.size
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoTile
@@ -318,7 +318,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
                 PhotosField("Photo (optional)", "Add photo")
-                SheetButton("Add reminder", submit, loading = loading)
+                SubmitButton("Add reminder", submit, loading = loading)
             }
         }
     }

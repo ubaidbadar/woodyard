@@ -74,6 +74,7 @@ class StockInPickersTest {
             shot("new-workshop")
             tap("Add workshop")
             gone("Workshop name (English)")
+            tap("Add 1 workshop"); gone("Choose workshops")
             see("Ali Workshop")
             see("Rs 400 per munn")
             type("Ali Workshop, Kg", "400")

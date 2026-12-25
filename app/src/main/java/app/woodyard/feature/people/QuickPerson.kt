@@ -1,6 +1,6 @@
 package app.woodyard.feature.people
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,7 +92,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             QuickPersonFields(type)
             FormErrorNotice()
-            SheetButton(addLabel(type), submit, loading = loading)
+            SubmitButton(addLabel(type), submit, loading = loading)
         }
     }
 }

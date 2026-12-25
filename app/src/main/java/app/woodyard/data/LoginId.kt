@@ -57,6 +57,13 @@ sealed interface LoginId {
         fun fromAuthEmail(email: String): LoginId =
             if (email.endsWith("@$PHONE_DOMAIN")) Phone(email.substringBefore('@')) else Email(email)
 
+        fun phone(text: String) = parse(text) as? Phone
+        fun email(text: String) = parse(text) as? Email
+
         const val INVALID = "Type a phone number like 0300 1234567, or an email."
     }
 }
+
+internal const val PHONE_TAKEN = "This phone already has an account. Log in instead."
+internal const val EMAIL_TAKEN = "This email already has an account. Log in instead."
+internal const val EMAIL_WRONG = "Check the email. It looks like name@gmail.com."

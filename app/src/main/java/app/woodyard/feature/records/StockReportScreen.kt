@@ -1,8 +1,10 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.DaysSheet
+import app.woodyard.data.Days
 import app.woodyard.feature.common.ShareSheet
 import app.woodyard.ui.components.WrapRow
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.StatCard
@@ -43,7 +45,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
-import app.woodyard.feature.common.RangeSheet
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
 import app.woodyard.ui.components.Avatar
@@ -147,7 +148,7 @@ private fun PeriodChips(
         Overlay(trigger = { tools ->
             Chip(if (period == Period.Range) "${Fmt.dayMonth(from)} to ${Fmt.dayMonth(to)}" else "Range", period == Period.Range, tools.show)
         }) { tools ->
-            RangeSheet(from, to, { f, t -> onPeriod(Period.Range); onRange(f, t) }, tools.hide)
+            DaysSheet(Days.between(from, to), { onPeriod(Period.Range); onRange(it.from, it.to) }, tools.hide)
         }
     }
 }
@@ -169,7 +170,7 @@ private fun LabourerPicker(labourers: List<Person>, chosen: List<String>, onChan
                     onChange(if (p.id in chosen) chosen - p.id else chosen + p.id)
                 }
             }
-            SheetButton("Done", tools.hide)
+            SubmitButton("Done", tools.hide)
         }
     }
 }

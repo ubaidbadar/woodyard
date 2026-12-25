@@ -1,6 +1,6 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.ui.components.SheetButton
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
@@ -79,7 +79,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 RateInput(usual)
                 PaymentFields(direct, workshop?.advanceLeft ?: 0)
                 BillAfter(purchase.kg, direct, workshop)
-                SheetButton("Done", submit)
+                SubmitButton("Done", submit)
             }
         }
     }

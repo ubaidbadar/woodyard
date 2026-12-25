@@ -143,7 +143,7 @@ class OnboardingRegressionTest {
     @Test fun ownerWithOneBusinessGoesFromLoginStraightToHome() {
         val repo = testRepository()
         runBlocking {
-            repo.createAccount("Rehan", LoginId.parse("03017654321")!!, "secret123")
+            repo.createAccount("Rehan", LoginId.phone("03017654321")!!, LoginId.email("rehan@example.com")!!, "secret123")
             repo.createBusiness(NewBusiness("Test Yard", Names("Lahore"), "12 Timber Market"))
             repo.saveWarehouse(Warehouse("", "Main warehouse", "Lahore", 0.0), 0.0)
             repo.finishSetup()
@@ -209,7 +209,7 @@ class OnboardingRegressionTest {
     @Test fun accountWithoutBusinessesReturnsToFirstSetupAfterLogin() {
         val repo = testRepository()
         runBlocking {
-            repo.createAccount("New Owner", LoginId.parse("03017654321")!!, "secret123")
+            repo.createAccount("New Owner", LoginId.phone("03017654321")!!, LoginId.email("rehan@example.com")!!, "secret123")
             repo.logout()
         }
         val gate = CompletableDeferred<Unit>()

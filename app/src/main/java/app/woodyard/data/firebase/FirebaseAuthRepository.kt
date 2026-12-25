@@ -1,5 +1,8 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.EMAIL_WRONG
+import app.woodyard.data.EMAIL_TAKEN
+import app.woodyard.data.PHONE_TAKEN
 import kotlinx.coroutines.NonCancellable
 import app.woodyard.data.Landing
 import com.google.firebase.firestore.Source
@@ -139,6 +142,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             pendingEmail = (p?.get("pendingEmail") as? String).orEmpty().takeIf { it != email }.orEmpty(),
             google = GoogleAuthProvider.PROVIDER_ID in providers,
             password = EmailAuthProvider.PROVIDER_ID in providers,
+            photoUrl = u.photoUrl?.toString(),
         )
     }
 
@@ -238,14 +242,13 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
             withContext(NonCancellable) { signIn() }
             val uid = auth.currentUser?.uid ?: throw UserError("Log in again first.")
             val list = businesses().first()
-            val landing = Landing.of(list)
-            val only = list.firstOrNull()?.takeIf { landing == Landing.Home }
+            val only = list.singleOrNull()
             if (only != null) { remember(only, uid); selected.value = only }
             entering.value = false
             withTimeoutOrNull(15_000) {
-                session.first { it?.userId == uid }
+                val session = session.first { it?.userId == uid }
                 if (only != null) business.first { it?.id == only.id }
-                landing
+                Landing.of(list, session)
             } ?: throw UserError("Could not load your account. Try again.")
         } catch (e: Throwable) {
             if (auth.currentUser?.uid != before) withContext(NonCancellable) {
@@ -274,26 +277,42 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         }
     }
 
-    override suspend fun createAccount(name: String, login: LoginId, password: String) = enter {
-        val phone = login is LoginId.Phone
-        val taken = if (phone) UserError("This phone already has an account. Log in instead.", "login")
-        else UserError("This email already has an account. Log in instead.", "login")
-        if (phone && Paths.login(login.authEmail).get().await().exists()) throw taken
+    /** Firebase signs it in with the email; logins/{phone} leads the phone there and keeps it to one account. */
+    override suspend fun createAccount(name: String, phone: LoginId.Phone, email: LoginId.Email, password: String) = enter {
+        if (taken(phone)) throw UserError(PHONE_TAKEN, "phone")
         val u = try {
-            auth.createUserWithEmailAndPassword(login.authEmail, password).await().user ?: error("No user")
+            auth.createUserWithEmailAndPassword(email.address, password).await().user ?: error("No user")
         } catch (_: FirebaseAuthUserCollisionException) {
-            throw taken
+            throw UserError(EMAIL_TAKEN, "email")
+        } catch (e: FirebaseAuthInvalidCredentialsException) {
+            throw if (e is FirebaseAuthWeakPasswordException) e else UserError(EMAIL_WRONG, "email")
         }
-        u.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
+        try {
+            u.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name.trim()).build()).await()
+            val batch = Fire.db.batch()
+            batch.set(Paths.user(u.uid), mapOf(
+                "name" to name.trim(), "login" to phone.display, "phone" to phone.display, "email" to email.address,
+                "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
+            ))
+            batch.set(Paths.login(phone.authEmail), mapOf("uid" to u.uid, "authEmail" to email.address))
+            batch.commit().await()
+        } catch (e: Exception) {
+            // Half an account would keep its email from ever signing up again.
+            withContext(NonCancellable) { runCatching { u.delete().await() } }
+            throw e
+        }
+    }
+
+    private suspend fun taken(phone: LoginId.Phone) = Paths.login(phone.authEmail).get().await().exists()
+
+    override suspend fun addPhone(phone: LoginId.Phone) = authCall {
+        val u = auth.currentUser ?: throw UserError("Log in again first.")
+        if (taken(phone)) throw UserError(PHONE_TAKEN, "phone")
         val batch = Fire.db.batch()
-        batch.set(Paths.user(u.uid), mapOf(
-            "name" to name.trim(), "login" to login.display,
-            "phone" to (if (phone) login.display else ""), "email" to (if (phone) "" else login.display),
-            "businesses" to emptyMap<String, Any>(), "createdAt" to FieldValue.serverTimestamp(),
-        ))
-        // A phone also gets its own entry, which keeps it to one account.
-        if (phone) batch.set(Paths.login(login.authEmail), mapOf("uid" to u.uid, "authEmail" to login.authEmail))
+        batch.update(Paths.user(u.uid), "phone", phone.display)
+        batch.set(Paths.login(phone.authEmail), mapOf("uid" to u.uid, "authEmail" to u.email.orEmpty()))
         batch.commit().await()
+        Unit
     }
 
     override suspend fun sendResetLink(email: String) = authCall {
@@ -359,7 +378,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         if (email != null && session.value?.password == true) {
             u.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
         }
-        (LoginId.parse(session.value?.login.orEmpty()) as? LoginId.Phone)?.let { Paths.login(it.authEmail).delete().await() }
+        LoginId.phone(session.value?.phone.orEmpty())?.let { if (taken(it)) Paths.login(it.authEmail).delete().await() }
         Paths.user(u.uid).delete().await()
         try {
             u.delete().await()
@@ -432,6 +451,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
      * signs in as the new user, writes their profile, then is deleted.
      */
     internal suspend fun createStaffLogin(id: LoginId, password: String, name: String, businessId: String, businessName: String, role: Role): String = authCall {
+        if (id is LoginId.Phone && taken(id)) throw UserError("Someone already uses this phone or email.", "login")
         val main = FirebaseApp.getInstance()
         val second = FirebaseApp.initializeApp(main.applicationContext, main.options, "staff-${System.nanoTime()}")
         try {
@@ -443,6 +463,9 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
                     "logoPhotoId" to business.value?.takeIf { it.id == businessId }?.logoPhotoId)),
                 "createdAt" to FieldValue.serverTimestamp(),
             )).await()
+            // Keeps this phone from signing up again as an owner.
+            if (id is LoginId.Phone) FirebaseFirestore.getInstance(second).collection("logins").document(id.authEmail)
+                .set(mapOf("uid" to u.uid, "authEmail" to id.authEmail)).await()
             staffAuth.signOut()
             u.uid
         } finally {
