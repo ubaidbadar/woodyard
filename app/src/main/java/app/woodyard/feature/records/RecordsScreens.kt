@@ -128,7 +128,7 @@ fun SlipsScreen() {
         }
         // Hundreds of photos: only the ones on screen are loaded.
         LazyPage(PaddingValues(16.dp), 16.dp, header = {
-            SearchBar(text, { text = it }, "Person, truck or date", bordered = false)
+            SearchBar(text, { text = it }, "Person, truck or date")
             ScrollRow {
                 slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
             }
@@ -180,7 +180,7 @@ fun SearchScreen() {
         top = {
             Row(Modifier.height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(WyIcons.Back, "Back", router::back, color = Wy.Text)
-                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f), bordered = false)
+                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f))
             }
         },
         contentPadding = PaddingValues(16.dp),

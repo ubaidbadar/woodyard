@@ -140,7 +140,7 @@ private fun FilterButton(active: Int, sheet: @Composable (close: () -> Unit) -> 
             Modifier
                 .size(48.dp)
                 .background(Wy.Card, CircleShape)
-                .border(1.dp, if (active > 0) Wy.Primary else Wy.BarBorder, CircleShape)
+                .border(1.dp, if (active > 0) Wy.Primary else Wy.Border, CircleShape)
                 .clip(CircleShape)
                 .press(onClick = tools.show)
                 .semantics { role = Role.Button; contentDescription = "Filters" },

@@ -124,7 +124,7 @@ private fun DayEntries(day: LocalDate, ofDay: Query<List<Entry>>, header: @Compo
     RecordList(
         list, { it.id }, PaddingValues(16.dp), 16.dp,
         header = {
-            SearchBar(text, { text = it }, "Name, truck, amount", bordered = false)
+            SearchBar(text, { text = it }, "Name, truck, amount")
             if (!finding) {
                 header()
                 val used = listOf(PayMethod.Cash, PayMethod.Bank, PayMethod.JazzCash).filter { m -> all.any { it.detail.contains(m.label, ignoreCase = true) } }

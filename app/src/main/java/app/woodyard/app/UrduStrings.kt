@@ -360,6 +360,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Other expenses" to "دوسرے خرچے",
     "Rickshaw, loading, food" to "رکشہ، لوڈنگ، کھانا",
     "The total cost shows only when everything is ticked." to "کل لاگت تب دکھے گی جب سب پر نشان ہو۔",
+    "Clear search" to "تلاش مٹائیں",
     "Edit payment" to "ادائیگی بدلیں",
     "Tap an entry to change or cancel it." to "بدلنے یا منسوخ کرنے کے لیے اندراج پر ٹیپ کریں۔",
     "Edit truck" to "ٹرک بدلیں",

@@ -291,24 +291,20 @@ fun PasswordInput(
     )
 }
 
-/** Rounded white search bar. Keeps its own text unless the parent wants it. */
+/** The one search field of the app, the same on a page and in a sheet: a white pill with a thin edge, and an X once something is typed. */
 @Composable
-fun SearchBar(
-    value: String,
-    onChange: (String) -> Unit,
-    placeholder: String,
-    modifier: Modifier = Modifier,
-    bordered: Boolean = true,
-) {
+fun SearchBar(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     TextBox(
-        value, onChange, ts(15).forText(value), modifier.fillMaxWidth(), next = false,
+        value, onChange, ts(15).forText(value), modifier.fillMaxWidth(), next = false, source = source,
         decoration = { inner ->
             Row(
                 Modifier
-                    .height(48.dp)
-                    .then(if (bordered) Modifier.border(1.dp, Wy.BarBorder, Pill) else Modifier.softShadow(Pill))
+                    .height(SearchHeight)
+                    .fieldBorder(focused, false, SearchHeight / 2)
                     .background(Wy.Card, Pill)
-                    .padding(horizontal = 16.dp),
+                    .padding(start = 16.dp, end = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -317,15 +313,10 @@ fun SearchBar(
                     if (value.isEmpty()) Text(placeholder, style = ts(15, color = Wy.Icon))
                     Box(Modifier.urduLine(ts(15).forText(value))) { inner() }
                 }
+                if (value.isNotEmpty()) IconButton(WyIcons.Close, "Clear search", { onChange("") }, color = Wy.Muted, iconSize = 18.dp)
             }
         },
     )
 }
 
-/** Grey box with a search icon inside a sheet (`.inp` with padding-left 44). */
-@Composable
-fun SheetSearch(value: String, onChange: (String) -> Unit, placeholder: String) =
-    TextInput(
-        value, onChange, placeholder = placeholder, textStyle = ts(15),
-        leading = { WyIcon(WyIcons.Search, 22.dp, Wy.Muted) },
-    )
+private val SearchHeight = 48.dp

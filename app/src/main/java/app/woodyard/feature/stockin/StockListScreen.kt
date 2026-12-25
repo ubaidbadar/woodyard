@@ -70,7 +70,7 @@ fun StockListScreen() {
         RecordList(
             shown, { it.id }, PaddingValues(16.dp), 16.dp,
             header = {
-                SearchBar(text, { text = it }, "Workshop or labourer", bordered = false)
+                SearchBar(text, { text = it }, "Workshop or labourer")
                 if (text.isBlank() && all.isNotEmpty()) MonthBanner(all)
             },
             empty = {
