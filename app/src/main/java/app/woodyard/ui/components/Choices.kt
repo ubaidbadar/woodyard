@@ -16,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -138,6 +139,13 @@ private fun Segment(
 @Composable
 fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier, inCard: Boolean = false) =
     SegmentedTabs(options, field.value, field.onChange, modifier, inCard = inCard)
+
+/** A white card with tabs on top and what they are about under them: the workshops and their weights, who paid. */
+@Composable
+fun <T> TabsCard(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, content: @Composable ColumnScope.() -> Unit) = Card {
+    SegmentedTabs(options, selected, onSelect, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), inCard = true)
+    content()
+}
 
 /** Pill chip (`.chip`, `.chip.on`). */
 @Composable

@@ -4,7 +4,7 @@ import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.requestAfterSheet
 import app.woodyard.ui.components.PickText
-import app.woodyard.ui.components.CardRows
+import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +63,7 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.SkeletonList
+import app.woodyard.ui.components.TabsCard
 import app.woodyard.ui.components.SkeletonScreen
 import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.Text
@@ -156,12 +157,11 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
             top = { TopBar("Payment") { TopBarDate(register("date")) } },
             bottom = { FormSaveBar { AfterAndSave(people, Modifier.weight(1f)) } },
         ) {
-            SegmentedTabs(PayKind.entries.map { it to it.label }, kind.value, {
+            Who(people, kind.value, amountFocus) {
                 // Another kind of payment is with someone else, unless this page was opened for one person.
                 if (it != kind.value && personId == null) setValue("personId", "")
                 kind.value = it
-            })
-            Who(people, kind.value, amountFocus)
+            }
             BigAmountCard(register("amount"), amountFocus) {
                 Method()
                 Spacer(Modifier.weight(1f))
@@ -174,9 +174,9 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
 
 // ---------- Who ----------
 
-/** Three likely people as rows. Once one is chosen only that row stays, and a tap on it changes the person. */
+/** Money in, money out or an advance, and under it three likely people as rows. Once one is chosen only that row stays, and a tap on it changes the person. */
 @Composable
-private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: FocusRequester) {
+private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: FocusRequester, onKind: (PayKind) -> Unit) {
     val field = register<String>("personId")
     var picked by remember { mutableIntStateOf(0) }
     LaunchedEffect(picked) {
@@ -188,19 +188,19 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
         LabelRow(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }) {
             Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
         }
-        when {
-            chosen != null -> Everyone(people, kind, field.value, pick) { open ->
-                Card(onClick = open) {
-                    PersonLine(chosen, kind, last = true) { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }
+        TabsCard(PayKind.entries.map { it to it.label }, kind, onKind) {
+            when {
+                chosen != null -> Everyone(people, kind, field.value, pick) { open ->
+                    PersonLine(chosen, kind, last = true, onClick = open) { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }
                 }
-            }
-            // Just added: on the way into the list.
-            field.value.isNotEmpty() -> SkeletonList(1)
-            else -> {
-                val likely = remember(people, kind) { people.likely(kind) }
-                if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
-                    Card(onClick = open) { ListRow("Nobody added yet", subtitle = "Tap to add a person", last = true) }
-                } else CardRows(likely, { it.id }) { p, last -> PersonLine(p, kind, last, onClick = { pick(p.id) }) }
+                // Just added: on the way into the list.
+                field.value.isNotEmpty() -> SkeletonList(1, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false)
+                else -> {
+                    val likely = remember(people, kind) { people.likely(kind) }
+                    if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
+                        ListRow("Nobody added yet", subtitle = "Tap to add a person", last = true, onClick = open)
+                    } else Rows(likely, { it.id }) { p, last -> PersonLine(p, kind, last, onClick = { pick(p.id) }) }
+                }
             }
         }
     }
