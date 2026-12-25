@@ -72,6 +72,25 @@ class RedrawTest {
         return count(m.invoke(view)!!)
     }
 
+    /** Every box with one thing in it, by what it does: a place to look when a screen gets heavy. */
+    private fun lonely(view: View): List<String> {
+        val out = mutableListOf<String>()
+        fun call(o: Any, name: String) = o.javaClass.methods.firstOrNull { it.name.startsWith(name) && it.parameterCount == 0 }?.let { it.isAccessible = true; runCatching { it.invoke(o) }.getOrNull() }
+        fun words(n: Any): String = Regex("Text = \\[([^,\\]]{0,24})").find(call(n, "getSemanticsConfiguration").toString())?.groupValues?.get(1).orEmpty()
+        fun kids(n: Any) = call(n, "getChildren") as? List<*> ?: emptyList<Any>()
+        fun first(n: Any): String = words(n).ifEmpty { kids(n).firstNotNullOfOrNull { c -> first(c!!).ifEmpty { null } }.orEmpty() }
+        fun mods(n: Any) = (call(n, "getModifierInfo") as? List<*>).orEmpty().joinToString(" ") { m -> call(m!!, "getModifier")!!.javaClass.simpleName.removeSuffix("Element").removeSuffix("Modifier") }
+        fun walk(n: Any, depth: Int) {
+            val c = kids(n)
+            val policy = call(n, "getMeasurePolicy")?.javaClass?.simpleName.orEmpty()
+            out += "$depth ${c.size} $policy [${mods(n)}] ${if (c.size <= 1) first(n) else ""}"
+            c.forEach { walk(it!!, depth + 1) }
+        }
+        val m = view.javaClass.methods.first { it.name.startsWith("getRoot") && it.parameterCount == 0 && it.returnType.simpleName == "LayoutNode" }
+        walk(m.invoke(view)!!, 0)
+        return out
+    }
+
     private fun counted() = ran.toList().groupingBy { it }.eachCount().entries.sortedByDescending { it.value }
 
     private fun settle() { t.waitForIdle(); Thread.sleep(1200); t.waitForIdle() }
@@ -96,6 +115,7 @@ class RedrawTest {
             open(r)
             val n = t.runOnIdle { nodes(root) }
             android.util.Log.i("TestRunner", "nodes: $r has $n, most $max")
+            t.runOnIdle { lonely(root) }.forEach { android.util.Log.i("TestRunner", "tree: ${r.toString().substringBefore('(')} $it") }
             "$r has $n, most $max".takeIf { n > max }
         }
         assertTrue(over.joinToString("\n"), over.isEmpty())
