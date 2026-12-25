@@ -139,7 +139,7 @@ class StockReportTest {
         assertEquals(listOf("Ali Workshop", "100", "Rs 350", "Rs 35,000"), full.rows.first())
         assertEquals(listOf("Akram", "50", "Rs 340", "Rs 17,000"), full.rows.last())
         assertEquals(listOf("Totals", "150", "", "Rs 52,000"), full.totalsRow)
-        assertEquals("Total cost" to "Rs 55,000", full.totals.last())
+        assertEquals("Total cost" to "Rs 55,000", full.totals[1])
         assertTrue(full.chips.any { it.first.startsWith("Imran") && it.second == "Rs 1,500" })
         assertTrue(full.chips.any { it.second == "No wage" })
         assertTrue("Loader rickshaw" to "Rs 1,500" in full.chips)

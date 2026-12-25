@@ -264,8 +264,8 @@ object Exports {
         val people = named.mapValues { it.value.inLanguage(w.urdu) }
         val tiles = buildList {
             add(Triple(w.t("Munn collected"), w.munn(r.kg), TileTone.Good))
+            if (o.all) add(Triple(w.t("Total cost"), w.rs(r.total), TileTone.Good))
             if (o.rates) add(Triple(w.t("Sawdust"), w.rs(r.sawdust), TileTone.Plain))
-            if (o.all) add(Triple(w.t("Total cost"), w.rs(r.total), TileTone.Bad))
         }
         val more = buildList {
             if (o.labourers) r.labourerIds.forEach { id ->
@@ -280,7 +280,7 @@ object Exports {
             subtitle = listOf(w.period(r.date, r.date), warehouse).filter(String::isNotBlank).joinToString(" \u00b7 "),
             totals = tiles.map { it.first to it.second },
             totalTones = tiles.map { it.third },
-            heroes = listOf(0) + if (o.all) listOf(tiles.lastIndex) else emptyList(),
+            heroes = if (o.all) listOf(0, 1) else listOf(0),
             chipsTitle = w.t(if (o.labourers && o.expenses) "Labourers and expenses" else if (o.labourers) "Labourers" else "Expenses"),
             chips = more,
             chipsList = true,
