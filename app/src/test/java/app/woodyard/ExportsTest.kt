@@ -35,7 +35,7 @@ class ExportsTest {
         assertEquals("A", Xlsx.column(0)); assertEquals("Z", Xlsx.column(25)); assertEquals("AA", Xlsx.column(26)); assertEquals("AZ", Xlsx.column(51))
     }
 
-    @Test fun reportLeavesCancelledOutOfTotals() {
+    @Test fun reportLeavesCancelledOut() {
         val d = LocalDate.of(2026, 12, 1)
         val entries = listOf(
             Entry("1", EntryKind.MoneyIn, "Payment", "", 5000, date = d),
@@ -46,7 +46,7 @@ class ExportsTest {
         assertEquals("Test", r.businessName)
         assertTrue(r.subtitle.contains("1 Dec 2026"))
         assertEquals("+Rs 5,000", r.totals.first { it.first == "Money in" }.second)
-        assertEquals(3, r.rows.size)
+        assertEquals(listOf("Payment", "Diesel"), r.rows.map { it[1] })
     }
 
     @Test fun reportWithoutMoneyHasNoRupeesAndStockNowShows() {

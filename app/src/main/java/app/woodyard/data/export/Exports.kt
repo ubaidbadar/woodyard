@@ -129,8 +129,8 @@ object Exports {
         val byId = people.associateBy { it.id }
         val places = warehouses.associateBy { it.id }
         val worded = entries.map { it.inWords(byId, places, w.urdu) }
-        val chosen = if (warehouseIds.isEmpty()) worded else worded.filter { it.warehouseId in warehouseIds || it.warehouseId == null }
-        val live = chosen.filter { it.status != EntryStatus.Cancelled }
+        // A cancelled entry is nowhere on paper, as if it was never made.
+        val live = worded.filter { it.status != EntryStatus.Cancelled && (warehouseIds.isEmpty() || it.warehouseId in warehouseIds || it.warehouseId == null) }
         val whNames = if (warehouseIds.isEmpty()) w.t("All warehouses") else warehouses.filter { it.id in warehouseIds }.joinToString(", ") { it.name }
         val moneyIn = live.moneyIn()
         val moneyOut = live.moneyOut()
@@ -142,9 +142,9 @@ object Exports {
             add(w.t("Sold") to w.munn(soldKg))
             if (stockNowKg != null) add(w.t("In stock now") to w.munn(stockNowKg))
         }
-        val sorted = chosen.sortedWith(compareBy({ it.date }, { it.time }))
+        val sorted = live.sortedWith(compareBy({ it.date }, { it.time }))
         fun description(e: Entry): String {
-            val title = w.t(e.title) + if (e.status == EntryStatus.Cancelled) " " + w.t("(cancelled)") else ""
+            val title = w.t(e.title)
             val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(abs(e.weightKg)) else "").filter { it.isNotBlank() }.joinToString(" \u00b7 ")
             return if (detail.isNotBlank()) title + "\n" + detail else title
         }
@@ -325,10 +325,10 @@ object Exports {
     ): Report {
         val w = PdfWords(language)
         val person = whose.inLanguage(w.urdu)
-        val sorted = lines.asReversed().sortedWith(compareBy({ !it.isOpening }, { it.date }))
-        val live = sorted.filter { !it.cancelled }
-        val added = live.filter { it.change > 0 }.sumOf { it.change }
-        val reduced = live.filter { it.change < 0 }.sumOf { -it.change }
+        // A cancelled line is nowhere on paper, as if it was never made.
+        val sorted = lines.filter { !it.cancelled }.asReversed().sortedWith(compareBy({ !it.isOpening }, { it.date }))
+        val added = sorted.filter { it.change > 0 }.sumOf { it.change }
+        val reduced = sorted.filter { it.change < 0 }.sumOf { -it.change }
         val closing = sorted.lastOrNull()?.balanceAfter ?: person.balance
         val span = range ?: sorted.takeIf { it.isNotEmpty() }?.let { it.first().date to it.last().date }
         val says = person.type.ledgerWords
@@ -346,8 +346,8 @@ object Exports {
             totals = tiles.map { it.first to it.second },
             totalTones = tiles.map { it.third },
             heroes = listOf(tiles.lastIndex),
-            heroNote = if (w.urdu) "${person.name} \u06a9\u06d2 \u067e\u0627\u0633 \u00b7 ${w.count(lines.size, "line", "lines")}"
-            else "with ${person.name} \u00b7 ${w.count(lines.size, "line", "lines")}",
+            heroNote = if (w.urdu) "${person.name} \u06a9\u06d2 \u067e\u0627\u0633 \u00b7 ${w.count(sorted.size, "line", "lines")}"
+            else "with ${person.name} \u00b7 ${w.count(sorted.size, "line", "lines")}",
             header = buildList {
                 add(w.t("Date")); add(w.t("Description")); add(w.t(says.plusColumn)); add(w.t(says.minusColumn))
                 if (options.balance) add(w.t(says.leftColumn))
@@ -355,7 +355,7 @@ object Exports {
             rows = sorted.map {
                 buildList {
                     add(w.dayMonth(it.date))
-                    val title = w.t(it.title) + if (it.cancelled) " " + w.t("(cancelled)") else ""
+                    val title = w.t(it.title)
                     // Cash given on the spot does not move the balance, so its amount is said in words.
                     val detail = listOf(it.detail, if (it.paid > 0) w.rs(it.paid) else "").filter(String::isNotBlank).joinToString(" \u00b7 ")
                     add(if (options.details && detail.isNotBlank()) title + "\n" + detail else title)

@@ -100,7 +100,6 @@ class PdfWords(val language: PdfLanguage) {
             "workshops" to "ورکشاپس",
             "labourer" to "مزدور",
             "labourers" to "مزدور",
-            "(cancelled)" to "(منسوخ)",
             "Not recorded" to "درج نہیں",
             "Labourer not recorded" to "مزدور درج نہیں",
         )
