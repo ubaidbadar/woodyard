@@ -34,6 +34,9 @@ import app.woodyard.app.can
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.PaymentDraft
+import app.woodyard.data.Postings
+import app.woodyard.data.asPayment
+import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.WagesDraft
 import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Permission
@@ -102,18 +105,37 @@ private const val SUGGESTED = 3
 
 /** Money in, money out or an advance: who, how much, save. The balance after it shows beside the button. */
 @Composable
-fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false) {
+fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false) = PaymentPage(personId, moneyIn, advance, old = null)
+
+/** The same page for a payment that is already saved, with what was typed then. */
+@Composable
+fun EditPaymentScreen(entryId: String) {
+    val repo = useRepo()
+    val router = LocalRouter.current
+    val entry = useLive(entryId) { repo.entry(entryId) }.data ?: return SkeletonScreen("Edit payment")
+    // Changed or cancelled: this entry is closed, so the page is too.
+    val open = entry.status != EntryStatus.Cancelled
+    LaunchedEffect(open) { if (!open) router.back() }
+    val old = remember { entry.asPayment() }
+    PaymentPage(old.personId, old.moneyIn, old.isAdvance, old)
+}
+
+@Composable
+private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, old: PaymentDraft?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val access = LocalAccess.current
-    val all = useLive { repo.people() }.data ?: return SkeletonScreen("Payment")
+    val title = if (old == null) "Payment" else "Edit payment"
+    val saved = useLive { repo.people() }.data ?: return SkeletonScreen(title)
+    // The balances without the payment that is being changed, so the one after it is right.
+    val all = remember(saved, old) { if (old == null) saved else saved.map { if (it.id == old.personId) Postings.without(old, it) else it } }
     // Staff limited to some cities choose from those; a person opened from their page always shows.
     val people = access.visible(all).let { v -> v + all.filter { it.id == personId && it !in v } }
     Form(
         defaultValues = mapOf(
             "kind" to if (advance) PayKind.Advance else if (moneyIn) PayKind.In else PayKind.Out,
-            "personId" to (personId ?: ""), "amount" to "", "method" to PayMethod.Cash,
-            "date" to LocalDate.now(), "photos" to emptyList<String>(),
+            "personId" to (personId ?: ""), "amount" to old?.amount?.toString().orEmpty(), "method" to (old?.method ?: PayMethod.Cash),
+            "date" to (old?.date ?: LocalDate.now()), "photos" to emptyList<String>(),
             // The balance beside the button while it saves: the person's own balance already moves then.
             "shown" to null,
         ),
@@ -132,10 +154,11 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
             val entry = try { repo.savePayment(
                 PaymentDraft(
                     personId = data.string("personId"), moneyIn = kind == PayKind.In, amount = amount, method = method,
-                    isAdvance = kind == PayKind.Advance, linkTo = null, photos = data.get("photos"), date = data.get("date"),
+                    isAdvance = kind == PayKind.Advance, linkTo = old?.linkTo, photos = data.get("photos"), date = data.get("date"), changes = old?.changes,
                 ),
             ) } catch (e: Throwable) { setValue("shown", null); throw e }
-            router.replace(
+            // A changed payment closes its page by itself, back to where it was opened.
+            if (old == null) router.replace(
                 Route.Saved(
                     body = "The balance is updated.",
                     rows = listOfNotNull(
@@ -154,7 +177,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
         val kind = register<PayKind>("kind")
         val amountFocus = remember { FocusRequester() }
         Screen(
-            top = { TopBar("Payment") { TopBarDate(register("date")) } },
+            top = { TopBar(title) { TopBarDate(register("date")) } },
             bottom = { FormSaveBar { AfterAndSave(people, Modifier.weight(1f)) } },
         ) {
             Who(people, kind.value, amountFocus) {
@@ -168,6 +191,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false)
                 AllOfIt(people)
             }
             PhotosField("Receipt photo", "Add receipt photo")
+            old?.changes?.let { id -> LinkText("Cancel this entry", { router.push(Route.CancelEntry(id)) }, color = Wy.MoneyOut) }
         }
     }
 }

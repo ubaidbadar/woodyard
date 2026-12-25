@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.SheetButton
 import kotlinx.coroutines.CoroutineScope
 import app.woodyard.ui.components.LinkText
 import app.woodyard.data.AuthRepository
@@ -31,14 +32,12 @@ import app.woodyard.data.export.Report
 import app.woodyard.data.model.Business
 import app.woodyard.platform.renderBusinessPdf
 import app.woodyard.platform.useShareFile
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.DateSheet
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PickButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.press
@@ -88,7 +87,7 @@ internal fun RangeSheet(from: LocalDate, to: LocalDate, onPick: (LocalDate, Loca
             PickButton(Fmt.date(start), { picking = 1 })
             Text("To", style = WyType.Muted)
             PickButton(Fmt.date(end), { picking = 2 })
-            PrimaryButton("Show report", { onPick(start, end); onClose() }, Modifier.fillMaxWidth(), ButtonSize.Block)
+            SheetButton("Show report", { onPick(start, end); onClose() })
         }
     }
 }
@@ -188,9 +187,9 @@ internal fun SharePdfButton(look: PdfLook, fileName: (Business) -> String, onSha
     val pdf = rememberPdfSender()
     val send = { to: String? -> pdf.send(look, fileName, to, onShared, report) }
     pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
-    PrimaryButton(
+    SheetButton(
         when { pdf.busy -> "Preparing PDF…"; whatsapp != null -> "Send on WhatsApp"; else -> "Share PDF" },
-        { send(whatsapp) }, Modifier.fillMaxWidth(), ButtonSize.Block, enabled = !pdf.busy,
+        { send(whatsapp) }, enabled = !pdf.busy,
     )
     if (whatsapp != null) LinkText("Share another way", { send(null) }, Modifier.fillMaxWidth(), enabled = !pdf.busy)
 }

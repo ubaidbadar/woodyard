@@ -22,6 +22,9 @@ import app.woodyard.data.useLive
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.Permission
+import app.woodyard.data.isPayment
+import app.woodyard.navigation.LocalRouter
+import app.woodyard.navigation.Route
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.feature.common.PhotoThumb
@@ -54,6 +57,16 @@ fun PersonTopBar(person: Person?, showType: Boolean = true) {
 internal fun LedgerLine.isWagesEarned() =
     title.startsWith("Wages earned", ignoreCase = true) || title.startsWith("Wages · stock in", ignoreCase = true)
 
+/** What a tap on a ledger line does: a stock in opens in full, a payment opens to be changed, anything else can be cancelled. Trucks are changed on their own page. */
+@Composable
+internal fun LedgerLine.onTap(): (() -> Unit)? {
+    val router = LocalRouter.current
+    if (cancelled || entryId.isBlank() || title.startsWith("Truck")) return null
+    if (title.startsWith("Stock in", true) || isWagesEarned()) return { router.push(Route.StockInDetail(entryId)) }
+    if (!can(Permission.EditOld)) return null
+    return { router.push(if (isPayment) Route.EditPayment(entryId) else Route.CancelEntry(entryId)) }
+}
+
 /** Transaction row shared by workshop recent activity and the labourer's ledger. */
 @Composable
 fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
@@ -79,7 +92,7 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
         tr("Cancelled").takeIf { line.cancelled }).joinToString(" · ")
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
-        title, subtitle = detail, last = last, titleLines = 2,
+        title, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
         titleStyle = WyType.Body.let { if (line.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
         leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
         trailing = {

@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.byDate
 import app.woodyard.data.homeSummary
 import kotlin.math.abs
 import app.woodyard.data.BusinessDetails
@@ -235,6 +236,13 @@ class FirestoreBusinessRepository(
             }.flowOn(Dispatchers.Default)
         } else shared("entries/$day") { col("entries").whereEqualTo("day", day.toString()).live().map { s -> s.documents.map { it.toEntry() }.sortedByDescending { it.time } } }
 
+    /** Firestore has no text search, so the search boxes look through the entries themselves; after the first time they come from the phone. */
+    override fun allEntries(): Flow<List<Entry>> = worded(shared("allEntries") {
+        col("entries").orderBy("day", Query.Direction.DESCENDING).live().map { s ->
+            s.documents.sortedWith(newestFirst).map { it.toEntry() }
+        }.flowOn(Dispatchers.Default)
+    })
+
     override fun entry(id: String): Flow<Entry?> = worded(
         shared("entry/$id") { col("entries").document(id).live().map { if (it.exists()) listOf(it.toEntry()) else emptyList() } },
     ).map { it.firstOrNull() }
@@ -270,19 +278,12 @@ class FirestoreBusinessRepository(
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()
         }
         combine(person(personId), lines) { p, s ->
-            // Running balance, newest first: start from the person's totals and step back.
-            val now = mutableMapOf(
-                Measure.Balance to (p?.balance ?: 0), Measure.AdvanceLeft to (p?.advanceLeft ?: 0), Measure.WagesDue to (p?.wagesDue ?: 0),
-            )
-            s.documents.map { d ->
+            s.documents.filter { it.getBoolean("replaced") != true }.map { d ->
                 val measure = Measure.entries.firstOrNull { it.name == d.getString("measure") } ?: Measure.Balance
-                val change = d.getLong("change") ?: 0
-                val cancelled = d.getBoolean("cancelled") ?: false
-                val after = now.getValue(measure)
-                if (!cancelled) now[measure] = after - change
-                LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), change, after,
-                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, cancelled, measure.label, d.getLong("paid") ?: 0, d.getString("entryId").orEmpty())
-            }
+                LedgerLine(d.id, d.getString("title").orEmpty(), d.getString("detail").orEmpty(), d.getLong("change") ?: 0, 0,
+                    d.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), d.getBoolean("hasSlip") ?: false, d.getBoolean("cancelled") ?: false,
+                    measure.label, d.getLong("paid") ?: 0, d.getString("entryId").orEmpty())
+            }.byDate(p)
         }
     }
 
@@ -372,13 +373,6 @@ class FirestoreBusinessRepository(
         )
     }
 
-    /** Firestore has no text search; recent entries are already on the phone, so search them there (0 reads). */
-    override suspend fun search(text: String): List<Entry> {
-        val q = text.trim()
-        if (q.isEmpty()) return emptyList()
-        return entries(null).first().filter { it.title.contains(q, true) || it.detail.contains(q, true) || Fmt.int(abs(it.amount)).contains(q) }
-    }
-
     /**
      * Photos of recent entries, people and loose slips. Only the small entry/slip documents are
      * listened to; the picture itself is read once per phone (see [photo]).
@@ -390,6 +384,16 @@ class FirestoreBusinessRepository(
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> =
         col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
             .get().await().documents.mapNotNull { it.toStockInRecord() }
+
+    override fun stockList(): Flow<List<StockInRecord>> = shared("stockList") {
+        col("entries").whereEqualTo("kind", EntryKind.StockIn.name).live().map { s ->
+            s.documents.sortedWith(newestFirst).mapNotNull { it.toStockInRecord() }
+        }.flowOn(Dispatchers.Default)
+    }
+
+    override fun stockIn(id: String): Flow<StockInRecord?> = shared("stockIn/$id") {
+        col("entries").document(id).live().map { if (it.exists()) it.toStockInRecord() else null }
+    }
 
     override fun slips(): Flow<List<Slip>> = combine(recent(), entries(null), people(), looseSlips()) { docs, worded, people, loose ->
         val titles = worded.associate { it.id to it.title }
@@ -639,7 +643,7 @@ class FirestoreBusinessRepository(
         // What the old entry took out of this warehouse is back before the new one leaves.
         val posting = Postings.truck(truck, known, if (old.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
         val batch = Fire.db.batch()
-        takeBack(batch, entry, "Truck changed")
+        takeBack(batch, entry, "Truck changed", replaced = true)
         post(posting.copy(photos = draft.slipPhotos, payload = posting.payload + ("photos" to truck.photos)), batch) { new ->
             update(ref, truck.toMap(truck.photos))
             keepRates(Postings.newRates(truck, known), known, truck.date, new.id)
@@ -655,7 +659,18 @@ class FirestoreBusinessRepository(
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        return post(Postings.payment(draft, p))
+        return if (draft.changes == null) post(Postings.payment(draft, p)) else changePayment(draft, draft.changes, p)
+    }
+
+    /** Takes back the old entry and posts the new one in one batch, so balances and cash never count both. */
+    private suspend fun changePayment(draft: PaymentDraft, id: String, p: Person): Entry {
+        val old = col("entries").document(id).get().await()
+        if (!old.exists() || old.getString("status") == EntryStatus.Cancelled.name) throw UserError("This entry was cancelled.")
+        val photos = (old.get("photos") as? List<*>).orEmpty().filterIsInstance<String>() + draft.photos
+        val posting = Postings.payment(draft.copy(photos = photos), p)
+        val batch = Fire.db.batch()
+        takeBack(batch, old, "Payment changed", replaced = true)
+        return post(posting.copy(photos = draft.photos, payload = posting.payload + ("photos" to photos)), batch)
     }
 
     override suspend fun payWages(draft: WagesDraft): Entry {
@@ -744,8 +759,8 @@ class FirestoreBusinessRepository(
         batch.commit()
     }
 
-    /** Marks an entry cancelled and puts back everything it changed. */
-    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String) {
+    /** Marks an entry cancelled and puts back everything it changed. When another one [replaced] it, ledgers show only that one. */
+    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String, replaced: Boolean = false) {
         val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
         apply(
             batch,
@@ -755,7 +770,7 @@ class FirestoreBusinessRepository(
             (fx["month"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
             doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,
         )
-        (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), "cancelled", true) }
+        (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), mapOf("cancelled" to true, "replaced" to replaced)) }
         batch.update(doc.reference, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
         logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason)
     }
@@ -862,6 +877,9 @@ class FirestoreBusinessRepository(
 
     private companion object {
         const val RECENT = 300L
+        /** By the day it was for; entries of one day by when they were saved. */
+        val newestFirst = compareByDescending<DocumentSnapshot> { it.getString("day") }
+            .thenByDescending { it.getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE) }
         const val KEY_LAST_SYNC = "lastSyncAt"
     }
 }

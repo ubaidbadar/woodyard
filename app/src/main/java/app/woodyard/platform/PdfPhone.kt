@@ -227,22 +227,25 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
     private fun number(s: String): Double =
         Regex("[0-9]+(\\.[0-9]+)?").find(s.replace(",", ""))?.value?.toDoubleOrNull() ?: 0.0
 
-    /** People with their munn, each with a bar as long as their share of the biggest. */
+    /** People with their munn, each with a bar as long as their share of the biggest; or names and amounts, without bars. */
     private fun people(): List<Block> {
         if (!report.chipsList || report.chips.isEmpty()) return emptyList()
-        val unit = report.header.getOrElse(1) { "" }.lowercase()
+        val bars = report.chipsValue.isBlank()
+        val unit = if (bars) " " + report.header.getOrElse(1) { "" }.lowercase() else ""
         val biggest = report.chips.maxOf { number(it.second) }.takeIf { it > 0 } ?: 1.0
         val rows = report.chips.map { (name, value) ->
             val n = ink.layout(name, ink.paint(15f), CONTENT - 110, Edge.Start, 2)
-            val v = ink.layout("$value $unit", ink.paint(15f, true), 100, Edge.End, 1)
+            val v = ink.layout(value + unit, ink.paint(15f, true), 100, Edge.End, 1)
             val share = (number(value) / biggest).coerceIn(0.0, 1.0)
-            val h = 10 + maxOf(n.height, v.height) + 6 + 6 + 10
+            val h = 10 + maxOf(n.height, v.height) + (if (bars) 6 + 6 else 0) + 10
             Block(h) { c, y ->
                 ink.draw(c, n, M.toFloat(), y + 10, W)
                 ink.draw(c, v, (M + CONTENT - 100).toFloat(), y + 10, W)
                 val by = y + 10 + maxOf(n.height, v.height) + 6
-                ink.rect(c, M.toFloat(), by, CONTENT.toFloat(), 6f, W, 3f, ink.fill(GREEN_BAND))
-                ink.rect(c, M.toFloat(), by, (CONTENT * share).toFloat().coerceAtLeast(6f), 6f, W, 3f, ink.fill(GREEN))
+                if (bars) {
+                    ink.rect(c, M.toFloat(), by, CONTENT.toFloat(), 6f, W, 3f, ink.fill(GREEN_BAND))
+                    ink.rect(c, M.toFloat(), by, (CONTENT * share).toFloat().coerceAtLeast(6f), 6f, W, 3f, ink.fill(GREEN))
+                }
                 ink.line(c, M.toFloat(), y + h - 1, CONTENT.toFloat(), W, ink.stroke(RULE, 1f))
             }
         }

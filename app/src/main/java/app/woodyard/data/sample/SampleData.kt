@@ -90,14 +90,15 @@ internal object SampleData {
     )
 
     val entries = listOf(
-        Entry("e1", EntryKind.StockIn, "Stock in from 3 workshops", "170.75 munn to Lahore · 3 labourers", -59_563, 170.75 * M, today, "10:15 AM", "Imran", "lahore", photos = 4),
+        Entry("e1", EntryKind.StockIn, "Stock in from 3 workshops", "170.75 munn to Lahore · 3 labourers", -59_563, 170.75 * M, today, "10:15 AM", "Imran", "lahore", photos = 4,
+            personIds = listOf("ali", "rana", "noor-ww", "bashir", "javed", "nadeem")),
         Entry("e2", EntryKind.Truck, "Truck LES-4521", "300 munn to 2 brick kilns · on road", 156_000, -300 * M, today, "1:40 PM", "You", "lahore", EntryStatus.OnRoad, 3, refId = "les4521"),
         Entry("e3", EntryKind.MoneyIn, "Payment from Al-Madina", "cash", 50_000, 0.0, today, "3:05 PM", "You"),
         Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore"),
         Entry("e5", EntryKind.Wages, "Wages paid · Bashir", "cash", -1_010, 0.0, today, "6:10 PM", "You"),
         Entry("e6", EntryKind.Move, "Moved to Faisalabad", "truck LEA-221", 0, -200 * M, daysAgo(2), "", "Tariq", "lahore"),
         Entry("e7", EntryKind.Correction, "Correction: sawdust dried", "after weighing", 0, -15 * M, daysAgo(4), "", "You", "lahore"),
-        Entry("e8", EntryKind.StockIn, "Stock in · Hamid Furniture", "2 labourers", -30_600, 90 * M, daysAgo(5), "", "Imran", "lahore"),
+        Entry("e8", EntryKind.StockIn, "Stock in · Hamid Furniture", "2 labourers", -30_600, 90 * M, daysAgo(5), "", "Imran", "lahore", personIds = listOf("hamid", "bashir", "javed")),
     )
 
     // Pickup attribution for the known workshop portions of the sample stock-in entries.
@@ -105,8 +106,8 @@ internal object SampleData {
     val stockIns = listOf(
         StockInRecord("e1", today, listOf("bashir", "javed", "nadeem"), listOf(
             Pickup("e1-0", "ali", 120.75 * M, 350), Pickup("e1-1", "rana", 30 * M, 340), Pickup("e1-2", "noor-ww", 20 * M, 355),
-        )),
-        StockInRecord("e8", daysAgo(5), listOf("bashir", "javed"), listOf(Pickup("e8-0", "hamid", 90 * M, 340))),
+        ), "lahore", listOf(Cost("Loader rickshaw", 1_500)), mapOf("bashir" to 1_138L, "javed" to 1_138L, "nadeem" to 1_200L), "Wet sawdust"),
+        StockInRecord("e8", daysAgo(5), listOf("bashir", "javed"), listOf(Pickup("e8-0", "hamid", 90 * M, 340)), "lahore", wages = mapOf("bashir" to 900L, "javed" to 900L)),
     )
 
     val workshopPickupWeights = mapOf("e1" to mapOf("ali" to 120.75 * M), "e8" to mapOf("hamid" to 90 * M))

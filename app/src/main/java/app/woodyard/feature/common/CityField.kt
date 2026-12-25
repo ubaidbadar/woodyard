@@ -1,8 +1,8 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,16 +19,14 @@ import app.woodyard.data.knownCities
 import app.woodyard.data.model.City
 import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.LocalFieldSize
 import app.woodyard.ui.components.PickButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SheetAddRow
 import app.woodyard.ui.components.SheetRow
-import app.woodyard.ui.components.SheetSearch
+import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.form.Form
@@ -89,7 +87,7 @@ private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, o
                 if (adding) {
                     NameFields("City name", known = true)
                     error?.let { FieldError(it) }
-                    PrimaryButton("Add city", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                    SheetButton("Add city", submit, loading = loading)
                 } else CityRows(cities, chosen, onPick, mayAdd = onAdd != null) { typed -> setNames(completeCity(typed)); adding = true }
             }
         }
@@ -105,7 +103,7 @@ private fun FormScope.CityRows(cities: List<City>, chosen: String, onPick: (Stri
         else knownCities.filter { idea -> idea.has(query) && cities.none { it.names.sameAs(idea) } }.take(IDEAS)
     val isNew = mayAdd && !typed.isBlank && cities.none { it.names.sameAs(typed) } && ideas.none { it.sameAs(typed) }
 
-    SheetSearch(query, { query = it; errors.clear() }, if (mayAdd) "Find a city or type a new one" else "Find a city")
+    SearchBar(query, { query = it; errors.clear() }, if (mayAdd) "Find a city or type a new one" else "Find a city")
     own.forEach { c ->
         SheetRow(Choice(c.id, c.name, listOf(c.names.alsoCalled(), uses(c)).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }), c.id == chosen) {
             if (!loading) onPick(c.id)

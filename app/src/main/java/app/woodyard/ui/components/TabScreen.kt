@@ -223,7 +223,7 @@ private fun PlusButton(onClick: () -> Unit) {
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
     Route.Reports -> MainTab.Reports
-    Route.More, Route.People, Route.Warehouses, Route.Workshops, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
+    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.StockList, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
     Route.Settings -> MainTab.More.takeIf { root == Route.More }
     // The day book opens from More or from Home; the bar keeps showing where it came from.
     Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }

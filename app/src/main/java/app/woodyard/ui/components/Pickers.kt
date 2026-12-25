@@ -202,7 +202,7 @@ private fun <T> ChoiceRows(choices: List<Choice<T>>, searchHint: String, row: @C
     val groups = remember(choices) { choices.mapNotNull { it.group }.distinct() }
     val long = choices.size > 6 || groups.size > 1
 
-    if (long) SheetSearch(query, { query = it }, searchHint)
+    if (long) SearchBar(query, { query = it }, searchHint)
     if (long && groups.size > 1) {
         ChipRow(listOf<Pair<String?, String>>(null to "All cities") + groups.map { it to it }, group, { group = it })
     }
@@ -227,7 +227,7 @@ fun <T> MultiChoiceSheet(
     title, onClose, addLabel, addForm,
     onAdded = { field.value = field.value + it }, backToList = true,
     // As much room above "Done" as above the dashed row over it.
-    bottom = { PrimaryButton("Done", onClose, Modifier.fillMaxWidth().padding(top = WySize.AddGap), size = ButtonSize.Block) },
+    bottom = { SheetButton("Done", onClose) },
 ) {
     ChoiceRows(choices, searchHint) { c ->
         SheetRow(c, c.value in field.value, multiple = true) {

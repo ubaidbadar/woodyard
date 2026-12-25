@@ -83,6 +83,14 @@ fun PrimaryButton(
     }
 }
 
+/** The one button at the end of a sheet: as wide as the sheet, with clear room above it so it does not crowd the last box. */
+@Composable
+fun SheetButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) =
+    PrimaryButton(text, onClick, SheetEnd.fillMaxWidth(), ButtonSize.Block, enabled = enabled, loading = loading)
+
+/** The room above the buttons of a sheet, on top of the usual gap. */
+val SheetEnd = Modifier.padding(top = WySize.AddGap)
+
 /** White button with a green border (Use fingerprint, Back). */
 @Composable
 fun OutlineButton(

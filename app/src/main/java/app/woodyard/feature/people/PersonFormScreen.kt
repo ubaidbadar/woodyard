@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoError
 import app.woodyard.feature.common.AddFormPhoto
@@ -9,7 +10,6 @@ import app.woodyard.ui.components.ChipFlow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.SkeletonScreen
@@ -234,6 +234,6 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         }
         if (opening.value != Opening.None) MoneyInput(register("openingAmount"), "How much")
         TextInput(register("note"), "Note")
-        PrimaryButton("Done", onDone, Modifier.fillMaxWidth(), ButtonSize.Block)
+        SheetButton("Done", onDone)
     }
 }

@@ -36,6 +36,7 @@ class DarkColoursTest {
         atLeast(1.1, Triple("card on page", Wy.Card, Wy.Page))
         atLeast(1.2, Triple("bar on card", Wy.Raised, Wy.Card), Triple("line on card", Wy.LineSoft, Wy.Card))
         atLeast(1.9, Triple("edge of the bar", Wy.Border, Wy.Raised), Triple("edge of a box", Wy.Border, Wy.Card))
+        atLeast(1.25, Triple("edge of a card on the page", Wy.Edge, Wy.Page), Triple("edge of a card on the card", Wy.Edge, Wy.Card))
         atLeast(4.5, Triple("placeholder in a box", Wy.Faint, Wy.Card))
     }
 }

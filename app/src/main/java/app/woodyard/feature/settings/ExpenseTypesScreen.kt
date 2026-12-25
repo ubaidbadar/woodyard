@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -30,11 +30,9 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.iconPath
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
@@ -152,7 +150,7 @@ private fun NewTypeSheet(onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextInput(register("name"), "Name", placeholder = "Diesel")
                 TextInput(register("urdu"), "Name in Urdu (optional)", placeholder = "ڈیزل")
-                PrimaryButton("Add type", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                SheetButton("Add type", submit, loading = loading)
             }
         }
     }

@@ -1,11 +1,11 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +44,6 @@ import app.woodyard.feature.common.rateLabel
 import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
@@ -237,7 +236,7 @@ private fun RateSheet(name: String, drop: TruckDrop, usual: Long, onDone: (Strin
                 Text(name, style = WyType.Section)
                 RateInput(usual.takeIf { it > 0 })
                 Bill(drop.kg)
-                PrimaryButton("Done", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
+                SheetButton("Done", submit)
             }
         }
     }

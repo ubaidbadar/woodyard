@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
@@ -7,7 +8,6 @@ import app.woodyard.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,9 +20,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.priceOf
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
@@ -81,7 +79,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 RateInput(usual)
                 PaymentFields(direct, workshop?.advanceLeft ?: 0)
                 BillAfter(purchase.kg, direct, workshop)
-                PrimaryButton("Done", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block)
+                SheetButton("Done", submit)
             }
         }
     }

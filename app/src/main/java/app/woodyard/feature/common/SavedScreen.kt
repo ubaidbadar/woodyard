@@ -104,19 +104,24 @@ fun SavedScreen(route: Route.Saved) {
             pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
             PrimaryButton("Done", router::leave, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
             route.again?.let { (label, next) -> OutlineButton(label, { router.replace(next) }, Modifier.fillMaxWidth()) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-                route.entryId?.let { id ->
-                    Box(Modifier.weight(1f)) {
-                        Text(
-                            "Cancel this entry",
-                            Modifier.press { router.push(Route.CancelEntry(id)) }.padding(vertical = 12.dp),
-                            style = ts(14, 700, Wy.MoneyOut),
-                        )
-                    }
-                    ShareEntry(id, pdf)
-                }
-            }
+            route.entryId?.let { EntryActions(it, pdf, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
         }
+    }
+}
+
+/** Under a saved entry: cancel it, or send it to the person it is about. */
+@Composable
+internal fun EntryActions(entryId: String, pdf: PdfSender, modifier: Modifier = Modifier, mayCancel: Boolean = true) {
+    val router = LocalRouter.current
+    Row(modifier.fillMaxWidth()) {
+        Box(Modifier.weight(1f)) {
+            if (mayCancel) Text(
+                "Cancel this entry",
+                Modifier.press { router.push(Route.CancelEntry(entryId)) }.padding(vertical = 12.dp),
+                style = ts(14, 700, Wy.MoneyOut),
+            )
+        }
+        ShareEntry(entryId, pdf)
     }
 }
 

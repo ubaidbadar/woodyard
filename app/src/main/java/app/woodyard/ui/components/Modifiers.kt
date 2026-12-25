@@ -4,6 +4,10 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.foundation.layout.padding
 import kotlinx.coroutines.launch
 import androidx.compose.ui.node.DrawModifierNode
@@ -34,8 +38,13 @@ import app.woodyard.ui.theme.Wy
 val Pill = RoundedCornerShape(999.dp)
 fun rounded(r: Int) = RoundedCornerShape(r.dp)
 
-/** CSS `0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08)`: the soft card shadow. */
-fun Modifier.softShadow(shape: Shape) = this
+/**
+ * CSS `0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08)`: the soft card shadow. A shadow does not show on a dark
+ * page, so there the same things have a thin edge.
+ */
+fun Modifier.softShadow(shape: Shape) = if (Wy.dark) border(1.dp, Wy.Edge, shape) else cardShadow(shape)
+
+private fun Modifier.cardShadow(shape: Shape) = this
     .dropShadow(shape, Shadow(radius = 2.dp, color = Wy.ShadowNear, offset = DpOffset(0.dp, 1.dp)))
     .dropShadow(shape, Shadow(radius = 3.dp, color = Wy.ShadowFar, offset = DpOffset(0.dp, 1.dp)))
 
@@ -46,6 +55,32 @@ fun Modifier.boxShadow(shape: Shape, y: Dp, blur: Dp, color: Color) =
 /** The design's `.card`: white, radius 20, soft shadow. */
 fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: Color = Wy.Card) =
     softShadow(shape).clip(shape).background(color, shape)
+
+/**
+ * One piece of a [card] that is drawn in pieces, such as a row of a long list: round only at the card's two ends, and its
+ * shadow or edge never falls on the piece above or below it.
+ */
+fun Modifier.cardPart(first: Boolean, last: Boolean): Modifier {
+    val radius = WySize.CardRadius
+    val top = if (first) radius else 0.dp
+    val bottom = if (last) radius else 0.dp
+    val shape = RoundedCornerShape(top, top, bottom, bottom)
+    val dark = Wy.dark
+    return drawWithContent {
+        val room = 8.dp.toPx()
+        clipRect(-room, if (first) -room else 0f, size.width + room, if (last) size.height + room else size.height) {
+            this@drawWithContent.drawContent()
+            if (dark) {
+                // The edge of the whole card: past a cut it goes on outside this piece, where it is not drawn.
+                val line = 1.dp.toPx()
+                val over = radius.toPx() * 2
+                val start = if (first) line / 2 else -over
+                val end = if (last) size.height - line / 2 else size.height + over
+                drawRoundRect(Wy.Edge, Offset(line / 2, start), Size(size.width - line, end - start), CornerRadius(radius.toPx()), Stroke(line))
+            }
+        }
+    }.then(if (dark) Modifier else Modifier.cardShadow(shape)).clip(shape).background(Wy.Card)
+}
 
 /** See-through white on the green banner, with a thin edge. */
 fun Modifier.glass(shape: Shape) =
@@ -77,11 +112,10 @@ fun Modifier.linesBetween(count: Int, gap: Dp, color: Color = Wy.LineSoft) = dra
 }
 
 /**
- * Something that floats: the bottom bar, the track of tabs. A shadow does not show on a dark page,
- * so there it is lighter than what is under it, with a thin edge.
+ * Something that floats: the bottom bar, the track of tabs. On a dark page it is lighter than what is under it.
  */
 fun Modifier.raised(shape: Shape) =
-    softShadow(shape).clip(shape).background(Wy.Raised).then(if (Wy.dark) Modifier.border(1.dp, Wy.Border, shape) else Modifier)
+    softShadow(shape).clip(shape).background(Wy.Raised)
 
 /**
  * Tap target with the design's press feedback: `a:active { transform: scale(.97) }`.

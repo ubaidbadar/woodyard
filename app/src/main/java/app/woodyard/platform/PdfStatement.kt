@@ -182,7 +182,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         ink.draw(canvas, heading, M.toFloat(), y, W)
         y += heading.height + 6
         table(
-            listOf(report.chipsHeader, report.header.getOrElse(1) { "" }), listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
+            listOf(report.chipsHeader, report.chipsValue.ifBlank { report.header.getOrElse(1) { "" } }), listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
             report.chips.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
         )
     }

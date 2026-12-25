@@ -51,6 +51,7 @@ import app.woodyard.feature.records.SlipsScreen
 import app.woodyard.feature.money.BalancesScreen
 import app.woodyard.feature.money.ExpenseScreen
 import app.woodyard.feature.money.PayWagesScreen
+import app.woodyard.feature.money.EditPaymentScreen
 import app.woodyard.feature.money.PaymentScreen
 import app.woodyard.feature.people.PeopleScreen
 import app.woodyard.feature.people.LedgerScreen
@@ -60,6 +61,8 @@ import app.woodyard.feature.warehouse.MoveStockScreen
 import app.woodyard.feature.warehouse.StockCorrectionScreen
 import app.woodyard.feature.warehouse.WarehouseDetailScreen
 import app.woodyard.feature.warehouse.WarehousesScreen
+import app.woodyard.feature.stockin.StockInDetailScreen
+import app.woodyard.feature.stockin.StockListScreen
 import app.woodyard.feature.truck.SendTruckScreen
 import app.woodyard.feature.truck.TruckDetailScreen
 import app.woodyard.feature.stockin.StockInScreen
@@ -235,6 +238,8 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         Route.Home -> HomeScreen(homeSummary)
         is Route.StockIn -> StockInScreen(route.workshopId)
         is Route.Saved -> SavedScreen(route)
+        Route.StockList -> StockListScreen()
+        is Route.StockInDetail -> StockInDetailScreen(route.entryId)
         is Route.SendTruck -> SendTruckScreen(route.truck, route.buyerId)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()
@@ -248,6 +253,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.Balances -> BalancesScreen(route.tab)
         is Route.Payment -> PaymentScreen(route.personId, route.moneyIn)
         is Route.GiveAdvance -> PaymentScreen(route.personId, moneyIn = false, advance = true)
+        is Route.EditPayment -> EditPaymentScreen(route.entryId)
         is Route.PayWages -> PayWagesScreen(route.personId)
         Route.Expense -> ExpenseScreen()
         Route.Reports -> ReportsScreen()

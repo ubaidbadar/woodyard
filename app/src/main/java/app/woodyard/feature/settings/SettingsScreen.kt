@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.SheetEnd
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.ui.components.CardGroup
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.ListRow
@@ -31,12 +33,10 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Switch
 import app.woodyard.ui.components.TopBar
@@ -222,7 +222,7 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                         }
                     }
                 }
-                PrimaryButton("Save rates", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                SheetButton("Save rates", submit, loading = loading)
             }
         }
     }
@@ -242,7 +242,7 @@ private fun PinRow() {
                 Form(onSubmit = { lock.setPin(null); repo.saveSettings(settings.copy(pinOn = false)); tools.hide() }) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
-                        DangerButton("Turn off PIN", submit, Modifier.fillMaxWidth())
+                        DangerButton("Turn off PIN", submit, SheetEnd.fillMaxWidth())
                     }
                 }
             } else {
@@ -269,7 +269,7 @@ private fun NewPinForm(onSave: suspend (String) -> Unit) {
             Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
             PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
             PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
-            PrimaryButton("Turn on PIN", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+            SheetButton("Turn on PIN", submit, loading = loading)
         }
     }
 }

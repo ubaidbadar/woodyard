@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.SheetEnd
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.ChipFlow
 import app.woodyard.ui.components.StatCard
@@ -139,7 +140,7 @@ private fun FilterButton(active: Int, sheet: @Composable (close: () -> Unit) -> 
             Modifier
                 .size(48.dp)
                 .background(Wy.Card, CircleShape)
-                .border(1.dp, if (active > 0) Wy.Primary else Wy.BarBorder, CircleShape)
+                .border(1.dp, if (active > 0) Wy.Primary else Wy.Border, CircleShape)
                 .clip(CircleShape)
                 .press(onClick = tools.show)
                 .semantics { role = Role.Button; contentDescription = "Filters" },
@@ -177,7 +178,7 @@ private fun FilterSheet(
         FilterGroup("Sort by", "Choose one") {
             WorkshopSort.entries.forEach { s -> Chip(s.label, sort == s, { onSort(s) }) }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(SheetEnd.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton("Reset", onReset, padding = 22.dp)
             PrimaryButton("Show ${Fmt.count(matching, "workshop")}", onClose, Modifier.weight(1f), size = ButtonSize.Block)
         }

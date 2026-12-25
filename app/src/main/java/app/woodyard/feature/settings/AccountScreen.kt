@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.SheetEnd
+import app.woodyard.ui.components.SheetButton
 import app.woodyard.app.useSearches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,12 +28,10 @@ import app.woodyard.feature.auth.newPasswordSchema
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DangerButton
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.PasswordInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
@@ -123,7 +123,7 @@ private fun EmailRow() {
                     message?.let { Notice(it, kind = NoticeKind.Success) }
                     FormErrorNotice()
                     TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
-                    PrimaryButton("Send link", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                    SheetButton("Send link", submit, loading = loading)
                 }
             }
         }
@@ -144,7 +144,7 @@ private fun ChangePasswordRow() {
                     FormErrorNotice()
                     PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.")
                     PasswordInput(register("password2"), "Type it again")
-                    PrimaryButton("Save password", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+                    SheetButton("Save password", submit, loading = loading)
                 }
             }
         }
@@ -200,7 +200,7 @@ private fun DeleteAccount() {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
                     if (hasPassword) PasswordInput(register("password"), "Your password")
-                    DangerButton("Delete my account", submit, Modifier.fillMaxWidth(), filled = true)
+                    DangerButton("Delete my account", submit, SheetEnd.fillMaxWidth(), filled = true)
                 }
             }
         }

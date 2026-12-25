@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.SheetButton
 import androidx.compose.foundation.layout.size
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoTile
@@ -49,7 +50,7 @@ import app.woodyard.data.model.ReminderKind
 import app.woodyard.data.model.Slip
 import app.woodyard.data.model.SlipKind
 import app.woodyard.data.useLive
-import app.woodyard.data.useQuery
+import app.woodyard.data.matching
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.PersonRow
 import app.woodyard.navigation.LocalRouter
@@ -57,7 +58,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.feature.common.AddPhoto
 import app.woodyard.feature.common.PhotoThumb
 import app.woodyard.feature.common.PhotoViewer
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CheckBox
 import app.woodyard.ui.components.Chip
@@ -68,7 +68,6 @@ import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SearchBar
@@ -129,7 +128,7 @@ fun SlipsScreen() {
         }
         // Hundreds of photos: only the ones on screen are loaded.
         LazyPage(PaddingValues(16.dp), 16.dp, header = {
-            SearchBar(text, { text = it }, "Person, truck or date", bordered = false)
+            SearchBar(text, { text = it }, "Person, truck or date")
             ScrollRow {
                 slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
             }
@@ -181,7 +180,7 @@ fun SearchScreen() {
         top = {
             Row(Modifier.height(60.dp).padding(start = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(WyIcons.Back, "Back", router::back, color = Wy.Text)
-                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f), bordered = false)
+                SearchBar(text, { text = it }, "Name, truck, amount", Modifier.weight(1f))
             }
         },
         contentPadding = PaddingValues(16.dp),
@@ -209,6 +208,9 @@ private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear
     }
 }
 
+/** How many entries this page shows; it also has people and photos. */
+private const val SHOWN = 30
+
 @Composable
 private fun SearchResults(text: String, onFound: (String) -> Unit) {
     val repo = useRepo()
@@ -216,14 +218,16 @@ private fun SearchResults(text: String, onFound: (String) -> Unit) {
     val all = useLive { repo.people() }.data.orEmpty()
     val visible = remember(access, all) { access.visible(all) }
     val people = remember(visible, text) { visible.matchingPeople(text) }
-    val entries = useQuery(text) { delay(250); repo.search(text) }
+    val everyEntry = useLive { repo.allEntries() }
+    val entries = remember(everyEntry.data, all, text) { everyEntry.data?.matching(text, all) }
     val photos = useLive { repo.slips() }.data.orEmpty()
     val slips = remember(photos, text) { photos.filter { it.title.contains(text, true) } }
-    val any = people.isNotEmpty() || slips.isNotEmpty() || !entries.data.isNullOrEmpty()
+    val any = people.isNotEmpty() || slips.isNotEmpty() || !entries.isNullOrEmpty()
     LaunchedEffect(text, any) { if (any) onFound(text) }
     if (people.isNotEmpty()) CardGroup("People") { Rows(people, { it.type to it.id }) { p, last -> PersonRow(p, last) } }
-    if (entries.data == null && entries.error == null) SkeletonList(3)
-    entries.data?.takeIf { it.isNotEmpty() }?.let { list -> CardGroup("Entries") { Rows(list, { it.id }) { e, last -> EntryRow(e, last, showDay = true) } } }
+    if (entries == null && everyEntry.error == null) SkeletonList(3)
+    entries?.takeIf { it.isNotEmpty() }?.let { list -> CardGroup("Entries") { Rows(list.take(SHOWN), { it.id }) { e, last -> EntryRow(e, last, showDay = true) } } }
+    if ((entries?.size ?: 0) > SHOWN) Text("These are the newest. The Day book search shows all of them.", style = WyType.Muted)
     if (slips.isNotEmpty()) CardGroup("Photos") {
         Rows(slips, { it.id }) { s, last ->
             ListRow(
@@ -232,7 +236,7 @@ private fun SearchResults(text: String, onFound: (String) -> Unit) {
             )
         }
     }
-    if (people.isEmpty() && slips.isEmpty() && entries.data?.isEmpty() == true) EmptyState(WyIcons.Search, "Nothing found", "Try a name, a truck number or an amount.")
+    if (people.isEmpty() && slips.isEmpty() && entries?.isEmpty() == true) EmptyState(WyIcons.Search, "Nothing found", "Try a name, a truck number or an amount.")
 }
 
 
@@ -317,7 +321,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
                 PhotosField("Photo (optional)", "Add photo")
-                PrimaryButton("Add reminder", submit, Modifier.fillMaxWidth(), size = ButtonSize.Block, loading = loading)
+                SheetButton("Add reminder", submit, loading = loading)
             }
         }
     }

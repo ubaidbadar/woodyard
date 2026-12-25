@@ -121,6 +121,8 @@ data class PaymentDraft(
     val linkTo: String?,
     val photos: List<String>,
     val date: LocalDate,
+    /** The saved entry this one takes the place of; null for a new payment. */
+    val changes: String? = null,
 )
 
 data class WagesDraft(val personId: String, val fromAdvance: Long, val cash: Long)
@@ -201,6 +203,8 @@ interface BusinessRepository {
     fun rateHistory(personId: String): Flow<List<RateChange>>
     fun workshopPurchases(workshopId: String, month: YearMonth): Flow<WorkshopPurchaseTotals>
     fun entries(day: LocalDate? = null): Flow<List<Entry>>
+    /** Every entry there is, newest day first, for the search boxes. */
+    fun allEntries(): Flow<List<Entry>>
     fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>
     fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth>
@@ -220,17 +224,21 @@ interface BusinessRepository {
     fun waiting(): Flow<List<WaitingEntry>>
     fun cashDay(day: LocalDate): Flow<CashDay>
     suspend fun monthReport(month: YearMonth): MonthReport
-    suspend fun search(text: String): List<Entry>
     /** Every entry between two days (for downloads). One query; works from the phone's copy offline. */
     suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry>
     /** The saved stock ins of those days (not cancelled) with their pick-ups and labourers, for the Stock report. */
     suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord>
+    /** Every stock in that was not cancelled, newest first. */
+    fun stockList(): Flow<List<StockInRecord>>
+    /** One of them; null when it was cancelled. */
+    fun stockIn(id: String): Flow<StockInRecord?>
 
     /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
     suspend fun saveStockIn(draft: StockInDraft): Entry
     /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
     suspend fun markDelivered(truckId: String)
+    /** Saves a payment or advance, or changes one: its old entry is cancelled and a new one takes its place. */
     suspend fun savePayment(draft: PaymentDraft): Entry
     suspend fun payWages(draft: WagesDraft): Entry
     suspend fun saveExpense(draft: ExpenseDraft)

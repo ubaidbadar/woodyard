@@ -49,7 +49,9 @@ import app.woodyard.data.model.Change
 import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
+import app.woodyard.data.asPayment
 import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.ExpenseType
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.MeasureUnit
@@ -288,6 +290,7 @@ class SampleRepository : AuthRepository, BusinessRepository {
         }
     override fun entries(day: LocalDate?): Flow<List<Entry>> =
         _entries.map { list -> if (day == null) list else list.filter { it.date == day } }
+    override fun allEntries(): Flow<List<Entry>> = _entries.map { list -> list.sortedByDescending { it.date } }
     override fun entry(id: String): Flow<Entry?> = _entries.map { list -> list.firstOrNull { it.id == id } }
     override fun movements(warehouseId: String): Flow<List<Entry>> =
         _entries.map { list -> list.filter { (it.warehouseId == warehouseId || it.toWarehouseId == warehouseId) && it.weightKg != 0.0 }.map { it.seenFrom(warehouseId) } }
@@ -371,16 +374,14 @@ class SampleRepository : AuthRepository, BusinessRepository {
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
         _entries.value.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }
 
+    override fun stockList(): Flow<List<StockInRecord>> = combine(_stockIns, _entries) { all, entries ->
+        val cancelled = entries.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
+        all.filter { it.id !in cancelled }.sortedByDescending { it.date }
+    }
+    override fun stockIn(id: String): Flow<StockInRecord?> = stockList().map { list -> list.firstOrNull { it.id == id } }
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> {
         val cancelled = _entries.value.filter { it.status == EntryStatus.Cancelled }.map { it.id }.toSet()
         return _stockIns.value.filter { it.id !in cancelled && !it.date.isBefore(from) && !it.date.isAfter(to) }
-    }
-
-    override suspend fun search(text: String): List<Entry> {
-        delay(150)
-        val q = text.trim()
-        if (q.isEmpty()) return emptyList()
-        return _entries.value.filter { it.title.contains(q, true) || it.detail.contains(q, true) }
     }
 
     private fun addEntry(e: Entry) = _entries.update { listOf(e) + it }
@@ -436,7 +437,10 @@ class SampleRepository : AuthRepository, BusinessRepository {
             )
             _ledgers.update { it + (l.personId to (listOf(line) + it[l.personId].orEmpty())) }
         }
-        _stockIns.update { it + StockInRecord(e.id, draft.date, draft.labourerIds, resolved.pickups) }
+        _stockIns.update { it + StockInRecord(
+            e.id, draft.date, draft.labourerIds, resolved.pickups, draft.warehouseId, draft.costs,
+            posting.people.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos,
+        ) }
         addEntry(e)
         return e
     }
@@ -477,7 +481,15 @@ class SampleRepository : AuthRepository, BusinessRepository {
         delay(latency)
         if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        return recordPayment(Postings.payment(draft, p), p)
+        val posting = Postings.payment(draft, p)
+        _entries.value.firstOrNull { it.id == draft.changes }?.let { old ->
+            val was = old.asPayment()
+            applyDelta(was.personId, -Postings.payment(was, checkNotNull(findPerson(was.personId))).people.getValue(was.personId))
+            if (was.method == PayMethod.Cash) moveCash(was.date, -old.amount)
+            _entries.update { list -> list.map { if (it.id == old.id) it.copy(status = EntryStatus.Cancelled) else it } }
+            _ledgers.update { all -> all.mapValues { (_, lines) -> lines.filter { it.entryId != old.id } } }
+        }
+        return recordPayment(posting, p)
     }
 
     private fun recordPayment(post: Posting, p: Person): Entry {

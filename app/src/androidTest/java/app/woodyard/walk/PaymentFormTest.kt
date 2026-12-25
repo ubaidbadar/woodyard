@@ -7,7 +7,10 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Language
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
+import app.woodyard.data.PaymentDraft
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.sample.SampleRepository
+import java.time.LocalDate
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import kotlinx.coroutines.flow.first
@@ -65,6 +68,38 @@ class PaymentFormTest {
         }
         assertEquals(7_000L, person("bashir").advanceLeft)
         assertEquals(18_000L, person("karim").balance)
+    }
+
+    /** A wrong advance: tap it in the ledger, type the right amount, save. Then the same one is cancelled from its page. */
+    @Test fun aWrongAdvanceIsChangedFromTheLedger() {
+        val before = person("ali").advanceLeft
+        t.runOnIdle { router.push(Route.GiveAdvance("ali")) }
+        with(Ui(t, "edit-advance")) {
+            see("Type the amount"); typeAmount("75000"); tap("Save"); see("Add another payment")
+            t.runOnIdle { router.reset(Route.Home); router.push(Route.Ledger("ali")) }
+            see("+Rs 75,000"); see("Tap an entry to change or cancel it."); shot("ledger")
+            tap("+Rs 75,000"); see("Edit payment"); see("75,000"); see("Cancel this entry"); shot("edit")
+            typeAmount("7500"); see("Advance after this"); see("Rs ${"%,d".format(before + 7_500)}"); shot("typed")
+            tap("Save"); gone("Edit payment"); see("+Rs 7,500"); gone("+Rs 75,000"); shot("changed")
+            assertEquals(Route.Ledger("ali"), t.runOnIdle { router.current })
+            assertEquals(before + 7_500, person("ali").advanceLeft)
+
+            tap("+Rs 7,500"); see("Edit payment"); tap("Cancel this entry"); see("Cancel this entry?"); tap("Cancel entry"); gone("Edit payment"); shot("cancelled")
+            assertEquals(Route.Ledger("ali"), t.runOnIdle { router.current })
+        }
+    }
+
+    /** An entry of long ago is found in the day book by its amount or its person, and opens to be changed. */
+    @Test fun anOldEntryIsFoundInTheDayBook() {
+        runBlocking { repo.savePayment(PaymentDraft("ali", false, 43_210, PayMethod.Cash, true, null, emptyList(), LocalDate.now().minusDays(90))) }
+        t.runOnIdle { router.push(Route.DayBook) }
+        with(Ui(t, "day-book-search")) {
+            see("Opening cash"); shot("day")
+            typeAmount("43210"); see("Rs 43,210"); gone("Opening cash"); shot("amount")
+            typeAmount("ali work"); see("Rs 43,210"); shot("name")
+            typeAmount("zzzz"); see("Nothing found")
+            typeAmount("43,210"); tap("Advance to Ali Workshop"); see("Edit payment"); see("43,210"); shot("open")
+        }
     }
 
     /** A form opened from a workshop's page: Done goes back to that page, not Home. */
