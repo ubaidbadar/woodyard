@@ -47,30 +47,32 @@ object Wy {
     val Primary900 get() = c(0xFF1F4A12, 0xFFCFE5B8)
     val Primary300 get() = c(0xFFA5CC7E, 0xFF4E7A2A)
     val Primary200 get() = c(0xFFCFE5B8, 0xFF3A5A22)
-    val Primary100 get() = c(Brand.GreenBand, 0xFF2E4620)
-    val Primary50 get() = c(Brand.GreenSoft, 0xFF1C2716)
+    val Primary100 get() = c(Brand.GreenBand, 0xFF2A4020)
+    val Primary50 get() = c(Brand.GreenSoft, 0xFF1F2A1B)
 
-    val Page get() = c(0xFFF3F4F6, 0xFF0F1215)
-    val Card get() = c(0xFFFFFFFF, 0xFF1B2026)
+    val Page get() = c(0xFFF3F4F6, 0xFF0E120F)
+    val Card get() = c(0xFFFFFFFF, 0xFF181E19)
     /** What lies over cards or the page: the bottom bars and the track of tabs. See `Modifier.raised`. */
-    val Raised get() = c(0xFFFFFFFF, 0xFF2B323A)
-    val Line get() = c(0xFFEAECF0, 0xFF3A424C)
-    val LineSoft get() = c(0xFFF2F4F7, 0xFF2E353D)
-    val Border get() = c(0xFFD0D5DD, 0xFF59636F)
-    val BarBorder get() = c(Brand.Rule, 0xFF3A424C)
+    val Raised get() = c(0xFFFFFFFF, 0xFF232B24)
+    val Line get() = c(0xFFEAECF0, 0xFF313A32)
+    val LineSoft get() = c(0xFFF2F4F7, 0xFF29312A)
+    val Border get() = c(0xFFD0D5DD, 0xFF4A564B)
+    val BarBorder get() = c(Brand.Rule, 0xFF313A32)
+    /** The thin edge of every card on a dark page, where a shadow does not show. */
+    val Edge = Color(0xFF29312A)
 
-    val Text get() = c(Brand.Ink, 0xFFF2F4F7)
-    val Label get() = c(0xFF344054, 0xFFD0D5DD)
-    val Muted get() = c(Brand.Muted, 0xFFA3ABB8)
-    val Nav get() = c(0xFF475467, 0xFFB0B8C4)
+    val Text get() = c(Brand.Ink, 0xFFEFF3ED)
+    val Label get() = c(0xFF344054, 0xFFCED6CD)
+    val Muted get() = c(Brand.Muted, 0xFF9DA89C)
+    val Nav get() = c(0xFF475467, 0xFFB3BDB2)
     /** Grey icons. */
-    val Icon get() = c(0xFF667085, 0xFF98A2B3)
+    val Icon get() = c(0xFF667085, 0xFF96A195)
     /** Placeholder / very soft text. */
-    val Faint get() = c(0xFF98A2B3, 0xFF8B94A2)
+    val Faint get() = c(0xFF98A2B3, 0xFF879286)
 
     val MoneyIn get() = c(0xFF15803D, 0xFF4ADE80)
     val MoneyOut get() = c(Brand.Red, 0xFFF97066)
-    val OnDanger get() = c(0xFFFFFFFF, 0xFF0F1215)
+    val OnDanger get() = c(0xFFFFFFFF, 0xFF0E120F)
     val Warning get() = c(0xFF92400E, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
     val ToGive get() = c(0xFFA8261B, 0xFFF97066)
@@ -117,7 +119,7 @@ object Tones {
     val Success get() = t(0xFFDCFAE6, 0xFF166534, 0xFF14351F, 0xFF4ADE80)
     val Danger get() = t(Brand.RedSoft, Brand.Red, 0xFF3D1A17, 0xFFF97066)
     val Warn get() = Workshop
-    val Off get() = t(0xFFF2F4F7, 0xFF475467, 0xFF333A43, 0xFFC0C7D1)
+    val Off get() = t(0xFFF2F4F7, 0xFF475467, 0xFF2F372F, 0xFFC4CCC3)
     /** Plain grey icon on white (settings rows). */
     val Plain get() = Tone(Wy.Card, Wy.Label)
 }

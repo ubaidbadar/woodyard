@@ -4,8 +4,6 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.lazy.LazyListScope
-import app.woodyard.ui.theme.WySize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -16,13 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import app.woodyard.ui.theme.Wy
 
 /**
  * One scrolling surface for a page with a long list: only what is on screen exists. [header] comes first, then
@@ -76,8 +70,5 @@ internal fun <T> RecordList(
 
 /** One piece of a white card that is drawn in pieces: round only at its two ends. */
 @Composable
-private fun CardPart(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
-    val top = if (first) WySize.CardRadius else 0.dp
-    val bottom = if (last) WySize.CardRadius else 0.dp
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(Wy.Card)) { content() }
-}
+private fun CardPart(first: Boolean, last: Boolean, content: @Composable () -> Unit) =
+    Box(Modifier.fillMaxWidth().cardPart(first, last)) { content() }
