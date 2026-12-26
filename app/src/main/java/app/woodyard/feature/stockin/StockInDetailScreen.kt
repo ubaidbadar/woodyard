@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.SkeletonScreen
 import app.woodyard.feature.common.ShareSheet
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -79,6 +80,10 @@ fun StockInDetailScreen(entryId: String) {
     val gone = !stock.loading && stock.error == null && stock.data == null
     LaunchedEffect(gone) { if (gone) router.back() }
     val r = stock.data
+    // Bought for a truck: all of it is on the truck's page.
+    val truckId = r?.truckId
+    LaunchedEffect(truckId) { if (truckId != null) router.replace(Route.TruckDetail(truckId)) }
+    if (truckId != null) return SkeletonScreen("Truck")
     val byId = remember(people) { people.orEmpty().associateBy { it.id } }
     val pdf = rememberPdfSender()
     Screen(

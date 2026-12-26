@@ -42,6 +42,7 @@ import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.readyNow
 import app.woodyard.data.model.owedByMe
 import app.woodyard.data.model.weOweMore
 import app.woodyard.data.useLive
@@ -102,9 +103,9 @@ private val advanceTypes = setOf(PersonType.Workshop, PersonType.Labourer)
 /** How many people wait on the page; everyone else is behind "+". */
 private const val SUGGESTED = 3
 
-/** Money in, money out or an advance: who, how much, save. The balance after it shows beside the button. */
+/** Money in, money out or an advance: who, how much ([amount] is typed already when it is known), save. The balance after it shows beside the button. */
 @Composable
-fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false) = PaymentPage(personId, moneyIn, advance, old = null)
+fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false, amount: Long = 0) = PaymentPage(personId, moneyIn, advance, amount, old = null)
 
 /** The same page for a payment that is already saved, with what was typed then. */
 @Composable
@@ -116,11 +117,11 @@ fun EditPaymentScreen(entryId: String) {
     val open = entry.status != EntryStatus.Cancelled
     LaunchedEffect(open) { if (!open) router.back() }
     val old = remember { entry.asPayment() }
-    PaymentPage(old.personId, old.moneyIn, old.isAdvance, old)
+    PaymentPage(old.personId, old.moneyIn, old.isAdvance, old.amount, old)
 }
 
 @Composable
-private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, old: PaymentDraft?) {
+private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, amount: Long, old: PaymentDraft?) {
     val repo = useRepo()
     val router = LocalRouter.current
     val access = LocalAccess.current
@@ -133,7 +134,7 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, o
     Form(
         defaultValues = mapOf(
             "kind" to if (advance) PayKind.Advance else if (moneyIn) PayKind.In else PayKind.Out,
-            "personId" to (personId ?: ""), "amount" to old?.amount?.toString().orEmpty(), "method" to (old?.method ?: PayMethod.Cash),
+            "personId" to (personId ?: ""), "amount" to amount.takeIf { it > 0 }?.toString().orEmpty(), "method" to (old?.method ?: PayMethod.Cash),
             "date" to (old?.date ?: LocalDate.now()), "photos" to emptyList<String>(),
             // The balance beside the button while it saves: the person's own balance already moves then.
             "shown" to null,
@@ -272,7 +273,7 @@ private fun NewPerson(kind: PayKind, onAdded: (Person) -> Unit) {
 
 private fun Person.owesMe(): Long = when (type) {
     PersonType.Workshop, PersonType.Buyer -> balance.coerceAtLeast(0)
-    else -> (-balance).coerceAtLeast(0)
+    else -> (-readyNow).coerceAtLeast(0)
 }
 
 /** What "All" fills in: everything they owe for money in, everything we owe them for money out. */

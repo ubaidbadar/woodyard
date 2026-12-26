@@ -12,10 +12,10 @@ import java.time.LocalDate
 /** How many workshops or buyers wait on the page; the others are behind "+". */
 const val START_ROWS = 3
 
-/** The stock ins of the last month, newest first. */
+/** The stock ins of the last month, newest first, without what went straight on a truck. */
 suspend fun BusinessRepository.recentStockIns(entryIds: List<String>, today: LocalDate = LocalDate.now()): List<StockInRecord> {
     val place = entryIds.withIndex().associate { (i, id) -> id to i }
-    return stockIns(today.minusDays(30), today)
+    return stockIns(today.minusDays(30), today).filter { it.truckId == null }
         .sortedWith(compareByDescending<StockInRecord> { it.date }.thenBy { place[it.id] ?: Int.MAX_VALUE })
 }
 
@@ -38,6 +38,9 @@ fun List<StockInRecord>.startWorkshops(workshops: List<Person>, first: String? =
 /** The buyers that start on Send truck: [first] (it was opened from their page), then the ones sold to most. */
 fun List<Truck>.startBuyers(buyers: List<Person>, first: String? = null): List<String> =
     buyers.startRows(flatMap { t -> t.drops.map { it.buyerId } }, first)
+
+/** The workshops that start on a truck filled at them: the ones on the last such trucks most. */
+fun List<Truck>.startPickups(workshops: List<Person>): List<String> = workshops.startRows(flatMap { t -> t.pickups.map { it.workshopId } }, null)
 
 private fun List<Person>.startRows(uses: List<String>, first: String?): List<String> {
     val used = mostUsedFirst(uses).map { it.id }

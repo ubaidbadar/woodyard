@@ -73,12 +73,13 @@ fun LedgerScreen(personId: String) {
             Column(Modifier.padding(LedgerPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
         }) { p ->
             if (p == null) Box(Modifier.padding(LedgerPadding)) { EmptyState(WyIcons.Person, "Person not found", "They may have been removed.") }
+            else if (p.type == PersonType.Partner) PartnerPage(p)
             else LedgerPage(p)
         }
     }
 }
 
-private val LedgerPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
+internal val LedgerPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
 
 /** The summary, the tabs, and the lines of the chosen tab. A ledger can be hundreds of lines, so only those on screen exist. */
 @Composable
@@ -175,7 +176,7 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
 }
 
 @Composable
-private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean, modifier: Modifier) {
+internal fun LineRow(l: LedgerLine, type: PersonType, last: Boolean, modifier: Modifier) {
     val withRs = type != PersonType.Buyer
     val color = when {
         l.cancelled -> Wy.Muted
@@ -200,7 +201,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean, modifier: Mo
 }
 
 @Composable
-private fun Details(p: Person) {
+internal fun Details(p: Person) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         InfoRow("Phone", p.phone.ifBlank { "—" })
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
@@ -220,7 +221,7 @@ private fun LedgerActions(p: Person) {
     val money = can(Permission.AddMoney)
     // No bar at all when this person may add nothing here.
     val other = when (p.type) {
-        PersonType.Labourer -> null
+        PersonType.Labourer, PersonType.Partner -> null
         PersonType.Workshop -> Permission.AddStockIn
         PersonType.Buyer -> Permission.SendTrucks
         else -> Permission.AddExpenses
@@ -228,6 +229,7 @@ private fun LedgerActions(p: Person) {
     if (!money && (other == null || !can(other))) return
     SaveBar {
         when (p.type) {
+            PersonType.Partner -> PartnerActions(p)
             PersonType.Labourer -> {
                 OutlineButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), padding = 10.dp)
                 PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp)

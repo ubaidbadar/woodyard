@@ -52,5 +52,5 @@ fun PersonActionsMenu(person: Person) {
         }))
     }) { open -> IconButton(WyIcons.MoreVertical, "More actions", open, color = Wy.Text) }
     SheetHost(reminder.takeIf { it.state }, portal = true) { AddReminderSheet(it.hide, person.id) }
-    SheetHost(ledgerShare.takeIf { it.state }, portal = true) { LedgerShareSheet(person, it.hide) }
+    SheetHost(ledgerShare.takeIf { it.state }, portal = true) { if (person.type == PersonType.Partner) PartnerShareSheet(person, it.hide) else LedgerShareSheet(person, it.hide) }
 }

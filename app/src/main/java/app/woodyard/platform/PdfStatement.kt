@@ -73,6 +73,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
             intro()
             table(report.header, report.weights, report.tones, report.rows, report.totalsRow, report.textColumns, roundLast = report.totalsRow.isEmpty(), repeat = true)
             chipsTable()
+            report.extras.forEach { extraTable(it.title, listOf(it.header.first, it.header.second), it.rows) }
             finishPage()
             return doc.toBytes()
         } finally {
@@ -175,15 +176,19 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
     }
 
     private fun chipsTable() {
-        if (!report.chipsList || report.chips.isEmpty()) return
+        if (report.chipsList && report.chips.isNotEmpty())
+            extraTable(report.chipsTitle, listOf(report.chipsHeader, report.chipsValue.ifBlank { report.header.getOrElse(1) { "" } }), report.chips)
+    }
+
+    private fun extraTable(title: String, header: List<String>, rows: List<Pair<String, String>>) {
         if (y + 70 > BOTTOM) newPage(continued = true)
-        val heading = ink.layout(report.chipsTitle, ink.paint(11f, true), CONTENT, Edge.Start, 1)
+        val heading = ink.layout(title, ink.paint(11f, true), CONTENT, Edge.Start, 1)
         y += 12
         ink.draw(canvas, heading, M.toFloat(), y, W)
         y += heading.height + 6
         table(
-            listOf(report.chipsHeader, report.chipsValue.ifBlank { report.header.getOrElse(1) { "" } }), listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
-            report.chips.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
+            header, listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
+            rows.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
         )
     }
 

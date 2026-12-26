@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.withWaiting
 import app.woodyard.data.EMAIL_TAKEN
 import app.woodyard.data.PHONE_TAKEN
 import app.woodyard.data.homeSummary
@@ -288,7 +289,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     override fun people(): Flow<List<Person>> = combine(_people, _cities, language) { list, cities, urdu ->
         val names = cities.associate { it.id to it.names }
         list.map { it.placed(names, urdu) }
-    }
+    }.withWaiting(::trucks)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun rateHistory(personId: String): Flow<List<RateChange>> = _rates.map { all -> all.filter { it.personId == personId } }
 
@@ -323,6 +324,8 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         }
 
     override fun trucks(): Flow<List<Truck>> = _trucks
+    private val _insideRate = MutableStateFlow(0L)
+    override fun insideRate(): Flow<Long> = _insideRate
     override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
     private val _slips = MutableStateFlow(SampleData.slips)
     override fun slips(): Flow<List<Slip>> = _slips
@@ -369,7 +372,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     /** Report worked out from what was entered (a new business has no sample numbers). */
     private fun builtReport(month: YearMonth): MonthReport {
-        val trucks = _trucks.value.filter { YearMonth.from(it.date) == month }
+        val trucks = _trucks.value.filter { YearMonth.from(it.date) == month && !it.cancelled }
         val entries = _entries.value.filter { YearMonth.from(it.date) == month && it.status != EntryStatus.Cancelled }
         val ins = entries.filter { it.kind == EntryKind.StockIn }
         val expenses = -entries.filter { it.kind == EntryKind.Expense }.sumOf { it.amount }
@@ -383,7 +386,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
             topBuyers = trucks.flatMap { it.drops }.groupBy { it.buyerId }
                 .map { (id, d) -> (findPerson(id)?.name ?: id) to d.sumOf { it.amount } }.sortedByDescending { it.second },
             costsByType = emptyList(),
-            bought = -ins.sumOf { it.amount }, expenses = expenses,
+            bought = -ins.sumOf { it.amount }, expenses = expenses, shares = trucks.sumOf { it.money.shared },
         )
     }
 
@@ -422,69 +425,94 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     private fun warehouse(id: String) = _warehouses.value.first { it.id == id }.placed(cityNames(), AppLanguage.urdu)
     private fun findPerson(id: String?) = placedPeople().firstOrNull { it.id == id }
 
+    /** The balances, stock and cash of a posting; [sign] = -1 takes them back. [cost] is what the stock cost, for its average. */
+    private fun settle(p: Posting, sign: Int = 1, cost: Double = 0.0) {
+        p.people.forEach { (pid, d) -> applyDelta(pid, if (sign > 0) d else -d) }
+        p.stock.forEach { (wid, kg) -> changeStock(wid, sign * kg, cost) }
+        if (p.cash != 0L) moveCash(p.date, sign * p.cash)
+    }
+
+    private fun keepRates(rates: Map<String, Long>, day: LocalDate, entryId: String) = rates.forEach { (pid, rate) ->
+        keepRate(pid, findPerson(pid)?.ratePerMunn, rate, day, entryId)
+        changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
+    }
+
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
         val into = warehouse(draft.warehouseId)
         val (resolved, sellers) = Postings.resolveSellers(draft, _people.value, into) { id() }
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
         val posting = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN)
+        val rates = Postings.newRates(resolved, _people.value.associateBy { it.id })
         _people.update { it + sellers }
-        val entryId = id()
-        Postings.newRates(resolved, _people.value.associateBy { it.id }).forEach { (pid, rate) ->
-            keepRate(pid, findPerson(pid)?.ratePerMunn, rate, draft.date, entryId)
-            changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
-        }
+        val e = recordPurchase(resolved, posting)
+        keepRates(rates, draft.date, e.id)
+        return e
+    }
+
+    /** What was bought: for a warehouse, or for a truck that was filled at the workshops. */
+    private fun recordPurchase(draft: StockInDraft, posting: Posting): Entry {
         val before = _people.value.associateBy { it.id }
-        posting.people.forEach { (pid, d) -> applyDelta(pid, d) }
-        changeStock(draft.warehouseId, posting.stock.getValue(draft.warehouseId), resolved.pickups.sumOf { it.bill }.toDouble())
-        if (posting.cash != 0L) moveCash(draft.date, posting.cash)
+        settle(posting, cost = draft.pickups.sumOf { it.bill }.toDouble())
         val e = Entry(
-            entryId, EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
-            draft.warehouseId, photos = posting.photos.size, personIds = posting.personIds,
+            id(), EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
+            posting.warehouseId, photos = posting.photos.size, refId = posting.refId, personIds = posting.personIds,
         )
-        _purchaseWeights.update { it + (e.id to resolved.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
+        _purchaseWeights.update { it + (e.id to draft.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
         // Mirror the sellers' ledgers so their screens update in the sample app too.
         posting.ledger.filter { it.measure != Measure.Balance || before[it.personId]?.type == PersonType.Other }.forEach { l ->
             val person = findPerson(l.personId) ?: return@forEach
             val advance = l.measure == Measure.AdvanceLeft
             val line = LedgerLine(
                 id(), l.title, l.detail, l.change, if (advance) person.advanceLeft else person.balance, draft.date,
-                l.hasSlip, balanceLabel = l.measure.label, paid = l.paid, entryId = entryId,
+                l.hasSlip, balanceLabel = l.measure.label, paid = l.paid, entryId = e.id,
             )
             _ledgers.update { it + (l.personId to (listOf(line) + it[l.personId].orEmpty())) }
         }
         _stockIns.update { it + StockInRecord(
-            e.id, draft.date, draft.labourerIds, resolved.pickups, draft.warehouseId, draft.costs,
-            posting.people.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos,
+            e.id, draft.date, draft.labourerIds, draft.pickups, draft.warehouseId, draft.costs,
+            posting.people.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos, posting.refId,
         ) }
         addEntry(e)
         return e
     }
 
+    /** The purchase of a truck filled at the workshops, and nothing for one out of a warehouse. */
+    private fun purchaseOf(t: Truck, known: Map<String, Person>) =
+        if (t.straight) Postings.purchaseOf(t).let { it to Postings.stockIn(it, known, null, Fmt.KG_PER_MUNN, t) } else null
+
+    /** Undoes all that a truck did, and marks its entries cancelled. */
+    private fun takeBack(t: Truck) {
+        val known = _people.value.associateBy { it.id }
+        val from = if (t.straight) null else warehouse(t.warehouseId).copy(stockKg = Double.MAX_VALUE)
+        settle(Postings.truck(t, known, from), sign = -1)
+        purchaseOf(t, known)?.let { settle(it.second, sign = -1) }
+        val gone = _entries.value.filter { it.refId == t.id }.map { it.id }.toSet()
+        _entries.update { list -> list.map { if (it.id in gone) it.copy(status = EntryStatus.Cancelled) else it } }
+        _ledgers.update { all -> all.mapValues { (_, lines) -> lines.filter { it.entryId !in gone } } }
+    }
+
     override suspend fun sendTruck(draft: TruckDraft): Truck {
         delay(latency)
-        val wh = warehouse(draft.warehouseId)
+        val wh = if (draft.pickups.isEmpty()) warehouse(draft.warehouseId) else null
         val old = draft.id?.let { id -> _trucks.value.first { it.id == id } }
-        val t = if (old == null) Postings.newTruck(id(), draft, wh).copy(time = now()) else Postings.changedTruck(old, draft, wh)
-        val known = _people.value.associateBy { it.id }
-        val posting = Postings.truck(t, known, if (old?.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
-        if (old != null) {
-            old.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold - d.amount, balance = it.balance - d.amount) } }
-            changeStock(old.warehouseId, old.kg)
-            if (old.costs > 0) moveCash(old.date, old.costs)
-            _entries.update { list -> list.map { if (it.refId == old.id) it.copy(status = EntryStatus.Cancelled) else it } }
-        }
+        val (pickups, sellers) = Postings.resolveSellers(draft.pickups, _people.value, wh ?: _warehouses.value.firstOrNull()) { id() }
+        val filled = draft.copy(pickups = pickups)
+        val t = if (old == null) Postings.newTruck(id(), filled, wh).copy(time = now()) else Postings.changedTruck(old, filled, wh)
+        val rates = Postings.newRates(t, _people.value.associateBy { it.id })
+        val known = (_people.value + sellers).associateBy { it.id }
+        val sale = Postings.truck(t, known, if (wh != null && old?.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
+        val bought = purchaseOf(t, known)
+        if (old != null) takeBack(old)
+        _people.update { it + sellers }
         _trucks.update { list -> if (old == null) listOf(t) + list else list.map { if (it.id == old.id) t else it } }
-        val entryId = id()
-        Postings.newRates(t, known).forEach { (pid, rate) ->
-            keepRate(pid, known[pid]?.ratePerMunn, rate, t.date, entryId)
-            changePerson(pid) { it.copy(rate = ratePerMunnText(rate.toString())) }
-        }
-        draft.drops.forEach { d -> changePerson(d.buyerId) { it.copy(sold = it.sold + d.amount, balance = it.balance + d.amount) } }
-        changeStock(draft.warehouseId, -draft.kg)
-        if (t.costs > 0) moveCash(t.date, -t.costs)
-        addEntry(Entry(entryId, EntryKind.Truck, posting.title, posting.detail,
-            t.sale, -t.kg, t.date, t.time, "You", t.warehouseId, posting.status, t.slipPhotos, refId = t.id))
+        bought?.let { (what, posting) -> recordPurchase(what, posting) }
+        settle(sale)
+        val e = Entry(id(), EntryKind.Truck, sale.title, sale.detail,
+            t.sale, -t.kg, t.date, t.time, "You", sale.warehouseId, sale.status, t.slipPhotos, refId = t.id)
+        addEntry(e)
+        keepRates(rates, t.date, e.id)
+        if (t.money.partners) _insideRate.value = t.insideRate
         return t
     }
 
@@ -560,6 +588,10 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         return findPerson(saved.id) ?: saved
     }
 
+    override suspend fun shareWorkshops(partnerId: String, workshopIds: Collection<String>) = _people.update { list ->
+        list.map { if (it.type != PersonType.Workshop) it else if (it.id in workshopIds) it.copy(partnerId = partnerId) else if (it.partnerId == partnerId) it.copy(partnerId = null) else it }
+    }
+
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
         delay(latency)
         if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
@@ -600,8 +632,14 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         delay(latency)
         if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
         val e = _entries.value.firstOrNull { it.id == entryId }
-        _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
-        e?.warehouseId?.let { changeStock(it, -e.weightKg) }
+        val truck = _trucks.value.firstOrNull { it.id == e?.refId }?.takeIf { e?.kind == EntryKind.Truck || e?.kind == EntryKind.StockIn }
+        if (truck != null) {
+            takeBack(truck)
+            _trucks.update { list -> list.map { if (it.id == truck.id) it.copy(cancelled = true) else it } }
+        } else {
+            _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
+            e?.warehouseId?.let { changeStock(it, -e.weightKg) }
+        }
         _changes.update { listOf(Change(id(), e?.title ?: "Entry", ChangeKind.Cancelled, "You", "today ${now()}", reason = reason)) + it }
     }
 

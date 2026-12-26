@@ -112,6 +112,11 @@ data class TruckDraft(
     val date: LocalDate,
     /** The truck being changed; null sends a new one. */
     val id: String? = null,
+    /** Filled straight at these workshops; then [warehouseId] is "". */
+    val pickups: List<Pickup> = emptyList(),
+    val collectCost: Long = 0,
+    val insideRate: Long = 0,
+    val supplyPartnerId: String? = null,
 )
 
 data class PaymentDraft(
@@ -182,6 +187,8 @@ data class MonthReport(
     val expenses: Long = 0,
     val wages: Long = 0,
     val labourers: Int = 0,
+    /** What partners got of the trucks; [profit] is after it. */
+    val shares: Long = 0,
 )
 
 /** Cash for one day: opening, in, out. Closing = opening + in − out. One counter document per day. */
@@ -210,7 +217,10 @@ interface BusinessRepository {
     fun entry(id: String): Flow<Entry?>
     fun movements(warehouseId: String): Flow<List<Entry>>
     fun warehouseMonth(warehouseId: String, month: YearMonth): Flow<WarehouseMonth>
+    /** Newest saved first. */
     fun trucks(): Flow<List<Truck>>
+    /** The usual price per munn to your own business; 0 until it is typed on a truck. */
+    fun insideRate(): Flow<Long>
     fun truck(id: String): Flow<Truck?>
     fun slips(): Flow<List<Slip>>
     fun reminders(): Flow<List<Reminder>>
@@ -245,6 +255,8 @@ interface BusinessRepository {
     suspend fun payWages(draft: WagesDraft): Entry
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person
+    /** Half of the profit of these workshops goes to this partner; the ones taken off his list are all yours again. Trucks already saved keep what was agreed then. */
+    suspend fun shareWorkshops(partnerId: String, workshopIds: Collection<String>)
     suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse
     suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String> = emptyList())
     suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String> = emptyList())

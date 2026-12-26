@@ -1,5 +1,6 @@
 package app.woodyard.data.model
 
+import app.woodyard.data.TruckMoney
 import kotlin.math.abs
 import androidx.compose.runtime.Immutable
 import app.woodyard.data.Names
@@ -57,12 +58,16 @@ enum class PersonType(val label: String, val plural: String, private val toneOf:
     Labourer("Labourer", "Labour", { Tones.Labour }),
     TruckOwner("Truck owner", "Truck owners", { Tones.Truck }),
     Driver("Driver", "Drivers", { Tones.Truck }),
+    Partner("Partner", "Partners", { Tones.Green }),
     Staff("Staff", "Staff", { Tones.Green }),
     Other("Other", "Others", { Tones.Off });
 
     /** Read on every draw so dark mode switches it. */
     val tone: Tone get() = toneOf()
 }
+
+/** A partner gets half of the profit on his side: collecting from workshops, or selling to buyers. */
+enum class PartnerRole(val label: String) { Collect("Collecting partner"), Supply("Supply partner") }
 
 /**
  * One list for everyone. [balance] is worked out from entries:
@@ -83,7 +88,7 @@ data class Person(
     /** Advance given and the part already used in bills or cut from wages. */
     val advanceGiven: Long = 0,
     val advanceUsed: Long = 0,
-    /** Labourer: wages earned and already settled. */
+    /** Labourer: wages earned and already settled. Partner: his shares and what he was paid. */
     val wagesEarned: Long = 0,
     val wagesSettled: Long = 0,
     /** Buyer: total sold and received. */
@@ -104,6 +109,12 @@ data class Person(
     /** The saved city. Sample data and tests, which only give the name, get an id made from it. */
     val cityId: String = Names.fold(city),
     val cityNames: Names = Names.of(city),
+    /** Only on a partner. */
+    val partnerRole: PartnerRole? = null,
+    /** Only on a workshop: the partner who gets half of its profit; null when it is all yours. */
+    val partnerId: String? = null,
+    /** Only on a partner, worked out when it is read: the part of [balance] that waits for the buyers' money. */
+    val waiting: Long = 0,
 ) {
     val types get() = setOf(type) + extraTypes
 
@@ -172,7 +183,7 @@ fun Person.weOweMore(rs: Long): Long = when (type) {
 /** What you have to pay this person: workshops/buyers when their balance is below zero, everyone else when above. */
 val Person.owedByMe: Long get() = when (type) {
     PersonType.Workshop, PersonType.Buyer -> (-balance).coerceAtLeast(0)
-    else -> balance.coerceAtLeast(0)
+    else -> (balance - waiting).coerceAtLeast(0)
 }
 
 /**
@@ -206,6 +217,8 @@ data class Pickup(
     val paidCash: Boolean = false,
     /** Part payment: the cash given now, the rest goes on the account. Null when all of it is on one side. */
     val paidPart: Long? = null,
+    /** Only on a truck filled at the workshops: the partner who gets half of this workshop's profit. */
+    val partnerId: String? = null,
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null
@@ -274,8 +287,10 @@ data class TruckDrop(
     val receivedKg: Double? = null,
     /** Paid against this drop so far. */
     val paid: Long = 0,
+    /** What was let go of the bill. */
+    val less: Long = 0,
 ) {
-    val amount: Long get() = priceOf(kg, ratePerMunn)
+    val amount: Long get() = (priceOf(kg, ratePerMunn) - less).coerceAtLeast(0)
     val status: EntryStatus get() = when {
         paid <= 0 -> EntryStatus.Unpaid
         paid < amount -> EntryStatus.PartPaid
@@ -302,12 +317,24 @@ data class Truck(
     val time: String = "",
     /** Photo ids (weighbridge slips). */
     val photos: List<String> = emptyList(),
+    /** Filled straight at these workshops; empty when it came out of a warehouse, and then [warehouseId] is set. */
+    val pickups: List<Pickup> = emptyList(),
+    /** Labour and rickshaw to collect it. */
+    val collectCost: Long = 0,
+    /** The price per munn at which it goes to your own business; it divides the profit with the partners. */
+    val insideRate: Long = 0,
+    val supplyPartnerId: String? = null,
+    val cancelled: Boolean = false,
 ) {
     val slipPhotos: Int get() = photos.size
-    val sale get() = drops.sumOf { it.amount }
-    val sawdustCost get() = priceOf(kg, avgCostPerMunn)
-    val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }
-    val profit get() = sale - sawdustCost - costs
+    val straight get() = pickups.isNotEmpty()
+    /** Worked out once for each truck. */
+    val money by lazy(LazyThreadSafetyMode.PUBLICATION) { TruckMoney(this) }
+    val sale get() = money.sale
+    val sawdustCost get() = money.sawdust
+    val costs get() = money.costs
+    /** Yours, after the partners. */
+    val profit get() = money.profit
 }
 
 enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }

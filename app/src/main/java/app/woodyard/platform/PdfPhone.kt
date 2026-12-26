@@ -228,12 +228,14 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
         Regex("[0-9]+(\\.[0-9]+)?").find(s.replace(",", ""))?.value?.toDoubleOrNull() ?: 0.0
 
     /** People with their munn, each with a bar as long as their share of the biggest; or names and amounts, without bars. */
-    private fun people(): List<Block> {
-        if (!report.chipsList || report.chips.isEmpty()) return emptyList()
-        val bars = report.chipsValue.isBlank()
+    private fun people(): List<Block> =
+        if (!report.chipsList || report.chips.isEmpty()) emptyList() else amounts(report.chipsTitle, report.chips, bars = report.chipsValue.isBlank())
+
+    /** Names with an amount each, under a heading. */
+    private fun amounts(title: String, list: List<Pair<String, String>>, bars: Boolean): List<Block> {
         val unit = if (bars) " " + report.header.getOrElse(1) { "" }.lowercase() else ""
-        val biggest = report.chips.maxOf { number(it.second) }.takeIf { it > 0 } ?: 1.0
-        val rows = report.chips.map { (name, value) ->
+        val biggest = list.maxOf { number(it.second) }.takeIf { it > 0 } ?: 1.0
+        val rows = list.map { (name, value) ->
             val n = ink.layout(name, ink.paint(15f), CONTENT - 110, Edge.Start, 2)
             val v = ink.layout(value + unit, ink.paint(15f, true), 100, Edge.End, 1)
             val share = (number(value) / biggest).coerceIn(0.0, 1.0)
@@ -249,7 +251,7 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
                 ink.line(c, M.toFloat(), y + h - 1, CONTENT.toFloat(), W, ink.stroke(RULE, 1f))
             }
         }
-        return listOf(heading(report.chipsTitle)) + rows
+        return listOf(heading(title)) + rows
     }
 
     fun render(): ByteArray {
@@ -262,6 +264,7 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
             body += lines()
         }
         body += people()
+        report.extras.forEach { body += amounts(it.title, it.rows, bars = false) }
 
         // Pack onto pages: a heading never ends a page without the block after it.
         val pages = ArrayList<MutableList<Block>>()
