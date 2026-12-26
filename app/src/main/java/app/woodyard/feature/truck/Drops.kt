@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.common.INSIDE
+import app.woodyard.data.sharedBy
+import app.woodyard.data.model.HALF
 import app.woodyard.feature.common.weightKg
 import app.woodyard.feature.stockin.paymentIsClear
 import app.woodyard.feature.stockin.purchases
@@ -30,9 +33,8 @@ import java.time.LocalDate
 /** Filled straight at the workshops: the choice beside the warehouses. */
 internal const val WORKSHOPS = "workshops"
 
-/** The rates that are not of a row in the list, for [RowField.Asking]. */
+/** The sale rate, for [RowField.Asking]: it is not of a row in the list, and neither is [INSIDE]. */
 internal const val SALE = "sale"
-internal const val INSIDE = "inside"
 
 /** Form field names for a truck, besides those of the list of buyers, or of workshops ([RowField]). */
 internal object T {
@@ -113,7 +115,6 @@ internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks
     val shares = all.any { it.partnerRole == PartnerRole.Collect }
     val byId = all.associateBy { it.id }
     private val before = changing?.rows().orEmpty()
-    private val agreed = changing?.pickups.orEmpty().associateBy { it.workshopId }
     /** Newest first, so the first one found is the last rate. */
     private val lastRates = trucks.asReversed().flatMap { it.drops }.filter { it.ratePerMunn > 0 }.associate { it.buyerId to it.ratePerMunn }
 
@@ -122,8 +123,11 @@ internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks
     /** Who sold the last truck with you, or the only one there is. */
     val usualSupplier get() = trucks.firstOrNull { it.straight }?.supplyPartnerId.let { last -> suppliers.firstOrNull { it.id == last } ?: suppliers.firstOrNull() }?.id.orEmpty()
 
-    /** Who gets half of this workshop's profit: what was agreed when the truck was saved, or for a new one what holds today. */
-    fun partnerOf(row: String): String? = if (row in agreed) agreed.getValue(row).partnerId else byId[row]?.partnerId
+    /** With who shares in it, and how much of the profit is his. */
+    fun shared(p: Pickup) = p.sharedBy(byId, changing?.pickups.orEmpty())
+
+    /** What the partner who sells it gets: the same one keeps the percentage the truck was saved with. */
+    fun supplyShare(id: String): Long = changing?.takeIf { it.supplyPartnerId == id }?.supplyShare ?: byId[id]?.sharePercent ?: HALF
 
     fun insideRate(typed: Long) = typed.takeIf { it > 0 } ?: insideRate
 
@@ -149,7 +153,7 @@ internal fun FormState.drop(row: String, people: TruckPeople): TruckDrop =
 internal fun FormValues.drops(people: TruckPeople): List<TruckDrop> =
     get<List<String>>(RowField.Rows).map { drop(it, people) }.filter { it.kg > 0 }
 
-private fun FormValues.pickups(people: TruckPeople): List<Pickup> = purchases(people.all).map { it.copy(partnerId = people.partnerOf(it.workshopId)) }
+private fun FormValues.pickups(people: TruckPeople): List<Pickup> = purchases(people.all).map(people::shared)
 
 /** All of [kg] to the one buyer. */
 private fun FormValues.sale(people: TruckPeople, kg: Double): TruckDrop? {
@@ -168,7 +172,7 @@ internal fun FormValues.draft(people: TruckPeople, id: String?): TruckDraft {
         kg = if (straight) pickups.sumOf { it.kg } else truckKg(drops), drops = drops, loadingLabour = if (straight) 0 else number(T.Loading).toLong(),
         rent = number(T.Rent).toLong(), rentBy = get(T.RentBy), otherCosts = otherCosts(), slipPhotos = get(T.Photos), date = get(T.Date),
         pickups = pickups, collectCost = if (straight) number(T.Collect).toLong() else 0,
-        insideRate = if (straight) people.insideRate(number(T.Inside).toLong()) else 0, supplyPartnerId = string(T.Supply).takeIf { straight && it.isNotEmpty() },
+        insideRate = if (straight) people.insideRate(number(T.Inside).toLong()) else 0, supplyPartnerId = string(T.Supply).takeIf { straight && it.isNotEmpty() }, supplyShare = people.supplyShare(string(T.Supply)),
     )
 }
 

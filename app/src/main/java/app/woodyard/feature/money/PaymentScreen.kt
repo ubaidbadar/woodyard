@@ -179,6 +179,7 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, a
         Screen(
             top = { TopBar(title) { TopBarDate(register("date")) } },
             bottom = { FormSaveBar { AfterAndSave(people, Modifier.weight(1f)) } },
+            contentPadding = WySize.LabelFirstPadding,
         ) {
             Who(people, kind.value, amountFocus) {
                 // Another kind of payment is with someone else, unless this page was opened for one person.

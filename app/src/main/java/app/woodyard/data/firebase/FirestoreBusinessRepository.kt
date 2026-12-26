@@ -619,14 +619,19 @@ class FirestoreBusinessRepository(
         val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into) { col("people").document().id }
         // Worked out before anything is written, so a refused stock in saves no seller either.
         val posting = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn)
+        val inside = insideRate().first()
         // A new seller is saved in the same batch, so the two arrive together even offline.
         val batch = Fire.db.batch()
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
         return post(posting, batch, refs) { entry ->
             keepRates(Postings.newRates(resolved, known), known, draft.date, entry.id)
+            if (resolved.pickups.any { it.partnerId != null }) keepInsideRate(resolved.insideRate, inside)
         }
     }
+
+    /** The price to your own business is kept for the next stock in or truck. */
+    private fun WriteBatch.keepInsideRate(rate: Long, before: Long) { if (rate != before) update(biz, "insideRate", rate) }
 
     /** The rates changed on this entry become the usual ones, each with its line in the history. */
     private fun WriteBatch.keepRates(rates: Map<String, Long>, known: Map<String, Person>, day: LocalDate, entryId: String) = rates.forEach { (id, rate) ->
@@ -666,8 +671,7 @@ class FirestoreBusinessRepository(
         val entry = write(sale.copy(photos = draft.slipPhotos, payload = sale.payload + ("photos" to truck.photos)), batch, refs)
         if (old == null) batch.set(ref, truck.toMap(truck.photos) + ("createdAt" to FieldValue.serverTimestamp())) else batch.update(ref, truck.toMap(truck.photos))
         batch.keepRates(Postings.newRates(truck, known), known, truck.date, entry.id)
-        // The price to your own business is kept for the next truck.
-        if (truck.money.partners && truck.insideRate != insideRate().first()) batch.update(biz, "insideRate", truck.insideRate)
+        if (truck.money.partners) batch.keepInsideRate(truck.insideRate, insideRate().first())
         batch.commit()
         return truck
     }

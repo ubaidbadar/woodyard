@@ -167,7 +167,10 @@ object Postings {
     private fun newRates(rates: List<Pair<String, Long>>, people: Map<String, Person>): Map<String, Long> =
         rates.filter { it.second > 0 }.toMap().filter { (id, rate) -> people[id]?.let { it.ratePerMunn != rate } == true }
 
-    /** Without a [warehouse] the sawdust went straight on truck [onto]. */
+    /** A partner's line in his ledger: what of, and how it was worked out. */
+    private fun shareLine(what: String, s: Share) = LedgerPost(s.partnerId, "$what · ${Fmt.munn(s.kg)}", "${s.percent}% of ${Fmt.rs(s.profit.coerceAtLeast(0))}", s.amount)
+
+    /** Without a [warehouse] the sawdust went straight on truck [onto], and is shared there. */
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse?, kgPerMunn: Double, onto: Truck? = null): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
         if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")
@@ -203,6 +206,13 @@ object Postings {
         val bills = d.pickups.sumOf { it.bill }
         val cashBills = d.pickups.sumOf { it.cashPaid }
         val costs = d.costs.sumOf { it.amount }
+        val shares = if (warehouse != null) stockShares(d.pickups, wages + costs, d.insideRate) else emptyList()
+        if (shares.isNotEmpty() && d.insideRate <= 0) throw UserError("Type the price to your own business.", "insideRate")
+        if (shares.any { s -> s.pickups.any { it.ratePerMunn <= 0 } }) throw UserError("Type the rate")
+        shares.forEach { s ->
+            deltas[s.partnerId] = (deltas[s.partnerId] ?: PersonDelta()) + PersonDelta(balance = s.amount, wagesEarned = s.amount)
+            lines += shareLine("Stock in", s)
+        }
         val workshops = d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct()
         val byCity = d.pickups.groupBy { people[it.workshopId]?.cityId?.ifBlank { null } ?: "Other" }
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
@@ -211,15 +221,15 @@ object Postings {
             stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect }),
             -(bills + costs), kg, d.date, warehouse?.id, refId = onto?.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to kg) else emptyMap(),
-            // All that was paid or is owed for this sawdust.
-            cost = if (warehouse != null) mapOf(warehouse.id to (bills + wages + costs).toDouble()) else emptyMap(),
+            // All that was paid or is owed for this sawdust. What the partners get is in it too, so a sale later shows only your own profit.
+            cost = if (warehouse != null) mapOf(warehouse.id to (bills + wages + costs + shares.sumOf { it.amount }).toDouble()) else emptyMap(),
             cash = -(costs + cashBills),
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
                 "pickups" to d.pickups.map { it.asMap() },
                 "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
                 "labourerIds" to d.labourerIds, "note" to d.note,
-            ),
+            ) + if (shares.isNotEmpty()) mapOf("insideRate" to d.insideRate) else emptyMap(),
         )
     }
 
@@ -242,7 +252,7 @@ object Postings {
         val lines = t.drops.map {
             val less = if (it.less > 0) " · ${Fmt.rs(it.less)} less" else ""
             LedgerPost(it.buyerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", it.amount, hasSlip = t.slipPhotos > 0)
-        } + money.shares.map { LedgerPost(it.partnerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "half of ${Fmt.rs(it.profit.coerceAtLeast(0))}", it.amount) }
+        } + money.shares.map { shareLine("Truck ${t.number}", it) }
         val buyers = sold.entries.associate { (id, d) -> "topBuyers.${people[id]?.name ?: id}" to d.sold.toDouble() }
         val delivered = t.step == TruckStep.Delivered
         return Posting(
@@ -371,7 +381,7 @@ object Postings {
     fun newTruck(id: String, d: TruckDraft, warehouse: Warehouse?) = Truck(
         id, d.number.trim().uppercase(), d.warehouseId, d.ownerId, d.driver.trim(), d.kg, d.drops,
         d.loadingLabour, d.rent, d.rentBy, d.otherCosts, warehouse.wholeAverage, TruckStep.OnRoad, d.date,
-        photos = d.slipPhotos, pickups = d.pickups, collectCost = d.collectCost, insideRate = d.insideRate, supplyPartnerId = d.supplyPartnerId,
+        photos = d.slipPhotos, pickups = d.pickups, collectCost = d.collectCost, insideRate = d.insideRate, supplyPartnerId = d.supplyPartnerId, supplyShare = d.supplyShare,
     )
 
     /** [old] with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
@@ -394,5 +404,5 @@ internal fun Pickup.asMap(): Map<String, Any?> = buildMap {
     if (sellerPhone.isNotBlank()) put("sellerPhone", sellerPhone.trim())
     if (paidCash) put("paidCash", true)
     paidPart?.let { put("paidPart", it) }
-    partnerId?.let { put("partnerId", it) }
+    partnerId?.let { put("partnerId", it); put("partnerShare", partnerShare) }
 }

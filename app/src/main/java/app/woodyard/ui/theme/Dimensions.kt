@@ -7,6 +7,8 @@ import androidx.compose.ui.unit.dp
 object WySize {
     val Gutter = 16.dp
     val PagePadding = PaddingValues(horizontal = Gutter, vertical = 14.dp)
+    /** Around a form that starts with a label and a round button: the button brings its own room above the label. */
+    val LabelFirstPadding = PaddingValues(start = Gutter, end = Gutter, bottom = 14.dp)
     /** Around a page that is one long list, right under its top bar. */
     val ListPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = Gutter)
     val CardRadius = 20.dp

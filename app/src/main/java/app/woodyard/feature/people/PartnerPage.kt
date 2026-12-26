@@ -15,7 +15,7 @@ import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
-import app.woodyard.data.PartnerTruck
+import app.woodyard.data.PartnerRow
 import app.woodyard.data.export.Exports
 import app.woodyard.data.export.PdfLook
 import app.woodyard.data.model.LedgerLine
@@ -24,7 +24,7 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.others
-import app.woodyard.data.partnerTrucks
+import app.woodyard.data.partnerRows
 import app.woodyard.data.readyNow
 import app.woodyard.data.useLive
 import app.woodyard.data.whatsappNumber
@@ -61,22 +61,21 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
 
-private enum class PartnerTab { Trucks, Payments, Details }
+private enum class PartnerTab { Shares, Payments, Details }
 
-/** A partner: what he can be paid now, what waits for the buyers, then his share of each truck and what he was paid. */
+/** A partner: what he can be paid now, what waits for the buyers, then his share of each truck and stock in, and what he was paid. */
 @Composable
 internal fun PartnerPage(p: Person) {
     val repo = useRepo()
-    var tab by rememberSaveable { mutableStateOf(PartnerTab.Trucks) }
-    val all = usePaidTrucks()
+    var tab by rememberSaveable { mutableStateOf(PartnerTab.Shares) }
+    val shares = usePartnerRows(p)
     val people = useLive { repo.people() }.data
     val byId = remember(people) { people.orEmpty().associateBy { it.id } }
     val ledger = useLive(p.id) { repo.ledger(p.id) }
-    val trucks = remember(p, all) { all?.let { p.partnerTrucks(it.trucks, it.paid) } }
-    val payments = remember(ledger.data) { ledger.data?.filterNot { it.title.startsWith("Truck") } }
-    val rows: List<Any>? = when (tab) { PartnerTab.Trucks -> trucks; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }
+    val payments = remember(ledger.data) { ledger.data?.filterNot { it.title.startsWith("Truck") || it.title.startsWith("Stock in") } }
+    val rows: List<Any>? = when (tab) { PartnerTab.Shares -> shares; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }
     RecordList(
-        rows.orEmpty(), { if (it is PartnerTruck) it.truck.id + it.share.role else (it as LedgerLine).id }, LedgerPadding, 16.dp,
+        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role else (it as LedgerLine).id }, LedgerPadding, 16.dp,
         header = {
             ReadyCards(p)
             if (p.partnerRole == PartnerRole.Collect && can(Permission.EditPeople)) SharedWorkshops(p, people.orEmpty())
@@ -85,10 +84,19 @@ internal fun PartnerPage(p: Person) {
         empty = {
             if (tab == PartnerTab.Details) Details(p)
             else if (rows == null) SkeletonList(3, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false)
-            else if (tab == PartnerTab.Trucks) EmptyState(WyIcons.Truck, "No trucks yet", "His share of every truck shows here.", fill = false)
+            else if (tab == PartnerTab.Shares) EmptyState(WyIcons.Truck, "No shares yet", "His share of every truck and stock in shows here.", fill = false)
             else EmptyState(WyIcons.Cash, "Nothing here yet", "What you pay ${p.name} shows here.", fill = false)
         },
-    ) { row, last, part -> if (row is PartnerTruck) ShareRow(row, p, byId, last, part) else LineRow(row as LedgerLine, p.type, last, part) }
+    ) { row, last, part -> if (row is PartnerRow) ShareRow(row, byId, last, part) else LineRow(row as LedgerLine, p.type, last, part) }
+}
+
+/** His share of every truck and stock in, newest first; null while it loads. */
+@Composable
+private fun usePartnerRows(p: Person): List<PartnerRow>? {
+    val repo = useRepo()
+    val all = usePaidTrucks()
+    val stockIns = useLive { repo.stockList() }.data
+    return remember(p, all, stockIns) { if (all == null || stockIns == null) null else p.partnerRows(all.trucks, all.paid, stockIns) }
 }
 
 @Composable
@@ -97,13 +105,13 @@ private fun ReadyCards(p: Person) {
     EqualCards { half ->
         StatCard(
             if (ready < 0) "Paid extra" else "Ready to pay", money(Permission.SeeAdvance, Fmt.rs(ready)), half, if (ready > 0) Wy.MoneyOut else Wy.Text,
-            note = if (ready < 0) "cut from his next share" else "the buyer has paid",
+            note = if (ready < 0) "cut from his next share" else "you can pay it now",
         )
         StatCard("Waiting for buyer", money(Permission.SeeAdvance, Fmt.rs(p.waiting)), half, note = "not paid yet")
     }
 }
 
-/** The workshops whose profit he gets half of, all ticked in one list. */
+/** The workshops whose profit he shares, all ticked in one list. */
 @Composable
 private fun SharedWorkshops(p: Person, people: List<Person>) {
     val repo = useRepo()
@@ -132,10 +140,10 @@ private fun SharedWorkshops(p: Person, people: List<Person>) {
 
 /** "100 munn", the day and who it came from or went to; at the end his share and how much of it is ready. */
 @Composable
-private fun ShareRow(row: PartnerTruck, p: Person, people: Map<String, Person>, last: Boolean, modifier: Modifier) {
+private fun ShareRow(row: PartnerRow, people: Map<String, Person>, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
     val seen = can(Permission.SeeAdvance)
-    val names = row.others(p.id, people)
+    val names = row.others(people)
     val state = when {
         row.share.amount == 0L -> tr("No profit")
         row.due > 0 -> "${Fmt.rs(row.due)} ${tr("ready")}"
@@ -144,9 +152,9 @@ private fun ShareRow(row: PartnerTruck, p: Person, people: Map<String, Person>, 
     }
     ListRow(
         Fmt.munn(row.share.kg), modifier,
-        subtitle = "${Fmt.dayMonth(row.truck.date)} · ${tr(names.firstOrNull().orEmpty())}" + if (names.size > 1) " +${names.size - 1}" else "",
-        last = last, titleStyle = WyType.Body, onClick = { router.push(Route.TruckDetail(row.truck.id)) },
-        leading = { IconCircle(WyIcons.Truck, Tones.Green, 40.dp, 18.dp) },
+        subtitle = "${Fmt.dayMonth(row.date)} · ${if (row.truck == null) "${tr("Stock in")}, " else ""}${tr(names.firstOrNull().orEmpty())}" + if (names.size > 1) " +${names.size - 1}" else "",
+        last = last, titleStyle = WyType.Body, onClick = { router.push(if (row.truck == null) Route.StockInDetail(row.id) else Route.TruckDetail(row.id)) },
+        leading = { IconCircle(if (row.truck == null) WyIcons.StockIn else WyIcons.Truck, Tones.Green, 40.dp, 18.dp) },
         trailing = { EndFigure(money(Permission.SeeAdvance, Fmt.rs(row.share.amount)), state.takeIf { seen }, if (row.share.amount > 0) Wy.Primary700 else Wy.Text) },
     )
 }
@@ -162,22 +170,22 @@ internal fun RowScope.PartnerActions(p: Person) {
     )
 }
 
-/** His share of each truck as a PDF. Only his own side is in it: never what the sawdust was bought or sold for on the other. */
+/** His share of each truck and stock in as a PDF. Only his own side is in it: never what the sawdust was bought or sold for on the other. */
 @Composable
 internal fun PartnerShareSheet(p: Person, onClose: () -> Unit) {
     val repo = useRepo()
     val pdf = rememberPdfChoice(PdfLook.Statement)
     var details by remember { mutableStateOf(true) }
-    val all = usePaidTrucks()
+    val rows = usePartnerRows(p)
     val people = useLive { repo.people() }.data
     Sheet("Partner statement", onClose) {
         PdfChoices(pdf)
         Text("Include", style = WyType.BodyStrong)
-        ShareOption("His half of each truck", "Always included", true, locked = true)
-        ShareOption("How it is worked out", "Rates, costs and profit of each truck, only for his side", details) { details = !details }
-        if (all == null || people == null) SkeletonList(1, inCard = false)
+        ShareOption("His share of each truck and stock in", "Always included", true, locked = true)
+        ShareOption("How it is worked out", "Rates, costs and profit, only for his side", details) { details = !details }
+        if (rows == null || people == null) SkeletonList(1, inCard = false)
         else SharePdfButton(pdf.look, { "${p.name}-share" }, onClose, p.whatsappNumber) { business ->
-            Exports.partner(business.name, p, p.partnerTrucks(all.trucks, all.paid), people.associateBy { it.id }, details, pdf.language)
+            Exports.partner(business.name, p, rows, people.associateBy { it.id }, details, pdf.language)
         }
     }
 }

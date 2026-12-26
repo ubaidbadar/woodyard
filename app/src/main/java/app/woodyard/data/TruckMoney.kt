@@ -1,5 +1,7 @@
 package app.woodyard.data
 
+import java.time.LocalDate
+import app.woodyard.data.model.HALF
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -19,11 +21,21 @@ import kotlinx.coroutines.flow.map
  *
  * A truck filled straight at the workshops has two sides. Collecting: the sawdust goes to your own business at the inside
  * price, less what it was bought for and the labour. Supply: it is sold to the buyer, less the inside price and the truck's
- * costs. A partner gets half of his side. The inside price only divides the profit; it is never cash and never a sale.
+ * costs. A partner gets his percentage of his side. The inside price only divides the profit; it is never cash and never a sale.
+ *
+ * A stock in from a shared workshop has the collecting side alone. The sawdust is then yours, so his share is ready on that day,
+ * and it is part of what that sawdust cost you.
  */
 
-/** What one partner gets of a truck, and what it is half of. */
-data class Share(val partnerId: String, val role: PartnerRole, val kg: Double, val profit: Long, val amount: Long)
+/** What one partner gets: [percent] of the [profit] on his side. */
+data class Share(
+    val partnerId: String, val role: PartnerRole, val percent: Long, val kg: Double, val profit: Long,
+    /** When he collects: what was bought at the workshops he shares, their part of the labour, and what it was given at. */
+    val pickups: List<Pickup>, val labour: Long, val inside: Long, val insideRate: Long,
+) {
+    /** The odd rupee stays with the owner, and so does a loss. */
+    val amount: Long = Math.floorDiv(profit * percent, 100L).coerceAtLeast(0L)
+}
 
 /** One workshop's part of the collecting side. */
 data class WorkshopPart(val pickup: Pickup, val labour: Long, val inside: Long) {
@@ -42,8 +54,23 @@ fun splitBy(total: Long, weights: List<Double>): List<Long> {
     }
 }
 
-/** Half of a profit; the odd rupee stays with the owner, and so does a loss. */
-private fun half(profit: Long) = Math.floorDiv(profit, 2L).coerceAtLeast(0L)
+/** The workshops shared with one partner count together, a loss on one against the profit of another. */
+private fun collectShare(partnerId: String, pickups: List<Pickup>, labour: Long, inside: Long, insideRate: Long) =
+    Share(partnerId, PartnerRole.Collect, pickups.first().partnerShare, pickups.sumOf { it.kg }, inside - pickups.sumOf { it.bill } - labour, pickups, labour, inside, insideRate)
+
+/** Who shares in a stock in. [spent] is the wages and everything else paid to bring it, divided by weight over all of it. */
+fun stockShares(pickups: List<Pickup>, spent: Long, insideRate: Long): List<Share> =
+    pickups.zip(splitBy(spent, pickups.map { it.kg })).filter { it.first.partnerId != null }.groupBy { it.first.partnerId!! }.map { (id, his) ->
+        collectShare(id, his.map { it.first }, his.sumOf { it.second }, priceOf(his.sumOf { it.first.kg }, insideRate), insideRate)
+    }
+
+/** This purchase with who shares the workshop's profit: what was [agreed] when the truck was saved, or else what holds today. */
+fun Pickup.sharedBy(people: Map<String, Person>, agreed: List<Pickup> = emptyList()): Pickup {
+    val before = agreed.firstOrNull { it.workshopId == workshopId }
+    val partner = (if (before != null) before.partnerId else people[workshopId]?.partnerId) ?: return copy(partnerId = null)
+    // One truck has one percentage for each partner, also for a workshop added to it later.
+    return copy(partnerId = partner, partnerShare = agreed.firstOrNull { it.partnerId == partner }?.partnerShare ?: people[partner]?.sharePercent ?: HALF)
+}
 
 class TruckMoney(t: Truck) {
     val sale = t.drops.sumOf { it.amount }
@@ -51,7 +78,7 @@ class TruckMoney(t: Truck) {
     /** What it took to bring it to the buyer; [costs] has the labour of collecting too. */
     val sendCosts = t.loadingLabour + rentShare(t.rent, t.rentBy) + t.otherCosts.sumOf { it.amount }
     val costs = sendCosts + t.collectCost
-    /** Before any partner gets his half. */
+    /** Before any partner gets his share. */
     val whole = sale - sawdust - costs
 
     /** Someone shares in it. */
@@ -63,12 +90,10 @@ class TruckMoney(t: Truck) {
     }
     val collectProfit get() = collected.sumOf { it.profit }
     val supply = sale - inside - sendCosts
-    // The workshops shared with one partner count together, a loss on one against the profit of another.
     val shares: List<Share> = if (!partners) emptyList() else
         collected.filter { it.pickup.partnerId != null }.groupBy { it.pickup.partnerId!! }.map { (id, his) ->
-            val profit = his.sumOf { it.profit }
-            Share(id, PartnerRole.Collect, his.sumOf { it.pickup.kg }, profit, half(profit))
-        } + listOfNotNull(t.supplyPartnerId?.let { Share(it, PartnerRole.Supply, t.kg, supply, half(supply)) })
+            collectShare(id, his.map { it.pickup }, his.sumOf { it.labour }, his.sumOf { it.inside }, t.insideRate)
+        } + listOfNotNull(t.supplyPartnerId?.let { Share(it, PartnerRole.Supply, t.supplyShare, t.kg, supply, emptyList(), 0, inside, t.insideRate) })
     val shared = shares.sumOf { it.amount }
     /** Yours, after the partners. */
     val profit = whole - shared
@@ -98,23 +123,28 @@ fun List<Truck>.paidDrops(people: List<Person>): Map<String, List<Long>> {
 /** The same for each whole truck. */
 fun List<Truck>.paid(people: List<Person>): Map<String, Long> = paidDrops(people).mapValues { it.value.sum() }
 
-/** [ready]: of his share, what the buyer's money has made ready; the rest waits. [due]: of what is ready, what he has not been paid. */
-data class PartnerTruck(val truck: Truck, val share: Share, val ready: Long, val due: Long = 0) {
+/**
+ * One share of a partner: of a truck, or of a stock in, which has no [truck]. [ready]: what he may have of it now, all of it for a stock
+ * in, and for a truck what the buyer's money has made ready; the rest waits. [due]: of what is ready, what he has not been paid.
+ */
+data class PartnerRow(val id: String, val date: LocalDate, val truck: Truck?, val share: Share, val ready: Long, val due: Long = 0) {
     val waiting get() = share.amount - ready
 }
 
-/** Who [partnerId] had this truck's sawdust from, when he collects, or who he sold it to. */
-fun PartnerTruck.others(partnerId: String, people: Map<String, Person>): List<String> = when (share.role) {
-    PartnerRole.Collect -> truck.pickups.filter { it.partnerId == partnerId }.map { it.sourceName(people) }
-    PartnerRole.Supply -> truck.drops.map { people[it.buyerId]?.name ?: "Buyer" }
+/** Who a partner had this sawdust from, when he collects, or who he sold it to. */
+fun PartnerRow.others(people: Map<String, Person>): List<String> = when (share.role) {
+    PartnerRole.Collect -> share.pickups.map { it.sourceName(people) }
+    PartnerRole.Supply -> truck?.drops.orEmpty().map { people[it.buyerId]?.name ?: "Buyer" }
 }.distinct()
 
-/** A partner's trucks, newest first. What was paid to him pays the oldest one first too. */
-fun Person.partnerTrucks(trucks: List<Truck>, paid: Map<String, Long>): List<PartnerTruck> {
-    val rows = trucks.newestFirst().flatMap { t ->
+/** A partner's shares, newest first; [trucks] and [stockIns] come newest saved first. What was paid to him pays the oldest one first too. */
+fun Person.partnerRows(trucks: List<Truck>, paid: Map<String, Long>, stockIns: List<StockInRecord> = emptyList()): List<PartnerRow> {
+    val bought = stockIns.flatMap { s -> s.shares.filter { it.partnerId == id }.map { PartnerRow(s.id, s.date, null, it, it.amount) } }
+    val sent = trucks.newestFirst().flatMap { t ->
         val money = t.money
-        money.shares.filter { it.partnerId == id }.map { PartnerTruck(t, it, readyPart(it.amount, paid[t.id] ?: 0, money.sale)) }
+        money.shares.filter { it.partnerId == id }.map { PartnerRow(t.id, t.date, t, it, readyPart(it.amount, paid[t.id] ?: 0, money.sale)) }
     }
+    val rows = (bought + sent).sortedByDescending { it.date }
     var left = (balance - rows.sumOf { it.waiting }).coerceAtLeast(0)
     return rows.map { row -> minOf(row.ready, left).let { due -> left -= due; row.copy(due = due) } }
 }
@@ -128,6 +158,6 @@ fun Flow<List<Person>>.withWaiting(trucks: () -> Flow<List<Truck>>): Flow<List<P
     if (people.none { it.type == PersonType.Partner }) flowOf(people)
     else trucks().map { all ->
         val paid = all.paid(people)
-        people.map { p -> if (p.type == PersonType.Partner) p.copy(waiting = p.partnerTrucks(all, paid).sumOf { it.waiting }) else p }
+        people.map { p -> if (p.type == PersonType.Partner) p.copy(waiting = p.partnerRows(all, paid).sumOf { it.waiting }) else p }
     }
 }

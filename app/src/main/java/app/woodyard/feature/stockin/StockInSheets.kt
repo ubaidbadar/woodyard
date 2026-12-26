@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.rounded
+import androidx.compose.foundation.border
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.lineAbove
@@ -132,11 +134,11 @@ private fun FormScope.BillAfter(kg: Double, direct: Boolean, workshop: Person?) 
 
 /** How the total is made up. Opens from the total in the bottom bar. */
 @Composable
-internal fun TotalSheet(total: RunTotal, people: List<Person>, onClose: () -> Unit) {
+internal fun TotalSheet(total: RunTotal, people: Map<String, Person>, onClose: () -> Unit) {
     Sheet("Total cost", onClose) {
         SumLine("Total weight", "${Fmt.kg(total.kg)} = ${Fmt.munnAndKg(total.kg)}")
         total.purchases.forEach { p ->
-            val name = people.firstOrNull { it.id == p.workshopId }?.name ?: p.seller?.ifBlank { null } ?: "Bought with cash"
+            val name = people[p.workshopId]?.name ?: p.seller?.ifBlank { null } ?: "Bought with cash"
             SumLine(name, Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
         }
         val cashNow = total.purchases.sumOf { it.cashPaid }
@@ -150,5 +152,6 @@ internal fun TotalSheet(total: RunTotal, people: List<Person>, onClose: () -> Un
             Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(Fmt.rs(total.cost), style = ts(18, 700))
         }
+        if (can(Permission.SeeProfit) && !total.noInsideRate) StockShares(total.shares, people, Modifier.border(1.dp, Wy.Line, rounded(20)))
     }
 }

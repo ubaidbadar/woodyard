@@ -18,6 +18,7 @@ import app.woodyard.data.export.Report
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryStatus
+import app.woodyard.data.model.HALF
 import app.woodyard.data.model.LedgerLine
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.PayMethod
@@ -31,7 +32,7 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.blendAverage
 import app.woodyard.data.model.settled
 import app.woodyard.data.paid
-import app.woodyard.data.partnerTrucks
+import app.woodyard.data.partnerRows
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -72,7 +73,7 @@ class SameSumsTest {
         fun people(): Map<String, Person> {
             val all = raw.values.map { it.settled() }
             val paid = trucks().paid(all)
-            return all.associate { p -> p.id to p.copy(waiting = if (p.type == PersonType.Partner) p.partnerTrucks(trucks(), paid).sumOf { it.waiting } else 0) }
+            return all.associate { p -> p.id to p.copy(waiting = if (p.type == PersonType.Partner) p.partnerRows(trucks(), paid).sumOf { it.waiting } else 0) }
         }
         fun warehouse(id: String) = stock.getValue(id).let { (kg, average) -> Warehouse(id, id, "lhr", kg, avgCostPerMunn = average) }
 
@@ -109,21 +110,24 @@ class SameSumsTest {
 
         fun ledger(p: Person) = lines.filter { it.second == p.id }.map { it.third }.asReversed().byDate(p)
         fun entries() = saved.values.flatMap { s -> s.postings.map { Entry("", it.kind, it.title, it.detail, it.amount, it.weightKg, it.date, warehouseId = it.warehouseId, status = EntryStatus.Done, cash = it.cash) } }
-        fun stockIns() = saved.values.mapNotNull { s -> s.stockIn?.let { StockInRecord("", it.date, it.labourerIds, it.pickups, it.warehouseId, it.costs) } }
+        fun stockIns() = saved.values.mapNotNull { s -> s.stockIn?.let {
+            val wages = s.postings.first().people.filterKeys { id -> id in it.labourerIds }.mapValues { (_, d) -> d.wagesEarned }
+            StockInRecord("", it.date, it.labourerIds, it.pickups, it.warehouseId, it.costs, wages, truckId = s.truck?.id, insideRate = it.insideRate)
+        } }
     }
 
     private fun day(back: String) = today.minusDays(back.toLong())
     private fun costs(text: String) = text.split(';').filter { it.isNotEmpty() }.map { it.split(',').let { (label, amount) -> Cost(label, amount.toLong()) } }
     private fun pickups(text: String) = text.split(';').filter { it.isNotEmpty() }.mapIndexed { i, one ->
         val (id, kg, rate, cash, part) = one.split(',')
-        val (seller, partner) = one.split(',').drop(5)
-        Pickup("$i", id, kg.toDouble(), rate.toLong(), seller = seller.takeIf { it != "-" }, paidCash = cash == "1", paidPart = part.toLongOrNull(), partnerId = partner.ifEmpty { null })
+        val (seller, partner, share) = one.split(',').drop(5)
+        Pickup("$i", id, kg.toDouble(), rate.toLong(), seller = seller.takeIf { it != "-" }, paidCash = cash == "1", paidPart = part.toLongOrNull(), partnerId = partner.ifEmpty { null }, partnerShare = share.toLongOrNull() ?: HALF)
     }
 
     private fun Business.make(op: Int, f: List<String>) {
         val people = people()
         when (f[0]) {
-            "stockIn" -> StockInDraft(f[1], day(f[2]), f[3].split(',').filter { it.isNotEmpty() }, pickups(f[4]), costs(f[5]), emptyList(), "").let {
+            "stockIn" -> StockInDraft(f[1], day(f[2]), f[3].split(',').filter { it.isNotEmpty() }, pickups(f[4]), costs(f[5]), emptyList(), "", f[6].toLong()).let {
                 save(op, Saved(listOf(Postings.stockIn(it, people, warehouse(f[1]), 40.0)), stockIn = it))
             }
             "truck" -> {
@@ -131,7 +135,7 @@ class SameSumsTest {
                 val from = f[2].ifEmpty { null }?.let(::warehouse)
                 val draft = TruckDraft(
                     f[2], "T", "", null, f[4].toDouble(), f[5].split(';').map { it.split(',').let { (b, kg, rate, less) -> TruckDrop(b, kg.toDouble(), rate.toLong(), less = less.toLong()) } },
-                    f[6].toLong(), f[7].toLong(), RentBy.valueOf(f[8]), costs(f[9]), emptyList(), day(f[3]), pickups = pickups(f[10]), collectCost = f[11].toLong(), insideRate = f[12].toLong(), supplyPartnerId = f[13].ifEmpty { null },
+                    f[6].toLong(), f[7].toLong(), RentBy.valueOf(f[8]), costs(f[9]), emptyList(), day(f[3]), pickups = pickups(f[10]), collectCost = f[11].toLong(), insideRate = f[12].toLong(), supplyPartnerId = f[13].ifEmpty { null }, supplyShare = f[14].toLong(),
                 )
                 val old = id?.let { saved.getValue(it).truck!! }
                 val truck = if (old == null) Postings.newTruck("$op", draft, from) else Postings.changedTruck(old, draft, from)
@@ -161,7 +165,7 @@ class SameSumsTest {
         return when (f[0]) {
             "person" -> listOf(p!!.balance, p.advanceGiven, p.advanceUsed, p.wagesEarned, p.wagesSettled, p.sold, p.received, p.waiting).map { "$it" }
             "ledger" -> Exports.ledger("Yard", p!!, ledger(p)).let { listOf(it.figures(), it.numbers(2).replace("\u2212", ""), it.totalsRow.drop(2).joinToString("|")) }
-            "partner" -> Exports.partner("Yard", p!!, p.partnerTrucks(trucks(), trucks().paid(people.values.toList())), people).let { r ->
+            "partner" -> Exports.partner("Yard", p!!, p.partnerRows(trucks(), trucks().paid(people.values.toList()), stockIns().asReversed()), people).let { r ->
                 listOf(r.figures(), r.numbers(2), r.totalsRow.drop(2).joinToString("|"), r.extras.joinToString(";") { x -> x.rows.joinToString("|") { "${it.first}=${it.second}" } })
             }
             "business" -> Exports.report("Yard", today.minusYears(1), today, entries(), emptyList(), emptySet()).let { listOf(it.figures(), it.totalsRow.drop(2).joinToString("|")) }

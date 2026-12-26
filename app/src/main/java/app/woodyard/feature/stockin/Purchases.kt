@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.data.stockShares
+import app.woodyard.data.sharedBy
 import app.woodyard.feature.common.weightTexts
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.model.Cost
@@ -29,6 +31,8 @@ internal object F {
     const val Costs = "costs"
     const val Photos = "photos"
     const val Note = "note"
+    /** Blank until it is changed: the price of the last stock in or truck is used. */
+    const val Inside = "insideRate"
 }
 
 /** How one purchase is paid: all on the account (cut from the advance, or owed), some cash now, or all cash now. */
@@ -63,7 +67,7 @@ internal fun newCashRow() = CASH + UUID.randomUUID()
 
 internal fun startValues(): Map<String, Any?> = mapOf(
     F.Warehouse to "", F.Date to LocalDate.now(), F.Labourers to emptyList<String>(),
-    F.Rent to "", F.Costs to emptyList<Cost>(), F.Photos to emptyList<String>(), F.Note to "",
+    F.Rent to "", F.Costs to emptyList<Cost>(), F.Photos to emptyList<String>(), F.Note to "", F.Inside to "",
 ) + rowValues()
 
 /** Puts a workshop (or a new cash purchase, [NEW_CASH]) on the page and returns its row id. */
@@ -95,9 +99,14 @@ internal fun FormValues.purchase(row: String, workshop: Person?): Pickup {
 internal fun FormState.purchase(row: String, workshop: Person?): Pickup =
     WeightCells(row).let { read(RowField.Unit, it.munn, it.kg, *Cells(row).all) }.purchase(row, workshop)
 
-/** Every row with a weight. */
-internal fun FormState.purchases(people: List<Person>): List<Pickup> =
-    watch<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == row }) }.filter { it.kg > 0 }
+/** Every row with a weight, and who shares in it. */
+internal fun FormState.purchases(people: RunPeople): List<Pickup> =
+    watch<List<String>>(RowField.Rows).map { row -> purchase(row, people.byId[row]) }.filter { it.kg > 0 }.map { it.sharedBy(people.byId) }
+
+internal fun FormValues.purchases(people: RunPeople): List<Pickup> = purchases(people.all).map { it.sharedBy(people.byId) }
+
+/** A row without its weight, to see who shares in it. */
+internal fun emptyPickup(row: String) = Pickup(row, row, 0.0, 0)
 
 internal fun FormValues.purchases(people: List<Person>): List<Pickup> =
     get<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == row }) }.filter { it.kg > 0 }
@@ -122,13 +131,22 @@ internal fun wagesOf(pickups: List<Pickup>, labourerIds: List<String>, people: L
     labourerIds.associateWith { id -> people.firstOrNull { it.id == id }?.wageFor(pickups.kgShare(labourerIds.size)) ?: 0 }
 
 /** What the bottom bar and the total sheet show. */
-internal data class RunTotal(val purchases: List<Pickup>, val wages: List<Long>, val costs: List<Cost>) {
+internal data class RunTotal(val purchases: List<Pickup>, val wages: List<Long>, val costs: List<Cost>, val insideRate: Long) {
     val kg get() = purchases.sumOf { it.kg }
     val bills get() = purchases.sumOf { it.bill }
-    val cost get() = bills + wages.sum() + costs.sumOf { it.amount }
+    /** The wages and everything else paid to bring it. */
+    private val spent get() = wages.sum() + costs.sumOf { it.amount }
+    val cost get() = bills + spent
+    /** What the partners get of the workshops you share. */
+    val shares get() = stockShares(purchases, spent, insideRate)
+    val sharedKg get() = purchases.filter { it.partnerId != null }.sumOf { it.kg }
+    val noInsideRate get() = insideRate <= 0 && sharedKg > 0
 }
 
-internal fun FormState.total(people: List<Person>): RunTotal {
+/** The price to your own business: what is typed, or else the last one. */
+internal fun FormState.insideRate(people: RunPeople): Long = read(F.Inside).number(F.Inside).toLong().takeIf { it > 0 } ?: people.insideRate
+
+internal fun FormState.total(people: RunPeople): RunTotal {
     val purchases = purchases(people)
-    return RunTotal(purchases, wagesOf(purchases, watch(F.Labourers), people).values.toList(), read(F.Rent, F.Costs).costs())
+    return RunTotal(purchases, wagesOf(purchases, watch(F.Labourers), people.all).values.toList(), read(F.Rent, F.Costs).costs(), insideRate(people))
 }

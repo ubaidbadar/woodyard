@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.card
 import app.woodyard.ui.components.SkeletonScreen
 import app.woodyard.feature.common.ShareSheet
 import androidx.compose.runtime.setValue
@@ -109,6 +110,7 @@ fun StockInDetailScreen(entryId: String) {
         }
         SectionHeader("What it cost")
         CostsCard(r)
+        if (can(Permission.SeeRates) && can(Permission.SeeProfit)) StockShares(r.shares, byId, Modifier.card())
         if (r.note.isNotBlank()) Card(padding = WySize.PagePadding, spacing = 4.dp) {
             Text("Note", style = WyType.Muted)
             Text(r.note, style = WyType.BodyRegular)

@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.data.model.Pickup
 import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.components.MultiChoiceSheet
 import app.woodyard.ui.components.Choice
@@ -237,6 +238,21 @@ private fun FormScope.WeightBoxes(row: String, name: String) {
         if (unit != WeightUnit.Munn) WeightBox(register(c.kg), "$name, ${tr("Kg")}", if (both) width else width.focusRequester(focus), if (both) "Kg" else "0")
     }
 }
+
+/** The price to your own business, for [RowField.Asking]: it is not of a row in the list. */
+internal const val INSIDE = "inside"
+
+/** "Price to my business  Rs 550 per munn": only where someone shares, because all it does is divide the profit. */
+@Composable
+internal fun FormScope.InsidePriceRow(modifier: Modifier = Modifier, label: FormState.() -> RateLabel) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text("Price to my business", Modifier.weight(1f), style = WyType.BodyRegular)
+        RateButton(INSIDE, label)
+    }
+}
+
+/** What a partner gets of a purchase's profit, "40%", or "Mine". */
+internal fun Pickup.whose(): String = if (partnerId != null) "$partnerShare%" else tr("Mine")
 
 /** The rate in a row's sheet, with the person's [usual] one under it. */
 @Composable

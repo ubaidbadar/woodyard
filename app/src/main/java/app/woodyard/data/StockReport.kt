@@ -25,6 +25,8 @@ data class StockInRecord(
     val photos: List<String> = emptyList(),
     /** The truck it went straight on; null when it is in a warehouse. */
     val truckId: String? = null,
+    /** With a shared workshop: the price per munn to your own business. */
+    val insideRate: Long = 0,
 ) {
     val kg get() = pickups.sumOf { it.kg }
     val sawdust get() = pickups.sumOf { it.bill }
@@ -34,6 +36,8 @@ data class StockInRecord(
     /** What one munn really cost, with everything in it. */
     val costPerMunn: Long get() = costPerMunn(total, kg)
     val kgEach get() = pickups.kgShare(labourerIds.size)
+    /** What the partners get. What went straight on a truck is shared on that truck. */
+    val shares: List<Share> by lazy(LazyThreadSafetyMode.NONE) { if (truckId != null) emptyList() else stockShares(pickups, wagesTotal + otherCosts, insideRate) }
 }
 
 /** Who a pick-up was from, in the words of the lists. */
