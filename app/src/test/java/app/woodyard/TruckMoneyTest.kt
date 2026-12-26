@@ -212,7 +212,7 @@ class TruckMoneyTest {
         assertEquals(4_800, who(usman).readyNow)
         assertEquals(listOf(listOf(4_800L, 4_800L, 4_800L)), sums(usman))
         assertEquals(550L, repo.insideRate().first())
-        assertEquals(emptyMap<String, Long>(), repo.stockList().first().first().wages)
+        assertEquals(emptyMap<String, Long>(), repo.stockList().first().first { it.kg == 6_000.0 }.wages)
         pay(usman, false, 1_800)
         repo.sendTruck(draft())
         assertEquals(3_000, who(usman).readyNow)
