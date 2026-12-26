@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardGroup
@@ -162,9 +163,9 @@ private fun ExpenseTypesRow() {
 private fun PeopleTypesRow() {
     Overlay(trigger = { Row(WyIcons.People, "People types", PersonType.entries.take(5).joinToString(if (AppLanguage.urdu) "، " else ", ") { tr(it.label) }, onClick = it.show) }) { tools ->
         Sheet("People types", tools.hide) {
-            Card {
+            Column {
                 PersonType.entries.forEachIndexed { i, t ->
-                    MenuRow(WyIcons.Person, t.label, null, last = i == PersonType.entries.lastIndex, titleSize = 14, trailing = null)
+                    MenuRow(WyIcons.Person, t.label, null, last = i == PersonType.entries.lastIndex, titleSize = 14, trailing = null, padding = WySize.SheetRow)
                 }
             }
             Text("One person can have more than one type, like a workshop that also buys. Choose it in Add person.", style = WyType.Muted)

@@ -74,11 +74,11 @@ fun AddPhoto(
     val words = kind.words
     Overlay(trigger = { trigger(it.show) }) { tools ->
         Sheet(words.sheet, tools.hide) {
-            MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); capture.camera() })
-            MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); capture.gallery() }, last = onRemove == null)
+            MenuRow(WyIcons.Camera, "Take photo", "Use the camera", { tools.hide(); capture.camera() }, padding = WySize.SheetRow)
+            MenuRow(WyIcons.Slip, "Choose from gallery", onClick = { tools.hide(); capture.gallery() }, last = onRemove == null, padding = WySize.SheetRow)
             if (onRemove != null) {
                 MenuRow(WyIcons.Trash, words.remove, onClick = { tools.hide(); onRemove() },
-                    last = true, tone = Tones.Danger, titleColor = Wy.MoneyOut)
+                    last = true, tone = Tones.Danger, titleColor = Wy.MoneyOut, padding = WySize.SheetRow)
             }
         }
     }

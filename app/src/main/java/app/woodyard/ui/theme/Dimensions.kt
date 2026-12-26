@@ -23,6 +23,8 @@ object WySize {
     val LabelGap = 8.dp
     /** Between the labelled boxes of a form, and above its button: twice [LabelGap], so each label sits with its own box. */
     val FormGap = 16.dp
+    /** A row straight on a sheet, in line with its title. A sheet is a white card already, so it never holds another one. */
+    val SheetRow = PaddingValues(vertical = 12.dp)
     /** Extra room above the button that ends a form or a sheet, so it stands apart from the last box. */
     val SubmitGap = 6.dp
     /** Extra room above a dashed "+ Add" button, so it does not crowd the field over it. */

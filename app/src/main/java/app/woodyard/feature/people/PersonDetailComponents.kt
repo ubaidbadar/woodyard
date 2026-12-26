@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -93,7 +92,7 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean) {
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
         title, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
-        titleStyle = WyType.Body.let { if (line.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleStyle = WyType.Body, cancelled = line.cancelled,
         leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
         trailing = {
             // Paid on the spot: the balance did not move, so show what was handed over.

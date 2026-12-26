@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.isPayment
@@ -154,7 +153,7 @@ internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
         // The rest is on its own page, a tap away.
         subtitleLines = 2,
         last = last,
-        titleLines = 2, titleStyle = ts(14, 600, if (cancelled) Wy.Icon else Wy.Text).let { if (cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleLines = 2, titleStyle = ts(14, 600), cancelled = cancelled,
         onClick = {
             when {
                 cancelled -> Unit

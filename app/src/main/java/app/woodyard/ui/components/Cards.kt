@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
@@ -166,6 +167,9 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
     }
 }
 
+/** How much of a cancelled entry still shows. */
+private const val CANCELLED = .55f
+
 /**
  * One row in a list card (`.li`): leading avatar/icon, title, grey line, something on the right.
  * Draws its own divider unless it is the [last] row.
@@ -182,6 +186,8 @@ fun ListRow(
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
     subtitleLines: Int = Int.MAX_VALUE,
+    /** Faded, with a line through all of its text. */
+    cancelled: Boolean = false,
     /** Small thing right after the title, like a "Default" tag. */
     badge: (@Composable () -> Unit)? = null,
     /** Replaces the plain grey [subtitle] line (Urdu text, coloured parts). */
@@ -194,24 +200,27 @@ fun ListRow(
             .fillMaxWidth()
             .lineBelow(divider, shown = !last)
             .then(if (onClick != null) Modifier.press(onClick = onClick) else Modifier)
+            .then(if (cancelled) Modifier.alpha(CANCELLED) else Modifier)
             .padding(padding),
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading?.invoke()
-        // A row with one line needs no column around it.
-        if (badge == null && subtitleContent == null && subtitle.isNullOrBlank())
-            Text(title, Modifier.weight(1f), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-        else Column(Modifier.weight(1f)) {
-            if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-            else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
-                badge()
+        CrossedOut(cancelled) {
+            leading?.invoke()
+            // A row with one line needs no column around it.
+            if (badge == null && subtitleContent == null && subtitle.isNullOrBlank())
+                Text(title, Modifier.weight(1f), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+            else Column(Modifier.weight(1f)) {
+                if (badge == null) Text(title, style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, Modifier.weight(1f, fill = false), style = titleStyle, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
+                    badge()
+                }
+                if (subtitleContent != null) subtitleContent()
+                else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
             }
-            if (subtitleContent != null) subtitleContent()
-            else if (!subtitle.isNullOrBlank()) Text(subtitle, style = WyType.Muted, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
+            trailing?.invoke(this)
         }
-        trailing?.invoke(this)
     }
 }
 
@@ -360,10 +369,11 @@ fun MenuRow(
     tone: Tone = Tones.Green,
     titleColor: Color = Wy.Text,
     titleSize: Int = 15,
+    padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
     trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
 ) {
     ListRow(
-        title, subtitle = subtitle, last = last, onClick = onClick,
+        title, subtitle = subtitle, last = last, onClick = onClick, padding = padding,
         titleStyle = ts(titleSize, 600, titleColor),
         leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
         trailing = trailing,

@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.WySize
+import androidx.compose.foundation.layout.Column
 import app.woodyard.data.intlPhone
 import app.woodyard.ui.theme.Wy
 import androidx.compose.runtime.Composable
@@ -16,7 +18,6 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.feature.records.AddReminderSheet
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.Notice
@@ -67,8 +68,8 @@ fun PersonActionsMenu(person: Person) {
             }))
         }
         Sheet(person.name, tools.hide) {
-            Card { items.forEachIndexed { i, item ->
-                MenuRow(item.icon, item.title, subtitle = item.detail, onClick = item.action, last = i == items.lastIndex, trailing = null)
+            Column { items.forEachIndexed { i, item ->
+                MenuRow(item.icon, item.title, subtitle = item.detail, onClick = item.action, last = i == items.lastIndex, trailing = null, padding = WySize.SheetRow)
             } }
             error?.let { Notice(it, kind = NoticeKind.Error) }
         }

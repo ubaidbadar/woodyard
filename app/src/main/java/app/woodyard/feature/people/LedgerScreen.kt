@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
 import kotlin.math.abs
-import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -179,6 +178,7 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
 private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
     val withRs = type != PersonType.Buyer
     val color = when {
+        l.cancelled -> Wy.Muted
         l.change == 0L -> Wy.Label
         l.balanceLabel == "Wages due" -> Wy.Text
         l.change > 0 -> if (type == PersonType.Buyer) Wy.MoneyIn else Wy.Primary700
@@ -191,7 +191,7 @@ private fun LineRow(l: LedgerLine, type: PersonType, last: Boolean) {
         last = last,
         onClick = l.onTap(),
         titleLines = 2,
-        titleStyle = WyType.Body.let { if (l.cancelled) it.copy(textDecoration = TextDecoration.LineThrough) else it },
+        titleStyle = WyType.Body, cancelled = l.cancelled,
         leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
         trailing = {
             EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
