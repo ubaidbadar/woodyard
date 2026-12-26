@@ -1,5 +1,7 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.app.tr
+import app.woodyard.ui.components.EndFigure
 import app.woodyard.data.WorkshopCitySummary
 import androidx.compose.ui.draw.clip
 import app.woodyard.ui.components.pick
@@ -59,7 +61,6 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.YearMonth
 import androidx.compose.foundation.layout.size
@@ -190,12 +191,7 @@ private fun WorkshopRow(w: Person, last: Boolean, showCity: Boolean, modifier: M
 @Composable
 private fun Standing(balance: Long) {
     if (balance == 0L) return Text("Settled", style = WyType.Muted)
-    val amount = money(Permission.SeeAdvance, Fmt.rs(abs(balance)))
-    if (balance > 0) return Text(amount, style = ts(15, 700, Wy.Primary700))
-    Column(horizontalAlignment = Alignment.End) {
-        Text("You owe", style = WyType.Muted)
-        Text(amount, style = ts(15, 700, Wy.MoneyOut))
-    }
+    EndFigure(money(Permission.SeeAdvance, Fmt.rs(abs(balance))), tr("You owe").takeIf { balance < 0 }, if (balance > 0) Wy.Primary700 else Wy.MoneyOut)
 }
 
 /** Money cards, then rows, while the list loads. */

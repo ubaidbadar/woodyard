@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -223,7 +224,10 @@ class WorkshopNavigationTest {
         ui.tap("Most advance left"); ui.gone("You owe most")
         ui.tapIcon("Sort by"); ui.shot("workshops-sort")
         t.onNode(hasText("Most advance left") and hasClickAction()).assertIsSelected()
-        ui.tap("Lahore 1"); ui.tapIcon("Close"); ui.gone("You owe most")
+        ui.tap("Lahore 1")
+        // Beside the menu, which covers the middle of the page.
+        t.onNodeWithContentDescription("Close").performTouchInput { click(bottomLeft + Offset(20f, -20f)) }
+        ui.gone("You owe most")
         ui.see("Ali Workshop")
         ui.gone("Hamid Furniture")
         ui.tap("Ali Workshop")

@@ -1,5 +1,8 @@
 package app.woodyard.walk
 
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composer
@@ -111,6 +114,26 @@ class RedrawTest {
             field.performTextInput("4"); settle(); ran.clear()
             field.performTextInput("5"); settle()
             "$box: ${counted().joinToString { "${it.key} x${it.value}" }}".takeIf { ran.isEmpty() || ran.size > 15 }
+        }
+        assertTrue(over.joinToString("\n"), over.isEmpty())
+    }
+
+    /** A tap or a scroll draws what it changes; the bars, the rows that stay and the forms' other boxes are left alone. */
+    @Test fun tapsRedrawOnlyWhatChanges() {
+        fun tap(words: String): () -> Unit = { t.onAllNodes((hasText(words) or hasContentDescription(words)) and hasClickAction()).onFirst().performClick() }
+        val slide = { t.onRoot().performTouchInput { swipeUp(startY = centerY * 1.3f, endY = centerY * 0.7f) }; Unit }
+        val over = listOf(
+            Triple(Route.Workshops, "Sort by", 400), Triple(Route.Workshops, "You owe", 400), Triple(Route.Workshops, null, 400), Triple(Route.People, "Buyers", 400), Triple(Route.People, null, 400),
+            Triple(Route.WorkshopDetail("ali"), "More actions", 400), Triple(Route.Ledger("madina"), "Trucks", 400), Triple(Route.StockIn(), "Munn", 400), Triple(Route.StockIn(), "To warehouse, Lahore", 400), Triple(Route.StockIn(), null, 400),
+            Triple(Route.SendTruck(), "Munn", 400), Triple(Route.Payment(), "Advance", 400), Triple(Route.Payment(), "Paid by, Cash", 400), Triple(Route.Balances(BalanceTab.ToTake), "To give", 400), Triple(Route.Home, null, 400),
+            Triple(Route.StockList, null, 400), Triple(Route.DayBook, "Today", 400), Triple(Route.StockReport, null, 400), Triple(Route.Settings, null, 400), Triple(Route.Reports, null, 400),
+        ).mapNotNull { (r, words, most) ->
+            open(r); ran.clear()
+            runCatching { (if (words == null) slide else tap(words))() }.onFailure { android.util.Log.i("TestRunner", "taps: $r $words NOT FOUND") }
+            settle()
+            val n = ran.size
+            android.util.Log.i("TestRunner", "taps: $r ${words ?: "scroll"} $n of $most: ${counted().take(22).joinToString { "${it.key.replace(Regex("\\(.*?\\)"), "")} x${it.value}" }}")
+            "$r ${words ?: "scroll"} $n, most $most".takeIf { n > most }
         }
         assertTrue(over.joinToString("\n"), over.isEmpty())
     }
