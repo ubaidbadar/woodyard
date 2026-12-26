@@ -24,7 +24,6 @@ import androidx.core.content.res.ResourcesCompat
 import app.woodyard.R
 import app.woodyard.data.export.CellTone
 import app.woodyard.ui.theme.Brand
-import app.woodyard.util.Fmt
 import java.io.ByteArrayOutputStream
 import kotlin.math.ceil
 
@@ -142,8 +141,8 @@ internal class PdfInk(val urdu: Boolean) {
         canvas.drawLine(l, y, l + w, y, paint)
     }
 
-    /** The logo, or a green square with the business initials when none was uploaded. */
-    fun mark(canvas: Canvas, x: Float, y: Float, size: Float, page: Int, logo: Bitmap?, name: String) {
+    /** The logo, or WoodYard's (the same drawing as `WyLogo`) until one is uploaded. */
+    fun mark(canvas: Canvas, x: Float, y: Float, size: Float, page: Int, logo: Bitmap?) {
         val l = left(x, size, page)
         if (logo != null) {
             val scale = size / maxOf(logo.width, logo.height)
@@ -153,10 +152,10 @@ internal class PdfInk(val urdu: Boolean) {
             val dy = y + (size - h) / 2f
             canvas.drawBitmap(logo, null, RectF(dx, dy, dx + w, dy + h), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         } else {
-            canvas.drawRoundRect(RectF(l, y, l + size, y + size), size * 0.26f, size * 0.26f, fill(PdfColors.GREEN))
-            val letters = Fmt.initials(name).ifBlank { "W" }
-            val p = textPaint().apply { textSize = size * 0.38f; typeface = PdfFonts.latin(true); color = Color.WHITE }
-            canvas.drawText(letters, l + (size - p.measureText(letters)) / 2f, y + size / 2f + p.textSize * 0.35f, p)
+            val k = size / 64f
+            canvas.drawRoundRect(RectF(l, y, l + size, y + size), 18f * k, 18f * k, fill(PdfColors.GREEN))
+            for (ring in listOf(22.8f, 12.6f)) canvas.drawCircle(l + size / 2f, y + size / 2f, ring * k, stroke(Color.WHITE, 5.4f * k))
+            canvas.drawCircle(l + size / 2f, y + size / 2f, 4.2f * k, fill(Color.WHITE))
         }
     }
 

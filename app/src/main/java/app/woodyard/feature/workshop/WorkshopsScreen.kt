@@ -93,7 +93,7 @@ fun WorkshopsScreen() {
     val access = LocalAccess.current
     Screen(
         top = {
-            SearchTopBar("Workshops", search, "Workshop name, phone or city") {
+            SearchTopBar("Workshops", search, "Workshop name, phone or city", tab = true) {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.AddPerson, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
             }
         },

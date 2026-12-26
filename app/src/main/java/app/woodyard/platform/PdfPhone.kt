@@ -58,7 +58,7 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
             val sub = if (report.subtitle.isNotBlank()) ink.layout(report.subtitle, ink.paint(13f, color = MUTED), CONTENT, Edge.Start, 3) else null
             val top = maxOf(44, name.height)
             return Block(top + 16 + title.height + (sub?.height ?: 0)) { c, y ->
-                ink.mark(c, M.toFloat(), y + (top - 44) / 2f, 44f, W, logo, report.businessName)
+                ink.mark(c, M.toFloat(), y + (top - 44) / 2f, 44f, W, logo)
                 ink.draw(c, name, M + 56f, y + (top - name.height) / 2f, W)
                 ink.draw(c, title, M.toFloat(), y + top + 16, W)
                 if (sub != null) ink.draw(c, sub, M.toFloat(), y + top + 16 + title.height, W)
@@ -67,7 +67,7 @@ internal class PdfPhoneRenderer(private val report: Report, private val logo: Bi
         val name = ink.layout(report.businessName, ink.paint(13f, true), CONTENT - 38, Edge.Start, 1)
         val line = ink.layout("${report.title} \u00b7 ${report.words.continuedTitle}", ink.paint(12f, color = MUTED), CONTENT, Edge.Start, 2)
         return Block(28 + 6 + line.height + 10) { c, y ->
-            ink.mark(c, M.toFloat(), y, 28f, W, logo, report.businessName)
+            ink.mark(c, M.toFloat(), y, 28f, W, logo)
             ink.draw(c, name, M + 38f, y + (28 - name.height) / 2f, W)
             ink.draw(c, line, M.toFloat(), y + 34, W)
         }

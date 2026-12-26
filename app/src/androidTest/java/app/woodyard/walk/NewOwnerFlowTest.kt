@@ -66,7 +66,6 @@ class NewOwnerFlowTest {
             t.onNodeWithText("Log out").assertIsDisplayed()
             type("Business name", "Test Traders"); pickCity("Lahore"); type("Office address", "12 Timber Market")
             shot("setup"); tap("Next")
-            see("Who works for you?"); tap("Skip")
             see("Where do you keep the sawdust?"); type("Warehouse name", "Main warehouse"); shot("setup-warehouse"); tap("Next")
             see("Which workshops do you buy from?"); tap("Skip"); see("You are ready."); shot("home-new")
 

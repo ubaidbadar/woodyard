@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.useAuth
 import app.woodyard.data.Names
@@ -201,8 +200,8 @@ private val setupSchema = schema {
 /** Long enough for the data of a business that was just made; after that Home shows its own loading. */
 private const val HOME_WAIT = 10_000L
 
-/** How many steps a new owner goes through; the last three are `SetupScreen`. */
-internal const val SETUP_STEPS = 4
+/** How many steps a new owner goes through; the last two are `SetupScreen`. */
+internal const val SETUP_STEPS = 3
 
 /** Setup step 1, with the same questions as the web. A new owner lands here; staff without a business of their own come from the picker. */
 @Composable
@@ -210,13 +209,14 @@ fun SetUpBusinessScreen(canGoBack: Boolean, home: State<Query<HomeSummary>>?) {
     val summary by rememberUpdatedState(home)
     val auth = useAuth()
     val router = LocalRouter.current
+    // The phone they log in with goes on the PDFs; Settings › Business changes it.
     val phone = auth.session.collectAsState().value?.phone.orEmpty()
     Form(
-        defaultValues = mapOf("name" to "", "phone" to phone, "city" to Names(), "address" to "", "logo" to null),
+        defaultValues = mapOf("name" to "", "city" to Names(), "address" to "", "logo" to null),
         schema = setupSchema,
         onSubmit = {
-            auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), data.string("phone"), data.get("logo")))
-            // Home asks for labourers, warehouses and workshops next (SetupScreen). Its data comes first, while the button
+            auth.createBusiness(NewBusiness(data.string("name"), data.get("city"), data.string("address"), phone, data.get("logo")))
+            // Home asks for warehouses and workshops next (SetupScreen). Its data comes first, while the button
             // still turns, so step 2 follows step 1 with no loading Home in between.
             withTimeoutOrNull(HOME_WAIT) { snapshotFlow { summary?.value?.data }.first { it?.setupDone == false } }
             router.reset(Route.Home)
@@ -234,10 +234,7 @@ fun SetUpBusinessScreen(canGoBack: Boolean, home: State<Query<HomeSummary>>?) {
         ) {
             PhotoField("logo", PhotoKind.Logo)
             TextInput(register("name"), "Business name")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
-                FirstCityField(register("city"), Modifier.weight(1f))
-            }
+            FirstCityField(register("city"))
             TextInput(register("address"), "Office address", placeholder = "Street, area, city")
         }
     }
