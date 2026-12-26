@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.common.weightKg
 import app.woodyard.feature.stockin.paymentIsClear
 import app.woodyard.feature.stockin.purchases
 import app.woodyard.feature.stockin.newCashRow
@@ -173,7 +174,7 @@ internal fun FormValues.draft(people: TruckPeople, id: String?): TruckDraft {
 
 /** What was weighed on the bridge, or else what the buyers get. */
 private fun FormValues.truckKg(drops: List<TruckDrop>): Double =
-    (number(T.Munn) * Fmt.KG_PER_MUNN).takeIf { it > 0 } ?: drops.sumOf { it.kg }
+    weightKg(WeightUnit.Munn, number(T.Munn), 0.0).takeIf { it > 0 } ?: drops.sumOf { it.kg }
 
 /** The boxes that the money is worked out from. Not the number or the driver, so typing those redraws no total. */
 private val moneyFields = arrayOf(
