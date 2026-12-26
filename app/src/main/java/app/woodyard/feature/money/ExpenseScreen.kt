@@ -72,7 +72,7 @@ fun ExpenseScreen() {
             PaidTo()
             val paidNow = register<Boolean>("paidNow")
             LabeledField("Payment") {
-                SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange, height = 48.dp, fontSize = 15)
+                SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange)
                 Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
             }
             PhotosField("Bill photo", "Add bill photo")

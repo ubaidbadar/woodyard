@@ -105,7 +105,7 @@ fun Modifier.linesBetween(count: Int, gap: Dp, color: Color = Wy.LineSoft) = dra
 }
 
 /**
- * Something that floats: the bottom bar, the track of tabs. On a dark page it is lighter than what is under it.
+ * Something that floats: the bottom bar. On a dark page it is lighter than what is under it.
  */
 fun Modifier.raised(shape: Shape) =
     softShadow(shape).clip(shape).background(Wy.Raised)

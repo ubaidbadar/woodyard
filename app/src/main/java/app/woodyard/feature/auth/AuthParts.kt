@@ -5,10 +5,8 @@ import androidx.compose.runtime.remember
 import app.woodyard.navigation.Router
 import app.woodyard.data.Landing
 import app.woodyard.ui.theme.WyType
-import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -54,7 +52,7 @@ import app.woodyard.ui.theme.Wy
  * on a small phone (it was cut to "Engli" at 360 dp).
  */
 @Composable
-fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp, fontSize: Int = 15) {
+fun LanguageTabs(modifier: Modifier) {
     // English | اردو in both languages: a switch that mirrors itself would seem not to move.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         SegmentedTabs(
@@ -62,8 +60,7 @@ fun LanguageTabs(modifier: Modifier = Modifier.width(200.dp), height: Dp = 40.dp
             selected = AppLanguage.current,
             onSelect = { AppLanguage.current = it },
             modifier = modifier,
-            height = height,
-            fontSize = fontSize,
+            small = true,
             translate = false,
             labelStyle = { WyType.languageTab(it == Language.Urdu) },
         )
@@ -93,8 +90,6 @@ fun LoginField(form: FormScope) {
         selected = email,
         onSelect = { if (it != email) { email = it; form.setValue("login", "") } },
         modifier = Modifier.fillMaxWidth(),
-        height = 44.dp,
-        soft = true,
     )
     if (email) EmailInput(form.register("login")) else PhoneInput(form.register("login"))
 }

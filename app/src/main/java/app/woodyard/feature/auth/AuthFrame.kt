@@ -145,7 +145,7 @@ private fun GreenTop(promise: String?, mark: @Composable RowScope.() -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             mark()
-            LanguageTabs(Modifier.width(150.dp), height = 40.dp, fontSize = 13)
+            LanguageTabs(Modifier.width(150.dp))
         }
         if (promise != null) {
             Text(promise, Modifier.widthIn(max = 300.dp), style = ts(24, 800, Color.White, lineHeight = 1.25.em))

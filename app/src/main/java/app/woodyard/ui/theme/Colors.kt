@@ -52,8 +52,10 @@ object Wy {
 
     val Page get() = c(0xFFF3F4F6, 0xFF0D110E)
     val Card get() = c(0xFFFFFFFF, 0xFF1A211B)
-    /** What lies over cards or the page: the bottom bars and the track of tabs. See `Modifier.raised`. */
+    /** What lies over cards or the page: the bottom bars. See `Modifier.raised`. */
     val Raised get() = c(0xFFFFFFFF, 0xFF2A332B)
+    /** Behind the tabs: seen on a card and on the page. */
+    val Track get() = c(0xFFE4E7EC, 0xFF2A332B)
     val Line get() = c(0xFFEAECF0, 0xFF353F36)
     val LineSoft get() = c(0xFFF2F4F7, 0xFF303A31)
     val Border get() = c(0xFFD0D5DD, 0xFF5A6859)

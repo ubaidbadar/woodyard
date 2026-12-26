@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,11 +56,8 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-/** True on something white, such as a sheet, where white tabs would not be seen. */
-val LocalOnCard = compositionLocalOf { false }
-
 /**
- * 2-3 option tabs on a white track (Money in | Money out, Paid now | Pay later, language).
+ * The one look of all tabs: a green pill on a grey track, on a card and on the page alike (Money in | Money out, language).
  * [labelStyle] lets one option use another font (Urdu).
  */
 @Composable
@@ -70,15 +66,11 @@ fun <T> SegmentedTabs(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 40.dp,
-    fontSize: Int = 14,
+    /** For a switch at the end of a line or in a header. */
+    small: Boolean = false,
     labelStyle: (T) -> TextStyle? = { null },
     /** false for labels that are already in their own language (English | اردو). */
     translate: Boolean = true,
-    /** White pill on grey, for a choice inside a white page; otherwise a green pill on white. */
-    soft: Boolean = false,
-    /** Inside a white card or a sheet: the same green pill, on a grey track so the tabs stand out from it. */
-    inCard: Boolean = LocalOnCard.current,
     /** Each tab as wide as its name needs, for many tabs in one line; otherwise they are all as wide. */
     fit: Boolean = false,
 ) {
@@ -86,10 +78,10 @@ fun <T> SegmentedTabs(
     val ends = options.map { (_, label) -> if (fit) (if (translate) tr(label) else label).length + 3f else 1f }.runningFold(0f, Float::plus)
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
-    val pill = if (soft) Wy.Raised else Wy.Primary
+    val pill = Wy.Primary
     Row(
         modifier
-            .then(if (soft || inCard) Modifier.background(Wy.Page, Pill) else Modifier.raised(Pill))
+            .background(Wy.Track, Pill)
             .padding(4.dp)
             // One pill behind all the names; it travels to the chosen one.
             .drawBehind {
@@ -113,7 +105,7 @@ fun <T> SegmentedTabs(
                 label, i == index,
                 // How much of this name the pill covers, which is what turns it white. Asked while drawing only.
                 { if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f) },
-                Modifier.weight(ends[i + 1] - ends[i]), height, fontSize, labelStyle(value), translate, soft,
+                Modifier.weight(ends[i + 1] - ends[i]).height(if (small) 36.dp else 40.dp), if (small || fit) 13 else 14, labelStyle(value), translate,
             ) { onSelect(value) }
         }
     }
@@ -127,33 +119,29 @@ private fun Segment(
     on: Boolean,
     covered: () -> Float,
     modifier: Modifier,
-    height: Dp,
     fontSize: Int,
     overrideStyle: TextStyle?,
     translate: Boolean,
-    soft: Boolean,
     onSelect: () -> Unit,
 ) {
-    val plain = if (soft) Wy.Muted else Wy.Label
-    val chosen = if (soft) Wy.Text else Color.White
+    val plain = Wy.Label
     val base = ts(fontSize, if (on) 700 else 600)
     MovingText(
         label, overrideStyle?.let { base.merge(it) } ?: base,
         modifier
-            .height(height)
             .clip(Pill)
             .press(enabled = !on) { onSelect() }
             .semantics { role = Role.Tab; this.selected = on }
             .padding(horizontal = 6.dp)
             .wrapContentSize(),
         translate,
-    ) { lerp(plain, chosen, covered()) }
+    ) { lerp(plain, Color.White, covered()) }
 }
 
 /** [SegmentedTabs] bound to a form field. */
 @Composable
-fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier, inCard: Boolean = LocalOnCard.current) =
-    SegmentedTabs(options, field.value, field.onChange, modifier, inCard = inCard)
+fun <T> SegmentedTabs(field: Field<T>, options: List<Pair<T, String>>, modifier: Modifier = Modifier) =
+    SegmentedTabs(options, field.value, field.onChange, modifier)
 
 /** A white card with tabs on top and what they are about under them: the workshops and their weights, who paid. */
 @Composable
@@ -165,7 +153,7 @@ fun <T> TabsCard(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> U
 /** The tabs at the top of a white card. */
 @Composable
 fun <T> CardTabs(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) =
-    SegmentedTabs(options, selected, onSelect, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), inCard = true)
+    SegmentedTabs(options, selected, onSelect, Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp))
 
 /** Pill chip (`.chip`, `.chip.on`). */
 @Composable

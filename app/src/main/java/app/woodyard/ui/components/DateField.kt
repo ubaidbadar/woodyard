@@ -105,7 +105,7 @@ fun DaysSheet(
         (Days.all(today) to "All").takeIf { all },
     )
     Sheet("Choose dates", onClose) {
-        SegmentedTabs(usual, chosen, { chosen = it; month = YearMonth.from(it.to); half = false }, Modifier.fillMaxWidth(), fontSize = 13, fit = true)
+        SegmentedTabs(usual, chosen, { chosen = it; month = YearMonth.from(it.to); half = false }, Modifier.fillMaxWidth(), fit = true)
         Calendar(month, { month = it }, today) { day, allowed ->
             DayCell(day, day == chosen.from || day == chosen.to, today, allowed, chosen, day in marked) {
                 chosen = if (half) Days.between(chosen.from, it) else Days(it, it)
