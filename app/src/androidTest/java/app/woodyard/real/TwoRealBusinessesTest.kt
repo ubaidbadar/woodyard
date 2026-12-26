@@ -43,6 +43,14 @@ class TwoRealBusinessesTest {
     }
     @get:Rule(order = 1) val phone = createAndroidComposeRule<MainActivity>()
 
+    /** The whole screen with the phone's own bars, as a person sees it. */
+    private fun wholePhone(name: String) {
+        phone.waitForIdle()
+        val i = InstrumentationRegistry.getInstrumentation()
+        val dir = java.io.File(i.targetContext.getExternalFilesDir(null), "walk/whole-phone").apply { mkdirs() }
+        java.io.File(dir, "$name.png").outputStream().use { i.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     private val db get() = FirebaseFirestore.getInstance()
     private val long = 40_000L
 
@@ -154,6 +162,8 @@ class TwoRealBusinessesTest {
         home(); tapIcon("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
 
         // ---- Closed and opened again, the app is still in the same business
-        phone.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again")
+        home(); wholePhone("before")
+        phone.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again"); wholePhone("after-1"); Thread.sleep(4000); wholePhone("after-2"); shot("opened-again-later")
+        new("Stock in"); see("Picked up from"); wholePhone("after-form")
     }
 }
