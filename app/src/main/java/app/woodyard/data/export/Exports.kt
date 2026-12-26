@@ -412,7 +412,7 @@ object Exports {
             } else {
                 add("${w.munn(t.kg)} \u00b7 ${at("Taken", t.insideRate)}" to w.rs(money.inside))
                 if (money.sendCosts > 0) add(w.t("Truck rent and costs") to w.rs(money.sendCosts))
-                t.drops.forEach { d -> add(at("Sold", d.ratePerMunn) + (if (d.less > 0) " " + w.minusRs(d.less) else "") to w.rs(d.amount)) }
+                t.drops.forEach { d -> add(at("Sold", d.ratePerMunn) + (if (d.less > 0) " \u2212 " + w.rs(d.less) else "") to w.rs(d.amount)) }
             }
             add(w.t(if (row.share.profit < 0) "Loss" else "Profit") to w.rs(row.share.profit))
             add(w.t("Your half") to w.rs(row.share.amount))

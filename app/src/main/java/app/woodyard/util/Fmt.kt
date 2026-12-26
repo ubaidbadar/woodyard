@@ -4,6 +4,7 @@ import app.woodyard.app.AppLanguage
 import java.time.ZoneId
 import java.time.LocalDateTime
 import java.time.Instant
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.time.LocalDate
 import java.time.LocalTime
@@ -15,9 +16,11 @@ import kotlin.math.floor
 
 /** Number, money, weight and date formats used in the design ("Rs 184,500", "120.55 munn", "19 Dec"). */
 object Fmt {
-    private val whole = DecimalFormat("#,##0")
-    private val dec = DecimalFormat("#,##0.##")
-    private val exact = DecimalFormat("#,##0.###")
+    /** Half goes up, as everyone counts and as the web portal does; Java by itself makes 0.125 into 0.12. */
+    private fun shape(pattern: String) = DecimalFormat(pattern).apply { roundingMode = RoundingMode.HALF_UP }
+    private val whole = shape("#,##0")
+    private val dec = shape("#,##0.##")
+    private val exact = shape("#,##0.###")
     private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
     private val full = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
     private val monthYear = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
