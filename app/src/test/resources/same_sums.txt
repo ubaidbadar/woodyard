@@ -59,7 +59,7 @@ is	months	72106	289211	61864	18664	3571	463307	25136
 is	cash	-147022
 is	stock	w1	8165	367.8866
 is	stock	w2	27765.6	403.8799
-is	stockReport	Munn collected=1,245.725 munn|Charged=Rs 463,307|Advance left=−Rs 336,282	noor|571|Rs 373|Rs 213,064|−Rs 213,064;rana|440.183|Rs 350|Rs 153,855|−Rs 101,619;ali|92.543|Rs 412|Rs 38,128|−Rs 21,599;Cash purchase|88.075|Rs 438|Rs 38,577|—;Akram|53.925|Rs 365|Rs 19,683|—	Totals|1,245.725||Rs 463,307|−Rs 336,282	sajid|764.313;Labourer not recorded|312.578;bilal|168.835
+is	stockReport	Munn collected=1,245.725 munn|Charged=Rs 463,307|Advance left=−Rs 336,282	noor|571|Rs 373|Rs 213,064|−Rs 213,064;rana|440.183|Rs 350|Rs 153,855|−Rs 101,619;ali|92.543|Rs 412|Rs 38,128|−Rs 21,599;Cash purchase|88.075|Rs 438|Rs 38,577|—;Akram|53.925|Rs 365|Rs 19,683|—	Totals|1,245.725||Rs 463,307|−Rs 336,282	Labourer not recorded|312.578;bilal|168.835;sajid|764.313
 do	29	expense	3557	w1	0	26	rana
 do	30	pay	rana	1	19098	Cash	0	49
 do	31	pay	biz-b2	1	1116	Bank	0	36
@@ -121,7 +121,7 @@ is	months	292725	1050328	147790	21826	43371	1014088	75391
 is	cash	-305203
 is	stock	w1	17719.7	360.6333
 is	stock	w2	37585.9	409.86
-is	stockReport	Munn collected=2,767.405 munn|Charged=Rs 1,014,088|Advance left=−Rs 816,122	rana|1,233.348|Rs 369|Rs 455,139|−Rs 384,733;noor|1,135.943|Rs 361|Rs 409,790|−Rs 409,790;Cash purchase|191.35|Rs 377|Rs 72,053|—;ali|152.84|Rs 376|Rs 57,423|−Rs 21,599;Akram|53.925|Rs 365|Rs 19,683|—	Totals|2,767.405||Rs 1,014,088|−Rs 816,122	Labourer not recorded|1,676.163;sajid|817.011;bilal|221.533;imran|52.698
+is	stockReport	Munn collected=2,767.405 munn|Charged=Rs 1,014,088|Advance left=−Rs 816,122	rana|1,233.348|Rs 369|Rs 455,139|−Rs 384,733;noor|1,135.943|Rs 361|Rs 409,790|−Rs 409,790;Cash purchase|191.35|Rs 377|Rs 72,053|—;ali|152.84|Rs 376|Rs 57,423|−Rs 21,599;Akram|53.925|Rs 365|Rs 19,683|—	Totals|2,767.405||Rs 1,014,088|−Rs 816,122	Labourer not recorded|1,676.163;bilal|221.533;imran|52.698;sajid|817.011
 do	59	truck			69	4278.2	madina,4278.2,700,0	0	2940	Shared	Toll,348	noor,4278.2,413,0,,-,,	580	438	kamran	21
 do	60	truck			3	6810.8	ghazi,6810.8,856,0	0	1369	Me	Toll,559	noor,6810.8,355,0,,-,,	3202	599	kamran	37
 do	61	move	w1	w2	115	256
@@ -183,7 +183,7 @@ is	months	270949	919831	33808	26267	47096	1222800	113303
 is	cash	-281061
 is	stock	w1	31869.299999999996	384.4015
 is	stock	w2	46966.00000000001	415.7508
-is	stockReport	Munn collected=3,319.004 munn|Charged=Rs 1,222,800|Advance left=−Rs 1,065,998	noor|1,502.766|Rs 370|Rs 555,683|−Rs 549,911;rana|1,248.73|Rs 356|Rs 445,096|−Rs 411,578;ali|368.128|Rs 381|Rs 140,333|−Rs 104,509;Cash purchase|100.725|Rs 428|Rs 43,144|—;Akram|98.656|Rs 391|Rs 38,544|—	Totals|3,319.004||Rs 1,222,800|−Rs 1,065,998	Labourer not recorded|2,005.734;sajid|973.66;bilal|286.912;imran|52.698
+is	stockReport	Munn collected=3,319.004 munn|Charged=Rs 1,222,800|Advance left=−Rs 1,065,998	noor|1,502.766|Rs 370|Rs 555,683|−Rs 549,911;rana|1,248.73|Rs 356|Rs 445,096|−Rs 411,578;ali|368.128|Rs 381|Rs 140,333|−Rs 104,509;Cash purchase|100.725|Rs 428|Rs 43,144|—;Akram|98.656|Rs 391|Rs 38,544|—	Totals|3,319.004||Rs 1,222,800|−Rs 1,065,998	Labourer not recorded|2,005.734;bilal|286.912;imran|52.698;sajid|973.66
 do	89	sell	w1	31	95.8	533	0
 do	90	truck			25	17517.1	ghazi,17517.1,562,0	0	4472	Me	Toll,21	ali,8514.9,435,0,,-,,;rana,3881.1,382,0,,-,,;noor,3602.1,445,0,,-,,;,1519,344,1,,,,	265	504		39
 do	91	truck		w1	9	314	ghazi,314,775,0	1259	2265	Buyer	Toll,275		0	0		50
@@ -244,7 +244,7 @@ is	months	373864	1420411	73417	32138	55213	1623251	148576
 is	cash	-339247
 is	stock	w1	39691.4	393.7499
 is	stock	w2	47516.00000000001	417.0071
-is	stockReport	Munn collected=4,312.781 munn|Charged=Rs 1,623,251|Advance left=−Rs 1,434,003	noor|1,907.222|Rs 378|Rs 721,220|−Rs 715,448;rana|1,541.169|Rs 363|Rs 559,843|−Rs 510,258;ali|618.046|Rs 395|Rs 244,121|−Rs 208,297;Cash purchase|147.688|Rs 403|Rs 59,523|—;Akram|98.656|Rs 391|Rs 38,544|—	Totals|4,312.781||Rs 1,623,251|−Rs 1,434,003	Labourer not recorded|2,705.986;sajid|1,211.206;bilal|314.901;imran|80.688
+is	stockReport	Munn collected=4,312.781 munn|Charged=Rs 1,623,251|Advance left=−Rs 1,434,003	noor|1,907.222|Rs 378|Rs 721,220|−Rs 715,448;rana|1,541.169|Rs 363|Rs 559,843|−Rs 510,258;ali|618.046|Rs 395|Rs 244,121|−Rs 208,297;Cash purchase|147.688|Rs 403|Rs 59,523|—;Akram|98.656|Rs 391|Rs 38,544|—	Totals|4,312.781||Rs 1,623,251|−Rs 1,434,003	Labourer not recorded|2,705.986;bilal|314.901;imran|80.688;sajid|1,211.206
 start
 do	0	stockIn	w2	23	imran,bilal,sajid	ali,4937.8,372,1,,-,,;rana,8364.7,410,0,,-,,;noor,8122.4,419,0,,-,,	Rickshaw,2837
 do	1	sell	w2	58	150.2	567	1
@@ -306,7 +306,7 @@ is	months	-14753	82269	0	21341	22938	472958	40276
 is	cash	-96022
 is	stock	w1	13703.400000000001	387.6922
 is	stock	w2	31002.6	422.7904
-is	stockReport	Munn collected=1,245.044 munn|Charged=Rs 472,958|Advance left=−Rs 403,945	noor|655.516|Rs 387|Rs 253,632|−Rs 253,632;ali|264.478|Rs 356|Rs 94,155|−Rs 48,233;rana|254.975|Rs 400|Rs 102,080|−Rs 102,080;Akram|70.075|Rs 330|Rs 23,091|—	Totals|1,245.044||Rs 472,958|−Rs 403,945	sajid|472.538;bilal|297.248;imran|297.248;Labourer not recorded|178.011
+is	stockReport	Munn collected=1,245.044 munn|Charged=Rs 472,958|Advance left=−Rs 403,945	noor|655.516|Rs 387|Rs 253,632|−Rs 253,632;ali|264.478|Rs 356|Rs 94,155|−Rs 48,233;rana|254.975|Rs 400|Rs 102,080|−Rs 102,080;Akram|70.075|Rs 330|Rs 23,091|—	Totals|1,245.044||Rs 472,958|−Rs 403,945	Labourer not recorded|178.011;bilal|297.248;imran|297.248;sajid|472.538
 do	29	cancel	18
 do	30	truck			13	1632.7	madina,1632.7,754,0	0	228	Me	Toll,145	noor,1632.7,349,0,,-,,	1802	556		74
 do	31	cancel	13
@@ -368,7 +368,7 @@ is	months	23954	237636	2835	35446	28923	907784	53673
 is	cash	-214248
 is	stock	w1	37760.4	360.9058
 is	stock	w2	45781.8	414.3821
-is	stockReport	Munn collected=2,482.324 munn|Charged=Rs 907,784|Advance left=−Rs 729,024	rana|1,005.785|Rs 369|Rs 371,223|−Rs 301,015;noor|909.574|Rs 371|Rs 337,262|−Rs 296,634;ali|503.44|Rs 352|Rs 177,297|−Rs 131,375;Akram|52.35|Rs 329|Rs 17,241|—;Cash purchase|11.175|Rs 426|Rs 4,761|—	Totals|2,482.324||Rs 907,784|−Rs 729,024	sajid|1,059.161;Labourer not recorded|710.077;bilal|445.983;imran|267.103
+is	stockReport	Munn collected=2,482.324 munn|Charged=Rs 907,784|Advance left=−Rs 729,024	rana|1,005.785|Rs 369|Rs 371,223|−Rs 301,015;noor|909.574|Rs 371|Rs 337,262|−Rs 296,634;ali|503.44|Rs 352|Rs 177,297|−Rs 131,375;Akram|52.35|Rs 329|Rs 17,241|—;Cash purchase|11.175|Rs 426|Rs 4,761|—	Totals|2,482.324||Rs 907,784|−Rs 729,024	Labourer not recorded|710.077;bilal|445.983;imran|267.103;sajid|1,059.161
 do	59	stockIn	w2	38	sajid	rana,112.1,450,0,,-,,;noor,3176.4,406,0,,-,,	Rickshaw,2862
 do	60	wages	bilal	0	805
 do	61	pay	ghazi	0	15472	Cash	0	31
@@ -430,7 +430,7 @@ is	months	297203	1066800	88806	52240	33899	1632416	87982
 is	cash	-256819
 is	stock	w1	66176.3	366.0214
 is	stock	w2	49515.3	420.2306
-is	stockReport	Munn collected=4,424.174 munn|Charged=Rs 1,632,416|Advance left=−Rs 1,432,546	noor|1,715.197|Rs 382|Rs 655,951|−Rs 628,644;rana|1,639.023|Rs 371|Rs 608,434|−Rs 525,665;ali|933.53|Rs 347|Rs 324,159|−Rs 278,237;Cash purchase|84.075|Rs 317|Rs 26,631|—;Akram|52.35|Rs 329|Rs 17,241|—	Totals|4,424.174||Rs 1,632,416|−Rs 1,432,546	sajid|1,898.876;Labourer not recorded|1,812.212;bilal|445.983;imran|267.103
+is	stockReport	Munn collected=4,424.174 munn|Charged=Rs 1,632,416|Advance left=−Rs 1,432,546	noor|1,715.197|Rs 382|Rs 655,951|−Rs 628,644;rana|1,639.023|Rs 371|Rs 608,434|−Rs 525,665;ali|933.53|Rs 347|Rs 324,159|−Rs 278,237;Cash purchase|84.075|Rs 317|Rs 26,631|—;Akram|52.35|Rs 329|Rs 17,241|—	Totals|4,424.174||Rs 1,632,416|−Rs 1,432,546	Labourer not recorded|1,812.212;bilal|445.983;imran|267.103;sajid|1,898.876
 do	89	expense	7231		0	22	bilal
 do	90	cancel	73
 do	91	wages	sajid	0	327
@@ -492,7 +492,7 @@ is	months	387390	1494801	107410	53134	50452	1883274	134549
 is	cash	-325864
 is	stock	w1	65890.79999999999	365.831
 is	stock	w2	49406.3	420.0145
-is	stockReport	Munn collected=5,113.737 munn|Charged=Rs 1,883,274|Advance left=−Rs 1,677,096	noor|2,213.219|Rs 379|Rs 839,595|−Rs 788,922;rana|1,764.415|Rs 369|Rs 650,709|−Rs 610,359;ali|970.753|Rs 350|Rs 339,495|−Rs 277,815;Cash purchase|113|Rs 321|Rs 36,234|—;Akram|52.35|Rs 329|Rs 17,241|—	Totals|5,113.737||Rs 1,883,274|−Rs 1,677,096	Labourer not recorded|2,457.037;sajid|1,921.245;bilal|468.352;imran|267.103
+is	stockReport	Munn collected=5,113.737 munn|Charged=Rs 1,883,274|Advance left=−Rs 1,677,096	noor|2,213.219|Rs 379|Rs 839,595|−Rs 788,922;rana|1,764.415|Rs 369|Rs 650,709|−Rs 610,359;ali|970.753|Rs 350|Rs 339,495|−Rs 277,815;Cash purchase|113|Rs 321|Rs 36,234|—;Akram|52.35|Rs 329|Rs 17,241|—	Totals|5,113.737||Rs 1,883,274|−Rs 1,677,096	Labourer not recorded|2,457.037;bilal|468.352;imran|267.103;sajid|1,921.245
 start
 do	0	wages	imran	0	289
 do	1	pay	madina	1	51417	Cash	0	44
@@ -606,7 +606,7 @@ is	months	52872	315788	14482	16169	39893	595029	58694
 is	cash	-244061
 is	stock	w1	223.2	585.2551
 is	stock	w2	47411.35	386.391
-is	stockReport	Munn collected=1,608.713 munn|Charged=Rs 595,029|Advance left=−Rs 508,935	noor|762.667|Rs 357|Rs 272,241|−Rs 277,616;rana|669.818|Rs 389|Rs 260,422|−Rs 201,872;ali|154.31|Rs 357|Rs 55,133|−Rs 29,447;Cash purchase|21.919|Rs 330|Rs 7,233|—	Totals|1,608.713||Rs 595,029|−Rs 508,935	Labourer not recorded|800.253;sajid|427.958;bilal|190.251;imran|190.251
+is	stockReport	Munn collected=1,608.713 munn|Charged=Rs 595,029|Advance left=−Rs 508,935	noor|762.667|Rs 357|Rs 272,241|−Rs 277,616;rana|669.818|Rs 389|Rs 260,422|−Rs 201,872;ali|154.31|Rs 357|Rs 55,133|−Rs 29,447;Cash purchase|21.919|Rs 330|Rs 7,233|—	Totals|1,608.713||Rs 595,029|−Rs 508,935	Labourer not recorded|800.253;bilal|190.251;imran|190.251;sajid|427.958
 do	51	truck		w2	57	420	madina,210,559,0;ghazi,210,728,0	1288	4963	Buyer	Toll,441		0	0		50
 do	52	wages	sajid	0	245
 do	53	pay	ali	0	35126	Cash	1	12
@@ -668,7 +668,7 @@ is	months	117485	699262	142598	19169	58006	860032	78595
 is	cash	-277168
 is	stock	w1	429.90000000000003	611.3138
 is	stock	w2	59086.25	385.8447
-is	stockReport	Munn collected=2,352.876 munn|Charged=Rs 860,032|Advance left=−Rs 818,428	noor|1,057.984|Rs 358|Rs 378,273|−Rs 383,648;rana|932.585|Rs 380|Rs 354,824|−Rs 321,590;ali|340.388|Rs 352|Rs 119,702|−Rs 113,190;Cash purchase|21.919|Rs 330|Rs 7,233|—	Totals|2,352.876||Rs 860,032|−Rs 818,428	Labourer not recorded|1,394.436;sajid|577.938;bilal|190.251;imran|190.251
+is	stockReport	Munn collected=2,352.876 munn|Charged=Rs 860,032|Advance left=−Rs 818,428	noor|1,057.984|Rs 358|Rs 378,273|−Rs 383,648;rana|932.585|Rs 380|Rs 354,824|−Rs 321,590;ali|340.388|Rs 352|Rs 119,702|−Rs 113,190;Cash purchase|21.919|Rs 330|Rs 7,233|—	Totals|2,352.876||Rs 860,032|−Rs 818,428	Labourer not recorded|1,394.436;bilal|190.251;imran|190.251;sajid|577.938
 do	81	sell	w1	51	250.5	564	1
 do	82	truck			54	16205.300000000001	ghazi,16205.300000000001,779,281	0	3436	Shared	Toll,410	ali,1205.2,437,0,,-,usman,100;rana,7347.5,331,0,,-,usman,100;noor,7652.6,450,0,,-,,	3409	560	kamran	24
 do	83	pay	imran	1	44843	Bank	0	33
@@ -730,7 +730,7 @@ is	months	158593	920758	145476	29131	60521	1220165	93029
 is	cash	-310494
 is	stock	w1	1847.2	377.4739
 is	stock	w2	77169.90000000001	398.4057
-is	stockReport	Munn collected=3,279.078 munn|Charged=Rs 1,220,165|Advance left=−Rs 1,151,434	noor|1,526.109|Rs 372|Rs 568,006|−Rs 565,438;rana|1,215.85|Rs 370|Rs 449,984|−Rs 427,993;ali|520.569|Rs 375|Rs 195,340|−Rs 158,003;Cash purchase|16.55|Rs 413|Rs 6,835|—	Totals|3,279.078||Rs 1,220,165|−Rs 1,151,434	Labourer not recorded|1,822.523;sajid|782.735;bilal|395.048;imran|278.772
+is	stockReport	Munn collected=3,279.078 munn|Charged=Rs 1,220,165|Advance left=−Rs 1,151,434	noor|1,526.109|Rs 372|Rs 568,006|−Rs 565,438;rana|1,215.85|Rs 370|Rs 449,984|−Rs 427,993;ali|520.569|Rs 375|Rs 195,340|−Rs 158,003;Cash purchase|16.55|Rs 413|Rs 6,835|—	Totals|3,279.078||Rs 1,220,165|−Rs 1,151,434	Labourer not recorded|1,822.523;bilal|395.048;imran|278.772;sajid|782.735
 start
 do	0	pay	ghazi	0	10162	Bank	0	36
 do	1	pay	bilal	0	10058	Bank	0	26
@@ -778,7 +778,7 @@ is	months	20701	233219	87769	2033	0	149270	11491
 is	cash	26344
 is	stock	w1	2947.6	407.7014
 is	stock	w2	508.9	629.2367
-is	stockReport	Munn collected=424.908 munn|Charged=Rs 149,270|Advance left=−Rs 146,750	noor|269.01|Rs 376|Rs 101,254|−Rs 98,734;rana|155.898|Rs 308|Rs 48,016|−Rs 48,016	Totals|424.908||Rs 149,270|−Rs 146,750	Labourer not recorded|323.3;sajid|97.484;bilal|4.124
+is	stockReport	Munn collected=424.908 munn|Charged=Rs 149,270|Advance left=−Rs 146,750	noor|269.01|Rs 376|Rs 101,254|−Rs 98,734;rana|155.898|Rs 308|Rs 48,016|−Rs 48,016	Totals|424.908||Rs 149,270|−Rs 146,750	Labourer not recorded|323.3;bilal|4.124;sajid|97.484
 do	15	pay	usman	1	17117	Cash	0	0
 do	16	sell	w1	39	214.6	547	1
 do	17	move	w1	w2	201	727
@@ -895,7 +895,7 @@ is	months	242936	841790	113681	18320	16013	807016	68227
 is	cash	-267966
 is	stock	w1	24925.399999999998	366.9047
 is	stock	w2	22069	351.0915
-is	stockReport	Munn collected=2,272.238 munn|Charged=Rs 807,016|Advance left=−Rs 578,183	noor|1,362.685|Rs 360|Rs 490,255|−Rs 411,348;rana|515.525|Rs 345|Rs 177,973|−Rs 108,866;ali|172.453|Rs 317|Rs 54,667|−Rs 57,969;Cash purchase|160.225|Rs 382|Rs 61,202|—;Akram|61.35|Rs 374|Rs 22,919|—	Totals|2,272.238||Rs 807,016|−Rs 578,183	Labourer not recorded|1,356.13;sajid|569.15;bilal|194.03;imran|152.928
+is	stockReport	Munn collected=2,272.238 munn|Charged=Rs 807,016|Advance left=−Rs 578,183	noor|1,362.685|Rs 360|Rs 490,255|−Rs 411,348;rana|515.525|Rs 345|Rs 177,973|−Rs 108,866;ali|172.453|Rs 317|Rs 54,667|−Rs 57,969;Cash purchase|160.225|Rs 382|Rs 61,202|—;Akram|61.35|Rs 374|Rs 22,919|—	Totals|2,272.238||Rs 807,016|−Rs 578,183	Labourer not recorded|1,356.13;bilal|194.03;imran|152.928;sajid|569.15
 do	68	expense	7498	w1	1	59	
 do	69	expense	7051		1	58	
 do	70	pay	karim	1	40820	Cash	0	63
@@ -956,4 +956,4 @@ is	months	394654	1247668	96399	22131	29954	1098905	92206
 is	cash	-388716
 is	stock	w1	30915.4	368.2163
 is	stock	w2	22474	355.8354
-is	stockReport	Munn collected=3,084.705 munn|Charged=Rs 1,098,905|Advance left=−Rs 750,546	noor|1,760.703|Rs 363|Rs 639,290|−Rs 599,197;rana|865.41|Rs 347|Rs 299,962|−Rs 129,358;ali|203.73|Rs 325|Rs 66,240|−Rs 21,991;Akram|132.475|Rs 349|Rs 46,248|—;Cash purchase|122.388|Rs 385|Rs 47,165|—	Totals|3,084.705||Rs 1,098,905|−Rs 750,546	Labourer not recorded|1,978.07;sajid|759.677;bilal|194.03;imran|152.928
+is	stockReport	Munn collected=3,084.705 munn|Charged=Rs 1,098,905|Advance left=−Rs 750,546	noor|1,760.703|Rs 363|Rs 639,290|−Rs 599,197;rana|865.41|Rs 347|Rs 299,962|−Rs 129,358;ali|203.73|Rs 325|Rs 66,240|−Rs 21,991;Akram|132.475|Rs 349|Rs 46,248|—;Cash purchase|122.388|Rs 385|Rs 47,165|—	Totals|3,084.705||Rs 1,098,905|−Rs 750,546	Labourer not recorded|1,978.07;bilal|194.03;imran|152.928;sajid|759.677
