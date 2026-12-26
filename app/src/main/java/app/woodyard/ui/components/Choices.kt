@@ -169,8 +169,7 @@ fun Chip(
     val pill = modifier
         .height(40.dp)
         .clip(Pill)
-        .background(if (selected) Wy.Primary else Wy.Card)
-        .border(1.dp, if (selected) Wy.Primary else Wy.Border, Pill)
+        .pick(selected, Pill)
         .press(onClick = onClick)
         .semantics { this.selected = selected }
         .padding(horizontal = 14.dp)

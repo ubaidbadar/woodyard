@@ -192,8 +192,7 @@ private fun DayCell(
     ) {
         Box(
             Modifier.size(40.dp).clip(CircleShape)
-                .background(if (on) Wy.Primary else Color.Transparent)
-                .border(1.5.dp, if (day == today && !on) Wy.Primary else Color.Transparent, CircleShape)
+                .then(if (on) Modifier.background(Wy.Banner) else if (day == today) Modifier.border(1.5.dp, Wy.Primary, CircleShape) else Modifier)
                 .drawBehind { if (marked) drawCircle(dot, 2.5.dp.toPx(), Offset(size.width / 2, size.height - 6.dp.toPx())) },
             contentAlignment = Alignment.Center,
         ) {
@@ -225,8 +224,7 @@ private fun MonthPicker(year: Int, selected: YearMonth, allowed: (YearMonth) -> 
                     val open = allowed(m)
                     Box(
                         Modifier.weight(1f).height(56.dp).clip(CircleShape)
-                            .background(if (on) Wy.Primary else Wy.Card)
-                            .border(1.dp, when { on -> Wy.Primary; !open -> Wy.Line; else -> Wy.Border }, CircleShape)
+                            .pick(on, CircleShape, if (open) Wy.Border else Wy.Line)
                             .press(enabled = open) { onPick(m) }
                             .semantics { this.selected = on },
                         contentAlignment = Alignment.Center,
