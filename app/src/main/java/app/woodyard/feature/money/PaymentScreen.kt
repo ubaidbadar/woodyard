@@ -53,7 +53,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.BigAmountCard
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.InfoRow
@@ -330,9 +329,7 @@ private fun Person.after(kind: PayKind, amount: Long): After {
 private fun FormScope.Method() {
     val method = register<PayMethod>("method")
     // Its words, not its empty edge, line up with the amount above.
-    Overlay(trigger = { PickText(method.value.label, "Paid by", it.show, Modifier.offset(x = (-6).dp)) }) { tools ->
-        ChoiceSheet("Paid by", PayMethod.entries.map { Choice(it, it.label) }, method.value, method.onChange, tools.hide)
-    }
+    PickMenu("Paid by", PayMethod.entries.map { it to it.label }, method.value, method.onChange, start = true) { PickText(method.value.label, "Paid by", it, Modifier.offset(x = (-6).dp)) }
 }
 
 /** "All Rs 303,600" types the whole amount due. */

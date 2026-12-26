@@ -1,6 +1,9 @@
 package app.woodyard.walk
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextDecoration
 import app.woodyard.ui.components.Text
@@ -210,6 +213,19 @@ class SharedPartsTest {
     }
 
     /** "No people yet" and the like stand in the middle of what is left of the page, on lazy pages and on scrolling ones. */
+    /** Under the dots, in line with the cards, and as narrow as its words. */
+    @Test fun aMenuOpensUnderItsButton() {
+        with(open({ Route.WorkshopDetail("ali") }, "menu")) {
+            tapIcon("More actions"); shot("open")
+            val page = t.onRoot().getUnclippedBoundsInRoot()
+            val dots = t.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot()
+            val menu = t.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).getUnclippedBoundsInRoot()
+            assertEquals(16f, (page.right - menu.right).value, 1f)
+            assertEquals(6f, (menu.top - dots.bottom).value, 1f)
+            assertTrue("It is ${menu.right - menu.left} wide", menu.right - menu.left in 150.dp..200.dp)
+        }
+    }
+
     @Test fun emptyMessagesStandInTheMiddle() {
         val repo = testRepository()
         runBlocking {

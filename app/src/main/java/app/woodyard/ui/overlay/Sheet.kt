@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.components.roomBelow
 import androidx.compose.ui.unit.Dp
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
@@ -18,13 +19,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.padding
@@ -119,8 +118,7 @@ fun Sheet(
                 }
                 .focusGroup()
                 .clickable(remember { MutableInteractionSource() }, null) {}
-                .navigationBarsPadding()
-                .padding(top = 10.dp, bottom = 20.dp),
+                .padding(top = 10.dp, bottom = roomBelow(SheetSide)),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
@@ -149,7 +147,7 @@ fun Sheet(
                     CompositionLocalProvider(LocalImeDone provides null) { content() }
                 },
             )
-            if (footer != null) Box(Modifier.padding(horizontal = SheetSide)) { footer() } else Spacer(Modifier)
+            if (footer != null) Box(Modifier.padding(horizontal = SheetSide)) { footer() }
         }
     }
 }

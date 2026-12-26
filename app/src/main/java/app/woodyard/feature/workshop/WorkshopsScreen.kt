@@ -1,14 +1,18 @@
 package app.woodyard.feature.workshop
 
-import androidx.compose.foundation.layout.offset
+import app.woodyard.data.WorkshopCitySummary
+import androidx.compose.ui.draw.clip
+import app.woodyard.ui.components.pick
+import app.woodyard.ui.overlay.choices
+import app.woodyard.ui.overlay.MenuItem
+import app.woodyard.ui.overlay.MenuGroup
+import app.woodyard.ui.overlay.DropDown
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchTopBar
-import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.EqualCards
@@ -22,7 +26,6 @@ import app.woodyard.data.model.Permission
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,7 +46,6 @@ import app.woodyard.data.useQuery
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
@@ -60,9 +62,6 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.YearMonth
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Color
@@ -75,16 +74,11 @@ import app.woodyard.data.WorkshopSort
 import app.woodyard.data.inCities
 import app.woodyard.data.matches
 import app.woodyard.data.ordered
-import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.OutlineButton
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.press
-import app.woodyard.ui.overlay.Overlay
-import app.woodyard.ui.overlay.Sheet
 
 /**
- * Workshops tab (design "Workshops: quick filters"): balance chips with a filter icon beside them,
- * two money cards, then one row per workshop. The sheet adds city (one or more) and the order.
+ * Balance chips with the order beside them, two money cards, then one row per workshop. With workshops in more than one
+ * city the rows say which, and the menu of the order also chooses cities.
  */
 @Composable
 fun WorkshopsScreen() {
@@ -99,7 +93,7 @@ fun WorkshopsScreen() {
     Screen(
         top = {
             SearchTopBar("Workshops", search, "Workshop name, phone or city") {
-                if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
+                if (can(Permission.EditPeople)) IconButton(WyIcons.AddPerson, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
             }
         },
         contentPadding = PaddingValues(0.dp),
@@ -110,25 +104,20 @@ fun WorkshopsScreen() {
             val all = remember(people, access) { access.visible(people.filter { it.type == PersonType.Workshop }) }
             val text = search.text
             val found = remember(all, text) { all.matchingPeople(text) }
-            val byBalance = remember(found, balance) { found.filter { it.matches(balance) } }
-            val shown = remember(byBalance, cities, sort) { byBalance.inCities(cities).ordered(sort) }
+            val shown = remember(found, balance, cities, sort) { found.filter { it.matches(balance) }.inCities(cities).ordered(sort) }
+            // Its city says something only when there is another one.
+            val towns = remember(all) { workshopCitySummaries(all).filter { it.name.isNotBlank() } }
             RecordList(
                 shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
                 header = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         BalanceChips(balance, Modifier.weight(1f)) { balance = it }
-                        FilterButton(cities.size) { close ->
-                            FilterSheet(
-                                byBalance, cities, sort, shown.size, onCities = { cities = ArrayList(it) }, onSort = { sort = it },
-                                onReset = { cities = ArrayList(); sort = WorkshopSort.Name }, onClose = close,
-                            )
-                        }
+                        SortMenu(sort, { sort = it }, towns, cities) { cities = ArrayList(it) }
                     }
                     MoneyCards(shown, balance)
                     if (cities.isNotEmpty()) WrapRow {
-                        workshopCitySummaries(all).filter { it.id in cities }.forEach { c -> Chip("${c.name}  ×", true, { cities = ArrayList(cities - c.id) }) }
+                        towns.filter { it.id in cities }.forEach { c -> Chip("${c.name}  ×", true, { cities = ArrayList(cities - c.id) }) }
                     }
-                    Text(Fmt.count(shown.size, "workshop"), style = WyType.Muted)
                 },
                 empty = {
                     if (text.isNotBlank() || balance != BalanceFilter.All || cities.isNotEmpty())
@@ -137,7 +126,7 @@ fun WorkshopsScreen() {
                         })
                     else EmptyState(WyIcons.Factory, "No workshop yet", "Add the saw mills and furniture workshops you buy sawdust from.")
                 },
-            ) { w, last, part -> WorkshopRow(w, last, part) { router.push(Route.WorkshopDetail(w.id)) } }
+            ) { w, last, part -> WorkshopRow(w, last, towns.size > 1, part) { router.push(Route.WorkshopDetail(w.id)) } }
         }
     }
 }
@@ -150,63 +139,23 @@ private fun BalanceChips(selected: BalanceFilter, modifier: Modifier, onSelect: 
     }
 }
 
-/** Round icon button beside the chips; the green number is how many city filters are on. */
+/** The order of the list, and its cities when there are more than one. Dark green while the list is not simply by name. */
 @Composable
-private fun FilterButton(active: Int, sheet: @Composable (close: () -> Unit) -> Unit) {
-    Overlay(trigger = { tools ->
-        val on = active > 0
-        Box(Modifier.size(40.dp).press(onClick = tools.show).semantics { role = Role.Button; contentDescription = "Filters" }) {
-            WyIcon(
-                WyIcons.Filter, 20.dp, if (on) Wy.Primary700 else Wy.Label,
-                modifier = Modifier.fillMaxSize().background(Wy.Card, CircleShape).border(1.dp, if (on) Wy.Primary else Wy.Border, CircleShape).wrapContentSize(),
-            )
-            if (on) Text(
-                active.toString(),
-                Modifier.align(Alignment.TopEnd).offset(4.dp, (-4).dp).size(18.dp).background(Wy.Primary, CircleShape).wrapContentSize(),
-                style = ts(11, 700, Color.White),
-            )
-        }
-    }) { tools -> sheet(tools.hide) }
-}
-
-/** City (one or more, with counts for the balance chosen) and Sort by. Changes apply at once. */
-@Composable
-private fun FilterSheet(
-    base: List<Person>,
-    cities: List<String>,
-    sort: WorkshopSort,
-    matching: Int,
-    onCities: (List<String>) -> Unit,
-    onSort: (WorkshopSort) -> Unit,
-    onReset: () -> Unit,
-    onClose: () -> Unit,
-) {
-    val counts = remember(base) { workshopCitySummaries(base).filter { it.name.isNotBlank() } }
-    Sheet("Filters", onClose, gap = 16.dp, maxHeight = 640.dp) {
-        if (counts.size > 1) FilterGroup("City", "Choose one or more") {
-            counts.forEach { c ->
-                val on = c.id in cities
-                Chip("${c.name}  ${c.count}", on, { onCities(if (on) cities - c.id else cities + c.id) })
-            }
-        }
-        FilterGroup("Sort by", "Choose one") {
-            WorkshopSort.entries.forEach { s -> Chip(s.label, sort == s, { onSort(s) }) }
-        }
-        Row(SubmitTop.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlineButton("Reset", onReset, padding = 22.dp)
-            PrimaryButton("Show ${Fmt.count(matching, "workshop")}", onClose, Modifier.weight(1f), size = ButtonSize.Block)
-        }
-    }
-}
-
-@Composable
-private fun FilterGroup(title: String, hint: String, chips: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(title, style = WyType.BodyStrong)
-            Text(hint, style = WyType.Muted)
-        }
-        WrapRow(content = chips)
+private fun SortMenu(sort: WorkshopSort, onSort: (WorkshopSort) -> Unit, towns: List<WorkshopCitySummary>, cities: List<String>, onCities: (List<String>) -> Unit) {
+    val on = sort != WorkshopSort.Name || cities.isNotEmpty()
+    DropDown("Sort by", {
+        listOfNotNull(
+            choices("Sort by", WorkshopSort.entries.map { it to it.label }, sort, onSort),
+            MenuGroup("City", towns.map { c ->
+                MenuItem("${c.name} ${c.count}", on = c.id in cities, stays = true) { onCities(if (c.id in cities) cities - c.id else cities + c.id) }
+            }).takeIf { towns.size > 1 },
+        )
+    }) { open ->
+        WyIcon(
+            WyIcons.Sort, 20.dp, if (on) Color.White else Wy.Label,
+            modifier = Modifier.size(40.dp).clip(CircleShape).pick(on, CircleShape).press(onClick = open)
+                .semantics { role = Role.Button; contentDescription = "Sort by" }.wrapContentSize(),
+        )
     }
 }
 
@@ -217,29 +166,36 @@ private fun MoneyCards(list: List<Person>, balance: BalanceFilter) {
     val month = useQuery(YearMonth.now()) { repo.monthReport(YearMonth.now()) }.data
     EqualCards { half ->
         if (balance == BalanceFilter.YouOwe)
-            StatCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), half, Wy.MoneyOut, note = "to ${Fmt.count(list.size, "workshop")}", size = 24)
+            StatCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), half, Wy.MoneyOut, note = "to ${Fmt.count(list.count { it.balance < 0 }, "workshop")}", size = 24)
         else
-            StatCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), half, Wy.Primary700, note = "with ${Fmt.count(list.size, "workshop")}", size = 24)
+            StatCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), half, Wy.Primary700, note = "with ${Fmt.count(list.count { it.balance > 0 }, "workshop")}", size = 24)
         StatCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), half, Wy.Text, note = "sawdust bought", size = 24)
     }
 }
 
-/** Initials, name, city · last activity; on the right what is left of the advance, or what you owe. */
+/** Initials and name, with the city when they differ; on the right what is left of the advance, or what you owe. */
 @Composable
-internal fun WorkshopRow(w: Person, last: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun WorkshopRow(w: Person, last: Boolean, showCity: Boolean, modifier: Modifier, onClick: () -> Unit) {
     ListRow(
         w.name, modifier,
-        subtitle = listOf(w.city, w.lastActivity).filter { it.isNotBlank() }.joinToString(" · "),
+        subtitle = w.city.takeIf { showCity },
         last = last,
         onClick = onClick,
         leading = { Avatar(Fmt.initials(w.name), Tones.Workshop, 42.dp) },
-        trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(if (w.balance >= 0) "Advance left" else "You owe", style = WyType.Muted)
-                Text(money(Permission.SeeAdvance, Fmt.rs(abs(w.balance))), style = ts(15, 700, if (w.balance >= 0) Wy.Primary700 else Wy.MoneyOut))
-            }
-        },
+        trailing = { Standing(w.balance) },
     )
+}
+
+/** Green is an advance, as the card above the list says; only what you owe needs a word with it. */
+@Composable
+private fun Standing(balance: Long) {
+    if (balance == 0L) return Text("Settled", style = WyType.Muted)
+    val amount = money(Permission.SeeAdvance, Fmt.rs(abs(balance)))
+    if (balance > 0) return Text(amount, style = ts(15, 700, Wy.Primary700))
+    Column(horizontalAlignment = Alignment.End) {
+        Text("You owe", style = WyType.Muted)
+        Text(amount, style = ts(15, 700, Wy.MoneyOut))
+    }
 }
 
 /** Money cards, then rows, while the list loads. */

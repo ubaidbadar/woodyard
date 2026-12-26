@@ -48,7 +48,7 @@ class PaymentFormTest {
             tap("Al-Madina Bricks"); gone("Ghazi Bricks"); see("Type the amount")
             typeAmount("100000"); see("Will still owe you"); see("Rs 203,600"); shot("typed")
             tap("All Rs 303,600"); see("Nothing due"); shot("all")
-            tap("Cash"); see("Paid by"); tap("JazzCash"); gone("Easypaisa"); see("JazzCash")
+            tap("Cash"); see("Easypaisa"); shot("paid-by"); tap("JazzCash"); gone("Easypaisa"); see("JazzCash")
             tap("Save"); see("Add another payment"); shot("saved")
         }
         assertEquals(0L, person("madina").balance)

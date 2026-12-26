@@ -34,7 +34,6 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.LabelRow
@@ -277,12 +276,9 @@ internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String) {
     val field = register<String>("warehouseId")
     LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
     if (list.size < 2) return
-    val chosen = list.firstOrNull { it.id == field.value }
     // Two warehouses in one city need their full names.
-    val shown = chosen?.let { w -> if (list.count { it.city == w.city } > 1) w.name else w.city } ?: "Warehouse"
-    Overlay(trigger = { PickText(shown, title, it.show) }) { tools ->
-        ChoiceSheet(title, list.asChoices(), field.value, field.onChange, tools.hide)
-    }
+    val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city }
+    PickMenu(title, names, field.value, field.onChange) { open -> PickText(names.firstOrNull { it.first == field.value }?.second ?: "Warehouse", title, open) }
 }
 
 /** The weight so far, in the unit it is typed in, and the money under it. A tap shows how it is made up. */

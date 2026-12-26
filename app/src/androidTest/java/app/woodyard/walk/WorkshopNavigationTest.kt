@@ -215,11 +215,13 @@ class WorkshopNavigationTest {
         ui.see("Noor Wood Works")
         ui.gone("Ali Workshop")
         ui.tap("All")
-        t.onNodeWithContentDescription("Filters").performClick()
-        ui.see("Choose one or more")
-        ui.tap("Lahore  1") // the chip in the sheet; plain "Lahore" also matches a list row under it
-        ui.shot("workshops-filters")
-        ui.tap("Show")
+        // The order: one tap sorts and closes. Cities are in the same menu, and stay open to choose more.
+        ui.tapIcon("Sort by")
+        t.onNode(hasText("Name") and hasClickAction()).assertIsSelected()
+        ui.tap("Most advance left"); ui.gone("You owe most")
+        ui.tapIcon("Sort by"); ui.shot("workshops-sort")
+        t.onNode(hasText("Most advance left") and hasClickAction()).assertIsSelected()
+        ui.tap("Lahore 1"); ui.tapIcon("Close"); ui.gone("You owe most")
         ui.see("Ali Workshop")
         ui.gone("Hamid Furniture")
         ui.tap("Ali Workshop")

@@ -10,11 +10,11 @@ enum class BalanceFilter(val label: String) {
     Settled("Settled"),
 }
 
-/** "Sort by" in the Workshops filter sheet. */
+/** "Sort by" on the Workshops page. */
 enum class WorkshopSort(val label: String) {
     Name("Name"),
     MostAdvance("Most advance left"),
-    MostOwed("Most owed"),
+    MostOwed("You owe most"),
 }
 
 /** Positive balance = advance left, negative = you owe the workshop, zero = settled. */
