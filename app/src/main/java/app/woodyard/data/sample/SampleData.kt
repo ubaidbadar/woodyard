@@ -69,11 +69,11 @@ internal object SampleData {
         Person("noor", "Noor Bricks", PersonType.Buyer, "Kasur", balance = 126_000, sold = 226_000, received = 100_000, lastActivity = "paid 3 days ago"),
         Person("sharif", "Sharif Board Factory", PersonType.Buyer, "Sheikhupura", balance = 62_400, sold = 62_400, lastActivity = "no payment yet"),
 
-        Person("bashir", "Bashir", PersonType.Labourer, "Lahore", "Shahdara", "0300 1234567", "Muhammad Aslam", "Rs 20 per munn", 1_000,
+        Person("bashir", "Bashir", PersonType.Labourer, "Lahore", "Shahdara", "0300 1234567", "Muhammad Aslam", "Rs 20 per munn", -590,
             advanceGiven = 5_000, advanceUsed = 3_000, wagesEarned = 4_410, wagesSettled = 3_000, lastActivity = "2 jobs this week", note = "Works Mon to Sat"),
-        Person("javed", "Javed", PersonType.Labourer, "Lahore", rate = "Rs 20 per munn", balance = 800,
+        Person("javed", "Javed", PersonType.Labourer, "Lahore", rate = "Rs 20 per munn", balance = -4_900,
             advanceGiven = 5_700, wagesEarned = 1_405, wagesSettled = 605, lastActivity = "1 job"),
-        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Rs 1,200 per day", balance = 1_200,
+        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Rs 1,200 per day", balance = -5_600,
             advanceGiven = 8_000, advanceUsed = 1_200, wagesEarned = 2_400, wagesSettled = 1_200, lastActivity = "1 day wage"),
         Person("rafiq", "Rafiq", PersonType.Labourer, "Lahore", rate = "Rs 18 per munn"),
 

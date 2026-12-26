@@ -59,6 +59,8 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    // A failed test says in the log what it expected and what it got.
+    testOptions { unitTests.all { it.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
     buildFeatures {
         compose = true
         buildConfig = true
