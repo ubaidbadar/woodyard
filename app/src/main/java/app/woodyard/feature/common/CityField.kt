@@ -24,7 +24,10 @@ import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.LocalFieldSize
 import app.woodyard.ui.components.PickButton
-import app.woodyard.ui.components.SheetAddRow
+import app.woodyard.ui.components.LinkText
+import app.woodyard.app.AppLanguage
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import app.woodyard.ui.components.SheetRow
 import app.woodyard.ui.components.SearchBar
 import app.woodyard.ui.components.Text
@@ -76,46 +79,49 @@ internal val citySchema = schema {
     rule("name") { v -> "Type the city name.".takeIf { v.names().let { maxOf(it.en.length, it.ur.length) < 2 } } }
 }
 
-/** Search in either language, pick, or add: a well-known city with one tap, any other with one or two names. */
+/** Search in either language, then one tap: on a city of the business, on a well-known one, or on "Add" when it is in neither. */
 @Composable
-private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, onPick: (String) -> Unit, onAdd: (suspend (Names) -> Unit)?) {
-    var adding by remember { mutableStateOf(false) }
-    Sheet(if (adding) "Add city" else "Choose city", onClose, maxHeight = 640.dp) {
+private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, onPick: (String) -> Unit, onAdd: (suspend (Names) -> Unit)?) =
+    Sheet("Choose city", onClose, maxHeight = 640.dp) {
         // A small form of its own, so the screen's form is not submitted.
         Form(defaultValues = nameValues(), schema = citySchema, onSubmit = { onAdd?.invoke(completeCity(data.names()).tidy()) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (adding) {
-                    NameFields("City name", known = true)
-                    error?.let { FieldError(it) }
-                    SubmitButton("Add city", submit, loading = loading)
-                } else CityRows(cities, chosen, onPick, mayAdd = onAdd != null) { typed -> setNames(completeCity(typed)); adding = true }
-            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { CityRows(cities, chosen, onPick, mayAdd = onAdd != null) }
         }
     }
-}
 
 @Composable
-private fun FormScope.CityRows(cities: List<City>, chosen: String, onPick: (String) -> Unit, mayAdd: Boolean, onNew: (Names) -> Unit) {
+private fun FormScope.CityRows(cities: List<City>, chosen: String, onPick: (String) -> Unit, mayAdd: Boolean) {
     var query by remember { mutableStateOf("") }
     val typed = Names.of(query)
     val own = cities.filter { it.names.has(query) }
     val ideas = if (!mayAdd || (query.isBlank() && cities.size >= IDEAS)) emptyList()
         else knownCities.filter { idea -> idea.has(query) && cities.none { it.names.sameAs(idea) } }.take(IDEAS)
-    val isNew = mayAdd && !typed.isBlank && cities.none { it.names.sameAs(typed) } && ideas.none { it.sameAs(typed) }
+    val isNew = mayAdd && query.trim().length > 1 && cities.none { it.names.sameAs(typed) } && ideas.none { it.sameAs(typed) }
+    val none = own.isEmpty() && ideas.isEmpty()
+    val add = { names: Names -> setNames(names); submit() }
 
     SearchBar(query, { query = it; errors.clear() }, if (mayAdd) "Find a city or type a new one" else "Find a city")
     own.forEach { c ->
-        SheetRow(Choice(c.id, c.name, listOf(c.names.alsoCalled(), uses(c)).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }), c.id == chosen) {
+        SheetRow(Choice(c.id, c.name, listOf(c.names.alsoCalled(), uses(c)).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { null }), true.takeIf { c.id == chosen }) {
             if (!loading) onPick(c.id)
         }
     }
     if (ideas.isNotEmpty()) {
         if (cities.isNotEmpty()) Text("Add another city", style = WyType.Label)
-        ideas.forEach { idea -> SheetRow(Choice(idea.en, idea.shown(), idea.alsoCalled()), false) { setNames(idea); submit() } }
+        ideas.forEach { idea -> SheetRow(Choice(idea.en, idea.shown(), idea.alsoCalled()), null) { add(idea) } }
     }
     (errors["name"] ?: error)?.let { FieldError(it) }
-    if (isNew) SheetAddRow("${tr("Add city")}: ${query.trim()}") { onNew(typed) }
-    if (own.isEmpty() && ideas.isEmpty() && !isNew) Text(if (cities.isEmpty()) "No cities yet." else "No city with that name.", style = WyType.Muted)
+    if (isNew) {
+        // What was typed may be half of a name in the list, so adding it stays small until nothing matches.
+        val label = query.trim().let { if (AppLanguage.urdu) "\u201c$it\u201d ${tr("Add")}" else "${tr("Add")} \u201c$it\u201d" }
+        if (none) {
+            Text("Not in the list yet.", style = WyType.Muted)
+            SubmitButton(label, { add(typed) }, loading = loading)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Not your city?", style = WyType.Muted)
+            LinkText(label, { add(typed) }, Modifier.weight(1f, fill = false), enabled = !loading)
+        }
+    } else if (none) Text(if (cities.isEmpty()) "No cities yet." else "No city with that name.", style = WyType.Muted)
     if (!mayAdd) Text("Ask the owner to add a city.", style = WyType.Muted)
 }
 

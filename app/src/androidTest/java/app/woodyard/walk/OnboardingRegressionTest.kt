@@ -600,6 +600,26 @@ class OnboardingRegressionTest {
         assertEquals(0, runBlocking { repo.entries().first().size })
     }
 
+    @Test fun aCityNobodyKnowsTakesOneTap() {
+        val repo = testRepository()
+        runBlocking { repo.signInWithGoogle("new") }
+        t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.SetUpBusiness)) }
+        with(Ui(t, "city")) {
+            type("Business name", "Test Yard")
+            tap("Choose city"); see("Find a city"); shot("open")
+            // Half a name finds the city; adding what was typed stays small.
+            findCity("tandl")
+            see("Tandlianwala"); see("Not your city?"); gone("Not in the list yet."); shot("half")
+            findCity("Chak 45")
+            see("Not in the list yet."); gone("Not your city?"); shot("new")
+            tap("Add \u201cChak 45\u201d")
+            gone("Choose city"); see("Chak 45"); gone("City name (English)")
+            tap("Next")
+            see("Where do you keep the sawdust?")
+        }
+        assertEquals("Chak 45", runBlocking { repo.cities().first().single().names.en })
+    }
+
     @Test fun signOutWhileOnProtectedScreenReturnsToLogin() {
         val repo = testRepository()
         runBlocking {

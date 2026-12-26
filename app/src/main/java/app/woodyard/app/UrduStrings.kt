@@ -801,6 +801,8 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Names, phones, rates" to "نام، فون، ریٹ",
     "No cities yet" to "ابھی کوئی شہر نہیں",
     "No cities yet." to "ابھی کوئی شہر نہیں۔",
+    "Not in the list yet." to "ابھی فہرست میں نہیں ہے۔",
+    "Not your city?" to "آپ کا شہر نہیں؟",
     "No city with that name." to "اس نام کا کوئی شہر نہیں۔",
     "No warehouse" to "کوئی گودام نہیں",
     "Not used yet" to "ابھی استعمال نہیں ہوا",
