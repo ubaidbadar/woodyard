@@ -89,7 +89,7 @@ fun CreateAccountScreen() {
 
 private val phoneSchema = schema { phoneRule() }
 
-/** After signing up with Google, which gave the name and the email: only the phone number is missing. Back logs out. */
+/** For an account without a phone number, such as one made with Google, before its first business. Back logs out. */
 @Composable
 fun AddPhoneScreen() {
     val auth = useAuth()
@@ -104,8 +104,8 @@ fun AddPhoneScreen() {
             router.reset(Route.SetUpBusiness)
         },
     ) {
-        AuthFrame("Your phone number", "You signed up with Google, so we only need your phone number.", onBack = { scope.launch { auth.logout() } }) {
-            if (session != null) GoogleAccount(session)
+        AuthFrame("Your phone number", if (session?.google == true) "You signed up with Google, so we only need your phone number." else "You can log in with it too.", onBack = { scope.launch { auth.logout() } }) {
+            if (session?.google == true) GoogleAccount(session)
             PhoneInput(register("phone"))
             AuthError(this@Form)
             SubmitButton("Continue", submit, loading = loading)

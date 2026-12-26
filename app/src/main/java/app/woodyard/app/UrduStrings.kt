@@ -350,6 +350,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Check the email. It looks like name@gmail.com." to "ای میل دیکھ لیں۔ یہ name@gmail.com جیسی ہوتی ہے۔",
     "Log in later with your phone or your email." to "بعد میں فون یا ای میل سے لاگ اِن کریں۔",
     "Your phone number" to "آپ کا فون نمبر",
+    "You can log in with it too." to "آپ اس سے بھی لاگ ان کر سکیں گے۔",
     "You signed up with Google, so we only need your phone number." to "آپ گوگل سے آئے ہیں، اس لیے صرف فون نمبر چاہیے۔",
     "This phone already has an account. Log in instead." to "اس فون کا اکاؤنٹ پہلے سے ہے۔ لاگ اِن کریں۔",
     "This email already has an account. Log in instead." to "اس ای میل کا اکاؤنٹ پہلے سے ہے۔ لاگ اِن کریں۔",

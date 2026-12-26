@@ -11,7 +11,7 @@ enum class Landing {
     ChooseBusiness,
     /** None yet: set up the first one. */
     SetUp,
-    /** As [SetUp], but this Google account has no phone number yet: that comes first. */
+    /** As [SetUp], but this account has no phone number yet: that comes first. */
     AddPhone;
 
     companion object {

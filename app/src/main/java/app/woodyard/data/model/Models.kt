@@ -36,8 +36,8 @@ data class Session(
     /** Their Google picture. */
     val photoUrl: String? = null,
 ) {
-    /** Google gives a name and an email; a new account needs a phone number too. */
-    val needsPhone get() = google && phone.isBlank()
+    /** Google gives only a name and an email, and a login whose records are gone has no phone either: a new business needs one. */
+    val needsPhone get() = phone.isBlank()
 }
 
 @Immutable
