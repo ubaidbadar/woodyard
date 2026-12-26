@@ -41,6 +41,9 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         const val CELL_PAD = 5
         const val ROW_PAD = 4
         const val COLUMN_GAP = 6
+
+        /** The room a table needs to begin: its header and the first rows. */
+        const val TABLE_START = 60
     }
 
     private val ink = PdfInk(report.urdu)
@@ -181,8 +184,9 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
     }
 
     private fun extraTable(title: String, header: List<String>, rows: List<Pair<String, String>>) {
-        if (y + 70 > BOTTOM) newPage(continued = true)
         val heading = ink.layout(title, ink.paint(11f, true), CONTENT, Edge.Start, 1)
+        // The heading goes to the next page together with its table, never alone at the end of a page.
+        if (y + 12 + heading.height + 6 + TABLE_START > BOTTOM) newPage(continued = true)
         y += 12
         ink.draw(canvas, heading, M.toFloat(), y, W)
         y += heading.height + 6
@@ -260,7 +264,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         fun rowHeight(row: List<String>) =
             heightOf(lay(row.mapIndexed { i, c -> ink.cell(c, toneOf(i), titleColumn = i == textColumns - 1) }, body, 4))
 
-        if (y + 60 > BOTTOM) newPage(continued = true)
+        if (y + TABLE_START > BOTTOM) newPage(continued = true)
         headerRow()
         rows.forEachIndexed { index, row ->
             val padded = List(count) { row.getOrElse(it) { "" } }

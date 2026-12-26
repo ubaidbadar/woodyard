@@ -294,7 +294,7 @@ object Exports {
             totals = tiles.map { it.first to it.second },
             totalTones = tiles.map { it.third },
             heroes = if (o.all) listOf(0, 1) else listOf(0),
-            chipsTitle = w.t(if (o.labourers && o.expenses) "Labourers and expenses" else if (o.labourers) "Labourers" else "Expenses"),
+            chipsTitle = w.t(if (!o.labourers || r.labourerIds.isEmpty()) "Expenses" else if (o.expenses) "Labourers and expenses" else "Labourers"),
             chips = more,
             chipsList = true,
             chipsHeader = w.t("Description"),

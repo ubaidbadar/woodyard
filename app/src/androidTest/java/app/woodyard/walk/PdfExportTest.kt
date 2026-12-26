@@ -27,6 +27,7 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Role
 import app.woodyard.data.export.PdfLanguage
 import app.woodyard.data.export.PdfLook
+import app.woodyard.platform.PdfColors
 import app.woodyard.platform.PdfFonts
 import app.woodyard.platform.PhotoFiles
 import app.woodyard.platform.renderBusinessPdf
@@ -240,6 +241,31 @@ class PdfExportTest {
         for (look in PdfLook.entries) for (language in PdfLanguage.entries) {
             val report = Exports.stockIn(business.name, saved, "Lahore", people, StockInShare(), language)
             pdf("stock-in-$look-$language", renderPdf(report, null, look)) { assertEquals(1, it.pageCount) }
+        }
+    }
+
+    /** Every length of the first table, so its end falls at every place near the bottom of the page. */
+    @Test fun aHeadingNeverEndsAPageWithoutItsTable() {
+        val people = mapOf("ali" to Person("ali", "Ali Workshop", PersonType.Workshop, "Lahore"))
+        for (language in PdfLanguage.entries) for (rows in 4..24) {
+            val saved = StockInRecord("s", date, emptyList(), List(rows) { Pickup("$it", "ali", 40.0, 380) }, costs = listOf(Cost("Loader rickshaw", 1_000)))
+            pdf("stock-in-heading", renderPdf(Exports.stockIn(business.name, saved, "Lahore", people, StockInShare(), language), null, PdfLook.Statement)) { file ->
+                file.openPage(0).use { page ->
+                    val shot = Bitmap.createBitmap(page.width, page.height, Bitmap.Config.ARGB_8888)
+                    shot.eraseColor(Color.WHITE)
+                    page.render(shot, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    fun row(y: Int) = (0 until page.width).map { shot.getPixel(it, y) }
+                    // Green is the totals row; what stands under it, above the footer, must have a table header (grey) too.
+                    val green = (0 until 545).lastOrNull { y -> row(y).count { it == PdfColors.GREEN_BAND } > 100 }
+                    if (green != null) {
+                        val under = (green + 3 until 545).map(::row)
+                        val words = under.any { line -> line.any { Color.green(it) < 120 } }
+                        val table = under.any { line -> line.count { it == PdfColors.BAND } > 100 }
+                        assertEquals("$language, $rows rows: heading and table together", words, table)
+                    }
+                    shot.recycle()
+                }
+            }
         }
     }
 }
