@@ -606,7 +606,7 @@ class OnboardingRegressionTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.SetUpBusiness)) }
         with(Ui(t, "city")) {
             type("Business name", "Test Yard")
-            tap("Choose city"); see("Find a city"); shot("open")
+            openCities(); shot("open")
             // Half a name finds the city; adding what was typed stays small.
             findCity("tandl")
             see("Tandlianwala"); see("Not your city?"); gone("Not in the list yet."); shot("half")

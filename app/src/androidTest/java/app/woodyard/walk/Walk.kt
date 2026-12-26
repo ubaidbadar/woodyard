@@ -155,13 +155,14 @@ class Ui(val t: ComposeContentTestRule, name: String) {
     }
 
     /** City fields are pickers now: choose [name] from the list, or add it when it is not there yet. */
-    fun pickCity(name: String) {
+    fun openCities() {
         tap("Choose city")
         // A tap the moving keyboard swallowed is made once more, as in choose().
         val open = { t.onAllNodes(hasText("Find a city", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         try { t.waitUntil(5000) { open() } } catch (_: Throwable) { tap("Choose city") }
-        searchCity(name)
     }
+
+    fun pickCity(name: String) { openCities(); searchCity(name) }
 
     /** In the open city sheet: types [words] in its search box. */
     fun findCity(words: String) {
