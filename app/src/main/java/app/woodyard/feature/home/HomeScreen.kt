@@ -348,6 +348,7 @@ private fun TodayList() {
                     last = i == shown.lastIndex,
                     titleStyle = WyType.Body,
                     divider = Wy.Line,
+                    cancelled = e.status == EntryStatus.Cancelled,
                     onClick = {
                         router.push(
                             when {
