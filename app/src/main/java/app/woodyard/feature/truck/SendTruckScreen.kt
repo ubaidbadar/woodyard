@@ -256,7 +256,7 @@ private fun FormScope.AskedRateSheet(people: TruckPeople, new: Boolean) {
             }
             row == SALE || row == INSIDE -> SideRateSheet(row, people, new, close)
             else -> people.byId[row].let { workshop ->
-                PurchaseSheet(workshop?.name ?: "Bought with cash", form.purchase(row, workshop), workshop, onDone = { form.set(row, it) }, onClose = close)
+                PurchaseSheet(workshop?.name ?: "Bought with cash", people.shared(form.purchase(row, workshop)), workshop, people.partners, onDone = { form.set(row, it) }, onClose = close)
             }
         }
     }

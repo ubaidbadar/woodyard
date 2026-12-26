@@ -24,6 +24,7 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.mostUsedFirst
 import app.woodyard.data.recentStockIns
+import app.woodyard.data.sharedBy
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
 import app.woodyard.navigation.LocalRouter
@@ -47,8 +48,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Stable
 internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>) {
     val byId = all.associateBy { it.id }
-    /** Someone collects with you, so each workshop says whose its profit is. */
-    val shares = all.any { it.partnerRole == PartnerRole.Collect }
+    val partners = all.filter { it.partnerRole == PartnerRole.Collect }
+    /** Someone collects with you, so each purchase says whose its profit is. */
+    val shares = partners.isNotEmpty()
 
     companion object { val None = RunPeople(emptyList(), emptyList(), emptyList(), emptyList()) }
 }
@@ -185,6 +187,6 @@ private fun FormScope.AskedRateSheet(people: RunPeople) {
     val close = { setValue(RowField.Asking, "") }
     SheetHost(row.ifEmpty { null }, portal = true) { asked ->
         val workshop = people.byId[asked]
-        RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop), workshop, onDone = { form.set(asked, it) }, onClose = close)
+        RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop).sharedBy(people.byId), workshop, people.partners, onDone = { form.set(asked, it) }, onClose = close)
     }
 }

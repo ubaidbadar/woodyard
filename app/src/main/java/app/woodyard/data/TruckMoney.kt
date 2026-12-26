@@ -2,6 +2,7 @@ package app.woodyard.data
 
 import java.time.LocalDate
 import app.woodyard.data.model.HALF
+import app.woodyard.data.model.ONLY_MINE
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
@@ -64,10 +65,14 @@ fun stockShares(pickups: List<Pickup>, spent: Long, insideRate: Long): List<Shar
         collectShare(id, his.map { it.first }, his.sumOf { it.second }, priceOf(his.sumOf { it.first.kg }, insideRate), insideRate)
     }
 
-/** This purchase with who shares the workshop's profit: what was [agreed] when the truck was saved, or else what holds today. */
+/**
+ * This purchase with who shares its profit: what was chosen on it, or else for a workshop what was [agreed] when the truck was
+ * saved, or what holds today. A cash purchase is shared only when that is chosen: it has no workshop to take it from.
+ */
 fun Pickup.sharedBy(people: Map<String, Person>, agreed: List<Pickup> = emptyList()): Pickup {
     val before = agreed.firstOrNull { it.workshopId == workshopId }
-    val partner = (if (before != null) before.partnerId else people[workshopId]?.partnerId) ?: return copy(partnerId = null)
+    val usual = if (isDirect) null else if (before != null) before.partnerId else people[workshopId]?.partnerId
+    val partner = (chosen ?: usual)?.takeIf { it != ONLY_MINE } ?: return copy(partnerId = null)
     // One truck has one percentage for each partner, also for a workshop added to it later.
     return copy(partnerId = partner, partnerShare = agreed.firstOrNull { it.partnerId == partner }?.partnerShare ?: people[partner]?.sharePercent ?: HALF)
 }

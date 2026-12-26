@@ -228,6 +228,9 @@ fun Person.settled(): Person {
 /** In the order of the tabs. */
 enum class WeightUnit(val label: String) { Kg("Kg"), Munn("Munn"), Mixed("Munn + Kg") }
 
+/** [Pickup.chosen] when a purchase is not shared. */
+const val ONLY_MINE = "mine"
+
 /** One purchase of sawdust inside a stock in: from a workshop, or a cash purchase from anyone else. */
 @Immutable
 data class Pickup(
@@ -247,6 +250,8 @@ data class Pickup(
     /** The partner who shares this workshop's profit, and his percentage on that day. */
     val partnerId: String? = null,
     val partnerShare: Long = HALF,
+    /** While a form is open: what was chosen on this purchase, a partner's id or [ONLY_MINE]. Null follows the workshop. Not saved. */
+    val chosen: String? = null,
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null

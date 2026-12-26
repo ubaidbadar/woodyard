@@ -31,6 +31,7 @@ import app.woodyard.data.lastLabourers
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Pickup
 import app.woodyard.data.startWorkshops
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.people.QuickPersonForm
@@ -77,7 +78,7 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
         }
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
-        }) { row, last -> PurchaseRow(row, people.byId[row], last, emptyPickup(row).sharedBy(people.byId).whose().takeIf { people.shares }) }
+        }) { row, last -> PurchaseRow(row, people.byId[row], last, { p: Pickup -> p.sharedBy(people.byId) }.takeIf { people.shares }) }
     }
 }
 
@@ -96,9 +97,9 @@ internal fun FormScope.AddRow(workshops: List<Person>, rows: List<String>, trigg
     }
 }
 
-/** One workshop, or a cash purchase; [more] is said after the rate. A workshop added a moment ago is still on its way into the list. */
+/** One workshop, or a cash purchase; with [shared], whose profit it is follows the rate. A workshop added a moment ago is still on its way into the list. */
 @Composable
-internal fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean, more: String? = null) =
+internal fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean, shared: ((Pickup) -> Pickup)? = null) =
     WeightRow(row, if (isCashRow(row)) tr("Bought with cash") else workshop?.name.orEmpty(), last) {
         val p = purchase(row, workshop)
         rateLabel(
@@ -109,7 +110,7 @@ internal fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean
                     p.paidCash && !p.isDirect -> tr("Cash")
                     else -> null
                 },
-                more,
+                shared?.invoke(p)?.whose(),
             ).joinToString(" · ").ifEmpty { null },
         )
     }
