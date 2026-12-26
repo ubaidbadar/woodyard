@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.map
 data class Share(val partnerId: String, val role: PartnerRole, val kg: Double, val profit: Long, val amount: Long)
 
 /** One workshop's part of the collecting side. */
-data class Collected(val pickup: Pickup, val labour: Long, val inside: Long) {
+data class WorkshopPart(val pickup: Pickup, val labour: Long, val inside: Long) {
     val profit get() = inside - pickup.bill - labour
 }
 
@@ -57,9 +57,9 @@ class TruckMoney(t: Truck) {
     /** Someone shares in it. */
     val partners = t.straight && (t.supplyPartnerId != null || t.pickups.any { it.partnerId != null })
     val inside = if (partners) priceOf(t.kg, t.insideRate) else 0L
-    val collected: List<Collected> = t.pickups.map { it.kg }.let { kgs ->
+    val collected: List<WorkshopPart> = t.pickups.map { it.kg }.let { kgs ->
         val labour = splitBy(t.collectCost, kgs)
-        splitBy(inside, kgs).mapIndexed { i, moved -> Collected(t.pickups[i], labour[i], moved) }
+        splitBy(inside, kgs).mapIndexed { i, moved -> WorkshopPart(t.pickups[i], labour[i], moved) }
     }
     val collectProfit get() = collected.sumOf { it.profit }
     val supply = sale - inside - sendCosts
