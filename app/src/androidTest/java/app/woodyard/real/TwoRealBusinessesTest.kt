@@ -145,7 +145,13 @@ class TwoRealBusinessesTest {
         if (t.onAllNodes(hasText("You owe Rs 82,500", substring = true)).fetchSemanticsNodes().isEmpty()) tapIcon("Choose a person")
         tap("You owe Rs 82,500"); tap("All Rs 82,500"); shot("pay-all"); tap("Save"); see("Add another payment", long); tap("Done")
         sold(paid = true)
-        open("Trading", "Collecting"); tapIcon("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
+        // An advance to a workshop straight after switching goes to the right place.
+        open("Trading", "Collecting"); new("Money out / advance"); choose("Advance"); see("Who gets the advance?")
+        if (t.onAllNodes(hasText("Ali Workshop")).fetchSemanticsNodes().isEmpty()) tapIcon("Choose a person")
+        tap("Ali Workshop"); typeAmount("5000"); shot("advance"); tap("Save"); see("Add another payment", long); tap("Done")
+        assertEquals(-35_000L, list("Collecting", "workshops").single { it.getString("name") == "Ali Workshop" }.getLong("balance"))
+        assertEquals(77_500L, cash("Collecting"))
+        home(); tapIcon("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
 
         // ---- Closed and opened again, the app is still in the same business
         phone.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again")
