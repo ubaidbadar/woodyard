@@ -220,6 +220,6 @@ class SameSumsTest {
                 }
             }
         }
-        assertEquals(480, checked)
+        assertEquals(510, checked)
     }
 }
