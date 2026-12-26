@@ -250,7 +250,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.PersonForm -> PersonFormScreen(route.personId, preset = route.type)
         is Route.Ledger -> LedgerScreen(route.personId)
         is Route.Balances -> BalancesScreen(route.tab)
-        is Route.Payment -> PaymentScreen(route.personId, route.moneyIn)
+        is Route.Payment -> PaymentScreen(route.personId, route.moneyIn, amount = route.amount)
         is Route.GiveAdvance -> PaymentScreen(route.personId, moneyIn = false, advance = true)
         is Route.EditPayment -> EditPaymentScreen(route.entryId)
         is Route.PayWages -> PayWagesScreen(route.personId)

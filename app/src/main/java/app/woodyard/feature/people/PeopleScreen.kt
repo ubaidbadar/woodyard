@@ -53,7 +53,7 @@ fun PeopleScreen() {
         contentPadding = PaddingValues(0.dp),
         top = {
             SearchTopBar("People", search, "Name, phone or city") {
-                if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
+                if (can(Permission.EditPeople)) IconButton(WyIcons.AddPerson, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)
             }
         },
     ) { PeopleList(search) }

@@ -25,6 +25,8 @@ object WyIcons {
     val Wifi = WyIconPath("M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01")
     val History = WyIconPath("M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2")
     val FileDown = WyIconPath("M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3")
+    val AddPerson = WyIconPath("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M5 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M19 8v6M22 11h-6")
+    val Sort = WyIconPath("M21 16l-4 4-4-4M17 20V4M3 8l4-4 4 4M7 4v16")
     val Plus = WyIconPath("M12 5v14M5 12h14")
     val Eye = WyIconPath("M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0")
     val Share = WyIconPath("M3.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M15.5 6a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M15.5 18a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6")

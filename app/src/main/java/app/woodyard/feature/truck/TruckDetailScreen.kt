@@ -1,5 +1,14 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.app.HIDDEN
+import androidx.compose.runtime.remember
+import app.woodyard.feature.common.usePaidTrucks
+import app.woodyard.ui.form.FormScope
+import app.woodyard.ui.components.ProgressTrack
+import app.woodyard.ui.components.OutlineButton
+import app.woodyard.ui.components.Notice
+import app.woodyard.ui.components.ButtonSize
+import app.woodyard.app.tr
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.draw.drawBehind
 import app.woodyard.ui.components.SkeletonSummary
@@ -80,13 +89,15 @@ fun TruckDetailScreen(truckId: String) {
         Screen(
             top = {
                 TopBar("Truck $number") {
-                    if (canEdit) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it)) } }, iconSize = 20.dp)
+                    if (canEdit && truck.data?.cancelled != true) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it)) } }, iconSize = 20.dp)
                 }
             },
             contentPadding = PaddingValues(16.dp),
             spacing = 16.dp,
             bottom = {
-                if (truck.data?.step != TruckStep.Delivered) SaveBar {
+                val t = truck.data
+                if (t?.straight == true) { if (!t.cancelled) StraightActions(t) }
+                else if (t?.cancelled != true && t?.step != TruckStep.Delivered) SaveBar {
                     if (canEdit) ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it)) } })
                     Spacer(Modifier.weight(1f))
                     PrimaryButton("Mark delivered", submit, loading = loading)
@@ -99,11 +110,17 @@ fun TruckDetailScreen(truckId: String) {
                 if (t == null) return@QueryView Text("This truck was removed.", style = WyType.Muted)
                 val people = useLive { repo.people() }.data.orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    if (t.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
                     TruckCard(t, people)
-                    SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
-                    t.drops.forEach { DropCard(it, people.firstOrNull { p -> p.id == it.buyerId }) }
-                    SectionHeader("Costs of this truck")
-                    CostsCard(t)
+                    if (t.straight) StraightTruckCards(t, people)
+                    else {
+                        SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
+                        val paid = usePaidTrucks()?.drops?.get(t.id)
+                        // As far as the buyer's money goes: it pays the oldest truck first.
+                        t.drops.forEachIndexed { i, d -> DropCard(d.copy(paid = paid?.getOrNull(i) ?: 0), people.firstOrNull { p -> p.id == d.buyerId }) }
+                        SectionHeader("Costs of this truck")
+                        CostsCard(t)
+                    }
                     SlipPhotos(t.id, t.photos)
                 }
             }
@@ -115,11 +132,11 @@ fun TruckDetailScreen(truckId: String) {
 @Composable
 private fun TruckCard(t: Truck, people: List<Person>) {
     val repo = useRepo()
-    val from = useLive { repo.warehouses() }.data?.firstOrNull { it.id == t.warehouseId }?.city.orEmpty()
+    val from = if (t.straight) tr("Workshops") else useLive { repo.warehouses() }.data?.firstOrNull { it.id == t.warehouseId }?.city.orEmpty()
     val to = t.drops.mapNotNull { d -> people.firstOrNull { it.id == d.buyerId }?.city }.distinct()
     val owner = people.firstOrNull { it.id == t.ownerId }?.name
     SummaryCard(
-        "$from to ${to.joinToString(" and ")}", Fmt.munn(t.kg), listOfNotNull("Driver ${t.driver}", owner).joinToString(" · "),
+        "$from to ${to.joinToString(" and ")}", Fmt.munn(t.kg), listOfNotNull("${tr("Driver")} ${t.driver}".takeIf { t.driver.isNotBlank() }, owner).joinToString(" · "),
         end = { Tag(Fmt.dayMonth(t.date), Tones.Off, size = 13) },
     ) {
         Row(Modifier.lineAbove(gap = WySize.SectionGap)) {
@@ -165,14 +182,50 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
     }
 }
 
+/** A truck filled at the workshops: what the buyer has paid of it, the profit and who gets it, and how that is worked out. */
+@Composable
+private fun StraightTruckCards(t: Truck, people: List<Person>) {
+    val byId = remember(people) { people.associateBy { it.id } }
+    if (!t.cancelled) BuyerPaid(t)
+    if (can(Permission.SeeProfit) && can(Permission.SeeRates)) {
+        SummaryCard(if (t.money.whole >= 0) "Profit" else "Loss", Fmt.rsMinus(t.money.whole), color = if (t.money.whole >= 0) Wy.Primary700 else Wy.MoneyOut) {
+            if (t.money.partners) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ShareLines(t, byId) }
+        }
+        if (t.money.partners) Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, byId) } else CostsCard(t)
+    }
+}
+
+/** The buyer's money pays the oldest truck first. */
+@Composable
+private fun BuyerPaid(t: Truck) {
+    val seen = can(Permission.SeeBuyerBalances) && can(Permission.SeeRates)
+    val paid = usePaidTrucks()?.paid?.get(t.id)
+    SummaryCard(
+        "Buyer paid", if (!seen) HIDDEN else if (paid == null) "…" else Fmt.rs(paid), if (seen) "${tr("of")} ${Fmt.rs(t.sale)}" else null, Wy.Primary700,
+        more = if (seen) ({ ProgressTrack(if (t.sale > 0) (paid ?: 0).toFloat() / t.sale else 0f) }) else null,
+    )
+}
+
+@Composable
+private fun FormScope.StraightActions(t: Truck) {
+    val router = LocalRouter.current
+    val buyer = t.drops.firstOrNull()?.buyerId?.takeIf { can(Permission.AddMoney) }
+    if (t.step == TruckStep.Delivered && buyer == null) return
+    SaveBar {
+        if (t.step != TruckStep.Delivered) OutlineButton("Delivered", submit, Modifier.weight(1f), padding = 10.dp)
+        if (buyer != null) PrimaryButton("Take payment", { router.push(Route.Payment(buyer, moneyIn = true)) }, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp)
+    }
+}
+
 @Composable
 private fun CostsCard(t: Truck) {
     Card(padding = WySize.PagePadding, spacing = 8.dp) {
         SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost))
+        if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
         SumLine("Loading labour", Fmt.rs(t.loadingLabour))
         SumLine("Truck rent", Fmt.rs(rentShare(t.rent, t.rentBy)))
         t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
-        ProfitTotal(t.profit)
+        ProfitTotal(t.money.whole)
     }
 }
 

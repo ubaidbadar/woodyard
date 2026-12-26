@@ -1,10 +1,12 @@
 package app.woodyard.walk
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -211,15 +213,21 @@ class WorkshopNavigationTest {
         ui.shot("more")
         ui.tap("Workshops")
         ui.see("Hamid Furniture")
-        ui.tap("Settled")
+        // The chip; the rows below say the same word.
+        t.onAllNodes(hasText("Settled") and hasClickAction()).onFirst().performClick()
         ui.see("Noor Wood Works")
         ui.gone("Ali Workshop")
         ui.tap("All")
-        t.onNodeWithContentDescription("Filters").performClick()
-        ui.see("Choose one or more")
-        ui.tap("Lahore  1") // the chip in the sheet; plain "Lahore" also matches a list row under it
-        ui.shot("workshops-filters")
-        ui.tap("Show")
+        // The order: one tap sorts and closes. Cities are in the same menu, and stay open to choose more.
+        ui.tapIcon("Sort by")
+        t.onNode(hasText("Name") and hasClickAction()).assertIsSelected()
+        ui.tap("Most advance left"); ui.gone("You owe most")
+        ui.tapIcon("Sort by"); ui.shot("workshops-sort")
+        t.onNode(hasText("Most advance left") and hasClickAction()).assertIsSelected()
+        ui.tap("Lahore 1")
+        // Beside the menu, which covers the middle of the page.
+        t.onNodeWithContentDescription("Close").performTouchInput { click(bottomLeft + Offset(20f, -20f)) }
+        ui.gone("You owe most")
         ui.see("Ali Workshop")
         ui.gone("Hamid Furniture")
         ui.tap("Ali Workshop")

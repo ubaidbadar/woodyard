@@ -69,7 +69,7 @@ class StockInFormTest {
 
             // The day and the city are words in the top bar.
             tap(Fmt.dayMonth(LocalDate.now())); see("Choose date"); tapIcon("Close"); gone("Choose date")
-            tap("Lahore"); see("To warehouse"); tap("Faisalabad warehouse"); gone("Lahore warehouse"); see("Faisalabad"); shot("warehouse")
+            tapIcon("To warehouse, Lahore"); shot("warehouse"); tap("Faisalabad"); tapIcon("To warehouse, Faisalabad"); tapIcon("Close")
 
             // The rate is a text button; closing the sheet keeps the old one.
             tap("Rs 350 per munn"); see("Rate and payment"); see("Usual rate Rs 350"); shot("rate")

@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.ui.unit.max
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -80,11 +82,18 @@ private fun Modifier.bottomBar() = this
     // The page scrolls behind the round corners: a tap on the bar must not reach what is under it.
     .pointerInput(Unit) {}
 
-/** The same room on all four sides of what is in a bottom bar. The thin line for gestures fits in it; the three buttons of older phones do not. */
+/** The same room on all four sides of what is in a bottom bar. */
 @Composable
-private fun barRoom(): PaddingValues {
-    val phone = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    return PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (phone < 32.dp) max(16.dp, phone) else 16.dp + phone)
+private fun barRoom() = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = roomBelow(16.dp))
+
+/**
+ * Room under the last thing at the bottom of the screen, as much as the [side] of it. The thin line for gestures fits in
+ * it; the three buttons of older phones do not. Over the keyboard there is neither.
+ */
+@Composable
+internal fun roomBelow(side: Dp): Dp {
+    val phone = WindowInsets.navigationBars.exclude(WindowInsets.ime).asPaddingValues().calculateBottomPadding()
+    return if (phone < 32.dp) max(side, phone) else side + phone
 }
 
 /** Lets the bar cover the last [WySize.BarOverlap] of the page, so the page shows in its round corners. */

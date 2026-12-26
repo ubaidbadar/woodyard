@@ -1,5 +1,7 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.data.wholeAverage
+import app.woodyard.data.model.stockValue
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Figure
@@ -13,7 +15,6 @@ import kotlin.math.abs
 import java.net.URLEncoder
 import androidx.compose.ui.platform.UriHandler
 import android.content.ActivityNotFoundException
-import app.woodyard.data.model.priceOf
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.ButtonSize
@@ -104,7 +105,7 @@ fun WarehousesScreen() {
 private fun TotalCards(list: List<Warehouse>) {
     EqualCards { half ->
         StatCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), half, note = Fmt.count(list.size, "warehouse"), size = 22, unit = "munn")
-        StatCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { priceOf(it.stockKg, it.avgCostPerMunn) })), half, note = "all warehouses", size = 22)
+        StatCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.stockValue })), half, note = "all warehouses", size = 22)
     }
 }
 
@@ -227,8 +228,8 @@ private fun WarehouseTopBar(w: Warehouse?) {
 private fun StockCard(w: Warehouse) {
     SummaryCard("${tr("In stock")} · ${w.city}", Fmt.munn(w.stockKg), "= ${Fmt.num(w.stockKg)} ${tr("kg")}") {
         Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(priceOf(w.stockKg, w.avgCostPerMunn))), Modifier.weight(1f))
-            if (can(Permission.SeeMoneyTotals)) Figure("Average per munn", Fmt.rs(w.avgCostPerMunn), Modifier.weight(1f))
+            Figure("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(w.stockValue)), Modifier.weight(1f))
+            if (can(Permission.SeeMoneyTotals)) Figure("Average per munn", Fmt.rs(w.wholeAverage), Modifier.weight(1f))
         }
     }
 }

@@ -123,10 +123,13 @@ fun useContactPicker(onPicked: (name: String, phone: String) -> Unit): () -> Uni
         try {
             launcher.launch(Intent(Intent.ACTION_PICK, Phone.CONTENT_URI))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, tr("This phone has no contacts app."), Toast.LENGTH_LONG).show()
+            showToast(context, "This phone has no contacts app.")
         }
     }
 }
+
+/** A short message over the page, for something the phone itself could not do. */
+fun showToast(context: Context, text: String) = Toast.makeText(context, tr(text), Toast.LENGTH_LONG).show()
 
 /** Returns a function that opens the phone's share menu (WhatsApp, SMS...) with [text]. */
 @Composable

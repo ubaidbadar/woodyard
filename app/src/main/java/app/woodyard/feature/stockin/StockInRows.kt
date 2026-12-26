@@ -69,22 +69,22 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     val rows = watch<List<String>>(RowField.Rows)
     Column {
         LabelRow("Picked up from") {
-            AddRow(people, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
+            AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
         }
         RowsCard(rows, empty = {
-            if (started) AddRow(people, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
+            if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last -> PurchaseRow(row, people.all.firstOrNull { it.id == row }, last) }
     }
 }
 
 /** Opens the other workshops, a cash purchase, or a new workshop. */
 @Composable
-private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
+internal fun FormScope.AddRow(workshops: List<Person>, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
     val cash = Choice(NEW_CASH, "Bought with cash", "Not from a workshop", icon = WyIcons.Cash, tone = Tones.Green).takeIf { can(Permission.SeeRates) }
     Overlay(trigger = { trigger(it.show) }) { tools ->
         AddRowsSheet(
-            "Choose workshops", "workshop", people.workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), { form.addRow(it) }, tools.hide,
+            "Choose workshops", "workshop", workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), { form.addRow(it) }, tools.hide,
             searchHint = "Search workshop or city", cash = NEW_CASH,
             addLabel = "New workshop".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Workshop) { choose(it.id) } },
@@ -92,18 +92,21 @@ private fun FormScope.AddRow(people: RunPeople, rows: List<String>, trigger: @Co
     }
 }
 
-/** One workshop, or a cash purchase. A workshop added a moment ago is still on its way into the list. */
+/** One workshop, or a cash purchase; [more] is said after the rate. A workshop added a moment ago is still on its way into the list. */
 @Composable
-private fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean) =
+internal fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean, more: String? = null) =
     WeightRow(row, if (isCashRow(row)) tr("Bought with cash") else workshop?.name.orEmpty(), last) {
         val p = purchase(row, workshop)
         rateLabel(
             p.ratePerMunn, p.kg,
-            when {
-                p.paidPart != null -> tr("Part cash")
-                p.paidCash && !p.isDirect -> tr("Cash")
-                else -> null
-            },
+            listOfNotNull(
+                when {
+                    p.paidPart != null -> tr("Part cash")
+                    p.paidCash && !p.isDirect -> tr("Cash")
+                    else -> null
+                },
+                more,
+            ).joinToString(" · ").ifEmpty { null },
         )
     }
 

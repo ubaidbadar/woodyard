@@ -148,7 +148,7 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<Run
 private fun FormScope.TotalAndSave(people: List<Person>, needRate: Boolean, save: () -> Unit, button: Modifier) {
     val total = live { total(people) }
     if (total.purchases.isNotEmpty()) Overlay(trigger = { tools ->
-        FooterTotal(total.kg, total.cost, tools.show)
+        FooterTotal(total.kg, total.cost, onClick = tools.show)
     }) { tools -> TotalSheet(total, people, tools.hide) }
     val label = when {
         total.purchases.isEmpty() -> "Type a weight to save"

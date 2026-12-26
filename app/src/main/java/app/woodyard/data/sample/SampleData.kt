@@ -47,9 +47,9 @@ internal object SampleData {
     val cities = listOf("Lahore", "Faisalabad", "Gujranwala", "Kasur", "Multan", "Sheikhupura").map { City(Names.fold(it), completeCity(Names(it))) }
 
     val warehouses = listOf(
-        Warehouse("lahore", "Lahore warehouse", "Lahore", 1200 * M, "Shahdara", "Imran", 25_000, avgCostPerMunn = 365),
-        Warehouse("faisalabad", "Faisalabad warehouse", "Faisalabad", 850 * M, "", "Tariq", 22_800, avgCostPerMunn = 360),
-        Warehouse("gujranwala", "Gujranwala warehouse", "Gujranwala", 400 * M, "", "You", 5_000, avgCostPerMunn = 370),
+        Warehouse("lahore", "Lahore warehouse", "Lahore", 1200 * M, "Shahdara", "Imran", 25_000, avgCostPerMunn = 365.0),
+        Warehouse("faisalabad", "Faisalabad warehouse", "Faisalabad", 850 * M, "", "Tariq", 22_800, avgCostPerMunn = 360.0),
+        Warehouse("gujranwala", "Gujranwala warehouse", "Gujranwala", 400 * M, "", "You", 5_000, avgCostPerMunn = 370.0),
     )
 
     val people = listOf(
@@ -69,11 +69,11 @@ internal object SampleData {
         Person("noor", "Noor Bricks", PersonType.Buyer, "Kasur", balance = 126_000, sold = 226_000, received = 100_000, lastActivity = "paid 3 days ago"),
         Person("sharif", "Sharif Board Factory", PersonType.Buyer, "Sheikhupura", balance = 62_400, sold = 62_400, lastActivity = "no payment yet"),
 
-        Person("bashir", "Bashir", PersonType.Labourer, "Lahore", "Shahdara", "0300 1234567", "Muhammad Aslam", "Rs 20 per munn", 1_000,
+        Person("bashir", "Bashir", PersonType.Labourer, "Lahore", "Shahdara", "0300 1234567", "Muhammad Aslam", "Rs 20 per munn", -590,
             advanceGiven = 5_000, advanceUsed = 3_000, wagesEarned = 4_410, wagesSettled = 3_000, lastActivity = "2 jobs this week", note = "Works Mon to Sat"),
-        Person("javed", "Javed", PersonType.Labourer, "Lahore", rate = "Rs 20 per munn", balance = 800,
+        Person("javed", "Javed", PersonType.Labourer, "Lahore", rate = "Rs 20 per munn", balance = -4_900,
             advanceGiven = 5_700, wagesEarned = 1_405, wagesSettled = 605, lastActivity = "1 job"),
-        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Rs 1,200 per day", balance = 1_200,
+        Person("nadeem", "Nadeem", PersonType.Labourer, "Lahore", rate = "Rs 1,200 per day", balance = -5_600,
             advanceGiven = 8_000, advanceUsed = 1_200, wagesEarned = 2_400, wagesSettled = 1_200, lastActivity = "1 day wage"),
         Person("rafiq", "Rafiq", PersonType.Labourer, "Lahore", rate = "Rs 18 per munn"),
 
@@ -94,7 +94,7 @@ internal object SampleData {
             personIds = listOf("ali", "rana", "noor-ww", "bashir", "javed", "nadeem")),
         Entry("e2", EntryKind.Truck, "Truck LES-4521", "300 munn to 2 brick kilns · on road", 156_000, -300 * M, today, "1:40 PM", "You", "lahore", EntryStatus.OnRoad, 3, refId = "les4521"),
         Entry("e3", EntryKind.MoneyIn, "Payment from Al-Madina", "cash", 50_000, 0.0, today, "3:05 PM", "You"),
-        Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore"),
+        Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore", cash = -18_000),
         Entry("e5", EntryKind.Wages, "Wages paid · Bashir", "cash", -1_010, 0.0, today, "6:10 PM", "You"),
         Entry("e6", EntryKind.Move, "Moved to Faisalabad", "truck LEA-221", 0, -200 * M, daysAgo(2), "", "Tariq", "lahore"),
         Entry("e7", EntryKind.Correction, "Correction: sawdust dried", "after weighing", 0, -15 * M, daysAgo(4), "", "You", "lahore"),

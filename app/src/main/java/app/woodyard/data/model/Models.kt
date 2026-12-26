@@ -1,5 +1,6 @@
 package app.woodyard.data.model
 
+import app.woodyard.data.TruckMoney
 import kotlin.math.abs
 import androidx.compose.runtime.Immutable
 import app.woodyard.data.Names
@@ -57,12 +58,16 @@ enum class PersonType(val label: String, val plural: String, private val toneOf:
     Labourer("Labourer", "Labour", { Tones.Labour }),
     TruckOwner("Truck owner", "Truck owners", { Tones.Truck }),
     Driver("Driver", "Drivers", { Tones.Truck }),
+    Partner("Partner", "Partners", { Tones.Green }),
     Staff("Staff", "Staff", { Tones.Green }),
     Other("Other", "Others", { Tones.Off });
 
     /** Read on every draw so dark mode switches it. */
     val tone: Tone get() = toneOf()
 }
+
+/** A partner gets half of the profit on his side: collecting from workshops, or selling to buyers. */
+enum class PartnerRole(val label: String) { Collect("Collecting partner"), Supply("Supply partner") }
 
 /**
  * One list for everyone. [balance] is worked out from entries:
@@ -83,7 +88,7 @@ data class Person(
     /** Advance given and the part already used in bills or cut from wages. */
     val advanceGiven: Long = 0,
     val advanceUsed: Long = 0,
-    /** Labourer: wages earned and already settled. */
+    /** Labourer: wages earned and already settled. Partner: his shares and what he was paid. */
     val wagesEarned: Long = 0,
     val wagesSettled: Long = 0,
     /** Buyer: total sold and received. */
@@ -104,6 +109,12 @@ data class Person(
     /** The saved city. Sample data and tests, which only give the name, get an id made from it. */
     val cityId: String = Names.fold(city),
     val cityNames: Names = Names.of(city),
+    /** Only on a partner. */
+    val partnerRole: PartnerRole? = null,
+    /** Only on a workshop: the partner who gets half of its profit; null when it is all yours. */
+    val partnerId: String? = null,
+    /** Only on a partner, worked out when it is read: the part of [balance] that waits for the buyers' money. */
+    val waiting: Long = 0,
 ) {
     val types get() = setOf(type) + extraTypes
 
@@ -148,8 +159,8 @@ data class Warehouse(
     val inCharge: String? = null,
     val rent: Long = 0,
     val capacityKg: Double = 0.0,
-    /** Average cost of the sawdust in stock (stock value ÷ munn). */
-    val avgCostPerMunn: Long = 0,
+    /** Average cost of a munn in stock, with the labour and everything else paid to bring it in. It keeps parts of a rupee; pages and trucks use the whole rupee. */
+    val avgCostPerMunn: Double = 0.0,
     val active: Boolean = true,
     /** Map pin as "lat,lng" ("" if none). */
     val pin: String = "",
@@ -172,19 +183,42 @@ fun Person.weOweMore(rs: Long): Long = when (type) {
 /** What you have to pay this person: workshops/buyers when their balance is below zero, everyone else when above. */
 val Person.owedByMe: Long get() = when (type) {
     PersonType.Workshop, PersonType.Buyer -> (-balance).coerceAtLeast(0)
-    else -> balance.coerceAtLeast(0)
+    else -> (balance - waiting).coerceAtLeast(0)
 }
 
 /**
- * The average cost per munn of a warehouse after [addKg] arrives costing [addCost] in all, mixed by weight with
- * what is there. Stock whose cost was never known (average 0) takes the cost of what arrives, and sawdust that
- * arrives with no known cost leaves the average as it was. Same rule as the web portal's `blendAverage`.
+ * The average cost per munn of a warehouse after [addKg] arrives costing [addCost] in all, or (both below zero) after an
+ * arrival is taken back, mixed by weight with what is there. Stock whose cost was never known (average 0) takes the cost of
+ * what arrives, and sawdust with no known cost leaves the average as it was. Same rule as the web portal's `blendAverage`.
  */
-fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double): Long {
-    if (addKg <= 0 || addCost <= 0) return average
-    val addAverage = addCost / (addKg / Fmt.KG_PER_MUNN)
-    if (stockKg <= 0 || average <= 0) return Math.round(addAverage)
-    return Math.round((stockKg / Fmt.KG_PER_MUNN * average + addCost) / ((stockKg + addKg) / Fmt.KG_PER_MUNN))
+fun blendAverage(stockKg: Double, average: Double, addKg: Double, addCost: Double): Double {
+    val left = stockKg + addKg
+    if (addKg == 0.0 || addCost == 0.0 || left < 0.01) return average
+    val known = stockKg > 0 && average > 0
+    if (!known && addKg < 0) return average
+    val kg = if (known) left else addKg
+    val cost = if (known) stockKg / Fmt.KG_PER_MUNN * average + addCost else addCost
+    return if (cost > 0) Math.round(cost / (kg / Fmt.KG_PER_MUNN) * 10_000) / 10_000.0 else average
+}
+
+/**
+ * A workshop's or labourer's figures always add up to the balance, which every entry moves. Money given back, a bill or a
+ * balance from before the app is in the balance only; here it finds its place, so "given, used, left" and "earned, paid,
+ * to pay" are never apart from it. Same rule as the web portal's `settled`.
+ */
+fun Person.settled(): Person {
+    if (type == PersonType.Workshop) return (balance + advanceUsed).coerceAtLeast(0).let { copy(advanceGiven = it, advanceUsed = it - balance) }
+    if (type != PersonType.Labourer) return this
+    val other = balance - (wagesDue - advanceLeft)
+    // He gave money back: first his advance goes down, then he is owed it. Below nothing, he has it as an advance.
+    val back = if (other > 0) minOf(other, advanceLeft.coerceAtLeast(0)) else other
+    val rawLeft = advanceLeft - back
+    val rawDue = wagesDue + other - back
+    val due = rawDue.coerceAtLeast(0) + (-rawLeft).coerceAtLeast(0)
+    val left = rawLeft.coerceAtLeast(0) + (-rawDue).coerceAtLeast(0)
+    val earned = maxOf(wagesEarned, due)
+    val given = maxOf(advanceGiven, left)
+    return copy(wagesEarned = earned, wagesSettled = earned - due, advanceGiven = given, advanceUsed = given - left)
 }
 
 /** In the order of the tabs. */
@@ -206,6 +240,8 @@ data class Pickup(
     val paidCash: Boolean = false,
     /** Part payment: the cash given now, the rest goes on the account. Null when all of it is on one side. */
     val paidPart: Long? = null,
+    /** Only on a truck filled at the workshops: the partner who gets half of this workshop's profit. */
+    val partnerId: String? = null,
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null
@@ -256,7 +292,12 @@ data class Entry(
     /** Move stock: the warehouse it went to (same field as the web portal), so both warehouses list the move. */
     val toWarehouseId: String? = null,
     val personIds: List<String> = emptyList(),
+    /** What it did to the cash in hand. */
+    val cash: Long = 0,
 ) {
+    /** What really came (above zero) or went, in cash or through a bank. A sale is not money until the buyer pays, and a bill not until it is paid. */
+    val money: Long get() = if (kind in setOf(EntryKind.MoneyIn, EntryKind.MoneyOut, EntryKind.Advance, EntryKind.Wages)) amount else cash
+
     /** How this entry looks in [warehouseId]'s stock list: a move arrives there as plus stock. */
     fun seenFrom(warehouseId: String): Entry =
         if (kind == EntryKind.Move && toWarehouseId == warehouseId && this.warehouseId != warehouseId)
@@ -274,8 +315,10 @@ data class TruckDrop(
     val receivedKg: Double? = null,
     /** Paid against this drop so far. */
     val paid: Long = 0,
+    /** What was let go of the bill. */
+    val less: Long = 0,
 ) {
-    val amount: Long get() = priceOf(kg, ratePerMunn)
+    val amount: Long get() = (priceOf(kg, ratePerMunn) - less).coerceAtLeast(0)
     val status: EntryStatus get() = when {
         paid <= 0 -> EntryStatus.Unpaid
         paid < amount -> EntryStatus.PartPaid
@@ -302,12 +345,24 @@ data class Truck(
     val time: String = "",
     /** Photo ids (weighbridge slips). */
     val photos: List<String> = emptyList(),
+    /** Filled straight at these workshops; empty when it came out of a warehouse, and then [warehouseId] is set. */
+    val pickups: List<Pickup> = emptyList(),
+    /** Labour and rickshaw to collect it. */
+    val collectCost: Long = 0,
+    /** The price per munn at which it goes to your own business; it divides the profit with the partners. */
+    val insideRate: Long = 0,
+    val supplyPartnerId: String? = null,
+    val cancelled: Boolean = false,
 ) {
     val slipPhotos: Int get() = photos.size
-    val sale get() = drops.sumOf { it.amount }
-    val sawdustCost get() = priceOf(kg, avgCostPerMunn)
-    val costs get() = loadingLabour + rentShare(rent, rentBy) + otherCosts.sumOf { it.amount }
-    val profit get() = sale - sawdustCost - costs
+    val straight get() = pickups.isNotEmpty()
+    /** Worked out once for each truck. */
+    val money by lazy(LazyThreadSafetyMode.PUBLICATION) { TruckMoney(this) }
+    val sale get() = money.sale
+    val sawdustCost get() = money.sawdust
+    val costs get() = money.costs
+    /** Yours, after the partners. */
+    val profit get() = money.profit
 }
 
 enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }
@@ -500,3 +555,6 @@ data class Change(
 
 /** What [kg] is worth at a price per munn, to the nearest rupee. The one rule for bills, wages, sales and stock value. */
 fun priceOf(kg: Double, perMunn: Long, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long = Math.round(kg / kgPerMunn * perMunn)
+
+/** What the stock is worth at its average cost. */
+val Warehouse.stockValue: Long get() = Math.round(stockKg / Fmt.KG_PER_MUNN * avgCostPerMunn)

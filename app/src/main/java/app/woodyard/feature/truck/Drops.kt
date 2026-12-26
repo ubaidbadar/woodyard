@@ -1,13 +1,18 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.stockin.paymentIsClear
+import app.woodyard.feature.stockin.purchases
+import app.woodyard.feature.stockin.newCashRow
+import app.woodyard.feature.stockin.Cells
+import app.woodyard.data.model.Pickup
+import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.PartnerRole
+import app.woodyard.data.Postings
 import app.woodyard.data.TruckDraft
-import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
-import app.woodyard.data.model.priceOf
-import app.woodyard.data.model.rentShare
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.WeightCells
 import app.woodyard.feature.common.addRow
@@ -21,7 +26,14 @@ import app.woodyard.data.model.WeightUnit
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
-/** Form field names for a truck, besides those of the list of buyers ([RowField]). */
+/** Filled straight at the workshops: the choice beside the warehouses. */
+internal const val WORKSHOPS = "workshops"
+
+/** The rates that are not of a row in the list, for [RowField.Asking]. */
+internal const val SALE = "sale"
+internal const val INSIDE = "inside"
+
+/** Form field names for a truck, besides those of the list of buyers, or of workshops ([RowField]). */
 internal object T {
     const val Warehouse = "warehouseId"
     const val Date = "date"
@@ -35,6 +47,16 @@ internal object T {
     const val RentBy = "rentBy"
     const val Costs = "costs"
     const val Photos = "photos"
+    // Only on a truck filled at the workshops, which goes to one buyer.
+    const val Buyer = "buyerId"
+    /** Blank until it is changed: the buyer's usual rate is used. */
+    const val SaleRate = "saleRate"
+    /** Blank until it is changed: the price of the last truck is used. */
+    const val Inside = "insideRate"
+    const val Collect = "collectCost"
+    const val Less = "less"
+    /** The partner who sells it with you, "" for none. */
+    const val Supply = "supplyPartnerId"
 }
 
 /** Blank until it is changed: the buyer's usual rate is used. */
@@ -48,17 +70,25 @@ private fun Truck.rows(): Map<String, TruckDrop> = drops.mapIndexed { i, d ->
     (if (before == 0) d.buyerId else "${d.buyerId}#${before + 1}") to d
 }.toMap()
 
+/** The purchases of a truck filled at the workshops, each under its row. */
+private fun Truck.purchases(): Map<String, Pickup> = pickups.associateBy { if (it.isDirect) newCashRow() else it.workshopId }
+
 /** Empty for a new truck; everything as it was saved when [truck] is being changed. */
 internal fun truckValues(truck: Truck?): Map<String, Any?> {
-    val rows = truck?.rows().orEmpty()
+    val straight = truck?.straight == true
+    val rows = truck?.takeIf { !straight }?.rows().orEmpty()
+    val bought = truck?.purchases().orEmpty()
+    val sold = truck?.drops?.firstOrNull()?.takeIf { straight }
     val spare = truck?.let { it.kg - it.drops.sumOf { d -> d.kg } } ?: 0.0
     return mapOf(
-        T.Warehouse to truck?.warehouseId.orEmpty(), T.Date to (truck?.date ?: LocalDate.now()),
+        T.Warehouse to if (straight) WORKSHOPS else truck?.warehouseId.orEmpty(), T.Date to (truck?.date ?: LocalDate.now()),
         T.Number to truck?.number.orEmpty(), T.Driver to truck?.driver.orEmpty(), T.Owner to truck?.ownerId.orEmpty(),
         T.Munn to if (truck != null && spare > 0.01) weightTexts(truck.kg, WeightUnit.Munn).first else "",
         T.Loading to typed(truck?.loadingLabour), T.Rent to typed(truck?.rent), T.RentBy to (truck?.rentBy ?: RentBy.Me),
         T.Costs to truck?.otherCosts.orEmpty(), T.Photos to emptyList<String>(),
-    ) + rowValues(rows.keys.toList()) + rows.flatMap { (row, d) ->
+        T.Buyer to sold?.buyerId.orEmpty(), T.SaleRate to typed(sold?.ratePerMunn), T.Less to typed(sold?.less),
+        T.Collect to typed(truck?.collectCost), T.Inside to typed(truck?.insideRate), T.Supply to truck?.supplyPartnerId.orEmpty(),
+    ) + rowValues((rows.keys + bought.keys).toList()) + bought.flatMap { (row, p) -> Cells(row).filled(p).toList() } + rows.flatMap { (row, d) ->
         val c = WeightCells(row)
         listOf(c.munn to "", c.kg to weightTexts(d.kg, WeightUnit.Kg).second, rateCell(row) to typed(d.ratePerMunn))
     }
@@ -73,14 +103,28 @@ internal fun FormState.addBuyer(id: String): String {
     return id
 }
 
-/** Everyone the page needs, what buyers paid per munn before, and the truck being changed. */
-internal class TruckPeople(val all: List<Person>, val buyers: List<Person>, val trucks: List<Truck>, private val changing: Truck?) {
+/** Everyone the page needs ([seen]: those this login may choose), what buyers paid per munn before, and the truck being changed. [insideRate] is the usual price to your own business. */
+internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks: List<Truck>, private val insideRate: Long, private val changing: Truck?) {
+    val buyers = seen.filter { it.type == PersonType.Buyer }
+    val workshops = seen.filter { it.type == PersonType.Workshop }
+    val suppliers = all.filter { it.partnerRole == PartnerRole.Supply }
+    /** Someone collects with you, so each workshop says whose its profit is. */
+    val shares = all.any { it.partnerRole == PartnerRole.Collect }
+    val byId = all.associateBy { it.id }
     private val before = changing?.rows().orEmpty()
-    private val byId = all.associateBy { it.id }
+    private val agreed = changing?.pickups.orEmpty().associateBy { it.workshopId }
     /** Newest first, so the first one found is the last rate. */
     private val lastRates = trucks.asReversed().flatMap { it.drops }.filter { it.ratePerMunn > 0 }.associate { it.buyerId to it.ratePerMunn }
 
     fun name(row: String) = byId[buyerOf(row)]?.name.orEmpty()
+
+    /** Who sold the last truck with you, or the only one there is. */
+    val usualSupplier get() = trucks.firstOrNull { it.straight }?.supplyPartnerId.let { last -> suppliers.firstOrNull { it.id == last } ?: suppliers.firstOrNull() }?.id.orEmpty()
+
+    /** Who gets half of this workshop's profit: what was agreed when the truck was saved, or for a new one what holds today. */
+    fun partnerOf(row: String): String? = if (row in agreed) agreed.getValue(row).partnerId else byId[row]?.partnerId
+
+    fun insideRate(typed: Long) = typed.takeIf { it > 0 } ?: insideRate
 
     /** The buyer's own rate, or what they paid on the last truck. */
     fun usualRate(row: String): Long = byId[buyerOf(row)]?.ratePerMunn ?: lastRates[buyerOf(row)] ?: 0
@@ -104,31 +148,51 @@ internal fun FormState.drop(row: String, people: TruckPeople): TruckDrop =
 internal fun FormValues.drops(people: TruckPeople): List<TruckDrop> =
     get<List<String>>(RowField.Rows).map { drop(it, people) }.filter { it.kg > 0 }
 
+private fun FormValues.pickups(people: TruckPeople): List<Pickup> = purchases(people.all).map { it.copy(partnerId = people.partnerOf(it.workshopId)) }
+
+/** All of [kg] to the one buyer. */
+private fun FormValues.sale(people: TruckPeople, kg: Double): TruckDrop? {
+    val buyer = string(T.Buyer)
+    if (kg <= 0 || buyer.isEmpty()) return null
+    return people.drop(buyer, kg, number(T.SaleRate).toLong()).copy(less = number(T.Less).toLong())
+}
+
+internal val FormValues.straight get() = string(T.Warehouse) == WORKSHOPS
+
 internal fun FormValues.draft(people: TruckPeople, id: String?): TruckDraft {
-    val drops = drops(people)
+    val pickups = if (straight) pickups(people) else emptyList()
+    val drops = if (straight) listOfNotNull(sale(people, pickups.sumOf { it.kg })) else drops(people)
     return TruckDraft(
-        id = id, warehouseId = get(T.Warehouse), number = string(T.Number), driver = string(T.Driver), ownerId = string(T.Owner).ifBlank { null },
-        kg = truckKg(drops), drops = drops, loadingLabour = number(T.Loading).toLong(), rent = number(T.Rent).toLong(), rentBy = get(T.RentBy),
-        otherCosts = otherCosts(), slipPhotos = get(T.Photos), date = get(T.Date),
+        id = id, warehouseId = if (straight) "" else get(T.Warehouse), number = string(T.Number), driver = string(T.Driver), ownerId = string(T.Owner).ifBlank { null },
+        kg = if (straight) pickups.sumOf { it.kg } else truckKg(drops), drops = drops, loadingLabour = if (straight) 0 else number(T.Loading).toLong(),
+        rent = number(T.Rent).toLong(), rentBy = get(T.RentBy), otherCosts = otherCosts(), slipPhotos = get(T.Photos), date = get(T.Date),
+        pickups = pickups, collectCost = if (straight) number(T.Collect).toLong() else 0,
+        insideRate = if (straight) people.insideRate(number(T.Inside).toLong()) else 0, supplyPartnerId = string(T.Supply).takeIf { straight && it.isNotEmpty() },
     )
 }
 
 /** What was weighed on the bridge, or else what the buyers get. */
-internal fun FormValues.truckKg(drops: List<TruckDrop>): Double =
+private fun FormValues.truckKg(drops: List<TruckDrop>): Double =
     (number(T.Munn) * Fmt.KG_PER_MUNN).takeIf { it > 0 } ?: drops.sumOf { it.kg }
 
-/** What the bottom bar and its sheet show. [averageCost] is what a munn in the warehouse has cost. */
-internal data class TruckTotal(val drops: List<TruckDrop>, val kg: Double, val loading: Long, val rent: Long, val costs: List<Cost>, val averageCost: Long) {
-    val sold get() = drops.sumOf { it.kg }
-    val sale get() = drops.sumOf { it.amount }
-    val sawdust get() = priceOf(kg, averageCost)
-    val profit get() = sale - sawdust - loading - rent - costs.sumOf { it.amount }
+/** The boxes that the money is worked out from. Not the number or the driver, so typing those redraws no total. */
+private val moneyFields = arrayOf(
+    T.Warehouse, T.Date, T.Munn, T.Loading, T.Rent, T.RentBy, T.Costs, T.Photos, T.Buyer, T.SaleRate, T.Less, T.Collect, T.Inside, T.Supply, RowField.Unit, RowField.Rows,
+)
+
+/** The truck as it stands on the page, for the bottom bar and its sheet. [averageCost] is what a munn in the warehouse has cost. */
+internal fun FormState.truck(people: TruckPeople, averageCost: Long): Truck {
+    val cells = watch<List<String>>(RowField.Rows).flatMap { row -> WeightCells(row).let { listOf(it.munn, it.kg) } + Cells(row).all }
+    return Postings.newTruck("", read(*moneyFields, *cells.toTypedArray()).draft(people, null), null).copy(avgCostPerMunn = averageCost)
 }
 
-internal fun FormState.truckTotal(people: TruckPeople, averageCost: Long): TruckTotal {
-    val drops = watch<List<String>>(RowField.Rows).map { drop(it, people) }.filter { it.kg > 0 }
-    val v = read(T.Munn, T.Loading, T.Rent, T.RentBy, T.Costs)
-    return TruckTotal(
-        drops, v.truckKg(drops), v.number(T.Loading).toLong(), rentShare(v.number(T.Rent).toLong(), v.get(T.RentBy)), v.otherCosts(), averageCost,
-    )
-}
+internal fun FormState.saleRate(people: TruckPeople): Long =
+    read(T.SaleRate, T.Buyer).let { v -> v.number(T.SaleRate).toLong().takeIf { it > 0 } ?: people.usualRate(v.string(T.Buyer)) }
+
+internal fun FormState.insideRate(people: TruckPeople): Long = people.insideRate(read(T.Inside).number(T.Inside).toLong())
+
+/** What of [t] still has no rate, or no clear payment, as the row whose sheet asks for it; null when all is there. */
+internal fun FormState.unclear(people: TruckPeople, t: Truck): String? =
+    if (!t.straight) watch<List<String>>(RowField.Rows).firstOrNull { row -> drop(row, people).let { it.kg > 0 && it.ratePerMunn <= 0 } }
+    else t.pickups.firstOrNull { it.ratePerMunn <= 0 || !it.paymentIsClear }?.id
+        ?: SALE.takeIf { t.drops.any { it.ratePerMunn <= 0 } } ?: INSIDE.takeIf { t.money.partners && t.insideRate <= 0 }

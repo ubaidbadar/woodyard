@@ -58,7 +58,7 @@ sealed interface Route {
     data class Ledger(val personId: String) : Route
     data class PersonForm(val personId: String? = null, val type: PersonType? = null) : Route
     data class Balances(val tab: BalanceTab = BalanceTab.ToTake) : Route
-    data class Payment(val personId: String? = null, val moneyIn: Boolean = false) : Route
+    data class Payment(val personId: String? = null, val moneyIn: Boolean = false, val amount: Long = 0) : Route
     /** Change a saved payment or advance. */
     data class EditPayment(val entryId: String) : Route
     data class PayWages(val personId: String) : Route

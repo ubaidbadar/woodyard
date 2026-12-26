@@ -43,7 +43,7 @@ fun PersonTopBar(person: Person?, showType: Boolean = true) {
     if (person == null) return TopBar("")
     TopBar(
         person.name,
-        subtitle = listOf(if (showType) person.types.joinToString(", ") { tr(it.label) } else "", person.city, person.phone)
+        subtitle = listOf(if (showType) (person.partnerRole?.let { tr(it.label) } ?: person.types.joinToString(", ") { tr(it.label) }) else "", person.city, person.phone)
             .filter { it.isNotBlank() }.joinToString(" · "),
         leading = {
             val photo = person.photo

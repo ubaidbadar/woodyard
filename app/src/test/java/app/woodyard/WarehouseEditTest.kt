@@ -18,7 +18,7 @@ class WarehouseEditTest {
         assertEquals(before.size, after.size)
         assertEquals(w.id, updated.id)
         assertEquals(w.stockKg, updated.stockKg, 0.0)
-        assertEquals(w.avgCostPerMunn, updated.avgCostPerMunn)
+        assertEquals(w.avgCostPerMunn, updated.avgCostPerMunn, 0.0)
         assertEquals("new-photo", after.single { it.id == w.id }.photo)
         assertEquals("Renamed", after.single { it.id == w.id }.name)
     }

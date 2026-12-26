@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.feature.common.weightTexts
+import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
@@ -33,7 +35,7 @@ internal object F {
 internal enum class Pay { Account, Part, Cash }
 
 /** The rate and payment of one row, set from its sheet. */
-internal class Cells(row: String) {
+internal class Cells(private val row: String) {
     /** Blank until it is changed: the workshop's usual rate is used. */
     val rate = "rate:$row"
     val pay = "pay:$row"
@@ -41,6 +43,13 @@ internal class Cells(row: String) {
     val seller = "seller:$row"
     val phone = "phone:$row"
     val all = arrayOf(rate, pay, part, seller, phone)
+
+    /** The boxes of a purchase that was saved before, to be changed. */
+    fun filled(p: Pickup): Map<String, Any?> = mapOf(
+        WeightCells(row).munn to "", WeightCells(row).kg to weightTexts(p.kg, WeightUnit.Kg).second, rate to p.ratePerMunn.takeIf { it > 0 }?.toString().orEmpty(),
+        pay to if (p.paidCash) Pay.Cash else if (p.paidPart != null) Pay.Part else Pay.Account, part to p.paidPart?.toString().orEmpty(),
+        seller to p.seller.orEmpty(), phone to p.sellerPhone,
+    )
 }
 
 private const val CASH = "cash:"
@@ -50,6 +59,8 @@ internal const val NEW_CASH = CASH
 
 internal fun isCashRow(row: String) = row.startsWith(CASH)
 
+internal fun newCashRow() = CASH + UUID.randomUUID()
+
 internal fun startValues(): Map<String, Any?> = mapOf(
     F.Warehouse to "", F.Date to LocalDate.now(), F.Labourers to emptyList<String>(),
     F.Rent to "", F.Costs to emptyList<Cost>(), F.Photos to emptyList<String>(), F.Note to "",
@@ -57,7 +68,7 @@ internal fun startValues(): Map<String, Any?> = mapOf(
 
 /** Puts a workshop (or a new cash purchase, [NEW_CASH]) on the page and returns its row id. */
 internal fun FormState.addRow(choice: String): String {
-    val row = if (choice == NEW_CASH) CASH + UUID.randomUUID() else choice
+    val row = if (choice == NEW_CASH) newCashRow() else choice
     val w = WeightCells(row)
     val c = Cells(row)
     if (addRow(row, listOf(w.munn, w.kg, c.rate, c.part, c.seller, c.phone))) setValue(c.pay, if (isCashRow(row)) Pay.Cash else Pay.Account)

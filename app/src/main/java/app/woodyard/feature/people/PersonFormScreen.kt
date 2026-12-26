@@ -1,5 +1,8 @@
 package app.woodyard.feature.people
 
+import app.woodyard.app.tr
+import app.woodyard.ui.components.ChipField
+import app.woodyard.data.model.PartnerRole
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoError
@@ -62,7 +65,7 @@ private enum class Opening(val label: String) { TheyOwe("They owe me"), IOwe("I 
 
 /** Workshops have their own form ([workshop] = true) and list, so they are not a person type here. */
 private val typeChoices = listOf(
-    PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Other,
+    PersonType.Buyer, PersonType.Labourer, PersonType.TruckOwner, PersonType.Driver, PersonType.Partner, PersonType.Other,
 )
 
 private fun Person?.asValues(): Map<String, Any?> = nameValues(this?.names ?: Names()) + mapOf(
@@ -81,7 +84,11 @@ private fun Person?.asValues(): Map<String, Any?> = nameValues(this?.names ?: Na
     "openingAmount" to "",
     "advanceNow" to "",
     "note" to (this?.note ?: ""),
+    "partnerRole" to (this?.partnerRole ?: PartnerRole.Collect),
+    "partnerId" to this?.partnerId.orEmpty(),
 )
+
+private val roles = listOf(PartnerRole.Collect to "Collects sawdust", PartnerRole.Supply to "Sells to buyers")
 
 /** Opening balance in the sign the app uses for this type (see [Person]). */
 private fun FormValues.openingBalance(main: PersonType): Long {
@@ -134,6 +141,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     name = data.names().shown(), names = data.names(), cityId = data.string("city"), phone = data.string("phone"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
+                    partnerRole = data.get<PartnerRole>("partnerRole").takeIf { PersonType.Partner in types }, partnerId = data.string("partnerId").ifEmpty { null },
                     note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate.takeIf { base.dailyWage != null }, // an emptied rate is cleared
                 ),
                 types,
@@ -156,6 +164,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             if (isWorkshop) NameFields("Workshop name") else TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             if (!isWorkshop) TypeChips()
+            if (PersonType.Partner in watch<Set<PersonType>>("types")) ChipField(register<PartnerRole>("partnerRole"), "What he does", roles)
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             CityField(register("city"))
@@ -164,6 +173,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                 MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f), placeholder = "Optional")
                 if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f), placeholder = "Optional")
             }
+            if (isWorkshop) WhoseProfit()
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }
     }
@@ -185,10 +195,20 @@ private fun FormScope.TypeChips() {
         WrapRow {
             typeChoices.forEach { t ->
                 val on = t in types.value
-                Chip(t.label, on, { types.value = if (on) types.value - t else types.value + t })
+                // A partner's balance is his share of the trucks, so he is nothing else beside it.
+                Chip(t.label, on, { types.value = if (on) types.value - t else if (t == PersonType.Partner) setOf(t) else types.value - PersonType.Partner + t })
             }
         }
     }
+}
+
+/** A workshop's profit is all yours, or half of it goes to a partner who collects. Nothing to ask while there is no such partner. */
+@Composable
+private fun FormScope.WhoseProfit() {
+    val repo = useRepo()
+    val partners = useLive { repo.people() }.data.orEmpty().filter { it.partnerRole == PartnerRole.Collect }
+    if (partners.isEmpty()) return
+    ChipField(register<String>("partnerId"), "Profit of this workshop", partners.map { it.id to "${tr("Half with")} ${it.name}" } + ("" to "Only mine"))
 }
 
 @Composable

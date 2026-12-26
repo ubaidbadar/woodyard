@@ -41,6 +41,9 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         const val CELL_PAD = 5
         const val ROW_PAD = 4
         const val COLUMN_GAP = 6
+
+        /** The room a table needs to begin: its header and the first rows. */
+        const val TABLE_START = 60
     }
 
     private val ink = PdfInk(report.urdu)
@@ -73,6 +76,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
             intro()
             table(report.header, report.weights, report.tones, report.rows, report.totalsRow, report.textColumns, roundLast = report.totalsRow.isEmpty(), repeat = true)
             chipsTable()
+            report.extras.forEach { extraTable(it.title, listOf(it.header.first, it.header.second), it.rows) }
             finishPage()
             return doc.toBytes()
         } finally {
@@ -175,15 +179,20 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
     }
 
     private fun chipsTable() {
-        if (!report.chipsList || report.chips.isEmpty()) return
-        if (y + 70 > BOTTOM) newPage(continued = true)
-        val heading = ink.layout(report.chipsTitle, ink.paint(11f, true), CONTENT, Edge.Start, 1)
+        if (report.chipsList && report.chips.isNotEmpty())
+            extraTable(report.chipsTitle, listOf(report.chipsHeader, report.chipsValue.ifBlank { report.header.getOrElse(1) { "" } }), report.chips)
+    }
+
+    private fun extraTable(title: String, header: List<String>, rows: List<Pair<String, String>>) {
+        val heading = ink.layout(title, ink.paint(11f, true), CONTENT, Edge.Start, 1)
+        // The heading goes to the next page together with its table, never alone at the end of a page.
+        if (y + 12 + heading.height + 6 + TABLE_START > BOTTOM) newPage(continued = true)
         y += 12
         ink.draw(canvas, heading, M.toFloat(), y, W)
         y += heading.height + 6
         table(
-            listOf(report.chipsHeader, report.chipsValue.ifBlank { report.header.getOrElse(1) { "" } }), listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
-            report.chips.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
+            header, listOf(70, 30), listOf(CellTone.Plain, CellTone.Plain),
+            rows.map { listOf(it.first, it.second) }, emptyList(), 1, roundLast = true, repeat = false,
         )
     }
 
@@ -255,7 +264,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         fun rowHeight(row: List<String>) =
             heightOf(lay(row.mapIndexed { i, c -> ink.cell(c, toneOf(i), titleColumn = i == textColumns - 1) }, body, 4))
 
-        if (y + 60 > BOTTOM) newPage(continued = true)
+        if (y + TABLE_START > BOTTOM) newPage(continued = true)
         headerRow()
         rows.forEachIndexed { index, row ->
             val padded = List(count) { row.getOrElse(it) { "" } }

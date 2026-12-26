@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.components.MultiChoiceSheet
 import app.woodyard.ui.components.Choice
 import app.woodyard.app.AppLanguage
@@ -34,7 +35,6 @@ import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.LabelRow
@@ -42,7 +42,6 @@ import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyBox
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PickText
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.TabsCard
@@ -211,7 +210,7 @@ internal fun rateLabel(rate: Long, kg: Double, more: String? = null) = RateLabel
  * It reads the row itself and only redraws when its words change, not on every digit of the weight.
  */
 @Composable
-private fun FormScope.RateButton(row: String, label: FormState.() -> RateLabel) {
+internal fun FormScope.RateButton(row: String, label: FormState.() -> RateLabel) {
     val shown = live(label)
     Text(
         shown.text, Modifier.press(onClick = { setValue(RowField.Asking, row) }).padding(vertical = 4.dp),
@@ -269,25 +268,22 @@ internal fun FormScope.UndoBar(nameOf: (row: String) -> String) {
 }
 
 /**
- * The warehouse, as its city in the top bar; the first one is chosen by itself when the form starts empty.
- * With one warehouse there is nothing to ask. [title] is "To warehouse" or "From warehouse".
+ * The warehouse, as its city in the top bar; [first] is chosen by itself when the form starts empty.
+ * With one place there is nothing to ask. [title] is "To warehouse" or "From warehouse"; [other] is a place that is not a warehouse.
  */
 @Composable
-internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String) {
+internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String, first: String? = list.firstOrNull()?.id, other: Pair<String, String>? = null) {
     val field = register<String>("warehouseId")
-    LaunchedEffect(list) { if (field.value.isBlank() && list.isNotEmpty()) field.value = list.first().id }
-    if (list.size < 2) return
-    val chosen = list.firstOrNull { it.id == field.value }
+    LaunchedEffect(first) { if (field.value.isBlank() && first != null) field.value = first }
     // Two warehouses in one city need their full names.
-    val shown = chosen?.let { w -> if (list.count { it.city == w.city } > 1) w.name else w.city } ?: "Warehouse"
-    Overlay(trigger = { PickText(shown, title, it.show) }) { tools ->
-        ChoiceSheet(title, list.asChoices(), field.value, field.onChange, tools.hide)
-    }
+    val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city } + listOfNotNull(other)
+    if (names.size < 2) return
+    PickMenu(title, names, field.value, field.onChange)
 }
 
-/** The weight so far, in the unit it is typed in, and the money under it. A tap shows how it is made up. */
+/** The weight so far, in the unit it is typed in, and the money under it; [what] says which money when it is not the plain total. A tap shows how it is made up. */
 @Composable
-internal fun FormScope.FooterTotal(kg: Double, amount: Long, onClick: () -> Unit) {
+internal fun FormScope.FooterTotal(kg: Double, amount: Long, what: String? = null, onClick: () -> Unit) {
     val rates = can(Permission.SeeRates)
     Column(Modifier.widthIn(max = 180.dp).then(if (rates) Modifier.press(onClick = onClick) else Modifier)) {
         val weight = when (watch<WeightUnit>(RowField.Unit)) {
@@ -295,9 +291,9 @@ internal fun FormScope.FooterTotal(kg: Double, amount: Long, onClick: () -> Unit
             WeightUnit.Munn -> Fmt.munn(kg)
             WeightUnit.Mixed -> Fmt.munnAndKg(kg)
         }
-        Text(weight, style = WyType.Muted)
+        Text(if (what != null) "$weight · ${tr(what)}" else weight, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (rates) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Fmt.rs(amount), style = ts(18, 700))
+            Text(Fmt.rsMinus(amount), style = ts(18, 700, if (amount < 0) Wy.MoneyOut else Wy.Text))
             WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
         }
     }

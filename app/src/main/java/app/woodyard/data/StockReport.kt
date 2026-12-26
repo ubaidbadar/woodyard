@@ -23,6 +23,8 @@ data class StockInRecord(
     val wages: Map<String, Long> = emptyMap(),
     val note: String = "",
     val photos: List<String> = emptyList(),
+    /** The truck it went straight on; null when it is in a warehouse. */
+    val truckId: String? = null,
 ) {
     val kg get() = pickups.sumOf { it.kg }
     val sawdust get() = pickups.sumOf { it.bill }

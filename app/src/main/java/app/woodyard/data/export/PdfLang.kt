@@ -84,7 +84,7 @@ class PdfWords(val language: PdfLanguage) {
             "Description" to "تفصیل",
             "Money in" to "آنے والی رقم",
             "Money out" to "جانے والی رقم",
-            "Net cash" to "کل نقد",
+            "Net money" to "باقی رقم",
             "In stock now" to "اب گودام میں",
             "Munn collected" to "جمع کیا ہوا مال",
             "Charged" to "ورکشاپ کا بل",

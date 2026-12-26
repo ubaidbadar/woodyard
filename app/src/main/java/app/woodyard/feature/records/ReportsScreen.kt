@@ -107,6 +107,7 @@ private fun ProfitCard(r: MonthReport) {
         "Profit in $month", Fmt.rsMinus(r.profit), "After sawdust cost, labour, trucks and expenses",
         color = if (r.profit < 0) Wy.MoneyOut else Wy.Primary700,
     ) {
+        if (r.shares > 0) InfoRow("Partners' shares", Fmt.rs(r.shares))
         val max = (r.weekly.maxOrNull() ?: 1L).coerceAtLeast(1L)
         Row(Modifier.height(104.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
             r.weekly.forEachIndexed { i, v ->
@@ -131,7 +132,7 @@ private fun ReportList(report: MonthReport?) {
     data class Item(val title: String, val icon: WyIconPath, val rows: (() -> List<Pair<String, String>>)? = null, val route: Route? = null)
     val items = listOf(
         Item("Day book", WyIcons.Slip, route = Route.DayBook),
-        Item("Profit by truck", WyIcons.Truck, rows = { trucks.map { it.number to Fmt.rsMinus(it.profit) } }),
+        Item("Profit by truck", WyIcons.Truck, rows = { trucks.filter { !it.cancelled && YearMonth.from(it.date) == report?.month }.map { it.number to Fmt.rsMinus(it.profit) } }),
         Item("Purchase by workshop", WyIcons.StockIn, route = Route.Balances(BalanceTab.Advance)),
         Item("Purchase by city", WyIcons.Pin, rows = { report?.byCity.orEmpty().map { it.first to Fmt.munn(it.second) } }),
         Item("Sales by buyer", WyIcons.Upload, rows = { report?.topBuyers.orEmpty().map { it.first to Fmt.rs(it.second) } }),

@@ -1,5 +1,7 @@
 package app.woodyard
 
+import org.junit.Assert.assertTrue
+import app.woodyard.data.model.Cost
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.Postings
 import app.woodyard.data.StockInDraft
@@ -95,16 +97,20 @@ class PostingsTest {
         assertEquals(emptyMap<String, Long>(), (delta + -delta).asMap())
     }
 
-    @Test fun stockInSetsAverageCostFromWorkshopBills() {
+    @Test fun stockInCostsTheBillsTheWagesAndEverythingElse() {
         val empty = lahore.copy(stockKg = 0.0)
         val draft = StockInDraft(
             "lahore", LocalDate.of(2026, 12, 19), listOf("bashir"),
-            listOf(Pickup("p1", "ali", 100.0 * 40, 400)), emptyList(), emptyList(), "",
+            listOf(Pickup("p1", "ali", 100.0 * 40, 400)), listOf(Cost("Rickshaw", 1_000)), emptyList(), "",
         )
-        assertEquals(400L, Postings.stockIn(draft, people, empty, 40.0).average.getValue("lahore"))
-        // 100 munn at 400 already there, 100 more at 500 -> 450
-        val more = draft.copy(pickups = listOf(Pickup("p1", "ali", 100.0 * 40, 500)))
-        assertEquals(450L, Postings.stockIn(more, people, empty.copy(stockKg = 4_000.0, avgCostPerMunn = 400), 40.0).average.getValue("lahore"))
+        val p = Postings.stockIn(draft, people, empty, 40.0)
+        val cost = 40_000.0 + p.month.getValue("wages") + 1_000
+        assertTrue(p.month.getValue("wages") > 0)
+        assertEquals(mapOf("lahore" to cost), p.cost)
+        assertEquals(cost / 100, blendAverage(0.0, 0.0, 4_000.0, cost), 0.0001)
+        // 100 munn at 400 already there, 100 more at 500 -> 450; taken back, 400 again.
+        assertEquals(450.0, blendAverage(4_000.0, 400.0, 4_000.0, 50_000.0), 0.0)
+        assertEquals(400.0, blendAverage(8_000.0, 450.0, -4_000.0, -50_000.0), 0.0)
     }
 
     private val kiln = Person("kiln", "Kiln", PersonType.Buyer, "Kasur", rate = "Rs 500 per munn")
@@ -122,16 +128,16 @@ class PostingsTest {
     }
 
     @Test fun aChangedTruckKeepsWhatWasNotTyped() {
-        val old = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500)), lahore.copy(avgCostPerMunn = 300))
+        val old = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500)), lahore.copy(avgCostPerMunn = 300.0))
             .copy(step = TruckStep.Delivered, time = "1:40 PM", photos = listOf("old"))
-        val new = Postings.changedTruck(old, truck(TruckDrop("kiln", 800.0, 500)), lahore.copy(avgCostPerMunn = 400))
+        val new = Postings.changedTruck(old, truck(TruckDrop("kiln", 800.0, 500)), lahore.copy(avgCostPerMunn = 400.0))
         assertEquals(listOf("old", "new"), new.photos)
         assertEquals(listOf("t", "1:40 PM", 300L, TruckStep.Delivered, 800.0), listOf(new.id, new.time, new.avgCostPerMunn, new.step, new.kg))
         assertEquals(EntryStatus.Done, Postings.truck(new, mapOf("kiln" to kiln), lahore).status)
     }
 
     @Test fun truckProfitUsesAverageCost() {
-        val w = lahore.copy(avgCostPerMunn = 400)
+        val w = lahore.copy(avgCostPerMunn = 400.0)
         val d = app.woodyard.data.TruckDraft(
             "lahore", "LES-1", "", "", 60.0 * 40, listOf(app.woodyard.data.model.TruckDrop("madina", 60.0 * 40, 600)),
             0, 0, app.woodyard.data.model.RentBy.Me, emptyList(), emptyList(), LocalDate.now(),
@@ -142,11 +148,13 @@ class PostingsTest {
     }
 
     @Test fun moveBlendsSourceAverageAndCost() {
-        val from = lahore.copy(avgCostPerMunn = 400)
+        val from = lahore.copy(avgCostPerMunn = 400.0)
         val to = Warehouse("fsd", "Faisalabad", "Faisalabad", 0.0)
         // 10 munn at 400 + Rs 1,000 transport = 500 per munn
-        assertEquals(500L, Postings.move(from, to, 400.0, null, 1_000).average.getValue("fsd"))
-        assertEquals(400L, blendAverage(4_000.0, 400, 400.0, 0.0))
+        val p = Postings.move(from, to, 400.0, null, 1_000)
+        assertEquals(mapOf("lahore" to -4_000.0, "fsd" to 5_000.0), p.cost)
+        assertEquals(500.0, blendAverage(0.0, 0.0, 400.0, p.cost.getValue("fsd")), 0.0)
+        assertEquals(400.0, blendAverage(4_000.0, 400.0, 400.0, 0.0), 0.0)
     }
 
     @Test fun toGiveCountsLabourersWorkshopsAndBuyers() {
