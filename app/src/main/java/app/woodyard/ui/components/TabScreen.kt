@@ -54,11 +54,10 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
 
-/** Main navigation. People, warehouses, reports and other destinations are grouped under More. */
+/** Main navigation. People, warehouses, workshops, reports and other destinations are grouped under More. */
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
     Stock("Stock", WyIcons.Stock, Route.StockList),
-    Workshops("Workshops", WyIcons.Factory, Route.Workshops),
     More("More", WyIcons.Menu, Route.More),
 }
 
@@ -112,9 +111,8 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
         val height = constraints.maxHeight
         val gap = 2.dp.roundToPx()
         val available = (constraints.maxWidth - gap * tabs.lastIndex).coerceAtLeast(0)
-        // "Workshops" needs the room on a small phone.
-        val minTarget = 42.dp.roundToPx().coerceAtMost(available / tabs.size)
-        val preferred = (available / (tabs.size + 2.1f)).roundToInt()
+        val minTarget = 48.dp.roundToPx().coerceAtMost(available / tabs.size)
+        val preferred = (available / (tabs.size + 0.8f)).roundToInt()
         val narrow = (preferred - (fontScale - 1f).coerceAtLeast(0f) * 24.dp.toPx()).roundToInt()
             .coerceAtLeast(maxOf(minTarget, available / (tabs.size + 1)))
         val wide = available - narrow * tabs.lastIndex
@@ -217,8 +215,7 @@ private fun PlusButton(onClick: () -> Unit) {
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
     Route.StockList -> MainTab.Stock
-    Route.Workshops, is Route.WorkshopDetail -> MainTab.Workshops
-    Route.More, Route.People, Route.Warehouses, Route.Reports, is Route.WarehouseDetail -> MainTab.More
+    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.Reports, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
     Route.Settings -> MainTab.More.takeIf { root == Route.More }
     // The day book opens from More or from Home; the bar keeps showing where it came from.
     Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }

@@ -84,7 +84,7 @@ class WorkshopNavigationTest {
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
-            for (tab in listOf("More", "Workshops", "Home", "Stock")) {
+            for (tab in listOf("More", "Home", "Stock")) {
                 t.onNodeWithContentDescription(tab).performClick()
                 t.mainClock.advanceTimeBy(48)
                 t.onNodeWithContentDescription(tab).assertIsSelected()
@@ -203,16 +203,15 @@ class WorkshopNavigationTest {
         ui.see("Total sawdust in stock")
         t.onNodeWithContentDescription("Home").assertIsSelected()
         t.onNodeWithContentDescription("Warehouses").assertDoesNotExist()
+        t.onNodeWithContentDescription("Workshops").assertDoesNotExist()
         t.onNodeWithContentDescription("More").performClick()
         ui.see("Warehouses")
+        ui.see("Workshops")
         ui.see("Reports")
         ui.see("People")
         ui.see("Settings")
         ui.shot("more")
-        t.onNodeWithContentDescription("Workshops").performClick()
-        t.onNodeWithContentDescription("Workshops").assertIsSelected()
-        t.onNodeWithContentDescription("Back").assertDoesNotExist()
-        ui.shot("workshops")
+        ui.tap("Workshops")
         ui.see("Hamid Furniture")
         // The chip; the rows below say the same word.
         t.onAllNodes(hasText("Settled") and hasClickAction()).onFirst().performClick()
@@ -239,7 +238,7 @@ class WorkshopNavigationTest {
         ui.see("This month")
         ui.see("Rs 350")
         ui.see("Full ledger")
-        t.onNodeWithContentDescription("Workshops").assertIsSelected()
+        t.onNodeWithContentDescription("More").assertIsSelected()
         ui.shot("workshop-detail")
         t.onNodeWithContentDescription("More actions").performClick()
         ui.see("Call")

@@ -90,8 +90,8 @@ class RedrawTest {
      */
     @Test fun screensStayLight() {
         val most = mapOf(
-            Route.Home to 113, Route.Workshops to 115, Route.WorkshopDetail("ali") to 88, Route.Ledger("madina") to 73, Route.Balances(BalanceTab.ToTake) to 112,
-            Route.Reports to 110, Route.StockReport to 103, Route.Warehouses to 79, Route.More to 58, Route.Settings to 105, Route.StockIn() to 95,
+            Route.Home to 110, Route.Workshops to 112, Route.WorkshopDetail("ali") to 85, Route.Ledger("madina") to 73, Route.Balances(BalanceTab.ToTake) to 112,
+            Route.Reports to 107, Route.StockReport to 103, Route.Warehouses to 76, Route.More to 58, Route.Settings to 105, Route.StockIn() to 95,
             Route.Payment() to 67, Route.SendTruck() to 102, Route.Expense to 72, Route.MoveStock("lahore") to 97, Route.TruckDetail("les4521") to 118,
             Route.StockList to 73, Route.DayBook to 88, Route.People to 98, Route.Slips to 76, Route.WarehouseDetail("lahore") to 110,
         )

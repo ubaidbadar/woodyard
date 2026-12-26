@@ -33,8 +33,7 @@ class WorkshopPurchasesTest {
         assertEquals(MainTab.More, mainTabForRoute(Route.People, Route.More, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.DayBook, Route.More, true))
         assertEquals(MainTab.Home, mainTabForRoute(Route.DayBook, Route.Home, true))
-        assertEquals(MainTab.Workshops, mainTabForRoute(Route.Workshops, Route.Workshops, true))
-        assertEquals(MainTab.Workshops, mainTabForRoute(Route.WorkshopDetail("ali"), Route.Home, true))
+        assertEquals(MainTab.More, mainTabForRoute(Route.WorkshopDetail("ali"), Route.More, true))
         assertEquals(MainTab.More, mainTabForRoute(Route.Settings, Route.More, true))
         assertEquals(null, mainTabForRoute(Route.Settings, Route.Home, false))
         assertEquals(null, mainTabForRoute(Route.WorkshopForm(), Route.More, true))
@@ -42,6 +41,6 @@ class WorkshopPurchasesTest {
     }
 
     @Test fun mainNavigationHasOnlyTheChosenTabs() {
-        assertEquals(listOf("Home", "Stock", "Workshops", "More"), MainTab.entries.map { it.label })
+        assertEquals(listOf("Home", "Stock", "More"), MainTab.entries.map { it.label })
     }
 }
