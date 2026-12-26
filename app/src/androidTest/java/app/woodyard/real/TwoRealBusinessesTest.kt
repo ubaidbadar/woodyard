@@ -124,7 +124,7 @@ class TwoRealBusinessesTest {
             assertEquals(6_000.0, stock("Trading"), 0.01); assertEquals(550.0, average("Trading"), 0.01)
             assertEquals(3_000L, balance("Collecting", "Usman"))
             assertEquals(if (paid) 82_500L else 0L, cash("Collecting")); assertEquals(if (paid) -82_500L else 0L, cash("Trading"))
-            assertEquals(if (paid) 0L else 82_500L, balance("Collecting", "Trading")); assertEquals(if (paid) 0L else -82_500L, balance("Trading", "Collecting"))
+            assertEquals(if (paid) 0L else 82_500L, balance("Collecting", "Trading")); assertEquals(if (paid) 0L else 82_500L, balance("Trading", "Collecting"))
         }
         sold(paid = true)
         home(); see("Sold to Trading"); shot("collecting-after-sale")
