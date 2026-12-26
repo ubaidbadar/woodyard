@@ -5,7 +5,6 @@ import app.woodyard.ui.components.CardRows
 import app.woodyard.data.Query
 import app.woodyard.app.LocalAccess
 import app.woodyard.ui.theme.WySize
-import app.woodyard.data.model.Permission
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -58,13 +57,6 @@ import java.time.LocalDate
 
 // ---------- Assistant: one warehouse, no money totals ----------
 
-private val staffActions = listOf(
-    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn(), Permission.AddStockIn),
-    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck(), Permission.SendTrucks),
-    QuickAction("Expense", WyIcons.Receipt, Route.Expense, Permission.AddExpenses),
-    QuickAction("Move", WyIcons.Move, Route.MoveStock(), Permission.MoveStock),
-)
-
 /** Assistant's Home: their warehouse, what came and went today, no profit or balances. */
 @Composable
 fun StaffHomeScreen() {
@@ -88,7 +80,7 @@ private fun StaffOverview() {
     val entries = useLive(today) { repo.entries(today) }
     Box(Modifier.padding(horizontal = WySize.Gutter)) { WarehouseBanner(warehouses, entries.data.orEmpty()) }
     Column(Modifier.padding(horizontal = WySize.Gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        QuickActions(staffActions)
+        QuickActions(Quick.StockIn, Quick.SendTruck, Quick.Expense, Quick.Move)
         Notice(
             "Some things are hidden for you.",
             "The owner decides who can see money, balances and other warehouses.",

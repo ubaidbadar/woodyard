@@ -111,7 +111,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
         if (justSetUp) Notice("You are ready.", "Start with your first stock in.", NoticeKind.Success)
         StockBanner()
         MoneyCards(summary)
-        QuickActions()
+        QuickActions(Quick.StockIn, Quick.SendTruck, Quick.Payment, Quick.Expense)
         SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
         TodayList()
     }
@@ -264,18 +264,18 @@ private fun MoneyCards(summary: State<Query<HomeSummary>>) {
     }
 }
 
-internal data class QuickAction(val label: String, val icon: WyIconPath, val route: Route, val needs: Permission)
-
-private val homeActions = listOf(
-    QuickAction("Stock in", WyIcons.StockIn, Route.StockIn(), Permission.AddStockIn),
-    QuickAction("Send truck", WyIcons.Truck, Route.SendTruck(), Permission.SendTrucks),
-    QuickAction("Payment", WyIcons.Cash, Route.Payment(), Permission.AddMoney),
-    QuickAction("Expense", WyIcons.Receipt, Route.Expense, Permission.AddExpenses),
-)
+/** The entries that are one tap away on Home, for the owner and for staff. */
+internal enum class Quick(val label: String, val icon: WyIconPath, val route: Route, val needs: Permission) {
+    StockIn("Stock in", WyIcons.StockIn, Route.StockIn(), Permission.AddStockIn),
+    SendTruck("Send truck", WyIcons.Truck, Route.SendTruck(), Permission.SendTrucks),
+    Payment("Payment", WyIcons.Cash, Route.Payment(), Permission.AddMoney),
+    Expense("Expense", WyIcons.Receipt, Route.Expense, Permission.AddExpenses),
+    Move("Move", WyIcons.Move, Route.MoveStock(), Permission.MoveStock),
+}
 
 /** Four white tiles under the money cards. */
 @Composable
-internal fun QuickActions(actions: List<QuickAction> = homeActions) {
+internal fun QuickActions(vararg actions: Quick) {
     val router = LocalRouter.current
     val access = LocalAccess.current
     val allowed = actions.filter { access.can(it.needs) }

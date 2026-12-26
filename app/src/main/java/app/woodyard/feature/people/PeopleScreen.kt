@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
 import app.woodyard.ui.components.SearchTopBar
@@ -84,15 +85,15 @@ private fun PeopleList(search: PageSearch) {
                 if (people.isEmpty()) EmptyState(WyIcons.People, "No people yet", "Add your labourers, buyers and truck owners.")
                 else EmptyState(WyIcons.People, "Nobody found", "Try another name, or add this person.")
             },
-        ) { person, last -> PersonRow(person, last) }
+        ) { person, last, part -> PersonRow(person, last, part) }
     }
 }
 
 @Composable
-internal fun PersonRow(p: Person, last: Boolean) {
+internal fun PersonRow(p: Person, last: Boolean, modifier: Modifier = Modifier) {
     val router = LocalRouter.current
     ListRow(
-        p.name,
+        p.name, modifier,
         subtitle = "${p.type.label} · ${p.city}",
         last = last,
         onClick = { router.push(Route.Ledger(p.id)) },

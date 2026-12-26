@@ -74,9 +74,9 @@ class FormIsolationTest {
         val rows = (1..300).toList()
         val composed = mutableSetOf<Int>()
         rule.setContent {
-            RecordList(rows, { it.toString() }, PaddingValues(0.dp), 8.dp, header = {}, empty = {}) { value, _ ->
+            RecordList(rows, { it.toString() }, PaddingValues(0.dp), 8.dp, header = {}, empty = {}) { value, _, part ->
                 SideEffect { composed.add(value) }
-                Spacer(Modifier.height(56.dp))
+                Spacer(part.height(56.dp))
             }
         }
         rule.runOnIdle { assertTrue(1 in composed && 300 !in composed) }

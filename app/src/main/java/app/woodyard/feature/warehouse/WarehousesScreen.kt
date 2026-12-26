@@ -170,7 +170,7 @@ private fun WarehousePage(w: Warehouse) {
         empty = {
             QueryView(movements) { EmptyState(WyIcons.History, "No movements yet", "Stock in, trucks and moves for this warehouse show here.") }
         },
-    ) { e, last -> MovementRow(e, last) }
+    ) { e, last, part -> MovementRow(e, last, part) }
 }
 
 /** One Edit button for the owner. Units and conversion stay in Settings. */
@@ -271,7 +271,7 @@ private val movementIcon = mapOf(
 
 /** Green for stock coming in, red for stock going out, grey for corrections. */
 @Composable
-private fun MovementRow(e: Entry, last: Boolean) {
+private fun MovementRow(e: Entry, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
     val day = if (e.date == LocalDate.now()) "Today" else Fmt.dayMonth(e.date)
     val plus = e.weightKg > 0
@@ -281,7 +281,7 @@ private fun MovementRow(e: Entry, last: Boolean) {
         else -> Tones.Danger
     }
     ListRow(
-        e.title,
+        e.title, modifier,
         subtitle = "$day · ${e.detail.substringAfterLast(" · ")}",
         last = last,
         titleStyle = WyType.Body,

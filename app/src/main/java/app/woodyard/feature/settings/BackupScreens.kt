@@ -169,7 +169,7 @@ fun ChangeLogScreen() {
             },
             empty = { QueryView(changes) { EmptyState(WyIcons.History, "Nothing here", "Edits and cancelled entries show here.") } },
             footer = { InfoBox(WyIcons.History, "Nothing is ever really deleted. Cancelled entries stay here with a reason, and balances update automatically.") },
-        ) { change, last -> ChangeItem(change, last) }
+        ) { change, last, part -> ChangeItem(change, last, part) }
     }
 }
 
@@ -180,8 +180,8 @@ private val ChangeKind.tone get() = when (this) {
 }
 
 @Composable
-private fun ChangeItem(c: Change, last: Boolean) {
-    Column(Modifier.fillMaxWidth().lineBelow(shown = !last).padding(horizontal = 14.dp, vertical = 12.dp)) {
+private fun ChangeItem(c: Change, last: Boolean, modifier: Modifier) {
+    Column(modifier.fillMaxWidth().lineBelow(shown = !last).padding(horizontal = 14.dp, vertical = 12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(c.what, Modifier.weight(1f), style = WyType.Body)
             Tag(c.kind.label, c.kind.tone, size = 13)

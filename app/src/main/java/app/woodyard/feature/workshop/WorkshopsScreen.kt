@@ -137,7 +137,7 @@ fun WorkshopsScreen() {
                         })
                     else EmptyState(WyIcons.Factory, "No workshop yet", "Add the saw mills and furniture workshops you buy sawdust from.")
                 },
-            ) { w, last -> WorkshopRow(w, last) { router.push(Route.WorkshopDetail(w.id)) } }
+            ) { w, last, part -> WorkshopRow(w, last, part) { router.push(Route.WorkshopDetail(w.id)) } }
         }
     }
 }
@@ -226,9 +226,9 @@ private fun MoneyCards(list: List<Person>, balance: BalanceFilter) {
 
 /** Initials, name, city · last activity; on the right what is left of the advance, or what you owe. */
 @Composable
-internal fun WorkshopRow(w: Person, last: Boolean, onClick: () -> Unit) {
+internal fun WorkshopRow(w: Person, last: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     ListRow(
-        w.name,
+        w.name, modifier,
         subtitle = listOf(w.city, w.lastActivity).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
         onClick = onClick,

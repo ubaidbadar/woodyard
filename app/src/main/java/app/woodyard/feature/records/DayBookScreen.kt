@@ -127,7 +127,7 @@ private fun DayEntries(search: PageSearch, ofDay: Query<List<Entry>>, header: @C
             }
         },
         footer = { TapToChange() },
-    ) { entry, last -> EntryRow(entry, last, showDay = finding) }
+    ) { entry, last, part -> EntryRow(entry, last, part, showDay = finding) }
 }
 
 /** Said once under a list of entries, for those who may change them. */
@@ -138,13 +138,13 @@ internal fun TapToChange() {
 
 /** One entry as in the day book. A tap opens a stock in, or a payment to be changed, and asks "Cancel this entry?" for anything else. */
 @Composable
-internal fun EntryRow(e: Entry, last: Boolean, showDay: Boolean = false) {
+internal fun EntryRow(e: Entry, last: Boolean, modifier: Modifier = Modifier, showDay: Boolean = false) {
     val router = LocalRouter.current
     val (icon, tone) = e.kind.visual()
     val cancelled = e.status == EntryStatus.Cancelled
     val mayEdit = can(Permission.EditOld)
     ListRow(
-        e.title,
+        e.title, modifier,
         subtitle = listOf(
             if (showDay) Fmt.dayMonth(e.date) else e.time,
             // A stock in names the city, workshops and labourers, so keep all of it.

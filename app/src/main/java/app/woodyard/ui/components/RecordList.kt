@@ -60,12 +60,14 @@ internal fun <T> RecordList(
     empty: @Composable () -> Unit,
     footer: (@Composable () -> Unit)? = null,
     tabs: (@Composable () -> Unit)? = null,
-    row: @Composable (T, Boolean) -> Unit,
+    /** Gets the item, whether it is the last one, and the piece of the card it has to be. */
+    row: @Composable (T, Boolean, Modifier) -> Unit,
 ) = LazyPage(padding, gap, header, footer.takeIf { rows.isNotEmpty() || tabs != null }) {
     if (tabs != null) item(key = "tabs", contentType = "tabs") { CardPart(first = true, last = false, tabs) }
     if (rows.isEmpty()) item(key = "empty", contentType = "empty") { if (tabs == null) empty() else CardPart(first = false, last = true, empty) }
     itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->
-        CardPart(first = index == 0 && tabs == null, last = index == rows.lastIndex) { row(value, index == rows.lastIndex) }
+        val last = index == rows.lastIndex
+        row(value, last, Modifier.fillMaxWidth().cardPart(first = index == 0 && tabs == null, last = last))
     }
 }
 
