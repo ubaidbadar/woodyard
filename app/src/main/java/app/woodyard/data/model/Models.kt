@@ -167,8 +167,6 @@ data class Warehouse(
     /** Average cost of a munn in stock, with the labour and everything else paid to bring it in. It keeps parts of a rupee; pages and trucks use the whole rupee. */
     val avgCostPerMunn: Double = 0.0,
     val active: Boolean = true,
-    /** Map pin as "lat,lng" ("" if none). */
-    val pin: String = "",
     val photo: String? = null,
     /** The saved city; [city] is its name in the chosen language (Names.kt). */
     val cityId: String = Names.fold(city),

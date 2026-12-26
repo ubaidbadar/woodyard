@@ -1,12 +1,16 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.LocalFieldSize
+import app.woodyard.ui.components.SkeletonFormCards
+import app.woodyard.ui.theme.WySize
+import app.woodyard.feature.settings.SwitchLine
+import app.woodyard.ui.components.FormCard
 import app.woodyard.data.wholeAverage
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipField
 import kotlin.math.abs
-import app.woodyard.ui.form.Field
 import androidx.compose.runtime.key
 import app.woodyard.data.model.priceOf
 import androidx.compose.foundation.layout.Arrangement
@@ -15,17 +19,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import app.woodyard.ui.components.OutlineButton
-import app.woodyard.platform.useCurrentLocation
 import app.woodyard.feature.common.CityField
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,18 +43,14 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SelectField
-import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.WeightInput
-import app.woodyard.ui.components.card
-import app.woodyard.ui.components.press
 import app.woodyard.data.UserError
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
@@ -196,7 +191,7 @@ private fun FormScope.Difference(list: List<Warehouse>) {
 
 // ---------- Add warehouse ----------
 
-/** The same centered photo form for a new warehouse and an existing one. */
+/** The same form for a new warehouse and an existing one. */
 @Composable
 fun AddWarehouseScreen(warehouseId: String? = null) {
     if (warehouseId == null) {
@@ -210,7 +205,7 @@ fun AddWarehouseScreen(warehouseId: String? = null) {
         key(warehouseId) { WarehouseForm(warehouse) }
     } else {
         Screen(top = { TopBar("Edit warehouse") }) {
-            QueryView(query, loading = { SkeletonForm(5) }) {
+            QueryView(query, loading = { SkeletonFormCards() }) {
                 EmptyState(WyIcons.Warehouse, "Warehouse not found", "It may have been removed.")
             }
         }
@@ -226,7 +221,7 @@ private fun WarehouseForm(existing: Warehouse?) {
             "name" to existing?.name.orEmpty(), "city" to existing?.cityId.orEmpty(),
             "rent" to (existing?.rent?.takeIf { it > 0 }?.toString().orEmpty()),
             "inCharge" to existing?.inCharge.orEmpty(), "opening" to "",
-            "address" to existing?.address.orEmpty(), "pin" to existing?.pin.orEmpty(),
+            "address" to existing?.address.orEmpty(),
             "photo" to existing?.photo, "active" to (existing?.active ?: true),
         ),
         schema = schema {
@@ -238,7 +233,7 @@ private fun WarehouseForm(existing: Warehouse?) {
             repo.saveWarehouse(
                 base.copy(
                     name = data.string("name"), cityId = data.string("city"),
-                    address = data.string("address"), pin = data.string("pin"), photo = data.get("photo"),
+                    address = data.string("address"), photo = data.get("photo"),
                     inCharge = data.string("inCharge").ifBlank { null },
                     rent = data.number("rent").toLong(), active = data.bool("active"),
                 ),
@@ -249,6 +244,7 @@ private fun WarehouseForm(existing: Warehouse?) {
     ) {
         Screen(
             top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
+            spacing = WySize.SectionGap,
             bottom = {
                 FormSaveBar {
                     Text(if (existing == null) "Add as many as you need" else "You can edit later",
@@ -257,52 +253,26 @@ private fun WarehouseForm(existing: Warehouse?) {
                 }
             },
         ) {
-            PhotoField()
-            TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CityField(register("city"), Modifier.weight(1f))
-                MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
+            FormCard {
+                PhotoField(beside = "Warehouse photo")
+                TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
             }
-            InChargeField(register("inCharge"))
-            // Editing its identity must not recreate the opening stock or overwrite live balances.
-            if (existing == null) WeightInput(register("opening"), "Opening stock")
-            AddressRow()
-            val active = register<Boolean>("active")
-            SwitchRow("Active", active.value, active.onChange, height = 52.dp)
+            FormCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                    CityField(register("city"), Modifier.weight(1f))
+                    InChargeField(register("inCharge"), Modifier.weight(1f), LocalFieldSize.current.height)
+                }
+                TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
+            }
+            FormCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                    MoneyInput(register("rent"), "Monthly rent", Modifier.weight(1f))
+                    // Editing its identity must not recreate the opening stock or overwrite live balances.
+                    if (existing == null) WeightInput(register("opening"), "Opening stock", Modifier.weight(1f))
+                }
+                val active = register<Boolean>("active")
+                SwitchLine("Active", null, active.value, onChange = active.onChange)
+            }
         }
     }
-}
-
-/** Address and map pin; the photo now lives in the same top-of-form picker as workshops. */
-@Composable
-private fun FormScope.AddressRow() {
-    var open by remember { mutableStateOf(watch<String>("address").isNotBlank() || watch<String>("pin").isNotBlank()) }
-    if (open) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
-        MapPinButton(register("pin"), Modifier.fillMaxWidth())
-    }
-    else Row(
-        Modifier.fillMaxWidth().height(52.dp).card().press { open = true }.padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text("Address and map pin", Modifier.weight(1f), style = WyType.Body)
-        WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
-    }
-}
-
-/** "Pin where I am": saves the phone's location now, so the warehouse opens in Maps later. */
-@Composable
-private fun MapPinButton(pin: Field<String>, modifier: Modifier) {
-    var finding by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val locate = useCurrentLocation { found ->
-        finding = false
-        failed = found == null
-        if (found != null) pin.value = found
-    }
-    OutlineButton(
-        when { finding -> "Finding…"; pin.value.isNotBlank() -> "Pinned"; failed -> "Turn on location"; else -> "Pin where I am" },
-        { finding = true; locate() }, modifier, height = 48.dp,
-        leading = { WyIcon(if (pin.value.isNotBlank()) WyIcons.Check else WyIcons.Pin, 18.dp, Wy.Primary700) },
-    )
 }

@@ -197,6 +197,12 @@ fun SkeletonForm(fields: Int, modifier: Modifier = Modifier) {
     }
 }
 
+/** The same for a form in cards. */
+@Composable
+fun SkeletonFormCards() = Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    listOf(2, 1, 2).forEach { FormCard { SkeletonForm(it) } }
+}
+
 /** A whole screen that is still waiting for data: its real top bar, then [content] skeletons. */
 @Composable
 fun SkeletonScreen(title: String, content: @Composable () -> Unit = { SkeletonForm(3) }) {

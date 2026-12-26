@@ -101,8 +101,9 @@ class WarehousePhotoTest {
             val tile = picker.fetchSemanticsNode()
             val name = t.onNodeWithContentDescription("Warehouse name", useUnmergedTree = true).fetchSemanticsNode()
             assertTrue(tile.positionInRoot.y + tile.size.height <= name.positionInRoot.y)
-            assertTrue("The picture is in the middle of the form", kotlin.math.abs(tile.positionInRoot.x + tile.size.width / 2f -
-                name.positionInRoot.x - name.size.width / 2f) < 3f)
+            assertTrue("The picture starts where the name box starts", kotlin.math.abs(tile.positionInRoot.x - name.positionInRoot.x) < 3f)
+            // An address is enough: nothing asks where the phone is.
+            t.onNodeWithText("Pin where I am").assertDoesNotExist()
             shot("warehouse-photo")
             fun openPhoto() {
                 picker.performScrollTo().performClick()
@@ -158,7 +159,7 @@ class WarehousePhotoTest {
             // Wait for the actual replacement image, not just the old "Change photo" action.
             t.waitUntil(8000) {
                 val bitmap = picker.captureToImage().asAndroidBitmap()
-                val c = bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+                val c = bitmap.getPixel(bitmap.height / 2, bitmap.height / 2) // the picture is at the start of the line
                 Color.blue(c) > 200 && Color.red(c) < 50
             }
             type("Warehouse name", "Renamed stock yard")
