@@ -31,6 +31,7 @@ run_tests() { # share count
   pkill -f "adb logcat" || true
   mkdir -p app/build
   adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots >/dev/null 2>&1 || true
+  [ "${PICTURES:-false}" = true ] && { pip install -q --break-system-packages pillow; python3 qa/pictures_in_log.py app/build/walk-shots partner new-owner stock-in truck; }
   # `am instrument` ends with 0 even when tests fail; only its last line tells. The number shows that none was left out.
   if ! grep -qF "OK ($expected test" /tmp/result.txt; then
     echo "::error::Phone tests failed"; head -c 60000 /tmp/result.txt; exit 1

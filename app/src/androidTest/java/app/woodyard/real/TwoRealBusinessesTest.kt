@@ -68,7 +68,7 @@ class TwoRealBusinessesTest {
                 if (t.onAllNodes(hasContentDescription("New entry")).fetchSemanticsNodes().isNotEmpty()) return@repeat
                 t.runOnUiThread { phone.activity.onBackPressedDispatcher.onBackPressed() }
             }
-            tap("Home"); see("Day book")
+            tapIcon("Home"); see("Day book")
         }
         fun new(entry: String) { home(); tapIcon("New entry"); see("Add new"); tap(entry) }
         fun setUp(name: String, warehouse: String) {
@@ -145,7 +145,7 @@ class TwoRealBusinessesTest {
         if (t.onAllNodes(hasText("You owe Rs 82,500", substring = true)).fetchSemanticsNodes().isEmpty()) tapIcon("Choose a person")
         tap("You owe Rs 82,500"); tap("All Rs 82,500"); shot("pay-all"); tap("Save"); see("Add another payment", long); tap("Done")
         sold(paid = true)
-        open("Trading", "Collecting"); tap("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
+        open("Trading", "Collecting"); tapIcon("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
 
         // ---- Closed and opened again, the app is still in the same business
         phone.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again")

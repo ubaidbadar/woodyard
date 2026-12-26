@@ -8,6 +8,7 @@ adb install -t "$(find app/build/outputs/apk -name 'app-debug.apk')" && adb inst
 adb logcat -c || true
 timeout 900 adb shell am instrument -w -e class app.woodyard.real.TwoRealBusinessesTest -e pictures true pk.woodyard.test/androidx.test.runner.AndroidJUnitRunner > /tmp/result.txt
 adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots >/dev/null 2>&1 || true
+pip install -q --break-system-packages pillow; python3 qa/pictures_in_log.py app/build/walk-shots
 head -c 60000 /tmp/result.txt
 adb logcat -d | grep -E "PERMISSION_DENIED|Firestore.*(W|E)|FATAL" | tail -30
 grep -iE "error|denied|false for" /tmp/database.log | tail -20
