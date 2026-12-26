@@ -129,9 +129,9 @@ fun SellStockScreen() {
     ) {
         SalePage(books)
         SheetHost(watch<String>(RowField.Asking).ifEmpty { null }, portal = true) {
-            val v = read(S.Business, S.Rate)
+            val v = form.read(S.Business, S.Rate)
             RateSheet(
-                books.business(v)?.name.orEmpty(), read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD), books.rate(v), books.usual(v),
+                books.business(v)?.name.orEmpty(), form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD), books.rate(v), books.usual(v),
                 { setValue(S.Rate, it) }, { setValue(RowField.Asking, "") },
             )
         }
@@ -157,14 +157,14 @@ private fun FormScope.SalePage(books: Books) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
                     Text("Weight", style = ts(15, 600))
-                    books.from(read(S.From))?.let { Text("${Fmt.munn(it.stockKg)} ${tr("in stock")}", style = WyType.Muted) }
+                    books.from(form.read(S.From))?.let { Text("${Fmt.munn(it.stockKg)} ${tr("in stock")}", style = WyType.Muted) }
                 }
                 WeightBoxes(SOLD, tr("Weight"))
             }
         }
         Card(padding = PaddingValues(WySize.Gutter), spacing = 12.dp) {
             SellTo(books)
-            Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(read(S.Business, S.Rate)), read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD)) } }
+            Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(form.read(S.Business, S.Rate)), form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD)) } }
             val paid = register<Boolean>(S.Paid)
             SwitchLine("Paid now", null, paid.value, Modifier.lineAbove(Wy.Line), paid.onChange)
         }
@@ -175,7 +175,7 @@ private fun FormScope.SalePage(books: Books) {
 @Composable
 private fun FormScope.SellTo(books: Books) {
     val repo = useRepo()
-    val v = read(S.Business)
+    val v = form.read(S.Business)
     val to = books.business(v) ?: return
     val into = register<String>(S.Into)
     val there = useLive(to.id) { repo.warehousesOf(to.id) }.data
@@ -200,10 +200,10 @@ private fun Line(label: String, modifier: Modifier = Modifier, end: @Composable 
 /** The weight and what it is sold for (a tap shows who gets what), and the one button, which says what is missing. */
 @Composable
 private fun FormScope.TotalAndSave(books: Books, button: Modifier) {
-    val kg = live { read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD) }
-    val now = live { books.sale(read(*saleFields)) }
+    val kg = live { form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD) }
+    val now = live { books.sale(form.read(*saleFields)) }
     val ready = watch<String>(S.Into).isNotEmpty() && books.others.isNotEmpty()
-    val tooMuch = kg > (books.from(read(S.From))?.stockKg ?: 0.0) + 0.001
+    val tooMuch = kg > (books.from(form.read(S.From))?.stockKg ?: 0.0) + 0.001
     if (kg > 0) Overlay(trigger = { FooterTotal(kg, now?.sale ?: 0, onClick = it.show) }) { tools ->
         if (now != null) Sheet("Who gets what", tools.hide) { StockSides(now, books.people, "${now.number} ${tr("pays")}") }
     }
