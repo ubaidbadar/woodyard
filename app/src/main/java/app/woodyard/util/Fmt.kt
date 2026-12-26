@@ -4,6 +4,7 @@ import app.woodyard.app.AppLanguage
 import java.time.ZoneId
 import java.time.LocalDateTime
 import java.time.Instant
+import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.time.LocalDate
@@ -18,6 +19,8 @@ import kotlin.math.floor
 object Fmt {
     /** Half goes up, as everyone counts and as the web portal does; Java by itself makes 0.125 into 0.12. */
     private fun shape(pattern: String) = DecimalFormat(pattern).apply { roundingMode = RoundingMode.HALF_UP }
+    /** 103.2375 as it reads, not the 103.23749999 a computer keeps for it. */
+    private fun asTyped(v: Double) = BigDecimal.valueOf(v)
     private val whole = shape("#,##0")
     private val dec = shape("#,##0.##")
     private val exact = shape("#,##0.###")
@@ -31,7 +34,7 @@ object Fmt {
 
     const val KG_PER_MUNN = 40.0
 
-    fun num(v: Double): String = dec.format(if (abs(v) < 0.005) 0.0 else v)
+    fun num(v: Double): String = dec.format(asTyped(if (abs(v) < 0.005) 0.0 else v))
     fun int(v: Long): String = whole.format(v)
     /** "18000" → "18,000", for digits as they are typed. */
     fun grouped(digits: String): String = digits.reversed().chunked(3).joinToString(",").reversed()
@@ -63,7 +66,7 @@ object Fmt {
     fun kg(kg: Double): String = num(kg) + " kg"
 
     /** Munn for a printed record, to three places, so 35 kg reads 0.875 and agrees with its charge. */
-    fun munnExact(kg: Double): String = exact.format(if (abs(kg / KG_PER_MUNN) < 0.0005) 0.0 else kg / KG_PER_MUNN)
+    fun munnExact(kg: Double): String = exact.format(asTyped(if (abs(kg / KG_PER_MUNN) < 0.0005) 0.0 else kg / KG_PER_MUNN))
 
     fun dayMonth(d: LocalDate): String = dayMonth.format(d)
     fun date(d: LocalDate): String = full.format(d)

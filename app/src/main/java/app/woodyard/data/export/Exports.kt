@@ -153,9 +153,11 @@ object Exports {
         val sorted = live.sortedWith(compareBy({ it.date }, { it.time }))
         fun description(e: Entry): String {
             val title = w.t(e.title)
+            // The weight, unless the words have it already.
+            val said = "${Fmt.munnExact(abs(e.weightKg))} munn" in "${e.title} ${e.detail}"
             // A sale or a bill is said in words: it is not money until it is paid.
             val owed = if (money && e.money != e.amount) "${w.t(if (e.kind == EntryKind.Truck) "Sale" else "Bill")} ${w.rs(e.amount)}" else ""
-            val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(abs(e.weightKg)) else "", owed).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
+            val detail = listOf(e.detail, if (e.weightKg != 0.0 && !said) w.munn(abs(e.weightKg)) else "", owed).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
             return if (detail.isNotBlank()) title + "\n" + detail else title
         }
         return Report(
