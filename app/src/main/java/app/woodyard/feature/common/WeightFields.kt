@@ -28,11 +28,13 @@ fun weightDefaults(kg: Double? = null, unit: WeightUnit = WeightUnit.Kg): Map<St
 fun FormValues.weightKg(): Double = weightKg(get("unit"), number("munn"), number("kg"))
 
 /** What the boxes of [unit] add up to, in kg. */
-fun weightKg(unit: WeightUnit, munn: Double, kg: Double): Double = when (unit) {
-    WeightUnit.Munn -> munn * Fmt.KG_PER_MUNN
-    WeightUnit.Kg -> kg
-    WeightUnit.Mixed -> munn * Fmt.KG_PER_MUNN + kg
-}
+fun weightKg(unit: WeightUnit, munn: Double, kg: Double): Double = BigDecimal.valueOf(
+    when (unit) {
+        WeightUnit.Munn -> munn * Fmt.KG_PER_MUNN
+        WeightUnit.Kg -> kg
+        WeightUnit.Mixed -> munn * Fmt.KG_PER_MUNN + kg
+    },
+).setScale(4, RoundingMode.HALF_UP).toDouble()
 
 /** [kg] as typed text for the munn box and the kg box of [unit], so changing the tab keeps the weight. */
 fun weightTexts(kg: Double, unit: WeightUnit): Pair<String, String> {
@@ -44,9 +46,9 @@ fun weightTexts(kg: Double, unit: WeightUnit): Pair<String, String> {
     }
 }
 
-/** 70.25 → "70.25", 0 → "". No commas, as a person would type it. */
+/** 70.25 → "70.25", 0 → "". No commas, as a person would type it, and nothing rounded off, so an untouched box gives the same weight back. */
 private fun typedNumber(v: Double): String =
-    BigDecimal(v).setScale(3, RoundingMode.HALF_UP).takeIf { it.signum() > 0 }?.stripTrailingZeros()?.toPlainString().orEmpty()
+    BigDecimal.valueOf(v).setScale(6, RoundingMode.HALF_UP).takeIf { it.signum() > 0 }?.stripTrailingZeros()?.toPlainString().orEmpty()
 
 /** Error goes under the box the person types in. */
 fun FormValues.weightField() = if (get<WeightUnit>("unit") == WeightUnit.Kg) "kg" else "munn"

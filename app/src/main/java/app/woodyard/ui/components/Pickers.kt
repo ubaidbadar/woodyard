@@ -98,9 +98,9 @@ fun PickButton(
     }
 }
 
-/** One big row in a sheet, in line with the title and the search box above it. The tick alone says it is chosen. */
+/** One big row in a sheet, in line with the title and the search box above it. The tick alone says it is chosen; null leaves its place empty, where a tap already chooses and closes. */
 @Composable
-fun SheetRow(choice: Choice<*>, selected: Boolean, multiple: Boolean = false, onClick: () -> Unit) {
+fun SheetRow(choice: Choice<*>, selected: Boolean?, multiple: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -115,7 +115,7 @@ fun SheetRow(choice: Choice<*>, selected: Boolean, multiple: Boolean = false, on
             Text(choice.title, style = ts(15, 600))
             if (choice.subtitle != null) Text(choice.subtitle, style = WyType.Muted)
         }
-        if (multiple) CheckBox(selected) else RadioDot(selected)
+        if (selected != null) { if (multiple) CheckBox(selected) else RadioDot(selected) }
     }
 }
 

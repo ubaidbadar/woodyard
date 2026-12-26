@@ -101,7 +101,7 @@ internal class PdfStatementRenderer(private val report: Report, private val logo
         val nameWidth = CONTENT - markSize.toInt() - 10 - 150 - 8
         val name = ink.layout(report.businessName, ink.paint(14f, true), nameWidth, Edge.Start, 2)
         val headerHeight = maxOf(markSize, name.height.toFloat(), rightHeight.toFloat())
-        ink.mark(canvas, M.toFloat(), y + (headerHeight - markSize) / 2f, markSize, W, logo, report.businessName)
+        ink.mark(canvas, M.toFloat(), y + (headerHeight - markSize) / 2f, markSize, W, logo)
         ink.draw(canvas, name, M + markSize + 10, y + (headerHeight - name.height) / 2f, W)
         ink.draw(canvas, right, (M + CONTENT - 150).toFloat(), y + (headerHeight - rightHeight) / 2f, W)
         ink.draw(canvas, printed, (M + CONTENT - 150).toFloat(), y + (headerHeight - rightHeight) / 2f + right.height, W)

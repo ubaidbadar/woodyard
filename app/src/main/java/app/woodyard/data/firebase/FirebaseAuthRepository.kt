@@ -309,7 +309,8 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
         if (taken(phone)) throw UserError(PHONE_TAKEN, "phone")
         val batch = Fire.db.batch()
-        batch.update(Paths.user(u.uid), "phone", phone.display)
+        // Merged, not updated: a login can outlive its record.
+        batch.set(Paths.user(u.uid), mapOf("phone" to phone.display), SetOptions.merge())
         batch.set(Paths.login(phone.authEmail), mapOf("uid" to u.uid, "authEmail" to u.email.orEmpty()))
         batch.commit().await()
         Unit
@@ -355,7 +356,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com.", "email")
         u.verifyBeforeUpdateEmail(id.address).await()
         val batch = Fire.db.batch()
-        batch.update(Paths.user(u.uid), "pendingEmail", id.address)
+        batch.set(Paths.user(u.uid), mapOf("pendingEmail" to id.address), SetOptions.merge())
         batch.set(Paths.login(phone.authEmail), mapOf("uid" to u.uid, "authEmail" to id.address))
         batch.commit()
         Unit

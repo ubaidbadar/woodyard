@@ -94,7 +94,7 @@ fun WorkshopsScreen() {
     Screen(
         top = {
             SearchTopBar("Workshops", search, "Workshop name, phone or city") {
-                if (can(Permission.EditPeople)) IconButton(WyIcons.AddPerson, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
+                if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
             }
         },
         contentPadding = PaddingValues(0.dp),

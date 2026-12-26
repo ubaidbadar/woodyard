@@ -409,8 +409,9 @@ class OnboardingRegressionTest {
             expectLogoAction("Change logo")
             shot("selected-logo")
             val nameTop = t.onNodeWithContentDescription("Business name", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
-            val phoneTop = t.onNodeWithContentDescription("Phone", useUnmergedTree = true).fetchSemanticsNode().positionInRoot.y
-            assertTrue("Phone comes after the business name", nameTop < phoneTop)
+            val logoTop = t.onNodeWithTag("photo-field").fetchSemanticsNode().positionInRoot.y
+            assertTrue("The logo comes before the business name", logoTop < nameTop)
+            t.onNodeWithContentDescription("Phone", useUnmergedTree = true).assertDoesNotExist()
             type("Business name", "Logo Yard")
             officeDetails()
             tap("Next")
@@ -459,28 +460,11 @@ class OnboardingRegressionTest {
             gone("Total sawdust in stock"); gone("Sawdust in ")
             t.onNodeWithContentDescription("Loading").assertDoesNotExist()
             gate.complete(Unit)
-            see("Who works for you?")
-            gone("Set up your business")
-            see("Test Yard"); plainHeader()
-            t.onNodeWithContentDescription("From contacts").assertIsDisplayed()
-            shot("labourers")
-            // "Add" empties the form for the next one and keeps the wage.
-            type("Name", "Bashir")
-            type("Phone", "0300 5550101")
-            type("Wage per munn", "20")
-            tapIcon("Add labourer")
-            see("Bashir")
-            gone("Skip")
-            shot("labourer-added")
-            // "Next" also saves what is typed but not added.
-            type("Name", "Bilal")
-            tap("Next")
             see("Where do you keep the sawdust?")
+            gone("Set up your business"); gone("Who works for you?"); gone("Skip")
+            see("Test Yard"); plainHeader()
             type("Warehouse name", "Main warehouse")
             type("Stock now", "200")
-            // The person in charge is picked from the labourers just added; the owner is the start value.
-            tap("You (owner)")
-            tap("Bashir")
             shot("warehouse")
             tapIcon("Add warehouse")
             see("200 munn")
@@ -512,13 +496,9 @@ class OnboardingRegressionTest {
             see("Sawdust in Main warehouse")
             shot("ready")
         }
-        val labour = runBlocking { repo.people().first().filter { PersonType.Labourer in it.types } }
-        assertEquals(setOf("Bashir", "Bilal"), labour.map { it.name }.toSet())
-        assertEquals(setOf(20L), labour.map { it.ratePerMunn }.toSet())
         val warehouse = runBlocking { repo.warehouses().first().single() }
         assertEquals("Lahore", warehouse.city)
         assertEquals(200 * 40.0, warehouse.stockKg, 0.0)
-        assertEquals("Bashir", warehouse.inCharge)
         val saved = runBlocking { repo.people().first().single { it.type == PersonType.Workshop } }
         assertEquals("Kasur", saved.city)
         assertEquals("Ali", saved.fatherName)
@@ -541,8 +521,6 @@ class OnboardingRegressionTest {
         }
         t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.Home)) }
         with(Ui(t, "warehouse-needed")) {
-            see("Who works for you?")
-            tap("Skip")
             see("Where do you keep the sawdust?")
             gone("Skip")
             tap("Next")
@@ -622,6 +600,26 @@ class OnboardingRegressionTest {
         assertEquals(0, runBlocking { repo.entries().first().size })
     }
 
+    @Test fun aCityNobodyKnowsTakesOneTap() {
+        val repo = testRepository()
+        runBlocking { repo.signInWithGoogle("new") }
+        t.setContent { WoodYardApp(Services(repo, repo), router = Router(Route.SetUpBusiness)) }
+        with(Ui(t, "city")) {
+            type("Business name", "Test Yard")
+            openCities(); shot("open")
+            // Half a name finds the city; adding what was typed stays small.
+            findCity("tandl")
+            see("Tandlianwala"); see("Not your city?"); gone("Not in the list yet."); shot("half")
+            findCity("Chak 45")
+            see("Not in the list yet."); gone("Not your city?"); shot("new")
+            tap("Add \u201cChak 45\u201d")
+            gone("Choose city"); see("Chak 45"); gone("City name (English)")
+            tap("Next")
+            see("Where do you keep the sawdust?")
+        }
+        assertEquals("Chak 45", runBlocking { repo.cities().first().single().names.en })
+    }
+
     @Test fun signOutWhileOnProtectedScreenReturnsToLogin() {
         val repo = testRepository()
         runBlocking {
@@ -653,10 +651,8 @@ class OnboardingRegressionTest {
         type("Office address", "12 Timber Market")
     }
 
-    /** Skips labourers and adds a warehouse, which leaves the owner on the workshops step. */
+    /** Adds a warehouse, which leaves the owner on the workshops step. */
     private fun Ui.firstWarehouse() {
-        see("Who works for you?")
-        tap("Skip")
         see("Where do you keep the sawdust?")
         type("Warehouse name", "Main warehouse")
         tap("Next")

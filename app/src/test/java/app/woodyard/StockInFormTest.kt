@@ -32,6 +32,11 @@ class StockInFormTest {
             val (munn, kg) = weightTexts(2_810.0, unit)
             assertEquals(2_810.0, weightKg(unit, munn.toDoubleOrNull() ?: 0.0, kg.toDoubleOrNull() ?: 0.0), 0.0)
         }
+        // Every half kg, and odd ones: 1,001 kg once came back from the portal's boxes as 1,001.2.
+        for (weight in (1..6_000).map { it * 0.5 } + listOf(1_001.0, 12_345.125, 0.875)) for (unit in WeightUnit.entries) {
+            val (munn, kg) = weightTexts(weight, unit)
+            assertEquals(weight, weightKg(unit, munn.toDoubleOrNull() ?: 0.0, kg.toDoubleOrNull() ?: 0.0), 0.0)
+        }
     }
 
     @Test fun weightInWords() {

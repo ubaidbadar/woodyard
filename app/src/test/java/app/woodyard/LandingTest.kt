@@ -36,6 +36,8 @@ class LandingTest {
         assertEquals(Landing.AddPhone, repo.signInWithGoogle("newer"))
         repo.addPhone(LoginId.phone("0301 7654321")!!)
         assertEquals(Landing.SetUp, Landing.of(emptyList(), repo.session.value))
+        // So does an email login whose records are gone.
+        assertEquals(Landing.AddPhone, Landing.of(emptyList(), repo.session.value?.copy(google = false, phone = "")))
         // One that already has a business is left alone.
         assertEquals(Landing.Home, Landing.of(SampleData.businesses.take(1), repo.session.value?.copy(phone = "")))
     }
