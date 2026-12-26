@@ -169,7 +169,7 @@ fun TopBar(
                 style = WyType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
-        InkRow(before = 14.dp, actions)
+        InkRow(before = 14.dp, content = actions)
     }
 }
 
@@ -196,7 +196,7 @@ private fun BesideTitle(arrow: @Composable () -> Unit, modifier: Modifier, rest:
 
 /** The back arrow at the start of a header, and the room up to the title. */
 @Composable
-internal fun BackArrow(onClick: () -> Unit) = Box(Modifier.padding(end = 14.dp)) { InkRow { IconButton(WyIcons.Back, "Back", onClick, color = Wy.Text) } }
+internal fun BackArrow(onClick: () -> Unit) = InkRow(modifier = Modifier.padding(end = 14.dp)) { IconButton(WyIcons.Back, "Back", onClick, color = Wy.Text) }
 
 /** A [LabelRow] that is the first thing on a page: no higher than its words, so its button does not push it away from the header. A finger still finds the button as easily: Android widens small ones by itself. */
 internal fun Modifier.underHeader() = padding(bottom = 10.dp).height(24.dp)

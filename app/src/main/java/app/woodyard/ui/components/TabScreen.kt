@@ -228,7 +228,7 @@ fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f), style = WyType.TabTitle)
-        InkRow(before = 14.dp, actions)
+        InkRow(before = 14.dp, content = actions)
     }
 }
 

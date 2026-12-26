@@ -135,7 +135,7 @@ internal fun HomeHeader(actions: @Composable () -> Unit = { HomeActions() }) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BusinessTitle(Modifier.weight(1f)) { DateAndSync() }
-        InkRow(before = 14.dp, actions)
+        InkRow(before = 14.dp, content = actions)
     }
 }
 

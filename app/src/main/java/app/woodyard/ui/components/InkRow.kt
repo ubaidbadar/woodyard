@@ -38,7 +38,7 @@ private val Gap = 20.dp
  * areas stay as large as they are and reach over its edges. [before] is the room in front of it when something is in it.
  */
 @Composable
-fun InkRow(before: Dp = 0.dp, content: @Composable () -> Unit) = Layout(content) { measurables, constraints ->
+fun InkRow(before: Dp = 0.dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { measurables, constraints ->
     val parts = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }.filter { it.width > 0 }
     fun Placeable.seen(line: VerticalAlignmentLine, otherwise: Int) = this[line].takeIf { it != AlignmentLine.Unspecified } ?: otherwise
     var next = before.roundToPx()
