@@ -1,5 +1,8 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.ratePerMunnText
+import app.woodyard.data.model.TruckDrop
+import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.kgShare
 import app.woodyard.data.model.EntryKind
@@ -84,6 +87,11 @@ data class Posting(
     val stock: Map<String, Double> = emptyMap(),
     /** Warehouse id → what that stock cost, with the same sign. What arrives, or is taken back, changes the average cost there (same as the portal). */
     val cost: Map<String, Double> = emptyMap(),
+    /** Shared sawdust left with its own cost, so what stays has another average. */
+    val exact: Boolean = false,
+    /** What it takes from the lots, and the lots it leaves (Lots.kt). */
+    val lots: Map<String, LotDelta> = emptyMap(),
+    val newLots: List<Lot> = emptyList(),
     /** Cash in hand change. */
     val cash: Long = 0,
     /** Counter fields in `months/{yyyy-MM}` (dots make nested maps: `byCity.{city id}`). */
@@ -117,9 +125,10 @@ object Postings {
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
     /** Day book line under a stock in: where it went, what it was bought from, and who collected. */
-    fun stockInDetail(city: String, workshops: Int, labourers: List<String>, cashPurchases: Int = 0) = listOfNotNull(
+    fun stockInDetail(city: String, workshops: Int, labourers: List<String>, cashPurchases: Int = 0, own: String? = null) = listOfNotNull(
         city,
         plural(workshops, "workshop").takeIf { workshops > 0 },
+        own,
         plural(cashPurchases, "cash purchase").takeIf { cashPurchases > 0 },
         labourers.joinToString(", ").ifEmpty { null },
     ).joinToString(" · ")
@@ -206,30 +215,26 @@ object Postings {
         val bills = d.pickups.sumOf { it.bill }
         val cashBills = d.pickups.sumOf { it.cashPaid }
         val costs = d.costs.sumOf { it.amount }
-        val shares = if (warehouse != null) stockShares(d.pickups, wages + costs, d.insideRate) else emptyList()
-        if (shares.isNotEmpty() && d.insideRate <= 0) throw UserError("Type the price to your own business.", "insideRate")
-        if (shares.any { s -> s.pickups.any { it.ratePerMunn <= 0 } }) throw UserError("Type the rate")
-        shares.forEach { s ->
-            deltas[s.partnerId] = (deltas[s.partnerId] ?: PersonDelta()) + PersonDelta(balance = s.amount, wagesEarned = s.amount)
-            lines += shareLine("Stock in", s)
-        }
+        // His share is worked out when it is sold, and that needs what it cost.
+        if (d.pickups.any { it.partnerId != null && it.ratePerMunn <= 0 }) throw UserError("Type the rate")
         val workshops = d.pickups.filterNot { it.isDirect }.map { it.workshopId }.distinct()
         val byCity = d.pickups.groupBy { people[it.workshopId]?.cityId?.ifBlank { null } ?: "Other" }
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
             EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
-            stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect }),
+            stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect && !it.fromOwn }, d.pickups.firstOrNull { it.fromOwn }?.seller),
             -(bills + costs), kg, d.date, warehouse?.id, refId = onto?.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to kg) else emptyMap(),
-            // All that was paid or is owed for this sawdust. What the partners get is in it too, so a sale later shows only your own profit.
-            cost = if (warehouse != null) mapOf(warehouse.id to (bills + wages + costs + shares.sumOf { it.amount }).toDouble()) else emptyMap(),
+            // All that was paid or is owed for this sawdust.
+            cost = if (warehouse != null) mapOf(warehouse.id to (bills + wages + costs).toDouble()) else emptyMap(),
+            newLots = if (warehouse != null) lotsOf(d.pickups, wages + costs, warehouse.id, d.date) else emptyList(),
             cash = -(costs + cashBills),
             month = mapOf("bought" to bills.toDouble(), "boughtKg" to kg, "wages" to wages.toDouble(), "costs" to costs.toDouble()) + byCity,
             payload = mapOf(
                 "pickups" to d.pickups.map { it.asMap() },
                 "costs" to d.costs.map { mapOf("label" to it.label, "amount" to it.amount) },
                 "labourerIds" to d.labourerIds, "note" to d.note,
-            ) + if (shares.isNotEmpty()) mapOf("insideRate" to d.insideRate) else emptyMap(),
+            ),
         )
     }
 
@@ -239,30 +244,32 @@ object Postings {
     )
 
     /** The sale and what it took to send it. The purchase of a truck filled at the workshops is a stock in of its own ([purchaseOf]). */
-    fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse?): Posting {
+    fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse?, taken: Taken = Taken.None): Posting {
         notFuture(t.date)
         val money = t.money
-        if (money.partners && t.insideRate <= 0) throw UserError("Type the price to your own business.", "insideRate")
+        if (money.sides && t.insideRate <= 0) throw UserError("Type the price to your own business.", "insideRate")
         if (t.pickups.any { it.ratePerMunn <= 0 }) throw UserError("Type the rate")
         if (warehouse != null && t.kg > warehouse.stockKg) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
         // Two drops for one buyer count together.
-        val sold = t.drops.groupBy { it.buyerId }.mapValues { (_, d) -> d.sumOf { it.amount }.let { PersonDelta(balance = it, sold = it) } }
+        val sold = t.drops.groupBy { it.buyerId }.mapValues { (_, d) -> d.sumOf { it.amount }.let { if (t.paidNow) PersonDelta(sold = it, received = it) else PersonDelta(balance = it, sold = it) } }
         // A partner can have both sides of one truck.
         val shared = money.shares.groupBy { it.partnerId }.mapValues { (_, s) -> s.sumOf { it.amount }.let { PersonDelta(balance = it, wagesEarned = it) } }
         val lines = t.drops.map {
             val less = if (it.less > 0) " · ${Fmt.rs(it.less)} less" else ""
-            LedgerPost(it.buyerId, "Truck ${t.number} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", it.amount, hasSlip = t.slipPhotos > 0)
-        } + money.shares.map { shareLine("Truck ${t.number}", it) }
+            LedgerPost(it.buyerId, "${t.title} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", if (t.paidNow) 0 else it.amount, hasSlip = t.slipPhotos > 0, paid = if (t.paidNow) it.amount else 0)
+        } + money.shares.map { shareLine(t.title, it) }
         val buyers = sold.entries.associate { (id, d) -> "topBuyers.${people[id]?.name ?: id}" to d.sold.toDouble() }
         val delivered = t.step == TruckStep.Delivered
         return Posting(
-            EntryKind.Truck, "Truck ${t.number}", "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · ${if (delivered) "delivered" else "on road"}",
+            EntryKind.Truck, t.title,
+            if (t.soldTo != null) "${Fmt.munn(t.kg)} · ${if (t.paidNow) "paid in cash" else "to be paid"}" else "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · ${if (delivered) "delivered" else "on road"}",
             t.sale, -t.kg, t.date, warehouse?.id, if (delivered) EntryStatus.Done else EntryStatus.OnRoad, refId = t.id,
             people = sold + shared, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to -t.kg) else emptyMap(),
             cost = if (warehouse != null) mapOf(warehouse.id to -money.sawdust.toDouble()) else emptyMap(),
-            cash = -money.sendCosts,
+            exact = t.parts.isNotEmpty(), lots = taken.lots,
+            cash = (if (t.paidNow) t.sale else 0) - money.sendCosts,
             month = mapOf(
-                "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to 1.0, "profit" to t.profit.toDouble(),
+                "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to if (t.soldTo == null) 1.0 else 0.0, "profit" to t.profit.toDouble(),
                 "costs" to money.sendCosts.toDouble(), "weekly.${week(t.date)}" to t.profit.toDouble(),
             ) + (if (money.shared > 0) mapOf("shares" to money.shared.toDouble()) else emptyMap()) + buyers,
         )
@@ -353,18 +360,18 @@ object Postings {
         )
     }
 
-    fun move(from: Warehouse, to: Warehouse, kg: Double, truck: String?, cost: Long): Posting {
+    fun move(from: Warehouse, to: Warehouse, kg: Double, truck: String?, cost: Long, taken: Taken = Taken.None): Posting {
         if (from.id == to.id) throw UserError("Choose two different warehouses.", "toId")
         if (kg <= 0) throw UserError("Type the weight.", "munn")
         if (kg > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.name}.", "munn")
         // The sawdust keeps its cost, and the move cost is added to it at the new warehouse. Stock whose cost is not known counts as the stock it joins.
-        val worth = kg / Fmt.KG_PER_MUNN * (from.avgCostPerMunn.takeIf { it > 0 } ?: to.avgCostPerMunn)
+        val worth = if (taken.parts.isNotEmpty()) taken.parts.sumOf { it.cost }.toDouble() else kg / Fmt.KG_PER_MUNN * (from.avgCostPerMunn.takeIf { it > 0 } ?: to.avgCostPerMunn)
         return Posting(
             EntryKind.Move, "Moved to ${to.city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), from.id,
             stock = mapOf(from.id to -kg, to.id to kg), cash = -cost,
             payload = mapOf("toWarehouseId" to to.id),
-            cost = mapOf(from.id to -worth, to.id to worth + cost),
+            cost = mapOf(from.id to -worth, to.id to worth + cost), exact = taken.parts.isNotEmpty(), lots = taken.lots, newLots = taken.movedTo(to.id, cost),
             month = if (cost > 0) mapOf("costs" to cost.toDouble()) else emptyMap(),
         )
     }
@@ -378,18 +385,46 @@ object Postings {
     }
 
     /** Truck as saved when it leaves: on the road, with the warehouse's average cost. */
-    fun newTruck(id: String, d: TruckDraft, warehouse: Warehouse?) = Truck(
+    fun newTruck(id: String, d: TruckDraft, warehouse: Warehouse?, taken: Taken = Taken.None) = Truck(
         id, d.number.trim().uppercase(), d.warehouseId, d.ownerId, d.driver.trim(), d.kg, d.drops,
         d.loadingLabour, d.rent, d.rentBy, d.otherCosts, warehouse.wholeAverage, TruckStep.OnRoad, d.date,
-        photos = d.slipPhotos, pickups = d.pickups, collectCost = d.collectCost, insideRate = d.insideRate, supplyPartnerId = d.supplyPartnerId, supplyShare = d.supplyShare,
+        photos = d.slipPhotos, pickups = d.pickups, collectCost = d.collectCost, insideRate = d.insideRate, supplyPartnerId = d.supplyPartnerId, supplyShare = d.supplyShare, parts = taken.parts,
     )
 
     /** [old] with what was changed: it keeps its time, whether it has arrived, its photos and the cost it was sent at. */
-    fun changedTruck(old: Truck, d: TruckDraft, warehouse: Warehouse?): Truck = newTruck(old.id, d, warehouse).copy(
+    fun changedTruck(old: Truck, d: TruckDraft, warehouse: Warehouse?, taken: Taken = Taken.None): Truck = newTruck(old.id, d, warehouse, taken).copy(
         time = old.time, step = old.step, photos = old.photos + d.slipPhotos,
         avgCostPerMunn = when (warehouse?.id) { null -> 0; old.warehouseId -> old.avgCostPerMunn; else -> warehouse.wholeAverage },
     )
 }
+
+/** What a sale to another business of yours saves in both: sold here, bought there. */
+data class SaleDraft(
+    val warehouseId: String, val date: LocalDate, val kg: Double, val ratePerMunn: Long, val paidNow: Boolean,
+    val toBusinessId: String, val toBusinessName: String, val toWarehouseId: String,
+)
+
+/** The sale in this business: like a truck that arrived at once, with no truck. */
+fun Postings.sale(id: String, d: SaleDraft, warehouse: Warehouse, taken: Taken, time: String): Truck {
+    if (d.kg <= 0) throw UserError("Type the weight.", "kg")
+    if (d.ratePerMunn <= 0) throw UserError("Type the rate")
+    return Truck(
+        id, d.toBusinessName, warehouse.id, null, "", d.kg, listOf(TruckDrop(ownBusinessPerson(d.toBusinessId), d.kg, d.ratePerMunn)), 0, 0, RentBy.Me, emptyList(),
+        warehouse.wholeAverage, TruckStep.Delivered, d.date, time, parts = taken.parts, soldTo = d.toBusinessId, paidNow = d.paidNow,
+    )
+}
+
+/** The same sale in the business that bought it: a stock in from this one. */
+fun SaleDraft.asStockIn(businessId: String, businessName: String) = StockInDraft(
+    toWarehouseId, date, emptyList(), listOf(Pickup("own", ownBusinessPerson(businessId), kg, ratePerMunn, seller = businessName, paidCash = paidNow)), emptyList(), emptyList(), "",
+)
+
+/** The person who stands for another business of yours: a buyer where you sell to it, a seller where you buy from it. */
+fun ownBusiness(id: String, name: String, type: PersonType, cityId: String, ratePerMunn: Long) =
+    Person(ownBusinessPerson(id), name, type, "", rate = ratePerMunnText(ratePerMunn.toString()), cityId = cityId)
+
+/** The same payment as the other business sees it: what one gives, the other takes. */
+fun PaymentDraft.mirrored(businessId: String) = copy(personId = ownBusinessPerson(businessId), moneyIn = !moneyIn, isAdvance = false, linkTo = null, photos = emptyList(), changes = null)
 
 /** What a truck takes a munn at, so that its weight times this is exactly what it says. */
 val Warehouse?.wholeAverage: Long get() = Math.round(this?.avgCostPerMunn ?: 0.0)

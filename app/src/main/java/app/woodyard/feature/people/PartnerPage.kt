@@ -73,10 +73,10 @@ internal fun PartnerPage(p: Person) {
     val people = useLive { repo.people() }.data
     val byId = remember(people) { people.orEmpty().associateBy { it.id } }
     val ledger = useLive(p.id) { repo.ledger(p.id) }
-    val payments = remember(ledger.data) { ledger.data?.filterNot { it.title.startsWith("Truck") || it.title.startsWith("Stock in") } }
+    val payments = remember(ledger.data) { ledger.data?.filterNot { it.title.startsWith("Truck") || it.title.startsWith("Sold to") || it.title.startsWith("Stock in") } }
     val rows: List<Any>? = when (tab) { PartnerTab.Shares -> shares; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }
     RecordList(
-        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role else (it as LedgerLine).id }, WySize.ScreenPadding, 16.dp,
+        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role + it.share.percent else (it as LedgerLine).id }, WySize.ScreenPadding, 16.dp,
         header = {
             ReadyCards(p)
             if (p.partnerRole == PartnerRole.Collect && can(Permission.EditPeople)) SharedWorkshops(p, people.orEmpty())

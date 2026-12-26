@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import app.woodyard.app.can
 import app.woodyard.app.useRepo
@@ -15,7 +18,7 @@ import app.woodyard.ui.theme.Tones
 
 /** Who looks after a warehouse: staff or a labourer, saved by name. Left empty, it is the owner. */
 @Composable
-internal fun InChargeField(field: Field<String>) {
+internal fun InChargeField(field: Field<String>, modifier: Modifier = Modifier, height: Dp = 56.dp) {
     val repo = useRepo()
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
         .map { Choice(it.name, it.name, it.role.label, tone = Tones.Off) }
@@ -26,7 +29,7 @@ internal fun InChargeField(field: Field<String>) {
     val gone = field.value.takeIf { name -> name.isNotBlank() && known.none { it.value == name } }?.let { Choice(it, it, tone = Tones.Off) }
     val owner = Choice("", "You (owner)", tone = Tones.Off)
     SelectField(
-        field, "In charge", "In charge", listOf(owner) + known + listOfNotNull(gone),
+        field, "In charge", "In charge", listOf(owner) + known + listOfNotNull(gone), modifier, height = height,
         addLabel = "New labourer".takeIf { can(Permission.EditPeople) }, addForm = { choose -> QuickPersonForm(PersonType.Labourer) { choose(it.name) } },
     )
 }

@@ -5,9 +5,6 @@ import app.woodyard.data.EMAIL_TAKEN
 import app.woodyard.data.PHONE_TAKEN
 import kotlinx.coroutines.NonCancellable
 import app.woodyard.data.Landing
-import com.google.firebase.firestore.Source
-import app.woodyard.data.hasOwnBusiness
-import app.woodyard.data.ONE_BUSINESS
 import app.woodyard.data.NewBusiness
 import androidx.core.content.edit
 import android.content.Context
@@ -404,9 +401,6 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     override suspend fun createBusiness(details: NewBusiness) {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
         if (!context.internet().first()) throw UserError("Connect to the internet to create your business.")
-        // Asked from the server: an old cache must not allow a second business.
-        val profileData = Paths.user(u.uid).get(Source.SERVER).await().data
-        if (profileData.businessList().hasOwnBusiness()) throw UserError(ONE_BUSINESS)
         val name = details.name.trim()
         val logoPhotoId = details.logoPhotoId
         val logo = logoPhotoId?.let { id ->

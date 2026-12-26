@@ -113,32 +113,42 @@ private val PhotoKind.words get() = if (this == PhotoKind.Logo) logoWords else p
  * The one picture of a form (person, workshop, warehouse, business logo): round and in the middle, with a small + or
  * pencil on it and the words under it. All of it is one button. Everything about it lives here: the words,
  * "Preparing…", a picture that cannot be read, and taking it away.
+ *
+ * On a card it is small, at the start of the line, with [beside] ("Workshop photo") and the words next to it.
  */
 @Composable
-fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Portrait) {
+fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Portrait, beside: String? = null) {
     val photo = register<String?>(name)
     val id = photo.value
     val words = kind.words
     val preparing = form.photos[name] == PhotoState.Preparing
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally) {
         AddFormPhoto(name, photo.onChange, kind, onRemove = if (id == null) null else ({ photo.value = null; form.photos.remove(name) })) { show ->
-            Column(
-                Modifier.testTag("photo-field").press(enabled = !loading && !preparing, onClick = show),
-                Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally,
-            ) {
-                Box {
-                    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, 96.dp, 30.dp) else PhotoThumb(id, Modifier.size(96.dp), CircleShape)
-                    // A ring in the colour of the page sets the badge apart from the picture.
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).size(34.dp).background(Wy.Page, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) { WyIcon(if (id == null) WyIcons.Plus else WyIcons.Edit, 16.dp, Color.White, 2.4f) }
+            val button = Modifier.testTag("photo-field").press(enabled = !loading && !preparing, onClick = show)
+            val what = if (preparing) words.preparing else if (id == null) words.add else words.change
+            if (beside == null) Column(button, Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally) {
+                Face(id, 96.dp, 30.dp, 34.dp, Wy.Page)
+                Text(what, style = ts(14, 600, Wy.Primary700))
+            } else Row(button.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Face(id, 56.dp, 24.dp, 26.dp, Wy.Card)
+                Column {
+                    Text(beside, style = WyType.Body)
+                    Text(what, style = ts(13, 600, Wy.Primary700))
                 }
-                Text(if (preparing) words.preparing else if (id == null) words.add else words.change, style = ts(14, 600, Wy.Primary700))
             }
         }
         PhotoError(name, kind)
     }
+}
+
+/** The round picture, or a camera, with a small plus or pencil in its corner. A ring in the colour [behind] it sets that apart. */
+@Composable
+private fun Face(id: String?, size: Dp, camera: Dp, badge: Dp, behind: Color) = Box {
+    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, size, camera) else PhotoThumb(id, Modifier.size(size), CircleShape)
+    Box(
+        Modifier.align(Alignment.BottomEnd).size(badge).background(behind, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) { WyIcon(if (id == null) WyIcons.Plus else WyIcons.Edit, badge / 2, Color.White, 2.4f) }
 }
 
 /** A small tappable picture, or a light green square with a camera until there is one. [label] is what a screen reader says. */

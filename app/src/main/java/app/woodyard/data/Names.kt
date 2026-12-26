@@ -72,6 +72,7 @@ fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse
         kind == EntryKind.MoneyIn && who != null -> copy(title = words("Payment from {}", "{} سے وصولی", who))
         kind == EntryKind.MoneyOut && who != null -> copy(title = words("Payment to {}", "{} کو ادائیگی", who))
         kind == EntryKind.Advance && who != null -> copy(title = words("Advance to {}", "{} کو پیشگی", who))
+        kind == EntryKind.Truck && title.startsWith("Sold to ") && who != null -> copy(title = words("Sold to {}", "{} کو بیچا", who))
         kind == EntryKind.Move && to != null -> copy(title = words("Moved to {}", "{} منتقل کیا", to))
         // "Lahore · 2 workshops · Imran": the city comes first.
         kind == EntryKind.StockIn && into != null && " · " in detail -> copy(detail = apart(into, detail) + " · " + detail.substringAfter(" · "))

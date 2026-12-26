@@ -23,8 +23,8 @@ import kotlinx.coroutines.flow.map
  * price, less what it was bought for and the labour. Supply: it is sold to the buyer, less the inside price and the truck's
  * costs. A partner gets his percentage of his side. The inside price only divides the profit; it is never cash and never a sale.
  *
- * A stock in from a shared workshop has the collecting side alone. The sawdust is then yours, so his share is ready on that day,
- * and it is part of what that sawdust cost you.
+ * What leaves a warehouse knows how much of it was shared (Lots.kt): that part gets the sale by weight, less the truck's costs, and the
+ * partner has his percentage of what is left after its cost. Stock ins from before that kept his share themselves, at an inside price.
  */
 
 /** What one partner gets: [percent] of the [profit] on his side. */
@@ -58,9 +58,9 @@ fun splitBy(total: Long, weights: List<Double>): List<Long> {
 private fun collectShare(partnerId: String, pickups: List<Pickup>, labour: Long, inside: Long, insideRate: Long) =
     Share(partnerId, PartnerRole.Collect, pickups.first().partnerShare, pickups.sumOf { it.kg }, inside - pickups.sumOf { it.bill } - labour, pickups, labour, inside, insideRate)
 
-/** Who shares in a stock in. [spent] is the wages and everything else paid to bring it, divided by weight over all of it. */
+/** Who shares in a stock in that was saved with an inside price. [spent] is the wages and everything else paid to bring it, divided by weight over all of it. */
 fun stockShares(pickups: List<Pickup>, spent: Long, insideRate: Long): List<Share> =
-    pickups.zip(splitBy(spent, pickups.map { it.kg })).filter { it.first.partnerId != null }.groupBy { it.first.partnerId!! }.map { (id, his) ->
+    if (insideRate <= 0) emptyList() else pickups.zip(splitBy(spent, pickups.map { it.kg })).filter { it.first.partnerId != null }.groupBy { it.first.partnerId!! }.map { (id, his) ->
         collectShare(id, his.map { it.first }, his.sumOf { it.second }, priceOf(his.sumOf { it.first.kg }, insideRate), insideRate)
     }
 
@@ -72,26 +72,41 @@ fun Pickup.sharedBy(people: Map<String, Person>, agreed: List<Pickup> = emptyLis
     return copy(partnerId = partner, partnerShare = agreed.firstOrNull { it.partnerId == partner }?.partnerShare ?: people[partner]?.sharePercent ?: HALF)
 }
 
+/** One owner's part of what left a warehouse: what it was sold for, after the truck's costs, and what of that is his. */
+data class StockSide(val part: StockPart, val taking: Long) {
+    val profit = taking - part.cost
+    /** The odd rupee stays with the owner, and so does a loss. */
+    val share: Long = if (part.partnerId == null) 0 else Math.floorDiv(profit * part.percent, 100L).coerceAtLeast(0L)
+    val kept get() = profit - share
+}
+
 class TruckMoney(t: Truck) {
     val sale = t.drops.sumOf { it.amount }
-    val sawdust = if (t.straight) t.pickups.sumOf { it.bill } else priceOf(t.kg, t.avgCostPerMunn)
+    val sawdust = if (t.straight) t.pickups.sumOf { it.bill } else if (t.parts.isNotEmpty()) t.parts.sumOf { it.cost } else priceOf(t.kg, t.avgCostPerMunn)
     /** What it took to bring it to the buyer; [costs] has the labour of collecting too. */
     val sendCosts = t.loadingLabour + rentShare(t.rent, t.rentBy) + t.otherCosts.sumOf { it.amount }
     val costs = sendCosts + t.collectCost
     /** Before any partner gets his share. */
     val whole = sale - sawdust - costs
 
+    /** It has two sides, with the inside price between them. */
+    val sides = t.straight && (t.supplyPartnerId != null || t.pickups.any { it.partnerId != null })
     /** Someone shares in it. */
-    val partners = t.straight && (t.supplyPartnerId != null || t.pickups.any { it.partnerId != null })
-    val inside = if (partners) priceOf(t.kg, t.insideRate) else 0L
+    val partners = sides || t.parts.any { it.partnerId != null }
+    val inside = if (sides) priceOf(t.kg, t.insideRate) else 0L
     val collected: List<WorkshopPart> = t.pickups.map { it.kg }.let { kgs ->
         val labour = splitBy(t.collectCost, kgs)
         splitBy(inside, kgs).mapIndexed { i, moved -> WorkshopPart(t.pickups[i], labour[i], moved) }
     }
     val collectProfit get() = collected.sumOf { it.profit }
     val supply = sale - inside - sendCosts
-    val shares: List<Share> = if (!partners) emptyList() else
-        collected.filter { it.pickup.partnerId != null }.groupBy { it.pickup.partnerId!! }.map { (id, his) ->
+    /** Out of a warehouse: whose sawdust it was. All yours while nothing there is shared. */
+    val stockSides: List<StockSide> = if (t.straight) emptyList() else t.parts.ifEmpty { listOf(StockPart(null, HALF, t.kg, sawdust)) }.let { parts ->
+        parts.zip(splitBy(sale - sendCosts, parts.map { it.kg })) { part, taking -> StockSide(part, taking) }
+    }
+    val shares: List<Share> = if (!sides) stockSides.filter { it.part.partnerId != null }.map {
+        Share(it.part.partnerId!!, PartnerRole.Collect, it.part.percent, it.part.kg, it.profit, emptyList(), 0, it.taking, 0)
+    } else collected.filter { it.pickup.partnerId != null }.groupBy { it.pickup.partnerId!! }.map { (id, his) ->
             collectShare(id, his.map { it.pickup }, his.sumOf { it.labour }, his.sumOf { it.inside }, t.insideRate)
         } + listOfNotNull(t.supplyPartnerId?.let { Share(it, PartnerRole.Supply, t.supplyShare, t.kg, supply, emptyList(), 0, inside, t.insideRate) })
     val shared = shares.sumOf { it.amount }
@@ -112,6 +127,7 @@ private fun List<Truck>.newestFirst() = filterNot { it.cancelled }.sortedByDesce
 fun List<Truck>.paidDrops(people: List<Person>): Map<String, List<Long>> {
     val owed = people.associateTo(HashMap()) { it.id to it.balance.coerceAtLeast(0) }
     return newestFirst().associate { t ->
+        if (t.paidNow) return@associate t.id to t.drops.map { it.amount }
         t.id to t.drops.map { d ->
             val open = minOf(d.amount, owed[d.buyerId] ?: 0)
             owed[d.buyerId] = (owed[d.buyerId] ?: 0) - open
@@ -133,9 +149,11 @@ data class PartnerRow(val id: String, val date: LocalDate, val truck: Truck?, va
 
 /** Who a partner had this sawdust from, when he collects, or who he sold it to. */
 fun PartnerRow.others(people: Map<String, Person>): List<String> = when (share.role) {
-    PartnerRole.Collect -> share.pickups.map { it.sourceName(people) }
-    PartnerRole.Supply -> truck?.drops.orEmpty().map { people[it.buyerId]?.name ?: "Buyer" }
+    PartnerRole.Collect -> share.pickups.map { it.sourceName(people) }.ifEmpty { buyers(people) }
+    PartnerRole.Supply -> buyers(people)
 }.distinct()
+
+private fun PartnerRow.buyers(people: Map<String, Person>) = truck?.drops.orEmpty().map { people[it.buyerId]?.name ?: "Buyer" }
 
 /** A partner's shares, newest first; [trucks] and [stockIns] come newest saved first. What was paid to him pays the oldest one first too. */
 fun Person.partnerRows(trucks: List<Truck>, paid: Map<String, Long>, stockIns: List<StockInRecord> = emptyList()): List<PartnerRow> {

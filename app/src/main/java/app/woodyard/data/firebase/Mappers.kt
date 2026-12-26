@@ -1,5 +1,9 @@
 package app.woodyard.data.firebase
 
+import com.google.firebase.firestore.FieldValue
+import app.woodyard.data.StockPart
+import app.woodyard.data.LotDelta
+import app.woodyard.data.Lot
 import app.woodyard.data.model.HALF
 import app.woodyard.data.model.settled
 import app.woodyard.data.asMap
@@ -90,7 +94,7 @@ internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
     avgCostPerMunn = dbl("avgCostPerMunn"),
     active = getBoolean("active") ?: true,
-    pin = str("pin"), photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
+    photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
 )
 
 internal fun DocumentSnapshot.toEntry() = Entry(
@@ -140,7 +144,27 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     avgCostPerMunn = long("avgCostPerMunn"), step = enum("step", TruckStep.OnRoad), date = day("day"),
     time = str("time"), photos = strings("photos"),
     pickups = toPickups(), collectCost = long("collectCost"), insideRate = long("insideRate"), supplyPartnerId = getString("supplyPartnerId"), supplyShare = percent(getLong("supplyShare")), cancelled = getBoolean("cancelled") ?: false,
+    parts = maps("parts").map { StockPart(it["partnerId"] as? String, percent(it.num("percent")?.toLong()), it.num("kg")?.toDouble() ?: 0.0, it.num("cost")?.toLong() ?: 0) },
+    soldTo = getString("soldTo"), paidNow = getBoolean("paidNow") ?: false,
 )
+
+/** `lots/{entry}_{n}`: one owner's part of a stock in, with what is left of it. */
+internal fun DocumentSnapshot.toLot() = Lot(
+    id, str("warehouseId"), day("day"), getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0,
+    getString("partnerId"), percent(getLong("percent")), dbl("kg"), long("cost"),
+)
+
+internal fun Lot.toMap(): Map<String, Any?> = mapOf(
+    "warehouseId" to warehouseId, "day" to date.toString(), "partnerId" to partnerId, "percent" to percent, "kg" to kg, "cost" to cost, "createdAt" to FieldValue.serverTimestamp(),
+)
+
+internal fun LotDelta.asMap(): Map<String, Any> = mapOf("kg" to kg, "cost" to cost)
+
+/** What an entry changed of the lots, as it was saved. */
+internal fun DocumentSnapshot.lotDeltas(): Map<String, LotDelta> = ((get("effects") as? Map<*, *>)?.get("lots") as? Map<*, *>).orEmpty().entries.associate { (id, d) ->
+    val delta = d as? Map<*, *>
+    id as String to LotDelta((delta?.get("kg") as? Number)?.toDouble() ?: 0.0, (delta?.get("cost") as? Number)?.toLong() ?: 0)
+}
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
     "number" to number, "warehouseId" to warehouseId, "ownerId" to ownerId, "driver" to driver, "kg" to kg,
@@ -149,6 +173,7 @@ internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
     "otherCosts" to otherCosts.map { mapOf("label" to it.label, "amount" to it.amount) },
     "avgCostPerMunn" to avgCostPerMunn, "step" to step.name, "day" to date.toString(), "time" to time, "photos" to photos,
     "pickups" to pickups.map { it.asMap() }, "collectCost" to collectCost, "insideRate" to insideRate, "supplyPartnerId" to supplyPartnerId, "supplyShare" to supplyShare, "cancelled" to cancelled,
+    "parts" to parts.map { mapOf("partnerId" to it.partnerId, "percent" to it.percent, "kg" to it.kg, "cost" to it.cost) }, "soldTo" to soldTo, "paidNow" to paidNow,
 )
 
 internal fun DocumentSnapshot.toReminder() = Reminder(

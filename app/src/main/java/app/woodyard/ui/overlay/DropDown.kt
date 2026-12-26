@@ -66,7 +66,7 @@ import app.woodyard.ui.theme.ts
 import kotlin.math.roundToInt
 
 /** One line of a [DropDown]. [on] is for a choice: true shows the check mark. With [stays] the menu is still open after a tap, to choose more. */
-class MenuItem(val title: String, val icon: WyIconPath? = null, val on: Boolean? = null, val stays: Boolean = false, val onClick: () -> Unit)
+class MenuItem(val title: String, val icon: WyIconPath? = null, val on: Boolean? = null, val stays: Boolean = false, /** Where the check marks are, for a line that adds one. */ val end: WyIconPath? = null, val onClick: () -> Unit)
 
 /** Lines that belong together, under a small grey [title] when they need one. */
 class MenuGroup(val title: String?, val items: List<MenuItem>)
@@ -171,6 +171,6 @@ private fun MenuLine(item: MenuItem, onClick: () -> Unit) {
     ) {
         if (item.icon != null) WyIcon(item.icon, 18.dp, Wy.Label)
         Text(item.title, Modifier.weight(1f), style = ts(15, if (on) 700 else 600, if (on) Wy.Text else Wy.Label), maxLines = 1)
-        if (on) WyIcon(WyIcons.Check, 18.dp, Wy.Primary700) else if (item.on != null) Spacer(Modifier.size(18.dp))
+        if (on) WyIcon(WyIcons.Check, 18.dp, Wy.Primary700) else if (item.end != null) WyIcon(item.end, 18.dp, Wy.Label) else if (item.on != null) Spacer(Modifier.size(18.dp))
     }
 }

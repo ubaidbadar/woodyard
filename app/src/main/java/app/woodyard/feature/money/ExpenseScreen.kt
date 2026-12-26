@@ -104,7 +104,7 @@ private fun FormScope.WhereFields() {
         )
         SelectField(
             register<String>("truckId"), "Truck", "Truck",
-            trucks.map { Choice(it.id, it.number, it.step.label, icon = WyIcons.Truck, tone = Tones.Buyer) },
+            trucks.filter { it.soldTo == null }.map { Choice(it.id, it.number, it.step.label, icon = WyIcons.Truck, tone = Tones.Buyer) },
             Modifier.weight(1f), placeholder = "None", showPicture = false,
         )
     }

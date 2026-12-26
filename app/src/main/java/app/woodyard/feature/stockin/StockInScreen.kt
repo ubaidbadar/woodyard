@@ -1,7 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.feature.truck.RateSheet as PriceSheet
-import app.woodyard.feature.common.INSIDE
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.FooterTotal
@@ -47,12 +45,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** People this person may choose from, the ones used most first, and what the last stock ins were like. */
 @Stable
-internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>, /** The usual price to your own business. */ val insideRate: Long) {
+internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>) {
     val byId = all.associateBy { it.id }
     /** Someone collects with you, so each workshop says whose its profit is. */
     val shares = all.any { it.partnerRole == PartnerRole.Collect }
 
-    companion object { val None = RunPeople(emptyList(), emptyList(), emptyList(), emptyList(), 0) }
+    companion object { val None = RunPeople(emptyList(), emptyList(), emptyList(), emptyList()) }
 }
 
 /** Long enough for a good connection; without one the page starts with the plain lists. */
@@ -73,17 +71,15 @@ fun StockInScreen(workshopId: String? = null) {
     val history = useQuery { withTimeoutOrNull(HISTORY_WAIT) { repo.recentStockIns(repo.entries().first().map { it.id }) }.orEmpty() }
     // Not being able to read old entries is no reason to stop a new one.
     val runs = history.data ?: emptyList<StockInRecord>().takeIf { !history.loading }
-    val inside = useLive { repo.insideRate() }
-    val ready = remember(people.data, runs, inside.loading, inside.data, access) {
+    val ready = remember(people.data, runs, access) {
         val all = people.data
-        if (all == null || runs == null || inside.loading) null else {
+        if (all == null || runs == null) null else {
             val seen = access.visible(all)
             RunPeople(
                 all,
                 seen.filter { it.type == PersonType.Labourer }.mostUsedFirst(runs.flatMap { it.labourerIds }),
                 seen.filter { it.type == PersonType.Workshop },
                 runs,
-                inside.data ?: 0,
             )
         }
     }
@@ -92,7 +88,6 @@ fun StockInScreen(workshopId: String? = null) {
         defaultValues = remember { startValues() },
         onSubmit = {
             val pickups = data.purchases(ready!!)
-            val price = data.number(F.Inside).toLong().takeIf { it > 0 } ?: ready.insideRate
             val draft = StockInDraft(
                 warehouseId = data.get(F.Warehouse),
                 date = data.get(F.Date),
@@ -101,10 +96,9 @@ fun StockInScreen(workshopId: String? = null) {
                 costs = data.costs(),
                 slipPhotos = data.get(F.Photos),
                 note = data.string(F.Note),
-                insideRate = price,
             )
             val entry = repo.saveStockIn(draft)
-            val total = RunTotal(pickups, wagesOf(pickups, draft.labourerIds, people.data.orEmpty()).values.toList(), draft.costs, price)
+            val total = RunTotal(pickups, wagesOf(pickups, draft.labourerIds, people.data.orEmpty()).values.toList(), draft.costs)
             val city = warehouses.firstOrNull { it.id == draft.warehouseId }?.city.orEmpty()
             router.replace(
                 Route.Saved(
@@ -165,7 +159,7 @@ private fun FormScope.TotalAndSave(people: RunPeople, needRate: Boolean, save: (
     }) { tools -> TotalSheet(total, people.byId, tools.hide) }
     val label = when {
         total.purchases.isEmpty() -> "Type a weight to save"
-        needRate && (total.purchases.any { it.ratePerMunn <= 0 } || total.noInsideRate) -> "Add rate"
+        needRate && (total.purchases.any { it.ratePerMunn <= 0 }) -> "Add rate"
         else -> "Save"
     }
     PrimaryButton(label, save, button, enabled = total.purchases.isNotEmpty(), loading = loading)
@@ -179,7 +173,7 @@ private fun FormScope.checkRun(people: RunPeople, needRate: Boolean): Boolean {
     if (purchases.isEmpty()) form.setError(RowField.Rows, "Type the weight")
     if (errors.isNotEmpty()) return false
     if (!needRate) return true
-    val unclear = purchases.firstOrNull { it.ratePerMunn <= 0 || !it.paymentIsClear }?.id ?: INSIDE.takeIf { form.total(people).noInsideRate } ?: return true
+    val unclear = purchases.firstOrNull { it.ratePerMunn <= 0 || !it.paymentIsClear }?.id ?: return true
     setValue(RowField.Asking, unclear)
     return false
 }
@@ -190,7 +184,6 @@ private fun FormScope.AskedRateSheet(people: RunPeople) {
     val row = watch<String>(RowField.Asking)
     val close = { setValue(RowField.Asking, "") }
     SheetHost(row.ifEmpty { null }, portal = true) { asked ->
-        if (asked == INSIDE) return@SheetHost PriceSheet("Price to my business", form.total(people).sharedKg, form.insideRate(people), people.insideRate, { setValue(F.Inside, it) }, close)
         val workshop = people.byId[asked]
         RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop), workshop, onDone = { form.set(asked, it) }, onClose = close)
     }

@@ -1,7 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.ui.components.rounded
-import androidx.compose.foundation.border
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.lineAbove
@@ -152,6 +150,5 @@ internal fun TotalSheet(total: RunTotal, people: Map<String, Person>, onClose: (
             Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(Fmt.rs(total.cost), style = ts(18, 700))
         }
-        if (can(Permission.SeeProfit) && !total.noInsideRate) StockShares(total.shares, people, Modifier.border(1.dp, Wy.Line, rounded(20)))
     }
 }

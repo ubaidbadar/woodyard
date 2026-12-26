@@ -1,5 +1,12 @@
 package app.woodyard
 
+import app.woodyard.data.model.Warehouse
+import app.woodyard.data.movedTo
+import app.woodyard.data.take
+import app.woodyard.data.SaleDraft
+import app.woodyard.data.StockPart
+import app.woodyard.data.LotDelta
+import app.woodyard.data.Lot
 import app.woodyard.data.PartnerRow
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.StockInDraft
@@ -204,28 +211,66 @@ class TruckMoneyTest {
         assertEquals(listOf(2_880L, 4_000L), listOf(usman, kamran).map { who(it).balance })
     }
 
-    @Test fun aStockInFromASharedWorkshopIsReadyAtOnce() = runBlocking {
+    @Test fun aShareComesWhenTheSawdustIsSold() = runBlocking {
         start()
-        val bought = StockInDraft("lahore", LocalDate.now(), emptyList(), listOf(Pickup("1", "ali", 4_000.0, 400, partnerId = usman, partnerShare = 40), Pickup("2", "noor-ww", 2_000.0, 345)),
-            listOf(Cost("Loader rickshaw rent", 4_500)), emptyList(), "", insideRate = 550)
-        repo.saveStockIn(bought)
-        assertEquals(4_800, who(usman).readyNow)
-        assertEquals(listOf(listOf(4_800L, 4_800L, 4_800L)), sums(usman))
-        assertEquals(550L, repo.insideRate().first())
-        assertEquals(emptyMap<String, Long>(), repo.stockList().first().first { it.kg == 6_000.0 }.wages)
-        pay(usman, false, 1_800)
-        repo.sendTruck(draft())
-        assertEquals(3_000, who(usman).readyNow)
-        assertEquals(3_600, who(usman).waiting)
-        // On paper: his workshop, his part of the rickshaw, and his percentage.
+        val id = repo.saveWarehouse(Warehouse("", "New yard", "Lahore", 0.0), 0.0).id
+        val stock = { kg: Double, rate: Long, by: String? -> runBlocking {
+            repo.saveStockIn(StockInDraft(id, LocalDate.now(), emptyList(), listOf(Pickup("1", "ali", kg, rate, partnerId = by)), listOf(Cost("Loader rickshaw rent", 1_200)), emptyList(), ""))
+        } }
+        val sell = { kg: Double, paid: Boolean -> runBlocking { repo.sellStock(SaleDraft(id, LocalDate.now(), kg, 550, paid, "b9", "Trading", "x")) } }
+        // 60 munn shared at 400, with 1,200 to bring it, then 60 munn of his own at 345: nobody gets anything yet.
+        stock(2_400.0, 400, usman)
+        stock(2_400.0, 345, null)
+        assertEquals(0, who(usman).balance)
+
+        // 100 munn go: the 60 shared ones first, then 40 of the others.
+        val first = sell(4_000.0, true)
+        assertEquals(listOf(listOf(usman, 60L, 25_200L), listOf(null, 40L, 14_600L)), first.parts.map { listOf(it.partnerId, (it.kg / 40).toLong(), it.cost) })
+        // Rs 33,000 for the shared part leaves 7,800, half of it his; the rest brings 7,400.
+        assertEquals(listOf(3_900L, 11_300L), listOf(first.money.shared, first.profit))
+        assertEquals(3_900, who(usman).readyNow)
+        assertEquals(0, who("biz-b9").balance)
+        assertEquals("Sold to Trading", first.title)
+
+        // What is left costs what it cost: 20 munn at 365.
+        val left = repo.warehouses().first().first { it.id == id }
+        assertEquals(800.0, left.stockKg, 0.001)
+        assertEquals(365.0, left.avgCostPerMunn, 0.01)
+
+        // Cancelled, all of it is back, also whose it was.
+        repo.cancelEntry(repo.entries().first().first { it.refId == first.id }.id, "Wrong")
+        assertEquals(0, who(usman).balance)
+        val again = sell(2_400.0, false)
+        assertEquals(listOf(usman), again.parts.map { it.partnerId })
+        // Not paid yet: it stands on Trading, and his share waits.
+        assertEquals(33_000, who("biz-b9").balance)
+        assertEquals(listOf(0L, 3_900L), listOf(who(usman).readyNow, who(usman).waiting))
+        assertThrows(UserError::class.java) { sell(40_000.0, true) }
+        // On paper: what it was sold for, what it had cost, and his percentage.
         val paper = Exports.partner("Yard", who(usman), rows(usman), repo.people().first().associateBy { it.id })
-        val part = paper.extras.first { it.title.startsWith("Stock in") }.rows.toMap()
-        assertEquals(listOf("Rs 3,000", "Rs 12,000", "Rs 4,800"), listOf("Labour, rickshaw", "Profit", "Your share, 40%").map { part[it] })
-        assertFalse("345" in part.toString())
-        // Both prices are needed where someone shares.
-        assertThrows(UserError::class.java) { runBlocking { repo.saveStockIn(bought.copy(insideRate = 0)) } }
-        assertThrows(UserError::class.java) { runBlocking { repo.saveStockIn(bought.copy(pickups = bought.pickups.map { it.copy(ratePerMunn = 0) })) } }
-        Unit
+        val part = paper.extras.first().rows.toMap()
+        assertEquals(listOf("Rs 33,000", "Rs 25,200", "Rs 7,800", "Rs 3,900"), listOf("Sold", "Workshop and labour", "Profit", "Your share, 50%").map { part[it] })
+    }
+
+    @Test fun theOldestGoesFirstAndNothingIsLostInRounding() {
+        val yard = Warehouse("w", "Yard", "Lahore", 1_000.0, avgCostPerMunn = 400.0)
+        fun lot(id: String, day: Int, kg: Double, cost: Long, by: String?) = Lot(id, "w", LocalDate.of(2026, 1, day), 0, by, 50, kg, cost)
+        // 100 kg are from before there were lots: they are the oldest, and yours.
+        val lots = listOf(lot("c", 3, 400.0, 0, null), lot("a", 1, 300.0, 3_001, "usman"), lot("b", 2, 200.0, 2_000, "ahmad"))
+        assertEquals(listOf("", "a"), lots.take(yard, 200.0).pieces.map { it.id })
+        val all = lots.take(yard, 1_000.0)
+        assertEquals(listOf("", "a", "b", "c"), all.pieces.map { it.id })
+        assertEquals(10_000L, all.parts.sumOf { it.cost })
+        val third = lots.take(yard, 200.0).lots.getValue("a")
+        assertEquals(LotDelta(-100.0, -1_000), third)
+        // Weighed and found to be less: what is missing went from the oldest.
+        assertEquals(listOf("b"), lots.take(yard.copy(stockKg = 600.0), 200.0).pieces.map { it.id })
+        // While nothing there is shared, it all goes at the average as before.
+        assertEquals(emptyList<StockPart>(), listOf(lot("c", 3, 400.0, 0, null)).take(yard, 500.0).parts)
+        // A move keeps the age and adds what it cost to bring it.
+        val moved = lots.take(yard, 600.0).movedTo("x", 600)
+        assertEquals(listOf(null, "usman", "ahmad"), moved.map { it.partnerId })
+        assertEquals(listOf(0L, 3_301L, 2_200L), moved.map { it.cost })
     }
 
     @Test fun aPartnersPaperHoldsOnlyHisSide() = runBlocking {
