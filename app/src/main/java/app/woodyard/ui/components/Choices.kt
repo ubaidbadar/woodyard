@@ -56,7 +56,7 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
 /**
- * The one look of all tabs: the box of [SearchBar], and the dark green of the bottom bar on the chosen one (Money in | Money out, language).
+ * The one look of all tabs: the light grey of the page with a thin edge, and the dark green of the bottom bar on the chosen one (Money in | Money out, language).
  * [labelStyle] lets one option use another font (Urdu).
  */
 @Composable
@@ -79,7 +79,7 @@ fun <T> SegmentedTabs(
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     Row(
         modifier
-            .background(Wy.Card, Pill)
+            .background(Wy.Page, Pill)
             .border(1.dp, Wy.Border, Pill)
             // The border and a gap of 2.
             .padding(3.dp)
