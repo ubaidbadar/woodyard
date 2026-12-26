@@ -6,7 +6,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import app.woodyard.app.AppLanguage
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
+import app.woodyard.data.AuthRepository
 import app.woodyard.data.PaymentDraft
+import app.woodyard.data.sample.SampleRepository
+import app.woodyard.data.model.Business
+import app.woodyard.data.model.Role
 import app.woodyard.app.Language
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.PayMethod
@@ -15,6 +19,7 @@ import app.woodyard.data.model.PersonType
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.Router
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -24,7 +29,12 @@ import org.junit.runner.RunWith
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
-/** A partner is added, shares a workshop, gets his percentage of a truck filled there and of a stock in, and is paid as far as the buyer has paid. */
+/** The same account with one more business of its own to sell to. */
+private class TwoBusinesses(private val one: SampleRepository) : AuthRepository by one {
+    override fun businesses() = one.businesses().map { it + Business("trading", "Trading", Role.Owner, "") }
+}
+
+/** A partner is added, shares a workshop, gets his percentage of a truck filled there and of stock sold to your other business, and is paid as far as the buyer has paid. */
 @RunWith(AndroidJUnit4::class)
 class PartnersTest {
     @get:Rule val t = createComposeRule()
@@ -38,7 +48,7 @@ class PartnersTest {
             i.uiAutomation.grantRuntimePermission(i.targetContext.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
         }
         runBlocking { repo.login("0300 1234567", "secret123", true); repo.openBusiness(repo.businesses().first().first().id) }
-        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        t.setContent { WoodYardApp(Services(TwoBusinesses(repo), repo), router = router) }
     }
 
     private fun people() = runBlocking { repo.people().first() }
@@ -72,17 +82,24 @@ class PartnersTest {
             see("Rs 1,080 ready"); shot("ready"); tap("Pay Rs 1,080"); see("Who are you paying?"); shot("pay"); tap("Save"); see("The balance is updated.")
             assertEquals(1_080, balance("Usman"))
 
-            // Sawdust bought from his workshop for the warehouse: his share is ready on the same day.
+            // Sawdust bought from his workshop for the warehouse: no price to your own business is asked, and his share waits until it is sold.
             t.runOnIdle { router.reset(Route.Home); router.push(Route.StockIn()) }
-            see("Rs 350 per munn · 40%"); see("Price to my business"); see("Rs 450 per munn"); shot("stock-in")
-            type("Ali Workshop, Kg", "4000"); tap("4,000 kg"); see("Usman, collecting partner"); see("Paid to Ali Workshop"); see("Usman gets 40%"); see("You keep 60%"); shot("stock-in-total")
-            tapIcon("Close"); gone("Usman gets 40%"); tap("Save"); see("Saved")
-            val share = runBlocking { repo.stockList().first() }.first { it.kg == 4_000.0 && it.truckId == null }.shares.single()
-            // 45,000 less 35,000 and the wages of the day.
-            assertEquals(10_000 - share.labour, share.profit)
-            assertEquals(1_080 + share.amount, balance("Usman"))
+            see("Rs 350 per munn · 40%"); gone("Price to my business"); type("Ali Workshop, Kg", "4000"); shot("stock-in"); tap("Save"); see("Saved")
+            assertEquals(1_080, balance("Usman"))
+            val lot = runBlocking { repo.lots().first() }.single { it.partnerId == usman }
+            assertEquals(4_000.0, lot.kg, 0.001)
+
+            // All of the warehouse is sold to the other business: 100 munn of it is his, at 550.
+            val all = runBlocking { repo.warehouses().first() }.first { it.id == lot.warehouseId }.stockKg.toLong()
+            t.runOnIdle { router.reset(Route.Home) }
+            tapIcon("New entry"); see("Sell stock"); shot("entry-sheet"); tap("Sell stock"); see("Paid now"); see("Trading"); see("in stock"); shot("sell")
+            type("Weight, Kg", "$all"); tapFor("Add rate", "Rate per munn"); typeAmount("550", last = true); shot("price"); tap("Done"); gone("Rate per munn")
+            val share = Math.round((55_000 - lot.cost) * 0.4)
+            tap(Fmt.rs(Math.round(all / 40.0 * 550))); see("With Usman, 100"); see("Usman gets 40%"); see(Fmt.rs(share)); see("You keep in total"); shot("sell-who-gets-what"); tapIcon("Close"); gone("You keep in total")
+            tap("Save"); see("It is sold here, and it is in stock there."); shot("sold")
+            assertEquals(1_080 + share, balance("Usman"))
             t.runOnIdle { router.reset(Route.Home); router.push(Route.Ledger(usman)) }
-            see("Stock in, Ali Workshop"); see("${Fmt.rs(share.amount)} ready"); shot("shares"); tap("Stock in, Ali Workshop"); see("What it cost"); see("Usman gets 40%"); shot("stock-in-page")
+            see("Trading"); see("${Fmt.rs(share)} ready"); shot("shares"); tap("${Fmt.rs(share)} ready"); see("Usman gets 40%"); shot("sale-page")
         }
     }
 }

@@ -107,3 +107,6 @@ fun ownBusinessPerson(businessId: String) = OWN + businessId
 
 /** The business this person stands for; null for everyone else. */
 val Person.ownBusinessId: String? get() = id.takeIf { it.startsWith(OWN) }?.removePrefix(OWN)
+
+/** Bought from another business of the same owner. */
+val Pickup.fromOwn: Boolean get() = workshopId.startsWith(OWN)

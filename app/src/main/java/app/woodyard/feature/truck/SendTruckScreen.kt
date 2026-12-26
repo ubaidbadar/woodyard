@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.Lot
 import app.woodyard.data.take
 import app.woodyard.data.wholeAverage
 import app.woodyard.ui.components.SkeletonList
@@ -102,6 +103,7 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
     val router = LocalRouter.current
     val access = LocalAccess.current
     val warehouses = useLive { repo.warehouses() }.data
+    val lots = useLive { repo.lots() }.data.orEmpty()
     val people = useLive { repo.people() }
     val trucks = useLive { repo.trucks() }
     // Not being able to read old trucks is no reason to stop a new one.
@@ -134,13 +136,13 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
             )
         },
     ) {
-        TruckPage(warehouses.orEmpty(), Query(ready == null || warehouses == null, people.error, ready.takeIf { warehouses != null }, people.refetch), truck, buyerId)
+        TruckPage(warehouses.orEmpty(), lots, Query(ready == null || warehouses == null, people.error, ready.takeIf { warehouses != null }, people.refetch), truck, buyerId)
         ready?.let { AskedRateSheet(it, truck == null) }
     }
 }
 
 @Composable
-private fun FormScope.TruckPage(warehouses: List<Warehouse>, people: Query<TruckPeople>, truck: Truck?, buyerId: String?) {
+private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, people: Query<TruckPeople>, truck: Truck?, buyerId: String?) {
     val router = LocalRouter.current
     val needRate = can(Permission.SeeRates)
     val ready = people.data
@@ -159,7 +161,7 @@ private fun FormScope.TruckPage(warehouses: List<Warehouse>, people: Query<Truck
         },
         bottom = {
             FormSaveBar(above = { UndoBar { if (isCashRow(it)) tr("Bought with cash") else ready?.name(it).orEmpty() } }) {
-                if (ready != null) TotalAndSend(ready, warehouses, truck, needRate, save, Modifier.weight(1f))
+                if (ready != null) TotalAndSend(ready, warehouses, lots, truck, needRate, save, Modifier.weight(1f))
             }
         },
     ) {
@@ -326,13 +328,11 @@ private fun FormScope.TruckMore(people: TruckPeople?) {
 
 /** The weight and the sale so far, or your profit once a truck has partners (a tap shows how it is made up), and the one button, which says what is missing. */
 @Composable
-private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehouse>, truck: Truck?, needRate: Boolean, save: () -> Unit, button: Modifier) {
+private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehouse>, lots: List<Lot>, truck: Truck?, needRate: Boolean, save: () -> Unit, button: Modifier) {
     val warehouseId = watch<String>(T.Warehouse)
     // A truck being changed keeps the cost it was sent at.
     val average = truck?.takeIf { it.warehouseId == warehouseId }?.avgCostPerMunn
         ?: warehouses.firstOrNull { it.id == warehouseId }.wholeAverage
-    val repo = useRepo()
-    val lots = useLive { repo.lots() }.data.orEmpty()
     // What a truck being changed took is back before it leaves again; its parts stay as they are while its weight does.
     val from = warehouses.firstOrNull { it.id == warehouseId }
     val now = live { truck(people, average) { kg -> if (truck != null && truck.warehouseId == warehouseId && truck.kg == kg) truck.parts else from?.let { lots.take(it, minOf(kg, it.stockKg)).parts }.orEmpty() } }

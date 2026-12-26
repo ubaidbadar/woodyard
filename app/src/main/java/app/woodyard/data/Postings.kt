@@ -125,9 +125,10 @@ object Postings {
     private fun plural(n: Int, word: String) = "$n $word" + if (n == 1) "" else "s"
 
     /** Day book line under a stock in: where it went, what it was bought from, and who collected. */
-    fun stockInDetail(city: String, workshops: Int, labourers: List<String>, cashPurchases: Int = 0) = listOfNotNull(
+    fun stockInDetail(city: String, workshops: Int, labourers: List<String>, cashPurchases: Int = 0, own: String? = null) = listOfNotNull(
         city,
         plural(workshops, "workshop").takeIf { workshops > 0 },
+        own,
         plural(cashPurchases, "cash purchase").takeIf { cashPurchases > 0 },
         labourers.joinToString(", ").ifEmpty { null },
     ).joinToString(" · ")
@@ -221,7 +222,7 @@ object Postings {
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
             EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
-            stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect }),
+            stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect && !it.fromOwn }, d.pickups.firstOrNull { it.fromOwn }?.seller),
             -(bills + costs), kg, d.date, warehouse?.id, refId = onto?.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to kg) else emptyMap(),
             // All that was paid or is owed for this sawdust.

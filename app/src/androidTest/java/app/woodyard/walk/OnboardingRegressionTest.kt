@@ -251,7 +251,7 @@ class OnboardingRegressionTest {
     /** The green top belongs to the sign-in pages only: setup and the business list look like the app itself. */
     private fun plainHeader() = t.runOnIdle { assertEquals("Green tops on this page", 0, AppTheme.greenTops) }
 
-    @Test fun ownerSwitchesToStaffBusinessButCannotCreateAnother() {
+    @Test fun ownerSwitchesToAnotherBusinessOrCreatesOne() {
         val repo = testRepository()
         runBlocking {
             repo.login("03001234567", "secret123", true)
@@ -263,7 +263,7 @@ class OnboardingRegressionTest {
             tap("Switch business")
             see("Choose business")
             see("Rehan and Sons Wood")
-            gone("Create a new business")
+            see("Create a new business")
             gone("Log out")
             plainHeader()
             shot("owner-picker")
