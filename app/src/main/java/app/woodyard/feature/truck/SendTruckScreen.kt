@@ -42,6 +42,7 @@ import app.woodyard.feature.common.FooterTotal
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
 import app.woodyard.feature.common.PhotosField
+import app.woodyard.feature.common.INSIDE
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.RowsCard
 import app.woodyard.feature.common.UndoBar
