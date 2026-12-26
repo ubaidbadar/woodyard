@@ -166,7 +166,6 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** In the open city sheet: types [words] in its search box. */
     fun findCity(words: String) {
-        see("Find a city")
         // The sheet is drawn last, so its box is the last text box on screen.
         t.onAllNodes(hasSetTextAction()).onLast().performTextReplacement(words); t.waitForIdle()
         // The sheet moves with the keyboard: a tap aimed at a row meanwhile can land above the sheet, which closes it.
@@ -175,6 +174,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** In the open city sheet: types [name] and taps its row, which is a saved city or a well-known one that is added now. */
     fun searchCity(name: String) {
+        see("Find a city")
         findCity(name)
         t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().still().performClick()
         // The sheet has closed and the box shows the city.
