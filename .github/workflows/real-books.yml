@@ -1,0 +1,69 @@
+name: Real books on a phone
+
+# The app with its real database code and rules on an Android phone (emulator), against an empty test database beside it.
+# The project "demo-woodyard" does not exist, so nothing here can reach real records.
+on:
+  push:
+    branches: ['qa/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-books-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Point the app at the test project
+        run: |
+          cat > app/google-services.json <<'J'
+          {"project_info":{"project_number":"123456789000","project_id":"demo-woodyard","storage_bucket":"demo-woodyard.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789000:android:0123456789abcdef","android_client_info":{"package_name":"pk.woodyard"}},"oauth_client":[],"api_key":[{"current_key":"demo-key"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}
+          J
+          cat > firebase.qa.json <<'J'
+          {"firestore":{"rules":"firestore.rules","indexes":"firestore.indexes.json"},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"ui":{"enabled":false},"singleProjectMode":true}}
+          J
+      - run: ./gradlew --no-daemon "-Dorg.gradle.jvmargs=-Xmx5g -XX:+UseParallelGC -Dfile.encoding=UTF-8" :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: qa/rules
+      - name: Turn on KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none
+          script: bash qa/real_books.sh
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: real-books-pictures
+          path: app/build/walk-shots
+          if-no-files-found: ignore
+          retention-days: 14
