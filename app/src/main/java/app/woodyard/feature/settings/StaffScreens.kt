@@ -243,7 +243,7 @@ fun AddStaffScreen() {
         Screen(
             top = { TopBar("Add staff") },
             bottom = {
-                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                SaveBar {
                     Text("You can make a new password for them later", Modifier.weight(1f), style = WyType.Muted)
                     PrimaryButton("Save", submit, size = ButtonSize.Block, loading = loading)
                 }

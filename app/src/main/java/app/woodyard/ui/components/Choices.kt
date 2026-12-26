@@ -70,11 +70,7 @@ fun <T> SegmentedTabs(
     labelStyle: (T) -> TextStyle? = { null },
     /** false for labels that are already in their own language (English | اردو). */
     translate: Boolean = true,
-    /** Each tab as wide as its name needs, for many tabs in one line; otherwise they are all as wide. */
-    fit: Boolean = false,
 ) {
-    // Where each tab starts and ends, as a share of the line. Every name also needs a little room at its sides.
-    val ends = options.map { (_, label) -> if (fit) (if (translate) tr(label) else label).length + 3f else 1f }.runningFold(0f, Float::plus)
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
     Row(
@@ -87,14 +83,8 @@ fun <T> SegmentedTabs(
             .drawBehind {
                 if (index < 0) return@drawBehind
                 val gap = SegmentGap.toPx()
-                val room = size.width - gap * options.lastIndex
-                val left = position.value.toInt()
-                fun edge(i: Int) = room * ends[i.coerceIn(ends.indices)] / ends.last()
-                val part = position.value - left
-                val from = edge(left) + (edge(left + 1) - edge(left)) * part
-                val until = edge(left + 1) + (edge(left + 2) - edge(left + 1)) * part
-                val start = from + position.value * gap
-                val width = until - from
+                val width = (size.width - gap * options.lastIndex) / options.size
+                val start = position.value * (width + gap)
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
                 inset(x, 0f, size.width - x - width, 0f) { drawRoundRect(Wy.Banner, cornerRadius = CornerRadius(size.height / 2)) }
             },
@@ -105,7 +95,7 @@ fun <T> SegmentedTabs(
                 label, i == index,
                 // How much of this name the pill covers, which is what turns it white. Asked while drawing only.
                 { if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f) },
-                Modifier.weight(ends[i + 1] - ends[i]).height(if (small) 36.dp else 42.dp), if (small || fit) 13 else 14, labelStyle(value), translate,
+                Modifier.weight(1f).height(if (small) 36.dp else 42.dp), if (small) 13 else 14, labelStyle(value), translate,
             ) { onSelect(value) }
         }
     }
@@ -163,6 +153,7 @@ fun Chip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: WyIconPath? = null,
+    side: Dp = 14.dp,
 ) {
     val color = if (selected) Color.White else Wy.Label
     val style = ts(14, 600, color)
@@ -172,7 +163,7 @@ fun Chip(
         .pick(selected, Pill)
         .press(onClick = onClick)
         .semantics { this.selected = selected }
-        .padding(horizontal = 14.dp)
+        .padding(horizontal = side)
     // Only words: the text is the chip itself.
     if (icon == null) return Text(text, pill.wrapContentSize(), style = style, maxLines = 1)
     Row(pill, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -192,6 +183,12 @@ fun <T> ChipRow(
     ScrollRow(modifier.fillMaxWidth()) {
         options.forEach { (value, label) -> Chip(label, value == selected, { onSelect(value) }) }
     }
+}
+
+/** A few chips that share one line, each as wide as its words need: the usual days above a calendar. */
+@Composable
+fun <T> ChipLine(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    options.forEach { (value, label) -> Chip(label, value == selected, { onSelect(value) }, Modifier.weight(tr(label).length + 3f), side = 2.dp) }
 }
 
 /** Items side by side with the usual gap; scrolls sideways when they do not fit. Chips always sit in one. */
