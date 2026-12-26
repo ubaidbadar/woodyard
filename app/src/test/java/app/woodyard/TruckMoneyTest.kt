@@ -16,7 +16,7 @@ import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.TruckStep
-import app.woodyard.data.model.UserError
+import app.woodyard.data.UserError
 import app.woodyard.data.paid
 import app.woodyard.data.partnerTrucks
 import app.woodyard.data.readyNow
@@ -102,7 +102,7 @@ class TruckMoneyTest {
     private fun trucks() = runBlocking { repo.trucks().first() }
     private fun rows(id: String): List<PartnerTruck> = who(id).partnerTrucks(trucks(), trucks().paid(runBlocking { repo.people().first() }))
     private fun sums(id: String) = rows(id).map { listOf(it.share.amount, it.ready, it.due) }
-    private fun pay(id: String, moneyIn: Boolean, amount: Long) = runBlocking { repo.savePayment(PaymentDraft(id, moneyIn, amount, PayMethod.Cash)) }
+    private fun pay(id: String, moneyIn: Boolean, amount: Long) = runBlocking { repo.savePayment(PaymentDraft(id, moneyIn, amount, PayMethod.Cash, false, null, emptyList(), LocalDate.now())) }
 
     private fun partner(name: String, role: PartnerRole) =
         runBlocking { repo.savePerson(Person("", name, PersonType.Partner, "Lahore", partnerRole = role), setOf(PersonType.Partner), 0).id }

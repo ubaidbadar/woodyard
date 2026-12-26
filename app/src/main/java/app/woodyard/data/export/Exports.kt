@@ -431,7 +431,7 @@ object Exports {
             heroes = listOf(0, 1),
             header = listOf(w.t("Date"), w.t("Truck"), w.t("Your half"), w.t("Ready")),
             rows = rows.map { row ->
-                listOf(w.dayMonth(row.truck.date), "${row.truck.number} \u00b7 ${w.munn(row.share.kg)}\n${row.others(p.id, people).joinToString(", ") { w.t(it) }}", w.rs(row.share.amount), w.rs(row.ready))
+                listOf(w.dayMonth(row.truck.date), "${w.isolate(row.truck.number)} \u00b7 ${w.munn(row.share.kg)}\n${row.others(p.id, people).joinToString(", ") { w.t(it) }}", w.rs(row.share.amount), w.rs(row.ready))
             },
             totalsRow = listOf(w.t("Totals"), "", w.rs(rows.sumOf { it.share.amount }), w.rs(rows.sumOf { it.ready })),
             weights = listOf(16, 44, 20, 20),
@@ -439,7 +439,7 @@ object Exports {
             dated = true,
             urdu = w.urdu,
             words = wordsOf(w, "PARTNER STATEMENT"),
-            extras = if (details) all.map { ExtraTable("${it.truck.number} \u00b7 ${w.dayMonth(it.truck.date)}", w.t("Description") to w.t("Amount"), working(it)) } else emptyList(),
+            extras = if (details) all.map { ExtraTable("${w.isolate(it.truck.number)} \u00b7 ${w.dayMonth(it.truck.date)}", w.t("Description") to w.t("Amount"), working(it)) } else emptyList(),
         )
     }
 

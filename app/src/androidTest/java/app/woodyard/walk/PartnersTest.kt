@@ -7,7 +7,7 @@ import app.woodyard.app.AppLanguage
 import app.woodyard.app.Services
 import app.woodyard.app.WoodYardApp
 import app.woodyard.data.PaymentDraft
-import app.woodyard.data.model.Language
+import app.woodyard.app.Language
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.PayMethod
 import app.woodyard.data.model.Person
@@ -21,6 +21,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 /** A partner is added, shares a workshop, gets his half of a truck filled there, and is paid as far as the buyer has paid. */
 @RunWith(AndroidJUnit4::class)
@@ -66,7 +67,7 @@ class PartnersTest {
             // Nothing is ready until the buyer pays; half of the sale makes half of the share ready.
             t.runOnIdle { router.reset(Route.Home); router.push(Route.Ledger(usman)) }
             see("Rs 2,700 waiting"); shot("waiting")
-            runBlocking { repo.savePayment(PaymentDraft("madina", true, 303_600L + 26_000, PayMethod.Cash)) }
+            runBlocking { repo.savePayment(PaymentDraft("madina", true, 303_600L + 26_000, PayMethod.Cash, false, null, emptyList(), LocalDate.now())) }
             see("Rs 1,350 ready"); shot("ready"); tap("Pay Rs 1,350"); see("Who are you paying?"); shot("pay"); tap("Save"); see("The balance is updated.")
         }
         assertEquals(1_350, balance("Usman"))
