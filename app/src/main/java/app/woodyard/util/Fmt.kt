@@ -20,7 +20,7 @@ object Fmt {
     /** Half goes up, as everyone counts and as the web portal does; Java by itself makes 0.125 into 0.12. */
     private fun shape(pattern: String) = DecimalFormat(pattern).apply { roundingMode = RoundingMode.HALF_UP }
     /** 103.2375 as it reads, not the 103.23749999 a computer keeps for it. */
-    private fun asTyped(v: Double) = BigDecimal.valueOf(v)
+    private fun asTyped(v: Double) = BigDecimal.valueOf(v).setScale(8, RoundingMode.HALF_UP)
     private val whole = shape("#,##0")
     private val dec = shape("#,##0.##")
     private val exact = shape("#,##0.###")

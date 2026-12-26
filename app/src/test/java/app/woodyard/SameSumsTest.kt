@@ -1,6 +1,7 @@
 package app.woodyard
 
 import app.woodyard.data.ExpenseDraft
+import app.woodyard.data.NOT_RECORDED
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.PersonDelta
 import app.woodyard.data.Posting
@@ -169,7 +170,7 @@ class SameSumsTest {
             "stock" -> stock.getValue(f[1]).let { (kg, average) -> listOf("%.3f".format(kg), "%.2f".format(average)) }
             "stockReport" -> buildStockReport(today.minusYears(1), today, stockIns(), people, people.mapValues { ledger(it.value) }).let { r ->
                 Exports.stockReport("Yard", r, "", StockShareOptions()).let { x ->
-                    listOf(x.figures(), x.rows.joinToString(";") { row -> (listOf(row[0].substringBefore('\n')) + row.drop(1)).joinToString("|") }, x.totalsRow.joinToString("|"), x.chips.joinToString(";") { "${it.first}|${it.second}" })
+                    listOf(x.figures(), x.rows.joinToString(";") { row -> (listOf(row[0].substringBefore('\n')) + row.drop(1)).joinToString("|") }, x.totalsRow.joinToString("|"), x.chips.joinToString(";") { "${it.first.replace(NOT_RECORDED, "Labourer not recorded")}|${it.second}" })
                 }
             }
             else -> error(f[0])
