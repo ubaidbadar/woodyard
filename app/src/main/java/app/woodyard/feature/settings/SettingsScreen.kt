@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -128,7 +127,7 @@ private fun AccountRow() {
 /** English | اردو on a white track. Switching flips the whole app right to left. */
 @Composable
 private fun LanguageRow() = MenuRow(WyIcons.Globe, "Language", tone = Tones.Plain, titleSize = 14, trailing = {
-    LanguageTabs(Modifier.width(186.dp), height = 36.dp)
+    LanguageTabs(Modifier.width(186.dp))
 })
 
 /** Auto | Light | Dark. Auto follows the phone's own dark mode setting. */
@@ -137,7 +136,7 @@ private fun ThemeRow() = MenuRow(WyIcons.Moon, "Dark mode", last = true, tone = 
     SegmentedTabs(
         listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
         AppTheme.mode, { AppTheme.mode = it },
-        Modifier.width(186.dp), height = 36.dp, fontSize = 13,
+        Modifier.width(186.dp), small = true,
     )
 })
 

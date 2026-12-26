@@ -77,13 +77,13 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
     val near = if (coming) listOf(today.plusDays(1) to "Tomorrow", today.plusDays(3) to "In 3 days", today.plusDays(7) to "In 1 week")
     else listOf(today to "Today", today.minusDays(1) to "Yesterday", today.minusDays(2) to "2 days ago")
     Sheet("Choose date", onClose) {
-        SegmentedTabs(near, selected, pick, Modifier.fillMaxWidth())
+        ChipLine(near, selected, pick)
         Calendar(month, { month = it }, today, coming) { day, allowed -> DayCell(day, day == selected, today, allowed, onPick = pick) }
     }
 }
 
 /**
- * The days a page or a paper is about. A tap on a day is that day alone, a second tap makes it from-to; the tabs hold
+ * The days a page or a paper is about. A tap on a day is that day alone, a second tap makes it from-to; the chips hold
  * the usual ones, all in one line. Nothing changes under the sheet until [button] is tapped.
  */
 @Composable
@@ -101,11 +101,11 @@ fun DaysSheet(
     /** The first tap is made; the next one is the other end. */
     var half by remember { mutableStateOf(false) }
     val usual = listOfNotNull(
-        Days.today(today) to "Today", Days.week(today) to "Week", Days.month(today) to "Month", Days.lastMonth(today) to "Last month",
+        Days.today(today) to "Today", Days.week(today) to "Week", Days.month(today) to "Month",
         (Days.all(today) to "All").takeIf { all },
     )
     Sheet("Choose dates", onClose) {
-        SegmentedTabs(usual, chosen, { chosen = it; month = YearMonth.from(it.to); half = false }, Modifier.fillMaxWidth(), fontSize = 13, fit = true)
+        ChipLine(usual, chosen) { chosen = it; month = YearMonth.from(it.to); half = false }
         Calendar(month, { month = it }, today) { day, allowed ->
             DayCell(day, day == chosen.from || day == chosen.to, today, allowed, chosen, day in marked) {
                 chosen = if (half) Days.between(chosen.from, it) else Days(it, it)
@@ -192,8 +192,7 @@ private fun DayCell(
     ) {
         Box(
             Modifier.size(40.dp).clip(CircleShape)
-                .background(if (on) Wy.Primary else Color.Transparent)
-                .border(1.5.dp, if (day == today && !on) Wy.Primary else Color.Transparent, CircleShape)
+                .then(if (on) Modifier.background(Wy.Banner) else if (day == today) Modifier.border(1.5.dp, Wy.Primary, CircleShape) else Modifier)
                 .drawBehind { if (marked) drawCircle(dot, 2.5.dp.toPx(), Offset(size.width / 2, size.height - 6.dp.toPx())) },
             contentAlignment = Alignment.Center,
         ) {
@@ -225,8 +224,7 @@ private fun MonthPicker(year: Int, selected: YearMonth, allowed: (YearMonth) -> 
                     val open = allowed(m)
                     Box(
                         Modifier.weight(1f).height(56.dp).clip(CircleShape)
-                            .background(if (on) Wy.Primary else Wy.Card)
-                            .border(1.dp, when { on -> Wy.Primary; !open -> Wy.Line; else -> Wy.Border }, CircleShape)
+                            .pick(on, CircleShape, if (open) Wy.Border else Wy.Line)
                             .press(enabled = open) { onPick(m) }
                             .semantics { this.selected = on },
                         contentAlignment = Alignment.Center,

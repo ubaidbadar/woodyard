@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -150,7 +149,6 @@ private fun PresetTabs(m: StaffMember) {
             listOf<Pair<Role?, String>>(Role.Assistant to "Assistant", Role.Manager to "Manager", null to "Custom"),
             Permission.presetOf(m.permissions),
             { role -> if (role != null) scope.launch { repo.setPermissions(m.id, Permission.defaultsFor(role)) } },
-            height = 44.dp, fontSize = 15,
         )
         Text("A preset fills the switches. You can still change each one.", style = WyType.Muted)
     }
@@ -204,7 +202,6 @@ private fun WhereCard(m: StaffMember) {
                     repo.setStaffScope(m.id, cities = if (pick) listOfNotNull(cities.firstOrNull()?.id) else emptyList())
                 }
             },
-            height = 44.dp, fontSize = 15,
         )
         if (only) WrapRow {
             cities.forEach { c ->
@@ -246,7 +243,7 @@ fun AddStaffScreen() {
         Screen(
             top = { TopBar("Add staff") },
             bottom = {
-                SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+                SaveBar {
                     Text("You can make a new password for them later", Modifier.weight(1f), style = WyType.Muted)
                     PrimaryButton("Save", submit, size = ButtonSize.Block, loading = loading)
                 }
@@ -268,7 +265,7 @@ fun AddStaffScreen() {
 @Composable
 private fun RoleTabs(field: Field<Role>) {
     LabeledField("Start from") {
-        SegmentedTabs(listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value, field.onChange, height = 44.dp, fontSize = 15)
+        SegmentedTabs(listOf(Role.Assistant to "Assistant", Role.Manager to "Manager"), field.value, field.onChange)
     }
 }
 

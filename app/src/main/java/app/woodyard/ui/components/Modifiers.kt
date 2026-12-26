@@ -56,6 +56,10 @@ fun Modifier.boxShadow(shape: Shape, y: Dp, blur: Dp, color: Color) =
 fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: Color = Wy.Card) =
     softShadow(shape).clip(shape).background(color, shape)
 
+/** The box of something to pick: white with a thin edge, and the dark green of the bottom bar once it is chosen. */
+fun Modifier.pick(on: Boolean, shape: Shape, edge: Color = Wy.Border) =
+    if (on) background(Wy.Banner, shape) else background(Wy.Card, shape).border(1.dp, edge, shape)
+
 /**
  * One piece of a [card] that is drawn in pieces, such as a row of a long list. Past a cut the card goes on outside this
  * piece, where nothing is drawn, so its sides run on from piece to piece and only its two ends are round.
@@ -105,7 +109,7 @@ fun Modifier.linesBetween(count: Int, gap: Dp, color: Color = Wy.LineSoft) = dra
 }
 
 /**
- * Something that floats: the bottom bar, the track of tabs. On a dark page it is lighter than what is under it.
+ * Something that floats: the bottom bar. On a dark page it is lighter than what is under it.
  */
 fun Modifier.raised(shape: Shape) =
     softShadow(shape).clip(shape).background(Wy.Raised)

@@ -111,6 +111,13 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         nodes.onLast().scroll().still().performClick(); t.waitForIdle()
     }
 
+    /** Taps [text] and waits for what it [shows]. A tap that the moving keyboard swallowed is made once more, as in [choose]. */
+    fun tapFor(text: String, shows: String) {
+        tap(text)
+        try { t.waitUntil(3000) { t.onAllNodes(hasText(shows, substring = true)).fetchSemanticsNodes().isNotEmpty() } } catch (_: Throwable) { tap(text) }
+        see(shows)
+    }
+
     /** Taps a button that shows only an icon, by the name a screen reader says. */
     fun tapIcon(name: String) {
         t.waitUntil(8000) { t.onAllNodes(hasContentDescription(name)).fetchSemanticsNodes().isNotEmpty() }

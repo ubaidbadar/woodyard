@@ -226,7 +226,7 @@ private fun LedgerActions(p: Person) {
         else -> Permission.AddExpenses
     }
     if (!money && (other == null || !can(other))) return
-    SaveBar(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp)) {
+    SaveBar {
         when (p.type) {
             PersonType.Labourer -> {
                 OutlineButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), padding = 10.dp)

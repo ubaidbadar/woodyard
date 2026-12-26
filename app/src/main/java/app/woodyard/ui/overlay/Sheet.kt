@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.LocalOnCard
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -147,7 +146,7 @@ fun Sheet(
                 verticalArrangement = Arrangement.spacedBy(gap),
                 content = {
                     // Do not submit a screen's form from the keyboard in an overlay.
-                    CompositionLocalProvider(LocalImeDone provides null, LocalOnCard provides (background == Wy.Card)) { content() }
+                    CompositionLocalProvider(LocalImeDone provides null) { content() }
                 },
             )
             if (footer != null) Box(Modifier.padding(horizontal = SheetSide)) { footer() } else Spacer(Modifier)

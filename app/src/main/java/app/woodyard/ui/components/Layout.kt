@@ -1,5 +1,9 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.unit.max
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -27,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -76,7 +79,13 @@ private fun Modifier.bottomBar() = this
     .background(Wy.Raised)
     // The page scrolls behind the round corners: a tap on the bar must not reach what is under it.
     .pointerInput(Unit) {}
-    .navigationBarsPadding()
+
+/** The same room on all four sides of what is in a bottom bar. The thin line for gestures fits in it; the three buttons of older phones do not. */
+@Composable
+private fun barRoom(): PaddingValues {
+    val phone = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (phone < 32.dp) max(16.dp, phone) else 16.dp + phone)
+}
 
 /** Lets the bar cover the last [WySize.BarOverlap] of the page, so the page shows in its round corners. */
 private fun Modifier.overPage() = layout { measurable, constraints ->
@@ -160,11 +169,10 @@ private fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(title,
 @Composable
 fun SaveBar(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 20.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     Row(
-        modifier.bottomBar().padding(padding),
+        modifier.bottomBar().padding(barRoom()),
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -175,7 +183,7 @@ fun SaveBar(
 @Composable
 fun ActionBar(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.bottomBar().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp),
+        modifier.bottomBar().padding(barRoom()),
         verticalArrangement = Arrangement.spacedBy(WySize.FieldGap),
         content = content,
     )

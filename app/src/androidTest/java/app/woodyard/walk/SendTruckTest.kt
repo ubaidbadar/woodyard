@@ -58,7 +58,7 @@ class SendTruckTest {
             type("Al-Madina Bricks, Kg", "4000"); see("Rs 52,000")
 
             // Nothing is sent without the truck's number; a truck used lately is one tap.
-            tap("Send truck"); see("Type the truck number"); shot("no-number")
+            tapFor("Send truck", "Type the truck number"); shot("no-number")
             tap("LES-4521")
 
             type("Sharif Board Factory, Kg", "2000"); see("Rs 78,000")

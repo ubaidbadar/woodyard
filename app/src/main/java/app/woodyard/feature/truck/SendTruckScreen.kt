@@ -269,7 +269,7 @@ private fun FormScope.TruckMore(people: TruckPeople?) {
             MoneyInput(register(T.Rent), "Truck rent", Modifier.weight(1f))
         }
         val rent = live { read(T.Rent).number(T.Rent) > 0 }
-        if (rent) LabeledField("Who pays the rent") { SegmentedTabs(register<RentBy>(T.RentBy), RentBy.entries.map { it to it.label }, inCard = true) }
+        if (rent) LabeledField("Who pays the rent") { SegmentedTabs(register<RentBy>(T.RentBy), RentBy.entries.map { it to it.label }) }
         OtherCosts()
         WeightInput(register(T.Munn), "Total weight on truck", hint = "Only when it is more than the buyers get")
     }
