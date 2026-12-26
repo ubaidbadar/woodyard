@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.components.MultiChoiceSheet
 import app.woodyard.ui.components.Choice
 import app.woodyard.app.AppLanguage
@@ -278,7 +279,7 @@ internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String) {
     if (list.size < 2) return
     // Two warehouses in one city need their full names.
     val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city }
-    PickMenu(title, names, field.value, field.onChange) { open -> PickText(names.firstOrNull { it.first == field.value }?.second ?: "Warehouse", title, open) }
+    PickMenu(title, names, field.value, field.onChange)
 }
 
 /** The weight so far, in the unit it is typed in, and the money under it. A tap shows how it is made up. */

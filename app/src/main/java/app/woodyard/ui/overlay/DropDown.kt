@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.components.PickText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -101,10 +102,12 @@ fun DropDown(name: String, groups: () -> List<MenuGroup>, start: Boolean = false
     }
 }
 
-/** One of a few words, such as Cash or Bank: a [DropDown] with a check mark at the chosen one. */
+/** The chosen one of a few words, such as Cash or Bank; a tap opens the others in a [DropDown]. */
 @Composable
-fun <T> PickMenu(name: String, options: List<Pair<T, String>>, chosen: T, onPick: (T) -> Unit, start: Boolean = false, trigger: @Composable (open: () -> Unit) -> Unit) =
-    DropDown(name, { listOf(choices(null, options, chosen, onPick)) }, start, trigger)
+fun <T> PickMenu(name: String, options: List<Pair<T, String>>, chosen: T, onPick: (T) -> Unit, modifier: Modifier = Modifier, start: Boolean = false) =
+    DropDown(name, { listOf(choices(null, options, chosen, onPick)) }, start) { open ->
+        PickText(options.firstOrNull { it.first == chosen }?.second ?: name, name, open, modifier)
+    }
 
 /** The lines of a choice, with a check mark at the chosen one. */
 fun <T> choices(title: String?, options: List<Pair<T, String>>, chosen: T, onPick: (T) -> Unit) =
@@ -113,7 +116,7 @@ fun <T> choices(title: String?, options: List<Pair<T, String>>, chosen: T, onPic
 /** Under [anchor], or above it when there is more room there, and never nearer to the side of the screen than the cards are. */
 private fun Modifier.under(anchor: () -> Rect, right: Boolean) = layout { measurable, room ->
     val side = 16.dp.roundToPx()
-    val gap = 6.dp.roundToPx()
+    val gap = 8.dp.roundToPx()
     val at = anchor()
     val below = room.maxHeight - at.bottom.roundToInt() - gap
     val above = at.top.roundToInt() - gap

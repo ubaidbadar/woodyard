@@ -221,7 +221,7 @@ class SharedPartsTest {
             val dots = t.onNodeWithContentDescription("More actions").getUnclippedBoundsInRoot()
             val menu = t.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.PaneTitle)).getUnclippedBoundsInRoot()
             assertEquals(16f, (page.right - menu.right).value, 1f)
-            assertEquals(6f, (menu.top - dots.bottom).value, 1f)
+            assertEquals(8f, (menu.top - dots.bottom).value, 1f)
             assertTrue("It is ${menu.right - menu.left} wide", menu.right - menu.left in 150.dp..200.dp)
         }
     }

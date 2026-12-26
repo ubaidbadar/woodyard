@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.requestAfterSheet
@@ -329,7 +330,7 @@ private fun Person.after(kind: PayKind, amount: Long): After {
 private fun FormScope.Method() {
     val method = register<PayMethod>("method")
     // Its words, not its empty edge, line up with the amount above.
-    PickMenu("Paid by", PayMethod.entries.map { it to it.label }, method.value, method.onChange, start = true) { PickText(method.value.label, "Paid by", it, Modifier.offset(x = (-6).dp)) }
+    PickMenu("Paid by", PayMethod.entries.map { it to it.label }, method.value, method.onChange, Modifier.offset(x = (-6).dp), start = true)
 }
 
 /** "All Rs 303,600" types the whole amount due. */
