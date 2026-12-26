@@ -119,6 +119,12 @@ class SharedPartsTest {
             t.waitForIdle()
             assertEquals("$route", 16f, t.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot().left.value + drawnAt, 1f)
         }
+        // It stands at the middle of the title, also when there is a line under it.
+        t.runOnIdle { router.reset(Route.Home); router.push(Route.WorkshopDetail("ali")) }
+        t.waitUntil(8_000) { t.onAllNodes(hasText("Ali Workshop")).fetchSemanticsNodes().isNotEmpty() }
+        val title = t.onAllNodes(hasText("Ali Workshop")).fetchSemanticsNodes().minBy { it.boundsInRoot.top }.boundsInRoot
+        val back = t.onNodeWithContentDescription("Back").fetchSemanticsNode().boundsInRoot
+        assertEquals(title.center.y, back.center.y, 3f)
     }
 
     /** A row like the app's own: a component, told what it shows. */

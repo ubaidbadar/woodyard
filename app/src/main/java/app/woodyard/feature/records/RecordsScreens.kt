@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
@@ -197,7 +198,7 @@ private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LabelRow("Recent", Modifier.underHeader()) {
-            Text("Clear", Modifier.press(onClick = onClear).padding(horizontal = 8.dp, vertical = 10.dp), style = ts(13, 600, Wy.Primary700))
+            LinkText("Clear", onClear, Modifier.padding(horizontal = 8.dp), size = 13, weight = 600)
         }
         WrapRow {
             searches.forEach { Chip(it, false, { onPick(it) }) }
