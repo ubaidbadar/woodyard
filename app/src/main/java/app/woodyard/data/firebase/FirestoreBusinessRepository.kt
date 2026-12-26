@@ -179,15 +179,19 @@ class FirestoreBusinessRepository(
      * Both are read as [Person] so entries, ledgers and balances work the same. Ids are unique across both.
      */
     override fun people(): Flow<List<Person>> = shared("people") {
+        val mine = seen
+        val id = bid
+        // Asked for now, not when a partner is found: by then another business may be open.
+        val trucks = trucks()
         combine(
-            col("people").orderBy("nameLower").live().map { s -> converted(s).map { it.toPerson() }.filter { it.type != PersonType.Workshop } },
-            col("workshops").orderBy("nameLower").live().map { s -> converted(s).map { it.toPerson().copy(type = PersonType.Workshop, extraTypes = emptySet()) } },
+            col("people").orderBy("nameLower").live().map { s -> converted(s, id).map { it.toPerson() }.filter { it.type != PersonType.Workshop } },
+            col("workshops").orderBy("nameLower").live().map { s -> converted(s, id).map { it.toPerson().copy(type = PersonType.Workshop, extraTypes = emptySet()) } },
             savedCities(), language,
         ) { people, workshops, cities, language ->
-            workshopIds = workshops.mapTo(HashSet()) { it.id }
+            mine.workshops = workshops.mapTo(HashSet()) { it.id }
             val names = cities.associate { it.id to it.names }
             (people + workshops).map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name.lowercase() }
-        }.withWaiting(::trucks)
+        }.withWaiting { trucks }
     }
 
     /** Names follow the chosen language on every screen at once. */
@@ -197,8 +201,8 @@ class FirestoreBusinessRepository(
 
     /** Records from before December 2026 hold a city's name instead of its id; the owner's phone changes them once (CityConversion.kt). */
     private val convertedBusinesses = ConcurrentHashMap.newKeySet<String>()
-    private fun converted(snapshot: QuerySnapshot): List<DocumentSnapshot> {
-        val open = auth.business.value
+    private fun converted(snapshot: QuerySnapshot, businessId: String): List<DocumentSnapshot> {
+        val open = auth.business.value?.takeIf { it.id == businessId }
         // Warehouses from before 26 December 2026: their cost is counted again once, with the labour in it (CostConversion.kt).
         if (open?.role == Role.Owner && snapshot.documents.any { it.contains("stockKg") && it.getBoolean("fullCost") != true } && !snapshot.metadata.isFromCache && convertedBusinesses.add(open.id + "/costs")) scope.launch {
             runCatching { convertCosts(open.id) }.onFailure { convertedBusinesses.remove(open.id + "/costs") }
@@ -217,16 +221,22 @@ class FirestoreBusinessRepository(
         list.map { it.inWords(byId, places, language == Language.Urdu) }
     }.flowOn(Dispatchers.Default)
 
-    /** Filled by [people]; every write path reads people first, so it is up to date when a posting is written. */
-    @Volatile private var workshopIds: Set<String> = emptySet()
-    /** The same for [warehouses]. */
-    @Volatile private var stores: List<Warehouse> = emptyList()
+    /**
+     * What [people] and [warehouses] said last; every write path reads them first, so it is up to date when a posting is written.
+     * Each business has its own: the one that was just left can still answer for some seconds.
+     */
+    private class Seen { @Volatile var workshops: Set<String> = emptySet(); @Volatile var stores: List<Warehouse> = emptyList() }
+    private val seenIn = ConcurrentHashMap<String, Seen>()
+    private val seen get() = seenIn.getOrPut(bid) { Seen() }
+    private val workshopIds get() = seen.workshops
     private fun personDoc(id: String) = col(if (id in workshopIds) "workshops" else "people").document(id)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") {
-        combine(col("warehouses").live().map { s -> converted(s).map { it.toWarehouse() } }, savedCities(), language) { warehouses, cities, language ->
+        val mine = seen
+        val id = bid
+        combine(col("warehouses").live().map { s -> converted(s, id).map { it.toWarehouse() } }, savedCities(), language) { warehouses, cities, language ->
             val names = cities.associate { it.id to it.names }
-            warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }.also { stores = it }
+            warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }.also { mine.stores = it }
         }
     }
     override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).live().map { s -> s.documents.map { it.toTruck() } } }
@@ -292,8 +302,9 @@ class FirestoreBusinessRepository(
     }).map { list -> list.map { it.seenFrom(warehouseId) } }
 
     override fun rateHistory(personId: String): Flow<List<RateChange>> = shared("rates/$personId") {
-        people().map { personId in workshopIds }.distinctUntilChanged().flatMapLatest { workshop ->
-            col(if (workshop) "workshops" else "people").document(personId).collection("rates")
+        val here = here
+        people().map { here.isWorkshop(personId) }.distinctUntilChanged().flatMapLatest { workshop ->
+            here.col(if (workshop) "workshops" else "people").document(personId).collection("rates")
                 .orderBy("createdAt", Query.Direction.DESCENDING).limit(100).live()
         }.map { s ->
             s.documents.map { d ->
@@ -304,8 +315,9 @@ class FirestoreBusinessRepository(
 
     override fun ledger(personId: String): Flow<List<LedgerLine>> = shared("ledger/$personId") {
         // Which collection holds the lines is only known once people (and so the workshop ids) are read.
-        val lines = people().map { personId in workshopIds }.distinctUntilChanged().flatMapLatest { workshop ->
-            col(if (workshop) "workshops" else "people").document(personId).collection("lines")
+        val here = here
+        val lines = people().map { here.isWorkshop(personId) }.distinctUntilChanged().flatMapLatest { workshop ->
+            here.col(if (workshop) "workshops" else "people").document(personId).collection("lines")
                 .orderBy("createdAt", Query.Direction.DESCENDING).live()
         }
         combine(person(personId), lines) { p, s ->
@@ -531,11 +543,11 @@ class FirestoreBusinessRepository(
     // ---- Writing -----------------------------------------------------------------------------
 
     /** Where a posting is written: the open business, or another one of the same owner. */
-    private class Space(val biz: DocumentReference, private val workshop: (String) -> Boolean, val stores: () -> List<Warehouse>) {
+    private class Space(val biz: DocumentReference, val isWorkshop: (String) -> Boolean, val stores: () -> List<Warehouse>) {
         fun col(name: String): CollectionReference = biz.collection(name)
-        fun personDoc(id: String) = col(if (workshop(id)) "workshops" else "people").document(id)
+        fun personDoc(id: String) = col(if (isWorkshop(id)) "workshops" else "people").document(id)
     }
-    private val here get() = Space(biz, { it in workshopIds }) { stores }
+    private val here get() = seen.let { mine -> Space(biz, { it in mine.workshops }) { mine.stores } }
 
     /** Another business of this owner, with what its warehouses hold. Only the owner of both may write in both. */
     private suspend fun ownSpace(businessId: String): Space {
