@@ -6,9 +6,10 @@ import androidx.compose.ui.unit.dp
 /** Shared frame and control sizes. Feature-specific layouts can choose their own insets. */
 object WySize {
     val Gutter = 16.dp
+    /** Inside a card of words or figures. */
     val PagePadding = PaddingValues(horizontal = Gutter, vertical = 14.dp)
-    /** Around a page that is one long list, right under its top bar. */
-    val ListPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = Gutter)
+    /** Around the content of every screen, so the space under the header is the same everywhere. */
+    val ScreenPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = Gutter)
     val CardRadius = 20.dp
     val Header = 60.dp
     /** Photo beside the name in a detail page's header. */

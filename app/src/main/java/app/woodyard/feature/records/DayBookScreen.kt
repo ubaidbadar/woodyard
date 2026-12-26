@@ -107,7 +107,7 @@ private fun DayEntries(search: PageSearch, ofDay: Query<List<Entry>>, header: @C
         if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
     }
     RecordList(
-        list, { it.id }, WySize.ListPadding, WySize.SectionGap,
+        list, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
         header = {
             if (!finding) {
                 header()

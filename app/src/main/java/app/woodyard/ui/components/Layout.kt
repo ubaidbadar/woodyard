@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.HorizontalAlignmentLine
+import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.ui.unit.max
@@ -125,7 +128,8 @@ private fun aboveBar(): BringIntoViewSpec {
 fun PickText(text: String, name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val spoken = "${tr(name)}, ${tr(text)}"
     Row(
-        modifier.height(44.dp).clip(rounded(12)).press(onClick = onClick)
+        // Its small arrow ends a little before its box does.
+        modifier.ink(6.dp, 6.dp + 14.dp * (1f - WyIcons.ChevronDown.drawn.endInclusive)).height(44.dp).clip(rounded(12)).press(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = spoken }.padding(horizontal = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -136,7 +140,8 @@ fun PickText(text: String, name: String, onClick: () -> Unit, modifier: Modifier
 }
 
 /**
- * Top bar of a sub screen: back arrow, 20 px bold title, optional actions. No white, no shadow.
+ * Top bar of a sub screen: back arrow, 20 px bold title, optional actions. No white, no shadow. The arrow and the last icon stand
+ * in line with the cards below, on every screen, and the arrow at the middle of the title, also when there is a line under it.
  * A detail page passes its photo as [leading], with the name as [title] and the place under it.
  */
 @Composable
@@ -147,17 +152,14 @@ fun TopBar(
     onBack: (() -> Unit)? = null,
     leading: (@Composable () -> Unit)? = null,
     onSubtitleClick: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {},
+    actions: @Composable () -> Unit = {},
 ) {
     val router = LocalRouter.current
-    Row(
-        // Grows for a second subtitle line or large text.
-        modifier.fillMaxWidth().heightIn(min = WySize.Header).padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(WyIcons.Back, "Back", onBack ?: router::back, color = Wy.Text)
-        if (leading != null) Box(Modifier.padding(end = 6.dp)) { leading() }
+    // The line under the title comes closer to the page than the title alone, so it gets a little more room.
+    val under = if (subtitle.isNullOrBlank()) 0.dp else 4.dp
+    // Grows for a second subtitle line or large text.
+    BesideTitle({ BackArrow(onBack ?: router::back) }, modifier.fillMaxWidth().heightIn(min = WySize.Header + under).padding(start = WySize.Gutter, end = WySize.Gutter, top = 4.dp, bottom = 4.dp + under)) {
+        if (leading != null) Box(Modifier.padding(end = 10.dp)) { leading() }
         if (subtitle.isNullOrBlank()) BarTitle(title, Modifier.weight(1f))
         else Column(Modifier.weight(1f)) {
             BarTitle(title)
@@ -167,12 +169,40 @@ fun TopBar(
                 style = WyType.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
-        actions()
+        InkRow(before = 14.dp, content = actions)
     }
 }
 
+private val TitleMiddle = HorizontalAlignmentLine { a, b -> minOf(a, b) }
+private fun Modifier.titleMiddle() = layout { measurable, constraints ->
+    val title = measurable.measure(constraints)
+    layout(title.width, title.height, mapOf(TitleMiddle to title.height / 2)) { title.place(0, 0) }
+}
+
+/** [arrow], and beside it the rest of a header in one line; the arrow stands at the middle of the title in it. */
 @Composable
-private fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(title, modifier, style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun BesideTitle(arrow: @Composable () -> Unit, modifier: Modifier, rest: @Composable RowScope.() -> Unit) = Layout(
+    { arrow(); Row(verticalAlignment = Alignment.CenterVertically, content = rest) }, modifier,
+) { (first, second), room ->
+    val back = first.measure(room.copy(minWidth = 0, minHeight = 0))
+    val width = (room.maxWidth - back.width).coerceAtLeast(0)
+    val line = second.measure(room.copy(minWidth = width, maxWidth = width))
+    val middle = line[TitleMiddle].takeIf { it != AlignmentLine.Unspecified } ?: (line.height / 2)
+    layout(room.maxWidth, line.height) {
+        line.placeRelative(back.width, 0)
+        back.placeRelative(0, middle - back.height / 2)
+    }
+}
+
+/** The back arrow at the start of a header, and the room up to the title. */
+@Composable
+internal fun BackArrow(onClick: () -> Unit) = InkRow(modifier = Modifier.padding(end = 14.dp)) { IconButton(WyIcons.Back, "Back", onClick, color = Wy.Text) }
+
+/** A [LabelRow] that is the first thing on a page: no higher than its words, so its button does not push it away from the header. A finger still finds the button as easily: Android widens small ones by itself. */
+internal fun Modifier.underHeader() = padding(bottom = 10.dp).height(24.dp)
+
+@Composable
+private fun BarTitle(title: String, modifier: Modifier = Modifier) = Text(title, modifier.titleMiddle(), style = WyType.TopBar, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
 /** White bar fixed at the bottom, round at the top, with the one main action (`Saved with date and time · Save`). */
 @Composable
@@ -220,7 +250,7 @@ fun Screen(
     modifier: Modifier = Modifier,
     top: @Composable () -> Unit = {},
     bottom: (@Composable () -> Unit)? = null,
-    contentPadding: PaddingValues = WySize.PagePadding,
+    contentPadding: PaddingValues = WySize.ScreenPadding,
     spacing: Dp = 14.dp,
     scroll: Boolean = true,
     step: Int? = null,

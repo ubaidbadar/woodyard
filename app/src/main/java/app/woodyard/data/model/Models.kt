@@ -66,7 +66,10 @@ enum class PersonType(val label: String, val plural: String, private val toneOf:
     val tone: Tone get() = toneOf()
 }
 
-/** A partner gets half of the profit on his side: collecting from workshops, or selling to buyers. */
+/** Until something else is typed, a partner gets half. */
+const val HALF = 50L
+
+/** A partner gets his percentage of the profit on his side: collecting from workshops, or selling to buyers. */
 enum class PartnerRole(val label: String) { Collect("Collecting partner"), Supply("Supply partner") }
 
 /**
@@ -111,7 +114,9 @@ data class Person(
     val cityNames: Names = Names.of(city),
     /** Only on a partner. */
     val partnerRole: PartnerRole? = null,
-    /** Only on a workshop: the partner who gets half of its profit; null when it is all yours. */
+    /** Only on a partner: how much of the profit on his side is his, in percent. What is saved keeps the percentage of its day. */
+    val sharePercent: Long = HALF,
+    /** Only on a workshop: the partner who shares its profit; null when it is all yours. */
     val partnerId: String? = null,
     /** Only on a partner, worked out when it is read: the part of [balance] that waits for the buyers' money. */
     val waiting: Long = 0,
@@ -240,8 +245,9 @@ data class Pickup(
     val paidCash: Boolean = false,
     /** Part payment: the cash given now, the rest goes on the account. Null when all of it is on one side. */
     val paidPart: Long? = null,
-    /** Only on a truck filled at the workshops: the partner who gets half of this workshop's profit. */
+    /** The partner who shares this workshop's profit, and his percentage on that day. */
     val partnerId: String? = null,
+    val partnerShare: Long = HALF,
 ) {
     /** Bought outside a workshop. [workshopId] is then blank, or the saved seller we pay later. */
     val isDirect: Boolean get() = seller != null
@@ -352,6 +358,8 @@ data class Truck(
     /** The price per munn at which it goes to your own business; it divides the profit with the partners. */
     val insideRate: Long = 0,
     val supplyPartnerId: String? = null,
+    /** His percentage on that day. */
+    val supplyShare: Long = HALF,
     val cancelled: Boolean = false,
 ) {
     val slipPhotos: Int get() = photos.size

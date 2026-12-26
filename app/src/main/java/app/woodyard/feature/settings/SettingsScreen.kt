@@ -13,7 +13,6 @@ import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonForm
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import app.woodyard.ui.components.Text
@@ -67,7 +66,7 @@ import app.woodyard.data.model.Permission
 @Composable
 fun SettingsScreen() {
     val router = LocalRouter.current
-    Screen(top = { TopBar("Settings") }, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), spacing = 16.dp) {
+    Screen(top = { TopBar("Settings") }, spacing = 16.dp) {
         Card {
             BusinessDetailsRow()
             AccountRow()

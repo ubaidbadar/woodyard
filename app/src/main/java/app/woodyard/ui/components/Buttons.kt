@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -177,6 +176,7 @@ fun IconButton(
     WyIcon(
         icon, iconSize, color, stroke,
         modifier
+            .ink(icon, iconSize, 44.dp)
             .size(44.dp)
             .clip(rounded(12))
             .press(onClick = onClick)
@@ -191,7 +191,7 @@ fun IconButton(
  */
 @Composable
 fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize: Dp = 22.dp) =
-    IconButton(icon, tr(name), onClick, Modifier.offset(x = (44.dp - iconSize) / 2), Wy.Text, iconSize)
+    InkRow(before = 22.dp) { IconButton(icon, tr(name), onClick, color = Wy.Text, iconSize = iconSize) }
 
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */
 @Composable

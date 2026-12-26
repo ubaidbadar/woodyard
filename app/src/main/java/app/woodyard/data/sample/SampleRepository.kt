@@ -448,6 +448,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         _people.update { it + sellers }
         val e = recordPurchase(resolved, posting)
         keepRates(rates, draft.date, e.id)
+        if (resolved.pickups.any { it.partnerId != null }) _insideRate.value = resolved.insideRate
         return e
     }
 
@@ -472,7 +473,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         }
         _stockIns.update { it + StockInRecord(
             e.id, draft.date, draft.labourerIds, draft.pickups, draft.warehouseId, draft.costs,
-            posting.people.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos, posting.refId,
+            posting.people.filterKeys { p -> p in draft.labourerIds }.mapValues { p -> p.value.wagesEarned }.filterValues { w -> w > 0 }, draft.note, posting.photos, posting.refId, draft.insideRate,
         ) }
         addEntry(e)
         return e

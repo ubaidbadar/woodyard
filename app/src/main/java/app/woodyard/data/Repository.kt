@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.HALF
 import java.time.YearMonth
 import app.woodyard.data.model.AppSettings
 import app.woodyard.data.model.BackupInfo
@@ -95,6 +96,8 @@ data class StockInDraft(
     val costs: List<Cost>,
     val slipPhotos: List<String>,
     val note: String,
+    /** The price to your own business, for the workshops you share. */
+    val insideRate: Long = 0,
 )
 
 data class TruckDraft(
@@ -117,6 +120,7 @@ data class TruckDraft(
     val collectCost: Long = 0,
     val insideRate: Long = 0,
     val supplyPartnerId: String? = null,
+    val supplyShare: Long = HALF,
 )
 
 data class PaymentDraft(
@@ -255,7 +259,7 @@ interface BusinessRepository {
     suspend fun payWages(draft: WagesDraft): Entry
     suspend fun saveExpense(draft: ExpenseDraft)
     suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long = 0): Person
-    /** Half of the profit of these workshops goes to this partner; the ones taken off his list are all yours again. Trucks already saved keep what was agreed then. */
+    /** This partner shares the profit of these workshops; the ones taken off his list are all yours again. Trucks already saved keep what was agreed then. */
     suspend fun shareWorkshops(partnerId: String, workshopIds: Collection<String>)
     suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse
     suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String> = emptyList())

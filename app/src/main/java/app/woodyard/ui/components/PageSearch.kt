@@ -1,7 +1,6 @@
 package app.woodyard.ui.components
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.unit.dp
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -51,9 +49,9 @@ fun rememberPageSearch(): PageSearch = rememberSaveable(saver = PageSearch.Saver
  * in front of the search icon.
  */
 @Composable
-fun SearchTopBar(title: String, search: PageSearch, hint: String, tab: Boolean = false, before: @Composable RowScope.() -> Unit = {}, actions: @Composable RowScope.() -> Unit = {}) {
+fun SearchTopBar(title: String, search: PageSearch, hint: String, tab: Boolean = false, before: @Composable () -> Unit = {}, actions: @Composable () -> Unit = {}) {
     if (!search.shown) {
-        val icons: @Composable RowScope.() -> Unit = {
+        val icons: @Composable () -> Unit = {
             before()
             IconButton(WyIcons.Search, "Search", search::show, color = Wy.Text)
             actions()
@@ -70,8 +68,8 @@ fun SearchField(text: String, onChange: (String) -> Unit, hint: String, onBack: 
     val cursor = remember { FocusRequester() }
     // Not when coming back to what was found: the keyboard would cover it.
     LaunchedEffect(Unit) { if (text.isEmpty()) cursor.requestFocus() }
-    Row(Modifier.fillMaxWidth().heightIn(min = WySize.Header).padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(WyIcons.Back, "Back", onBack, color = Wy.Text)
+    Row(Modifier.fillMaxWidth().heightIn(min = WySize.Header).padding(horizontal = WySize.Gutter), verticalAlignment = Alignment.CenterVertically) {
+        BackArrow(onBack)
         SearchBar(text, onChange, hint, Modifier.weight(1f).focusRequester(cursor))
     }
 }

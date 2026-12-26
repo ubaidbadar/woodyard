@@ -1,11 +1,17 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.components.IconButton
+import androidx.compose.foundation.layout.offset
+import app.woodyard.feature.stockin.emptyPickup
+import app.woodyard.feature.common.INSIDE
+import app.woodyard.feature.common.whose
+import app.woodyard.feature.common.InsidePriceRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
@@ -37,13 +43,11 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SumLine
-import app.woodyard.ui.components.Text
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.live
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
 /*
@@ -64,7 +68,7 @@ internal fun FormScope.StraightRows(people: TruckPeople, new: Boolean, buyerId: 
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last ->
-            PurchaseRow(row, people.byId[row], last, tr(if (people.partnerOf(row) != null) "Half" else "Mine").takeIf { people.shares })
+            PurchaseRow(row, people.byId[row], last, people.shared(emptyPickup(row)).whose().takeIf { people.shares })
         }
     }
     SoldTo(people)
@@ -90,7 +94,7 @@ private fun FormScope.SoldTo(people: TruckPeople) {
                     people.name(id), last = true,
                     leading = { Avatar(Fmt.initials(people.name(id)), PersonType.Buyer.tone, 40.dp) },
                     subtitleContent = { if (can(Permission.SeeRates)) RateButton(SALE) { rateLabel(saleRate(people), truck(people, 0).kg) } },
-                    trailing = { EndIconButton(WyIcons.ChevronDown, "Change buyer", open, iconSize = 18.dp) },
+                    trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
                 )
             }
         }
@@ -111,14 +115,10 @@ private fun FormScope.PickBuyer(people: TruckPeople, id: String, trigger: @Compo
     }
 }
 
-/** "Price to my business  Rs 550 per munn": only when someone shares in the truck, because all it does is divide the profit. */
 @Composable
 private fun FormScope.InsidePrice(people: TruckPeople) {
-    if (!can(Permission.SeeRates) || !live { read(T.Supply).string(T.Supply).isNotEmpty() || watch<List<String>>(RowField.Rows).any { people.partnerOf(it) != null } }) return
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Price to my business", Modifier.weight(1f), style = WyType.BodyRegular)
-        RateButton(INSIDE) { rateLabel(insideRate(people), truck(people, 0).kg) }
-    }
+    if (!can(Permission.SeeRates) || !live { read(T.Supply).string(T.Supply).isNotEmpty() || watch<List<String>>(RowField.Rows).any { people.shared(emptyPickup(it)).partnerId != null } }) return
+    InsidePriceRow { rateLabel(insideRate(people), truck(people, 0).kg) }
 }
 
 /** The sheet of the sale rate, or of the price to your own business. */
@@ -131,7 +131,7 @@ internal fun FormScope.SideRateSheet(row: String, people: TruckPeople, new: Bool
 
 // ---------- Who gets what ----------
 
-/** You, then each partner with his half. */
+/** You, then each partner with his share. */
 @Composable
 internal fun ShareLines(t: Truck, people: Map<String, Person>) {
     SumLine("You", Fmt.rsMinus(t.profit))

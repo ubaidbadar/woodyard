@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -62,7 +61,6 @@ fun ExpenseTypesScreen() {
                 Overlay(trigger = { IconButton(WyIcons.Plus, "New type", it.show, color = Wy.Text) }) { tools -> NewTypeSheet(tools.hide) }
             }
         },
-        contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
         Text(

@@ -161,7 +161,7 @@ private fun WarehousePage(w: Warehouse) {
     val repo = useRepo()
     val movements = useLive(w.id) { repo.movements(w.id) }
     RecordList(
-        movements.data.orEmpty(), { it.id }, WySize.ListPadding, WySize.SectionGap,
+        movements.data.orEmpty(), { it.id }, WySize.ScreenPadding, WySize.SectionGap,
         header = {
             StockCard(w)
             if (can(Permission.MoveStock)) MoveStockButton(w)
@@ -305,7 +305,7 @@ private fun WarehousesSkeleton() {
 
 @Composable
 private fun WarehouseSkeleton() {
-    Column(Modifier.padding(WySize.ListPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         SkeletonSummary()
         SkeletonList(3)
     }

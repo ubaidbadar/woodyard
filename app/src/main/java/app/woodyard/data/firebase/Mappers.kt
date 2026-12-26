@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.model.HALF
 import app.woodyard.data.model.settled
 import app.woodyard.data.asMap
 import app.woodyard.data.model.PartnerRole
@@ -48,6 +49,9 @@ private inline fun <reified E : Enum<E>> DocumentSnapshot.enum(k: String, defaul
 private fun DocumentSnapshot.maps(k: String) = (get(k) as? List<Map<String, Any?>>).orEmpty()
 private fun Map<String, Any?>.num(k: String) = (this[k] as? Number)
 
+/** A partner's percentage; what was saved before there was one is half. */
+private fun percent(saved: Long?) = saved?.takeIf { it > 0 } ?: HALF
+
 internal fun DocumentSnapshot.toPerson() = Person(
     id = id, name = str("name"), type = enum("type", PersonType.Other), city = "", area = str("area"),
     phone = str("phone"), fatherName = str("fatherName"), rate = getString("rate"),
@@ -57,7 +61,7 @@ internal fun DocumentSnapshot.toPerson() = Person(
     extraTypes = (get("extraTypes") as? List<*>).orEmpty().mapNotNull { t -> PersonType.entries.firstOrNull { it.name == t } }.toSet(),
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
     cnicPhoto = getString("cnicPhoto"), names = names(), cityId = cityId(), cityNames = oldCity(),
-    partnerRole = if (getString("type") == PersonType.Partner.name) enum("partnerRole", PartnerRole.Collect) else null, partnerId = getString("partnerId"),
+    partnerRole = if (getString("type") == PersonType.Partner.name) enum("partnerRole", PartnerRole.Collect) else null, sharePercent = percent(getLong("sharePercent")), partnerId = getString("partnerId"),
 ).settled()
 
 /** Until the owner's phone has changed the old records (CityConversion.kt), a city's name stands in for its id, also in a staff member's cities. */
@@ -76,7 +80,7 @@ internal fun Person.formFields(): Map<String, Any?> = mapOf(
     "area" to area.trim(), "phone" to phone.trim(), "fatherName" to fatherName.trim(), "rate" to rate, "note" to note,
     "cnic" to cnic, "phone2" to phone2, "whatsapp" to whatsapp, "photo" to photo, "cnicPhoto" to cnicPhoto,
 ) + names.fields() + when (type) {
-    PersonType.Partner -> mapOf("partnerRole" to (partnerRole ?: PartnerRole.Collect).name)
+    PersonType.Partner -> mapOf("partnerRole" to (partnerRole ?: PartnerRole.Collect).name, "sharePercent" to sharePercent)
     PersonType.Workshop -> mapOf("partnerId" to partnerId)
     else -> emptyMap()
 }
@@ -103,7 +107,7 @@ private fun DocumentSnapshot.toPickups(): List<Pickup> = maps("pickups").mapInde
     Pickup(
         "$id-$i", workshop, m.num("kg")?.toDouble() ?: 0.0, m.num("rate")?.toLong() ?: 0,
         seller = seller, sellerPhone = m["sellerPhone"] as? String ?: "", paidCash = m["paidCash"] == true, paidPart = m.num("paidPart")?.toLong(),
-        partnerId = m["partnerId"] as? String,
+        partnerId = m["partnerId"] as? String, partnerShare = percent(m.num("partnerShare")?.toLong()),
     )
 }
 
@@ -113,12 +117,14 @@ internal fun DocumentSnapshot.toStockInRecord(): StockInRecord? {
     if (getString("kind") != EntryKind.StockIn.name || getString("status") == EntryStatus.Cancelled.name) return null
     val pickups = toPickups()
     if (pickups.isEmpty()) return null
+    val labourerIds = strings("labourerIds")
     val effects = (get("effects") as? Map<String, Any?>)?.get("people") as? Map<String, Map<String, Any?>>
     return StockInRecord(
-        id, day("day"), strings("labourerIds"), pickups, str("warehouseId"),
+        id, day("day"), labourerIds, pickups, str("warehouseId"),
         costs = maps("costs").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
-        wages = effects.orEmpty().mapValues { it.value.num("wagesEarned")?.toLong() ?: 0 }.filterValues { it > 0 },
-        note = str("note"), photos = strings("photos"), truckId = getString("refId"),
+        // A partner's share is saved the same way, and is no wage.
+        wages = effects.orEmpty().filterKeys { it in labourerIds }.mapValues { it.value.num("wagesEarned")?.toLong() ?: 0 }.filterValues { it > 0 },
+        note = str("note"), photos = strings("photos"), truckId = getString("refId"), insideRate = long("insideRate"),
     )
 }
 
@@ -133,7 +139,7 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     otherCosts = maps("otherCosts").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
     avgCostPerMunn = long("avgCostPerMunn"), step = enum("step", TruckStep.OnRoad), date = day("day"),
     time = str("time"), photos = strings("photos"),
-    pickups = toPickups(), collectCost = long("collectCost"), insideRate = long("insideRate"), supplyPartnerId = getString("supplyPartnerId"), cancelled = getBoolean("cancelled") ?: false,
+    pickups = toPickups(), collectCost = long("collectCost"), insideRate = long("insideRate"), supplyPartnerId = getString("supplyPartnerId"), supplyShare = percent(getLong("supplyShare")), cancelled = getBoolean("cancelled") ?: false,
 )
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
@@ -142,7 +148,7 @@ internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
     "loadingLabour" to loadingLabour, "rent" to rent, "rentBy" to rentBy.name,
     "otherCosts" to otherCosts.map { mapOf("label" to it.label, "amount" to it.amount) },
     "avgCostPerMunn" to avgCostPerMunn, "step" to step.name, "day" to date.toString(), "time" to time, "photos" to photos,
-    "pickups" to pickups.map { it.asMap() }, "collectCost" to collectCost, "insideRate" to insideRate, "supplyPartnerId" to supplyPartnerId, "cancelled" to cancelled,
+    "pickups" to pickups.map { it.asMap() }, "collectCost" to collectCost, "insideRate" to insideRate, "supplyPartnerId" to supplyPartnerId, "supplyShare" to supplyShare, "cancelled" to cancelled,
 )
 
 internal fun DocumentSnapshot.toReminder() = Reminder(

@@ -1,10 +1,12 @@
 package app.woodyard
 
-import app.woodyard.data.PartnerTruck
+import app.woodyard.data.PartnerRow
 import app.woodyard.data.PaymentDraft
+import app.woodyard.data.StockInDraft
 import app.woodyard.data.TruckDraft
 import app.woodyard.data.export.Exports
 import app.woodyard.data.export.Report
+import app.woodyard.data.model.Cost
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.PartnerRole
@@ -18,11 +20,13 @@ import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.UserError
 import app.woodyard.data.paid
-import app.woodyard.data.partnerTrucks
+import app.woodyard.data.partnerRows
 import app.woodyard.data.readyNow
 import app.woodyard.data.readyPart
 import app.woodyard.data.sample.SampleRepository
+import app.woodyard.data.sharedBy
 import app.woodyard.data.splitBy
+import app.woodyard.data.stockShares
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -100,7 +104,7 @@ class TruckMoneyTest {
     private lateinit var kamran: String
     private fun who(id: String) = runBlocking { repo.person(id).first() }!!
     private fun trucks() = runBlocking { repo.trucks().first() }
-    private fun rows(id: String): List<PartnerTruck> = who(id).partnerTrucks(trucks(), trucks().paid(runBlocking { repo.people().first() }))
+    private fun rows(id: String): List<PartnerRow> = who(id).partnerRows(trucks(), trucks().paid(runBlocking { repo.people().first() }), runBlocking { repo.stockList().first() })
     private fun sums(id: String) = rows(id).map { listOf(it.share.amount, it.ready, it.due) }
     private fun pay(id: String, moneyIn: Boolean, amount: Long) = runBlocking { repo.savePayment(PaymentDraft(id, moneyIn, amount, PayMethod.Cash, false, null, emptyList(), LocalDate.now())) }
 
@@ -180,6 +184,48 @@ class TruckMoneyTest {
         assertEquals(usman, who("noor-ww").partnerId)
         runBlocking { repo.shareWorkshops(usman, emptyList()) }
         assertEquals(null, who("noor-ww").partnerId)
+    }
+
+    @Test fun eachPartnerHasHisOwnPercentage() {
+        val shared = stockShares(listOf(pick(100, 400, "usman").copy(partnerShare = 40), pick(50, 345)), 4_500, 550).single()
+        assertEquals(listOf(55_000L, 3_000L, 12_000L, 4_800L), listOf(shared.inside, shared.labour, shared.profit, shared.amount))
+        // A loss is not his.
+        assertEquals(0L, stockShares(listOf(pick(100, 400, "usman")), 0, 390).single().amount)
+        start()
+        runBlocking { repo.savePerson(who(usman).copy(sharePercent = 40), setOf(PersonType.Partner), 0) }
+        runBlocking { repo.shareWorkshops(usman, listOf("ali")) }
+        val people = runBlocking { repo.people().first() }.associateBy { it.id }
+        val ali = Pickup("1", "ali", 2_400.0, 400)
+        assertEquals(usman to 40L, ali.sharedBy(people).let { it.partnerId to it.partnerShare })
+        // What was saved keeps what was agreed then.
+        assertEquals(usman to 50L, ali.sharedBy(people, draft().pickups).let { it.partnerId to it.partnerShare })
+        assertEquals(null, Pickup("2", "noor-ww", 1.0, 1).sharedBy(people).partnerId)
+        runBlocking { repo.sendTruck(draft().let { d -> d.copy(supplyShare = 25, pickups = d.pickups.map { it.sharedBy(people) }) }) }
+        assertEquals(listOf(2_880L, 4_000L), listOf(usman, kamran).map { who(it).balance })
+    }
+
+    @Test fun aStockInFromASharedWorkshopIsReadyAtOnce() = runBlocking {
+        start()
+        val bought = StockInDraft("lahore", LocalDate.now(), emptyList(), listOf(Pickup("1", "ali", 4_000.0, 400, partnerId = usman, partnerShare = 40), Pickup("2", "noor-ww", 2_000.0, 345)),
+            listOf(Cost("Loader rickshaw rent", 4_500)), emptyList(), "", insideRate = 550)
+        repo.saveStockIn(bought)
+        assertEquals(4_800, who(usman).readyNow)
+        assertEquals(listOf(listOf(4_800L, 4_800L, 4_800L)), sums(usman))
+        assertEquals(550L, repo.insideRate().first())
+        assertEquals(emptyMap<String, Long>(), repo.stockList().first().first { it.kg == 6_000.0 }.wages)
+        pay(usman, false, 1_800)
+        repo.sendTruck(draft())
+        assertEquals(3_000, who(usman).readyNow)
+        assertEquals(3_600, who(usman).waiting)
+        // On paper: his workshop, his part of the rickshaw, and his percentage.
+        val paper = Exports.partner("Yard", who(usman), rows(usman), repo.people().first().associateBy { it.id })
+        val part = paper.extras.first { it.title.startsWith("Stock in") }.rows.toMap()
+        assertEquals(listOf("Rs 3,000", "Rs 12,000", "Rs 4,800"), listOf("Labour, rickshaw", "Profit", "Your share, 40%").map { part[it] })
+        assertFalse("345" in part.toString())
+        // Both prices are needed where someone shares.
+        assertThrows(UserError::class.java) { runBlocking { repo.saveStockIn(bought.copy(insideRate = 0)) } }
+        assertThrows(UserError::class.java) { runBlocking { repo.saveStockIn(bought.copy(pickups = bought.pickups.map { it.copy(ratePerMunn = 0) })) } }
+        Unit
     }
 
     @Test fun aPartnersPaperHoldsOnlyHisSide() = runBlocking {

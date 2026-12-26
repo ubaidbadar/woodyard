@@ -3,7 +3,7 @@ package app.woodyard.data.export
 import app.woodyard.util.Fmt
 import app.woodyard.data.others
 import app.woodyard.data.model.PartnerRole
-import app.woodyard.data.PartnerTruck
+import app.woodyard.data.PartnerRow
 import app.woodyard.data.byDate
 import app.woodyard.data.isOpening
 import kotlin.math.abs
@@ -391,11 +391,11 @@ object Exports {
     }
 
     /**
-     * A partner's half of each truck, oldest first; [all] come newest first. With [details], how each one is worked out. It
+     * A partner's share of each truck and stock in, oldest first; [all] come newest first. With [details], how each one is worked out. It
      * holds only his side: who collects never sees the sale, and who sells never sees what the sawdust was bought for.
      */
     fun partner(
-        business: String, whose: Person, all: List<PartnerTruck>, named: Map<String, Person>, details: Boolean = true, language: PdfLanguage = PdfLanguage.English,
+        business: String, whose: Person, all: List<PartnerRow>, named: Map<String, Person>, details: Boolean = true, language: PdfLanguage = PdfLanguage.English,
     ): Report {
         val w = PdfWords(language)
         val p = whose.inLanguage(w.urdu)
@@ -404,29 +404,29 @@ object Exports {
         val waiting = all.sumOf { it.waiting }
         val ready = p.balance - waiting
         fun at(word: String, rate: Long) = "${w.t(word)} ${w.t("at")} ${w.rs(rate)}"
-        fun working(row: PartnerTruck) = buildList {
+        fun what(row: PartnerRow) = row.truck?.let { w.isolate(it.number) } ?: w.t("Stock in")
+        fun working(row: PartnerRow) = buildList {
             val t = row.truck
-            val money = t.money
-            if (row.share.role == PartnerRole.Collect) {
-                val his = money.collected.filter { it.pickup.partnerId == p.id }
-                his.forEach { c -> add("${w.t(c.pickup.sourceName(people))} \u00b7 ${w.munn(c.pickup.kg)} \u00b7 ${at("Bought", c.pickup.ratePerMunn)}" to w.rs(c.pickup.bill)) }
-                his.sumOf { it.labour }.let { if (it > 0) add(w.t("Labour, rickshaw") to w.rs(it)) }
-                add(at("Given", t.insideRate) to w.rs(his.sumOf { it.inside }))
+            val s = row.share
+            if (t == null || s.role == PartnerRole.Collect) {
+                s.pickups.forEach { add("${w.t(it.sourceName(people))} \u00b7 ${w.munn(it.kg)} \u00b7 ${at("Bought", it.ratePerMunn)}" to w.rs(it.bill)) }
+                if (s.labour > 0) add(w.t("Labour, rickshaw") to w.rs(s.labour))
+                add(at("Given", s.insideRate) to w.rs(s.inside))
             } else {
-                add("${w.munn(t.kg)} \u00b7 ${at("Taken", t.insideRate)}" to w.rs(money.inside))
-                if (money.sendCosts > 0) add(w.t("Truck rent and costs") to w.rs(money.sendCosts))
+                add("${w.munn(s.kg)} \u00b7 ${at("Taken", s.insideRate)}" to w.rs(s.inside))
+                t.money.sendCosts.let { if (it > 0) add(w.t("Truck rent and costs") to w.rs(it)) }
                 t.drops.forEach { d -> add(at("Sold", d.ratePerMunn) + (if (d.less > 0) " \u2212 " + w.rs(d.less) else "") to w.rs(d.amount)) }
             }
-            add(w.t(if (row.share.profit < 0) "Loss" else "Profit") to w.rs(row.share.profit))
-            add(w.t("Your half") to w.rs(row.share.amount))
-            add(w.t("Ready, the buyer has paid") to w.rs(row.ready))
+            add(w.t(if (s.profit < 0) "Loss" else "Profit") to w.rs(s.profit))
+            add("${w.t("Your share")}, ${s.percent}%" to w.rs(s.amount))
+            add(w.t(if (t == null) "Ready" else "Ready, the buyer has paid") to w.rs(row.ready))
         }
         return Report(
             businessName = business,
             title = p.name,
             subtitle = listOf(
                 w.t((p.partnerRole ?: PartnerRole.Collect).label), p.phone,
-                if (rows.isEmpty()) "" else w.period(rows.first().truck.date, rows.last().truck.date),
+                if (rows.isEmpty()) "" else w.period(rows.first().date, rows.last().date),
             ).filter { it.isNotBlank() }.joinToString(" \u00b7 "),
             totals = listOf(
                 w.t(if (ready < 0) "Paid extra" else "Ready for you") to w.rs(ready), w.t("Waiting for buyer") to w.rs(waiting),
@@ -434,9 +434,9 @@ object Exports {
             ),
             totalTones = listOf(if (ready < 0) TileTone.Bad else TileTone.Good, TileTone.Plain, TileTone.Plain, TileTone.Plain),
             heroes = listOf(0, 1),
-            header = listOf(w.t("Date"), w.t("Truck"), w.t("Your half"), w.t("Ready")),
+            header = listOf(w.t("Date"), w.t("Description"), w.t("Your share"), w.t("Ready")),
             rows = rows.map { row ->
-                listOf(w.dayMonth(row.truck.date), "${w.isolate(row.truck.number)} \u00b7 ${w.munn(row.share.kg)}\n${row.others(p.id, people).joinToString(", ") { w.t(it) }}", w.rs(row.share.amount), w.rs(row.ready))
+                listOf(w.dayMonth(row.date), "${what(row)} \u00b7 ${w.munn(row.share.kg)}\n${row.others(people).joinToString(", ") { w.t(it) }}", w.rs(row.share.amount), w.rs(row.ready))
             },
             totalsRow = listOf(w.t("Totals"), "", w.rs(rows.sumOf { it.share.amount }), w.rs(rows.sumOf { it.ready })),
             weights = listOf(16, 44, 20, 20),
@@ -444,7 +444,7 @@ object Exports {
             dated = true,
             urdu = w.urdu,
             words = wordsOf(w, "PARTNER STATEMENT"),
-            extras = if (details) all.map { ExtraTable("${w.isolate(it.truck.number)} \u00b7 ${w.dayMonth(it.truck.date)}", w.t("Description") to w.t("Amount"), working(it)) } else emptyList(),
+            extras = if (details) all.map { ExtraTable("${what(it)} \u00b7 ${w.dayMonth(it.date)}", w.t("Description") to w.t("Amount"), working(it)) } else emptyList(),
         )
     }
 

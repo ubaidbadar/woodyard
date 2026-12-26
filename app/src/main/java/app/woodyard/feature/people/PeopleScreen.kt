@@ -74,7 +74,7 @@ private fun PeopleList(search: PageSearch) {
         val text = search.text
         val shown = remember(filtered, text) { filtered.matchingPeople(text) }
         RecordList(
-            shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
+            shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
             header = {
                 PeopleFilters(people, type) { type = it }
                 if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {

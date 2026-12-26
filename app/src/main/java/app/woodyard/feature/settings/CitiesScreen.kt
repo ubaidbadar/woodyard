@@ -4,7 +4,6 @@ import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,7 +54,7 @@ fun CitiesScreen() {
         TopBar("Cities") {
             if (can(Permission.AddCities)) Overlay(trigger = { IconButton(WyIcons.Plus, "Add city", it.show, color = Wy.Text) }) { tools -> CityNamesSheet(null, tools.hide) }
         }
-    }, contentPadding = PaddingValues(16.dp), spacing = 14.dp) {
+    }, spacing = 14.dp) {
         QueryView(useLive { repo.cities() }, loading = { SkeletonList(5) }) { cities ->
             if (cities.isEmpty()) Notice("No cities yet", "Add the cities where your workshops, people and warehouses are.")
             else CardRows(cities, { it.id }) { c, last -> CityRow(c, last) }

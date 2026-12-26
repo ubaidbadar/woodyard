@@ -1,7 +1,6 @@
 package app.woodyard.ui.components
 
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.asPaddingValues
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -224,13 +222,13 @@ fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = 
 
 /** Header of a main tab: 22 px title (or the logo on Home) and icon buttons on the right. */
 @Composable
-fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+fun TabHeader(title: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 12.dp),
+        modifier.fillMaxWidth().height(WySize.Header).padding(horizontal = WySize.Gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f), style = WyType.TabTitle)
-        actions()
+        InkRow(before = 14.dp, content = actions)
     }
 }
 
@@ -242,5 +240,5 @@ fun TabScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Clear of the bar, if there is one.
-    Screen(modifier, header, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), spacing = WySize.SectionGap, content = content)
+    Screen(modifier, header, spacing = WySize.SectionGap, content = content)
 }

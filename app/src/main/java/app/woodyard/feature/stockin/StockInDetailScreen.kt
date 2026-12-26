@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.card
 import app.woodyard.ui.components.SkeletonScreen
 import app.woodyard.feature.common.ShareSheet
 import androidx.compose.runtime.setValue
@@ -9,7 +10,6 @@ import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -88,7 +88,6 @@ fun StockInDetailScreen(entryId: String) {
     val pdf = rememberPdfSender()
     Screen(
         top = { TopBar("Stock in") { if (r != null && people != null) ShareStockIn(r, warehouse, byId) } },
-        contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
         stock.error?.let { Notice("Could not load", it, NoticeKind.Error) }
@@ -109,6 +108,7 @@ fun StockInDetailScreen(entryId: String) {
         }
         SectionHeader("What it cost")
         CostsCard(r)
+        if (can(Permission.SeeRates) && can(Permission.SeeProfit)) StockShares(r.shares, byId, Modifier.card())
         if (r.note.isNotBlank()) Card(padding = WySize.PagePadding, spacing = 4.dp) {
             Text("Note", style = WyType.Muted)
             Text(r.note, style = WyType.BodyRegular)

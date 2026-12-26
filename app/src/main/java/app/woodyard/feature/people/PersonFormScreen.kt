@@ -1,5 +1,7 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.ts
+import app.woodyard.data.model.HALF
 import app.woodyard.app.tr
 import app.woodyard.ui.components.ChipField
 import app.woodyard.data.model.PartnerRole
@@ -85,6 +87,7 @@ private fun Person?.asValues(): Map<String, Any?> = nameValues(this?.names ?: Na
     "advanceNow" to "",
     "note" to (this?.note ?: ""),
     "partnerRole" to (this?.partnerRole ?: PartnerRole.Collect),
+    "sharePercent" to (this?.sharePercent ?: HALF).toString(),
     "partnerId" to this?.partnerId.orEmpty(),
 )
 
@@ -131,6 +134,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
         schema = schema {
             rule("name") { v -> "Type a name".takeIf { v.names().isBlank } }
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
+            rule("sharePercent") { v -> "Type 1 to 100".takeIf { PersonType.Partner in v.get<Set<PersonType>>("types") && v.number("sharePercent").toLong() !in 1L..100L } }
             required("city", "Choose the city")
         },
         onSubmit = {
@@ -141,7 +145,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     name = data.names().shown(), names = data.names(), cityId = data.string("city"), phone = data.string("phone"),
                     whatsapp = data.bool("whatsapp"), photo = data.get("photo"), cnicPhoto = data.get("cnicPhoto"), fatherName = data.string("fatherName"),
                     cnic = data.string("cnic"), area = data.string("address"), phone2 = data.string("phone2"),
-                    partnerRole = data.get<PartnerRole>("partnerRole").takeIf { PersonType.Partner in types }, partnerId = data.string("partnerId").ifEmpty { null },
+                    partnerRole = data.get<PartnerRole>("partnerRole").takeIf { PersonType.Partner in types }, sharePercent = data.number("sharePercent").toLong(), partnerId = data.string("partnerId").ifEmpty { null },
                     note = data.string("note"), rate = ratePerMunnText(data.string("rate")) ?: base.rate.takeIf { base.dailyWage != null }, // an emptied rate is cleared
                 ),
                 types,
@@ -164,7 +168,10 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             if (isWorkshop) NameFields("Workshop name") else TextInput(register("name"), "Name")
             TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
             if (!isWorkshop) TypeChips()
-            if (PersonType.Partner in watch<Set<PersonType>>("types")) ChipField(register<PartnerRole>("partnerRole"), "What he does", roles)
+            if (PersonType.Partner in watch<Set<PersonType>>("types")) {
+                ChipField(register<PartnerRole>("partnerRole"), "What he does", roles)
+                HisShare()
+            }
             val whatsapp = register<Boolean>("whatsapp")
             SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
             CityField(register("city"))
@@ -202,13 +209,24 @@ private fun FormScope.TypeChips() {
     }
 }
 
-/** A workshop's profit is all yours, or half of it goes to a partner who collects. Nothing to ask while there is no such partner. */
+/** A partner's percentage, with what is left for you under it. */
+@Composable
+private fun FormScope.HisShare() {
+    val share = register<String>("sharePercent")
+    val percent = share.value.toDoubleOrNull()?.toLong() ?: 0
+    TextInput(
+        share, "His share of the profit", keyboard = KeyboardType.Number, hint = if (percent in 1L..100L) "${tr("You keep")} ${100 - percent}%" else null,
+        trailing = { Text("%", Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) },
+    )
+}
+
+/** A workshop's profit is all yours, or part of it goes to a partner who collects. Nothing to ask while there is no such partner. */
 @Composable
 private fun FormScope.WhoseProfit() {
     val repo = useRepo()
     val partners = useLive { repo.people() }.data.orEmpty().filter { it.partnerRole == PartnerRole.Collect }
     if (partners.isEmpty()) return
-    ChipField(register<String>("partnerId"), "Profit of this workshop", partners.map { it.id to "${tr("Half with")} ${it.name}" } + ("" to "Only mine"))
+    ChipField(register<String>("partnerId"), "Profit of this workshop", partners.map { it.id to "${it.sharePercent}% ${tr("with")} ${it.name}" } + ("" to "Only mine"))
 }
 
 @Composable
