@@ -1,0 +1,943 @@
+start
+do	0	expense	640	w1	1	5	
+do	1	truck			49	12841.8	ghazi,12841.8,593,287	0	4136	Buyer	Toll,77	rana,8425.6,423,0,,-,usman;noor,4416.2,335,0,,-,	755	562	
+do	2	pay	ali	1	54933	Cash	0	32
+do	3	truck			29	1680.4	ghazi,1680.4,639,0	0	5087	Shared	Toll,256	noor,1680.4,391,0,,-,	2573	462	
+do	4	truck			36	6480.3	ghazi,6480.3,579,196	0	4600	Me	Toll,50	noor,4109.3,445,0,7061,-,;,2371,442,1,,Akram,	568	578	kamran
+do	5	pay	ali	1	25731	Cash	0	39
+do	6	truck			2	2457.2	ghazi,2457.2,593,0	0	6804	Buyer	Toll,517	rana,468.5,438,0,,-,usman;noor,1988.7,429,0,,-,	3035	447	kamran
+do	7	pay	madina	1	25955	Cash	0	19
+do	8	cancel	3
+do	9	expense	7991		0	27	bilal
+do	10	stockIn	w1	11	sajid	ali,2470.3,438,0,,-,;rana,5787.8,416,0,,-,;noor,508.8,366,0,,-,	Rickshaw,2023
+do	11	stockIn	w2	3		rana,355,443,0,,-,;noor,4534.3,330,0,,-,	Rickshaw,1601
+do	12	wages	sajid	0	704
+do	13	expense	6832	w1	0	4	sajid
+do	14	truck			65	16518	ghazi,16518,778,87	0	3386	Shared	Toll,503	ali,6608.5,302,0,,-,usman;rana,2643.5,424,0,,-,usman;noor,7266,430,0,,-,	3416	478	kamran
+do	15	truck	14		44	8259	madina,8259,587,0	0	5149	Me	Toll,46	ali,3304.25,302,0,,-,usman;rana,1321.75,424,0,,-,usman;noor,3633,430,0,,-,	3416	478	kamran
+do	16	stockIn	w2	58		rana,606.3,407,1,,-,;noor,8367.3,339,0,,-,	Rickshaw,956
+do	17	move	w1	w2	110	502
+do	18	cancel	1
+do	19	wages	bilal	0	871
+do	20	truck			63	10115.2	madina,10115.2,529,26	0	5822	Buyer	Toll,347	noor,6188.2,419,0,,-,;,3927,332,1,,Akram,	1209	468	kamran
+do	21	truck		w1	14	437	madina,218.5,686,1;ghazi,218.5,495,198	1463	5289	Me	Toll,525		0	0	
+do	22	truck			41	8644.1	madina,8644.1,545,0	0	3002	Buyer	Toll,457	rana,5821,346,0,,-,;noor,2823.1,302,0,,-,	2332	489	kamran
+do	23	cancel	7
+do	24	truck	14		0	4129.5	madina,4129.5,856,0	0	6434	Shared	Toll,598	ali,1652.125,302,0,,-,usman;rana,660.875,424,0,,-,usman;noor,1816.5,430,0,,-,	3416	478	kamran
+is	person	ali	-120188	0	120188	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 120,188|Left to pay=Rs 120,188	|Rs 25,731|Rs 25,731;|Rs 54,933|Rs 80,664;|Rs 27,050|Rs 107,714;|Rs 12,474|Rs 120,188	Rs 0|Rs 120,188|−Rs 120,188
+is	person	rana	-126612	0	126612	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 126,612|Left to pay=Rs 126,612	||Rs 0;|Rs 50,352|Rs 50,352;|Rs 60,193|Rs 110,545;|Rs 3,932|Rs 114,477;|Rs 5,130|Rs 119,607;|Rs 7,005|Rs 126,612	Rs 0|Rs 126,612|−Rs 126,612
+is	person	noor	-278623	0	278623	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 278,623|Left to pay=Rs 278,623	|Rs 64,821|Rs 64,821;|Rs 70,913|Rs 135,734;|Rs 21,314|Rs 157,048;|Rs 38,655|Rs 195,703;|Rs 4,656|Rs 200,359;|Rs 37,408|Rs 237,767;|Rs 21,329|Rs 259,096;|Rs 19,527|Rs 278,623	Rs 0|Rs 278,623|−Rs 278,623
+is	person	madina	343641	0	0	0	0	343641	0	0
+is	ledger	madina	Sold=Rs 343,641|Left to pay=Rs 343,641	Rs 133,748||Rs 133,748;Rs 117,776||Rs 251,524;Rs 3,746||Rs 255,270;Rs 88,371||Rs 343,641	Rs 343,641|Rs 0|Rs 343,641
+is	person	ghazi	132540	0	0	0	0	132540	0	0
+is	ledger	ghazi	Sold=Rs 132,540|Left to pay=Rs 132,540	Rs 93,606||Rs 93,606;Rs 2,506||Rs 96,112;Rs 36,428||Rs 132,540	Rs 132,540|Rs 0|Rs 132,540
+is	person	imran	0	0	0	0	0	0	0	0
+is	ledger	imran	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	bilal	7120	0	0	7120	0	0	0	0
+is	ledger	bilal	Earned=Rs 7,991|Paid=−Rs 871|Left to pay=Rs 7,120	Rs 7,991||Rs 7,991;|Rs 871|Rs 7,120	Rs 7,991|Rs 871|Rs 7,120
+is	person	sajid	10511	0	0	10511	0	0	0	0
+is	ledger	sajid	Earned=Rs 11,215|Paid=−Rs 704|Left to pay=Rs 10,511	Rs 4,383||Rs 4,383;Rs 6,832||Rs 11,215;|Rs 704|Rs 10,511	Rs 11,215|Rs 704|Rs 10,511
+is	person	karim	0	0	0	0	0	0	0	0
+is	ledger	karim	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	usman	3124	0	0	3124	0	0	0	3124
+is	ledger	usman	Total bill=Rs 3,124|Left to pay=Rs 3,124	||Rs 0;Rs 3,124||Rs 3,124	Rs 3,124|Rs 0|Rs 3,124
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 3,124|Your share in all=Rs 3,124|Paid to you=Rs 0	Rs 0|Rs 0;Rs 3,124|Rs 0	Rs 3,124|Rs 0	ali · 41.303 munn · Bought at Rs 302=Rs 12,474|rana · 16.522 munn · Bought at Rs 424=Rs 7,005|Labour, rickshaw=Rs 1,914|Given at Rs 478=Rs 27,641|Profit=Rs 6,248|Your half=Rs 3,124|Ready, the buyer has paid=Rs 0;rana · 11.713 munn · Bought at Rs 438=Rs 5,130|Labour, rickshaw=Rs 579|Given at Rs 447=Rs 5,235|Loss=Rs 474|Your half=Rs 0|Ready, the buyer has paid=Rs 0
+is	person	kamran	35178	0	0	35178	0	0	0	35178
+is	ledger	kamran	Total bill=Rs 35,178|Left to pay=Rs 35,178	Rs 7,526||Rs 7,526;Rs 5,822||Rs 13,348;||Rs 13,348;Rs 4,226||Rs 17,574;Rs 17,604||Rs 35,178	Rs 35,178|Rs 0|Rs 35,178
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 35,178|Your share in all=Rs 35,178|Paid to you=Rs 0	Rs 7,526|Rs 0;Rs 5,822|Rs 0;Rs 0|Rs 0;Rs 4,226|Rs 0;Rs 17,604|Rs 0	Rs 35,178|Rs 0	103.238 munn · Taken at Rs 478=Rs 49,348|Truck rent and costs=Rs 3,815|Sold at Rs 856=Rs 88,371|Profit=Rs 35,208|Your half=Rs 17,604|Ready, the buyer has paid=Rs 0;61.43 munn · Taken at Rs 447=Rs 27,459|Truck rent and costs=Rs 517|Sold at Rs 593=Rs 36,428|Profit=Rs 8,452|Your half=Rs 4,226|Ready, the buyer has paid=Rs 0;162.008 munn · Taken at Rs 578=Rs 93,640|Truck rent and costs=Rs 4,650|Sold at Rs 579 − Rs 196=Rs 93,606|Loss=Rs 4,684|Your half=Rs 0|Ready, the buyer has paid=Rs 0;216.103 munn · Taken at Rs 489=Rs 105,674|Truck rent and costs=Rs 457|Sold at Rs 545=Rs 117,776|Profit=Rs 11,645|Your half=Rs 5,822|Ready, the buyer has paid=Rs 0;252.88 munn · Taken at Rs 468=Rs 118,348|Truck rent and costs=Rs 347|Sold at Rs 529 − Rs 26=Rs 133,748|Profit=Rs 15,053|Your half=Rs 7,526|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 80,664|Money out=−Rs 106,944|Net money=−Rs 26,280|Bought=1,361.403 munn|Sold=806.583 munn	Rs 80,664|Rs 106,944
+is	months	83426	476181	38302	4383	15463	516783	32705
+is	cash	-26280
+is	stock	w1	8219.9	448.528
+is	stock	w2	13972.899999999998	351.2927
+is	stockReport	Munn collected=1,361.403 munn|Charged=Rs 516,783|Advance left=−Rs 525,423	noor|758.405|Rs 377|Rs 285,684|−Rs 278,623;rana|342.487|Rs 388|Rs 132,781|−Rs 126,612;Akram|157.45|Rs 373|Rs 58,794|—;ali|103.061|Rs 384|Rs 39,524|−Rs 120,188	Totals|1,361.403||Rs 516,783|−Rs 525,423	Labourer not recorded|1,142.23;sajid|219.173
+do	25	truck			42	19469.300000000003	ghazi,19469.300000000003,487,0	0	1181	Me	Toll,178	ali,7304.9,341,0,,-,usman;rana,8003.3,384,0,,-,usman;noor,1015.1,383,0,,-,;,3146,324,1,,Akram,	4348	516	kamran
+do	26	move	w1	w2	34	1407
+do	27	pay	rana	0	21143	Cash	0	69
+do	28	move	w1	w2	110	1858
+do	29	pay	ghazi	1	45206	Cash	0	52
+do	30	truck	25		27	9734.650000000001	ghazi,9734.650000000001,592,288	0	6548	Buyer	Toll,95	ali,3652.45,341,0,,-,usman;rana,4001.65,384,0,,-,usman;noor,507.55,383,0,,-,;,1573,324,1,,Akram,	4348	516	kamran
+do	31	expense	3539	w1	0	48	rana
+do	32	stockIn	w2	46	imran,bilal,sajid	ali,7168.5,322,1,,-,;rana,6962.7,331,0,,-,;noor,2519.6,365,0,,-,	Rickshaw,305
+do	33	stockIn	w1	35	imran,bilal,sajid	noor,3260.7,318,0,16583,-,	Rickshaw,2261
+do	34	pay	ali	1	3609	Bank	0	30
+do	35	cancel	6
+do	36	stockIn	w2	60		ali,7368.2,363,0,50249,-,;rana,5833.6,427,0,,-,;noor,3843.6,341,0,,-,	Rickshaw,761
+do	37	truck	22		10	4322.05	madina,4322.05,451,0	0	7462	Me	Toll,159	rana,2910.5,346,0,,-,;noor,1411.55,302,0,,-,	2332	489	kamran
+do	38	pay	ali	0	10448	Cash	1	29
+do	39	truck		w1	37	657	ghazi,657,723,0	2596	6288	Buyer	Toll,348		0	0	
+do	40	move	w1	w2	228	678
+do	41	truck		w1	21	501	madina,250.5,530,0;ghazi,250.5,892,0	1029	8768	Me	Toll,44		0	0	
+do	42	expense	8675	w1	1	0	
+do	43	stockIn	w2	63	imran,bilal,sajid	rana,3589,386,0,,-,;noor,723.9,435,0,,-,	Rickshaw,407
+do	44	stockIn	w1	2	bilal,sajid	rana,7058.2,349,0,,-,;noor,2149.8,327,0,,-,	Rickshaw,2729
+do	45	expense	8713		0	55	karim
+do	46	pay	usman	1	4044	Cash	0	4
+do	47	truck		w1	23	412	madina,206,662,0;ghazi,206,890,112	2888	6663	Shared	Toll,508		0	0	
+do	48	cancel	36
+do	49	cancel	17
+do	50	move	w1	w2	207	865
+do	51	move	w1	w2	86	1774
+do	52	truck		w1	14	366	ghazi,366,899,0	515	4369	Shared	Toll,498		0	0	
+do	53	pay	karim	1	48217	Bank	0	27
+do	54	cancel	20
+is	person	ali	-144486	10448	154934	0	0	0	0	0
+is	ledger	ali	Advance given=Rs 10,448|Used in bills=−Rs 154,934|Left to pay=Rs 144,486	||Rs 0;|Rs 25,731|Rs 25,731;|Rs 54,933|Rs 80,664;|Rs 3,609|Rs 84,273;Rs 10,448||Rs 73,825;|Rs 31,137|Rs 104,962;|Rs 27,050|Rs 132,012;|Rs 12,474|Rs 144,486	Rs 10,448|Rs 154,934|−Rs 144,486
+is	person	rana	-270951	21143	292094	0	0	0	0	0
+is	ledger	rana	Advance given=Rs 21,143|Used in bills=−Rs 292,094|Left to pay=Rs 270,951	Rs 21,143||Rs 21,143;|Rs 34,634|Rs 13,491;||Rs 13,491;|Rs 3,539|Rs 17,030;|Rs 57,616|Rs 74,646;|Rs 38,416|Rs 113,062;|Rs 60,193|Rs 173,255;|Rs 25,176|Rs 198,431;|Rs 3,932|Rs 202,363;|Rs 61,583|Rs 263,946;|Rs 7,005|Rs 270,951	Rs 21,143|Rs 292,094|−Rs 270,951
+is	person	noor	-244454	0	244454	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 244,454|Left to pay=Rs 244,454	|Rs 7,872|Rs 7,872;|Rs 70,913|Rs 78,785;|Rs 22,991|Rs 101,776;|Rs 38,655|Rs 140,431;|Rs 9,340|Rs 149,771;|Rs 4,860|Rs 154,631;|Rs 4,656|Rs 159,287;|Rs 10,657|Rs 169,944;|Rs 37,408|Rs 207,352;|Rs 17,575|Rs 224,927;|Rs 19,527|Rs 244,454	Rs 0|Rs 244,454|−Rs 244,454
+is	person	madina	147576	0	0	0	0	147576	0	0
+is	ledger	madina	Sold=Rs 147,576|Left to pay=Rs 147,576	Rs 3,409||Rs 3,409;Rs 3,319||Rs 6,728;Rs 3,746||Rs 10,474;Rs 48,731||Rs 59,205;Rs 88,371||Rs 147,576	Rs 147,576|Rs 0|Rs 147,576
+is	person	ghazi	224850	0	0	0	0	270056	45206	0
+is	ledger	ghazi	Sold=Rs 270,056|Received=−Rs 45,206|Left to pay=Rs 224,850	|Rs 45,206|Rs 45,206;Rs 11,875||Rs 33,331;Rs 93,606||Rs 60,275;Rs 143,785||Rs 204,060;Rs 4,472||Rs 208,532;Rs 5,586||Rs 214,118;Rs 2,506||Rs 216,624;Rs 8,226||Rs 224,850	Rs 270,056|Rs 45,206|Rs 224,850
+is	person	imran	4037	0	0	4037	0	0	0	0
+is	ledger	imran	Earned=Rs 4,037|Left to pay=Rs 4,037	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 543||Rs 4,037	Rs 4,037|Rs 0|Rs 4,037
+is	person	bilal	13459	0	0	13459	0	0	0	0
+is	ledger	bilal	Earned=Rs 14,330|Paid=−Rs 871|Left to pay=Rs 13,459	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 543||Rs 4,037;Rs 7,991||Rs 12,028;Rs 2,302||Rs 14,330;|Rs 871|Rs 13,459	Rs 14,330|Rs 871|Rs 13,459
+is	person	sajid	16850	0	0	16850	0	0	0	0
+is	ledger	sajid	Earned=Rs 17,554|Paid=−Rs 704|Left to pay=Rs 16,850	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 543||Rs 4,037;Rs 4,383||Rs 8,420;Rs 6,832||Rs 15,252;Rs 2,302||Rs 17,554;|Rs 704|Rs 16,850	Rs 17,554|Rs 704|Rs 16,850
+is	person	karim	56930	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 56,930|Left to pay=Rs 56,930	Rs 8,713||Rs 8,713;Rs 48,217||Rs 56,930	Rs 56,930|Rs 0|Rs 56,930
+is	person	usman	20051	0	0	16007	0	0	0	16007
+is	ledger	usman	Total bill=Rs 20,051|Left to pay=Rs 20,051	Rs 12,883||Rs 12,883;Rs 4,044||Rs 16,927;Rs 3,124||Rs 20,051	Rs 20,051|Rs 0|Rs 20,051
+is	partner	usman	Ready for you=Rs 4,044|Waiting for buyer=Rs 16,007|Your share in all=Rs 16,007|Paid to you=Rs 0	Rs 12,883|Rs 0;Rs 3,124|Rs 0	Rs 16,007|Rs 0	ali · 41.303 munn · Bought at Rs 302=Rs 12,474|rana · 16.522 munn · Bought at Rs 424=Rs 7,005|Labour, rickshaw=Rs 1,914|Given at Rs 478=Rs 27,641|Profit=Rs 6,248|Your half=Rs 3,124|Ready, the buyer has paid=Rs 0;ali · 91.311 munn · Bought at Rs 341=Rs 31,137|rana · 100.041 munn · Bought at Rs 384=Rs 38,416|Labour, rickshaw=Rs 3,419|Given at Rs 516=Rs 98,738|Profit=Rs 25,766|Your half=Rs 12,883|Ready, the buyer has paid=Rs 0
+is	person	kamran	26660	0	0	26660	0	0	0	26660
+is	ledger	kamran	Total bill=Rs 26,660|Left to pay=Rs 26,660	||Rs 0;Rs 9,056||Rs 9,056;||Rs 9,056;Rs 17,604||Rs 26,660	Rs 26,660|Rs 0|Rs 26,660
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 26,660|Your share in all=Rs 26,660|Paid to you=Rs 0	Rs 0|Rs 0;Rs 9,056|Rs 0;Rs 0|Rs 0;Rs 17,604|Rs 0	Rs 26,660|Rs 0	103.238 munn · Taken at Rs 478=Rs 49,348|Truck rent and costs=Rs 3,815|Sold at Rs 856=Rs 88,371|Profit=Rs 35,208|Your half=Rs 17,604|Ready, the buyer has paid=Rs 0;108.051 munn · Taken at Rs 489=Rs 52,837|Truck rent and costs=Rs 7,621|Sold at Rs 451=Rs 48,731|Loss=Rs 11,727|Your half=Rs 0|Ready, the buyer has paid=Rs 0;243.366 munn · Taken at Rs 516=Rs 125,577|Truck rent and costs=Rs 95|Sold at Rs 592 − Rs 288=Rs 143,785|Profit=Rs 18,113|Your half=Rs 9,056|Ready, the buyer has paid=Rs 0;162.008 munn · Taken at Rs 578=Rs 93,640|Truck rent and costs=Rs 4,650|Sold at Rs 579 − Rs 196=Rs 93,606|Loss=Rs 4,684|Your half=Rs 0|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 181,740|Money out=−Rs 242,636|Net money=−Rs 60,896|Bought=2,018.218 munn|Sold=675.988 munn	Rs 181,740|Rs 242,636
+is	months	22827	417632	42667	21098	36390	730130	73695
+is	cash	-112722
+is	stock	w1	18197.6	401.4422
+is	stock	w2	35491.59999999999	368.0309
+is	stockReport	Munn collected=2,018.218 munn|Charged=Rs 730,130|Advance left=−Rs 659,891	rana|798.301|Rs 369|Rs 294,724|−Rs 270,951;noor|747.733|Rs 359|Rs 268,098|−Rs 244,454;ali|373.584|Rs 344|Rs 128,367|−Rs 144,486;Akram|98.6|Rs 395|Rs 38,941|—	Totals|2,018.218||Rs 730,130|−Rs 659,891	Labourer not recorded|963.235;sajid|536.143;bilal|316.97;imran|201.87
+do	55	stockIn	w1	3	sajid	ali,2051.5,306,0,,-,;rana,7714.8,439,0,,-,;noor,8310.2,384,0,,-,;,1537,404,1,,,	Rickshaw,624
+do	56	truck		w1	70	652	madina,326,570,0;ghazi,326,687,0	1283	238	Me	Toll,458		0	0	
+do	57	move	w1	w2	49	1801
+do	58	truck		w1	45	351	madina,351,776,0	367	8690	Buyer	Toll,25		0	0	
+do	59	truck		w1	52	259	madina,259,863,191	339	5207	Buyer	Toll,114		0	0	
+do	60	wages	sajid	0	19
+do	61	truck	21	w1	54	218.5	ghazi,218.5,884,0	1054	5069	Buyer	Toll,369		0	0	
+do	62	truck	14		5	2064.75	madina,2064.75,843,131	0	4642	Shared	Toll,476	ali,826.0625,302,0,,-,usman;rana,330.4375,424,0,,-,usman;noor,908.25,430,0,,-,	3416	478	kamran
+do	63	truck	47	w1	22	206	madina,103,533,0;ghazi,103,665,297	2762	2279	Shared	Toll,348		0	0	
+do	64	cancel	42
+do	65	cancel	27
+do	66	wages	sajid	0	48
+do	67	move	w1	w2	180	172
+do	68	expense	8147		0	15	sajid
+do	69	wages	bilal	0	589
+do	70	move	w1	w2	161	1154
+do	71	wages	imran	0	245
+do	72	wages	bilal	0	839
+do	73	truck	22		33	2161.025	ghazi,2161.025,461,0	0	3018	Me	Toll,539	rana,1455.25,346,0,,-,;noor,705.775,302,0,,-,	2332	489	kamran
+do	74	pay	ali	1	59761	Cash	0	58
+do	75	truck		w1	8	201	ghazi,201,579,94	1604	8376	Shared	Toll,294		0	0	
+do	76	stockIn	w1	29		rana,5509.9,394,0,,-,;noor,793.2,388,0,,-,;,740,334,1,,,	Rickshaw,383
+do	77	wages	sajid	0	896
+do	78	truck			46	12189.8	ghazi,12189.8,891,0	0	5480	Me	Toll,445	ali,3857.9,392,0,11365,-,;rana,2622.2,450,0,,-,;noor,4697.7,396,0,,-,;,1012,348,1,,Akram,	3363	455	
+do	79	stockIn	w2	40	imran,bilal,sajid	noor,964.6,348,0,,-,	Rickshaw,628
+do	80	truck		w1	31	655	madina,327.5,753,215;ghazi,327.5,612,131	1063	2389	Me	Toll,482		0	0	
+do	81	truck		w1	50	440	madina,440,806,0	1843	616	Shared	Toll,544		0	0	
+do	82	wages	sajid	0	380
+do	83	truck			52	13637.3	ghazi,13637.3,775,0	0	4182	Me	Toll,526	ali,7811.9,431,0,,-,usman;rana,657.2,387,0,,-,usman;noor,5168.2,338,0,,-,	3572	577	kamran
+do	84	stockIn	w2	15	sajid	noor,6104.1,388,0,,-,;,2030,448,1,,Akram,	Rickshaw,2316
+is	person	ali	-324319	10448	334767	0	0	0	0	0
+is	ledger	ali	Advance given=Rs 10,448|Used in bills=−Rs 334,767|Left to pay=Rs 324,319	|Rs 59,761|Rs 59,761;|Rs 84,173|Rs 143,934;||Rs 143,934;|Rs 26,442|Rs 170,376;|Rs 25,731|Rs 196,107;|Rs 54,933|Rs 251,040;|Rs 3,609|Rs 254,649;Rs 10,448||Rs 244,201;|Rs 31,137|Rs 275,338;|Rs 27,050|Rs 302,388;|Rs 6,237|Rs 308,625;|Rs 15,694|Rs 324,319	Rs 10,448|Rs 334,767|−Rs 324,319
+is	person	rana	-450805	0	450805	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 450,805|Left to pay=Rs 450,805	|Rs 34,634|Rs 34,634;||Rs 34,634;|Rs 6,358|Rs 40,992;|Rs 3,539|Rs 44,531;|Rs 57,616|Rs 102,147;|Rs 29,500|Rs 131,647;|Rs 12,588|Rs 144,235;|Rs 54,273|Rs 198,508;|Rs 38,416|Rs 236,924;|Rs 60,193|Rs 297,117;|Rs 3,503|Rs 300,620;|Rs 3,932|Rs 304,552;|Rs 84,670|Rs 389,222;|Rs 61,583|Rs 450,805	Rs 0|Rs 450,805|−Rs 450,805
+is	person	noor	-474615	0	474615	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 474,615|Left to pay=Rs 474,615	|Rs 7,872|Rs 7,872;|Rs 70,913|Rs 78,785;|Rs 43,671|Rs 122,456;|Rs 22,991|Rs 145,447;|Rs 46,507|Rs 191,954;|Rs 8,392|Rs 200,346;|Rs 38,655|Rs 239,001;|Rs 9,340|Rs 248,341;|Rs 5,329|Rs 253,670;|Rs 7,694|Rs 261,364;|Rs 4,860|Rs 266,224;|Rs 59,210|Rs 325,434;|Rs 4,656|Rs 330,090;|Rs 9,764|Rs 339,854;|Rs 37,408|Rs 377,262;|Rs 79,778|Rs 457,040;|Rs 17,575|Rs 474,615	Rs 0|Rs 474,615|−Rs 474,615
+is	person	madina	79743	0	0	0	0	79743	0	0
+is	ledger	madina	Sold=Rs 79,743|Left to pay=Rs 79,743	Rs 4,646||Rs 4,646;Rs 5,397||Rs 10,043;Rs 8,866||Rs 18,909;Rs 6,809||Rs 25,718;Rs 5,950||Rs 31,668;Rs 1,372||Rs 33,040;Rs 3,319||Rs 36,359;Rs 43,384||Rs 79,743	Rs 79,743|Rs 0|Rs 79,743
+is	person	ghazi	798067	0	0	0	0	843273	45206	0
+is	ledger	ghazi	Sold=Rs 843,273|Received=−Rs 45,206|Left to pay=Rs 798,067	Rs 5,599||Rs 5,599;Rs 4,829||Rs 10,428;|Rs 45,206|Rs 34,778;Rs 264,223||Rs 229,445;Rs 271,528||Rs 500,973;Rs 11,875||Rs 512,848;Rs 93,606||Rs 606,454;Rs 24,906||Rs 631,360;Rs 4,880||Rs 636,240;Rs 143,785||Rs 780,025;Rs 1,415||Rs 781,440;Rs 5,586||Rs 787,026;Rs 8,226||Rs 795,252;Rs 2,815||Rs 798,067	Rs 843,273|Rs 45,206|Rs 798,067
+is	person	imran	3953	0	0	4198	245	0	0	0
+is	ledger	imran	Earned=Rs 4,198|Paid=−Rs 245|Left to pay=Rs 3,953	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;|Rs 245|Rs 3,953	Rs 4,198|Rs 245|Rs 3,953
+is	person	bilal	12192	0	0	12192	0	0	0	0
+is	ledger	bilal	Earned=Rs 14,491|Paid=−Rs 2,299|Left to pay=Rs 12,192	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;Rs 7,991||Rs 12,189;Rs 2,302||Rs 14,491;|Rs 871|Rs 13,620;|Rs 589|Rs 13,031;|Rs 839|Rs 12,192	Rs 14,491|Rs 2,299|Rs 12,192
+is	person	sajid	37689	0	0	37689	0	0	0	0
+is	ledger	sajid	Earned=Rs 39,736|Paid=−Rs 2,047|Left to pay=Rs 37,689	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;Rs 8,147||Rs 12,345;Rs 4,067||Rs 16,412;Rs 4,383||Rs 20,795;Rs 6,832||Rs 27,627;Rs 9,807||Rs 37,434;Rs 2,302||Rs 39,736;|Rs 704|Rs 39,032;|Rs 19|Rs 39,013;|Rs 48|Rs 38,965;|Rs 896|Rs 38,069;|Rs 380|Rs 37,689	Rs 39,736|Rs 2,047|Rs 37,689
+is	person	karim	56930	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 56,930|Left to pay=Rs 56,930	Rs 8,713||Rs 8,713;Rs 48,217||Rs 56,930	Rs 56,930|Rs 0|Rs 56,930
+is	person	usman	32719	0	0	28675	0	0	0	26739
+is	ledger	usman	Total bill=Rs 32,719|Left to pay=Rs 32,719	Rs 14,709||Rs 14,709;Rs 12,883||Rs 27,592;Rs 1,083||Rs 28,675;Rs 4,044||Rs 32,719	Rs 32,719|Rs 0|Rs 32,719
+is	partner	usman	Ready for you=Rs 5,980|Waiting for buyer=Rs 26,739|Your share in all=Rs 28,675|Paid to you=Rs 0	Rs 14,709|Rs 1,936;Rs 12,883|Rs 0;Rs 1,083|Rs 0	Rs 28,675|Rs 1,936	ali · 20.652 munn · Bought at Rs 302=Rs 6,237|rana · 8.261 munn · Bought at Rs 424=Rs 3,503|Labour, rickshaw=Rs 1,914|Given at Rs 478=Rs 13,821|Profit=Rs 2,167|Your half=Rs 1,083|Ready, the buyer has paid=Rs 0;ali · 91.311 munn · Bought at Rs 341=Rs 31,137|rana · 100.041 munn · Bought at Rs 384=Rs 38,416|Labour, rickshaw=Rs 3,419|Given at Rs 516=Rs 98,738|Profit=Rs 25,766|Your half=Rs 12,883|Ready, the buyer has paid=Rs 0;ali · 195.297 munn · Bought at Rs 431=Rs 84,173|rana · 16.43 munn · Bought at Rs 387=Rs 6,358|Labour, rickshaw=Rs 2,218|Given at Rs 577=Rs 122,167|Profit=Rs 29,418|Your half=Rs 14,709|Ready, the buyer has paid=Rs 1,936
+is	person	kamran	48410	0	0	48410	0	0	0	44278
+is	ledger	kamran	Total bill=Rs 48,410|Left to pay=Rs 48,410	Rs 31,398||Rs 31,398;||Rs 31,398;||Rs 31,398;Rs 9,056||Rs 40,454;Rs 7,956||Rs 48,410	Rs 48,410|Rs 0|Rs 48,410
+is	partner	kamran	Ready for you=Rs 4,132|Waiting for buyer=Rs 44,278|Your share in all=Rs 48,410|Paid to you=Rs 0	Rs 31,398|Rs 4,132;Rs 0|Rs 0;Rs 0|Rs 0;Rs 9,056|Rs 0;Rs 7,956|Rs 0	Rs 48,410|Rs 4,132	51.619 munn · Taken at Rs 478=Rs 24,674|Truck rent and costs=Rs 2,797|Sold at Rs 843 − Rs 131=Rs 43,384|Profit=Rs 15,913|Your half=Rs 7,956|Ready, the buyer has paid=Rs 0;243.366 munn · Taken at Rs 516=Rs 125,577|Truck rent and costs=Rs 95|Sold at Rs 592 − Rs 288=Rs 143,785|Profit=Rs 18,113|Your half=Rs 9,056|Ready, the buyer has paid=Rs 0;54.026 munn · Taken at Rs 489=Rs 26,419|Truck rent and costs=Rs 3,557|Sold at Rs 461=Rs 24,906|Loss=Rs 5,070|Your half=Rs 0|Ready, the buyer has paid=Rs 0;162.008 munn · Taken at Rs 578=Rs 93,640|Truck rent and costs=Rs 4,650|Sold at Rs 579 − Rs 196=Rs 93,606|Loss=Rs 4,684|Your half=Rs 0|Ready, the buyer has paid=Rs 0;340.933 munn · Taken at Rs 577=Rs 196,718|Truck rent and costs=Rs 4,708|Sold at Rs 775=Rs 264,223|Profit=Rs 62,797|Your half=Rs 31,398|Ready, the buyer has paid=Rs 4,132
+is	business	Money in=+Rs 241,501|Money out=−Rs 307,213|Net money=−Rs 65,712|Bought=3,452.133 munn|Sold=1,269.358 munn	Rs 241,501|Rs 307,213
+is	months	233537	923016	77085	35455	35862	1303682	100466
+is	cash	-117538
+is	stock	w1	42330.7	407.9336
+is	stock	w2	44980.29999999999	383.7426
+is	stockReport	Munn collected=3,452.133 munn|Charged=Rs 1,303,682|Advance left=−Rs 1,249,739	noor|1,358.332|Rs 367|Rs 498,259|−Rs 474,615;rana|1,166.261|Rs 389|Rs 453,435|−Rs 450,805;ali|695.965|Rs 373|Rs 259,804|−Rs 324,319;Akram|174.65|Rs 404|Rs 70,481|—;Cash purchase|56.925|Rs 381|Rs 21,703|—	Totals|3,452.133||Rs 1,303,682|−Rs 1,249,739	Labourer not recorded|1,679.346;sajid|1,237.871;bilal|325.008;imran|209.908
+do	85	stockIn	w1	28	sajid	rana,8.9,356,1,,-,;noor,2445.8,398,0,,-,;,1443,397,1,,Akram,	Rickshaw,2592
+do	86	expense	7975		1	0	
+do	87	pay	kamran	0	26995	Cash	0	45
+do	88	pay	ali	0	10816	Cash	0	62
+do	89	expense	8437	w1	1	25	
+do	90	expense	2763	w1	1	2	
+do	91	truck			59	7534.4	madina,7534.4,843,0	0	1263	Buyer	Toll,510	noor,7534.4,384,1,,-,	4510	560	
+do	92	move	w1	w2	305	422
+do	93	truck		w1	33	508	ghazi,508,764,0	292	5455	Me	Toll,592		0	0	
+do	94	pay	rana	0	19351	Cash	1	14
+do	95	wages	bilal	0	673
+do	96	wages	sajid	0	59
+do	97	truck			54	11267.600000000002	madina,11267.600000000002,712,0	0	4590	Shared	Toll,153	ali,7637.1,400,0,,-,usman;rana,2775.3,446,0,,-,usman;noor,855.2,381,0,,-,	4056	560	
+do	98	move	w1	w2	75	522
+do	99	wages	imran	0	209
+do	100	truck	81	w1	42	220	madina,110,822,0;ghazi,110,549,50	108	166	Shared	Toll,201		0	0	
+do	101	truck		w1	69	271	ghazi,271,860,0	2643	7375	Me	Toll,114		0	0	
+do	102	pay	bilal	0	24492	Cash	1	6
+do	103	truck			70	5328	ghazi,5328,757,0	0	4432	Me	Toll,471	noor,5328,372,0,45284,-,	2517	531	
+do	104	pay	madina	0	45388	Bank	0	42
+do	105	cancel	40
+do	106	stockIn	w1	5	bilal,sajid	ali,6945.4,365,0,47533,-,;rana,5150.2,363,0,,-,;noor,7041.6,443,0,,-,	Rickshaw,1267
+do	107	expense	8957	w1	1	9	
+do	108	truck			59	6848.4	ghazi,6848.4,538,0	0	4430	Buyer	Toll,150	noor,6848.4,388,0,3537,-,	4317	551	kamran
+do	109	cancel	2
+do	110	expense	8223	w1	1	58	
+do	111	cancel	72
+do	112	truck			22	6584	ghazi,6584,497,0	0	4298	Shared	Toll,143	noor,6584,360,0,,-,	3550	421	kamran
+do	113	truck			34	16046.099999999999	ghazi,16046.099999999999,467,0	0	2507	Shared	Toll,20	ali,1242.4,364,0,,-,usman;rana,7107.4,396,0,,-,usman;noor,3699.3,341,0,,-,;,3997,325,1,,Akram,	2521	460	
+do	114	truck	81	w1	32	110	madina,55,643,0;ghazi,55,889,170	2287	2645	Shared	Toll,102		0	0	
+is	person	ali	-362091	21264	383355	0	0	0	0	0
+is	ledger	ali	Advance given=Rs 21,264|Used in bills=−Rs 383,355|Left to pay=Rs 362,091	Rs 10,816||Rs 10,816;|Rs 59,761|Rs 48,945;|Rs 76,371|Rs 125,316;|Rs 84,173|Rs 209,489;||Rs 209,489;|Rs 26,442|Rs 235,931;|Rs 25,731|Rs 261,662;|Rs 11,306|Rs 272,968;|Rs 3,609|Rs 276,577;Rs 10,448||Rs 266,129;|Rs 31,137|Rs 297,266;|Rs 27,050|Rs 324,316;|Rs 6,237|Rs 330,553;|Rs 15,844|Rs 346,397;|Rs 15,694|Rs 362,091	Rs 21,264|Rs 383,355|−Rs 362,091
+is	person	rana	-579500	19351	598851	0	0	0	0	0
+is	ledger	rana	Advance given=Rs 19,351|Used in bills=−Rs 598,851|Left to pay=Rs 579,500	|Rs 34,634|Rs 34,634;||Rs 34,634;|Rs 30,945|Rs 65,579;|Rs 6,358|Rs 71,937;|Rs 3,539|Rs 75,476;|Rs 57,616|Rs 133,092;|Rs 29,500|Rs 162,592;|Rs 70,363|Rs 232,955;|Rs 12,588|Rs 245,543;|Rs 54,273|Rs 299,816;||Rs 299,816;|Rs 38,416|Rs 338,232;Rs 19,351||Rs 318,881;|Rs 60,193|Rs 379,074;|Rs 3,503|Rs 382,577;|Rs 46,738|Rs 429,315;|Rs 3,932|Rs 433,247;|Rs 84,670|Rs 517,917;|Rs 61,583|Rs 579,500	Rs 19,351|Rs 598,851|−Rs 579,500
+is	person	noor	-743034	0	743034	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 743,034|Left to pay=Rs 743,034	|Rs 4,266|Rs 4,266;|Rs 7,872|Rs 12,138;||Rs 12,138;|Rs 62,892|Rs 75,030;|Rs 70,913|Rs 145,943;|Rs 8,146|Rs 154,089;|Rs 43,671|Rs 197,760;|Rs 22,991|Rs 220,751;|Rs 46,507|Rs 267,258;|Rs 8,392|Rs 275,650;|Rs 38,655|Rs 314,305;|Rs 9,340|Rs 323,645;|Rs 31,537|Rs 355,182;|Rs 5,329|Rs 360,511;|Rs 7,694|Rs 368,205;|Rs 24,336|Rs 392,541;|Rs 4,860|Rs 397,401;|Rs 59,256|Rs 456,657;|Rs 59,210|Rs 515,867;|Rs 4,656|Rs 520,523;|Rs 9,764|Rs 530,287;|Rs 77,986|Rs 608,273;|Rs 37,408|Rs 645,681;|Rs 79,778|Rs 725,459;|Rs 17,575|Rs 743,034	Rs 0|Rs 743,034|−Rs 743,034
+is	person	madina	476499	0	0	0	0	431111	0	0
+is	ledger	madina	Sold=Rs 476,499|Left to pay=Rs 476,499	Rs 4,646||Rs 4,646;Rs 158,787||Rs 163,433;Rs 200,563||Rs 363,996;Rs 5,397||Rs 369,393;Rs 6,809||Rs 376,202;Rs 45,388||Rs 421,590;Rs 884||Rs 422,474;Rs 5,950||Rs 428,424;Rs 1,372||Rs 429,796;Rs 3,319||Rs 433,115;Rs 43,384||Rs 476,499	Rs 476,499|Rs 0|Rs 476,499
+is	person	ghazi	1276736	0	0	0	0	1321942	45206	0
+is	ledger	ghazi	Sold=Rs 1,321,942|Received=−Rs 45,206|Left to pay=Rs 1,276,736	Rs 5,599||Rs 5,599;Rs 100,832||Rs 106,431;Rs 5,827||Rs 112,258;Rs 92,111||Rs 204,369;Rs 4,829||Rs 209,198;|Rs 45,206|Rs 163,992;Rs 264,223||Rs 428,215;Rs 271,528||Rs 699,743;Rs 11,875||Rs 711,618;Rs 93,606||Rs 805,224;Rs 187,338||Rs 992,562;Rs 24,906||Rs 1,017,468;Rs 9,703||Rs 1,027,171;Rs 1,052||Rs 1,028,223;Rs 4,880||Rs 1,033,103;Rs 143,785||Rs 1,176,888;Rs 1,415||Rs 1,178,303;Rs 81,806||Rs 1,260,109;Rs 5,586||Rs 1,265,695;Rs 8,226||Rs 1,273,921;Rs 2,815||Rs 1,276,736	Rs 1,321,942|Rs 45,206|Rs 1,276,736
+is	person	imran	3744	0	0	4198	454	0	0	0
+is	ledger	imran	Earned=Rs 4,198|Paid=−Rs 454|Left to pay=Rs 3,744	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;|Rs 245|Rs 3,953;|Rs 209|Rs 3,744	Rs 4,198|Rs 454|Rs 3,744
+is	person	bilal	-7350	24492	7991	11284	2133	0	0	0
+is	ledger	bilal	Earned=Rs 19,275|Paid=−Rs 26,625|Advance left=Rs 7,350	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;Rs 7,991||Rs 12,189;|Rs 24,492|Rs 12,303;Rs 4,784||Rs 7,519;Rs 2,302||Rs 5,217;|Rs 871|Rs 6,088;|Rs 589|Rs 6,677;|Rs 673|Rs 7,350	Rs 19,275|Rs 26,625|−Rs 7,350
+is	person	sajid	44363	0	0	44363	0	0	0	0
+is	ledger	sajid	Earned=Rs 46,469|Paid=−Rs 2,106|Left to pay=Rs 44,363	Rs 719||Rs 719;Rs 2,775||Rs 3,494;Rs 161||Rs 3,655;Rs 543||Rs 4,198;Rs 1,949||Rs 6,147;Rs 8,147||Rs 14,294;Rs 4,067||Rs 18,361;Rs 4,383||Rs 22,744;Rs 4,784||Rs 27,528;Rs 6,832||Rs 34,360;Rs 9,807||Rs 44,167;Rs 2,302||Rs 46,469;|Rs 704|Rs 45,765;|Rs 19|Rs 45,746;|Rs 48|Rs 45,698;|Rs 896|Rs 44,802;|Rs 380|Rs 44,422;|Rs 59|Rs 44,363	Rs 46,469|Rs 2,106|Rs 44,363
+is	person	karim	56930	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 56,930|Left to pay=Rs 56,930	Rs 8,713||Rs 8,713;Rs 48,217||Rs 56,930	Rs 56,930|Rs 0|Rs 56,930
+is	person	usman	56594	0	0	52550	0	0	0	52550
+is	ledger	usman	Total bill=Rs 56,594|Left to pay=Rs 56,594	Rs 17,354||Rs 17,354;Rs 14,709||Rs 32,063;Rs 6,521||Rs 38,584;Rs 12,883||Rs 51,467;Rs 1,083||Rs 52,550;Rs 4,044||Rs 56,594	Rs 56,594|Rs 0|Rs 56,594
+is	partner	usman	Ready for you=Rs 4,044|Waiting for buyer=Rs 52,550|Your share in all=Rs 52,550|Paid to you=Rs 0	Rs 17,354|Rs 0;Rs 14,709|Rs 0;Rs 6,521|Rs 0;Rs 12,883|Rs 0;Rs 1,083|Rs 0	Rs 52,550|Rs 0	ali · 20.652 munn · Bought at Rs 302=Rs 6,237|rana · 8.261 munn · Bought at Rs 424=Rs 3,503|Labour, rickshaw=Rs 1,914|Given at Rs 478=Rs 13,821|Profit=Rs 2,167|Your half=Rs 1,083|Ready, the buyer has paid=Rs 0;ali · 91.311 munn · Bought at Rs 341=Rs 31,137|rana · 100.041 munn · Bought at Rs 384=Rs 38,416|Labour, rickshaw=Rs 3,419|Given at Rs 516=Rs 98,738|Profit=Rs 25,766|Your half=Rs 12,883|Ready, the buyer has paid=Rs 0;ali · 31.06 munn · Bought at Rs 364=Rs 11,306|rana · 177.685 munn · Bought at Rs 396=Rs 70,363|Labour, rickshaw=Rs 1,312|Given at Rs 460=Rs 96,023|Profit=Rs 13,042|Your half=Rs 6,521|Ready, the buyer has paid=Rs 0;ali · 195.297 munn · Bought at Rs 431=Rs 84,173|rana · 16.43 munn · Bought at Rs 387=Rs 6,358|Labour, rickshaw=Rs 2,218|Given at Rs 577=Rs 122,167|Profit=Rs 29,418|Your half=Rs 14,709|Ready, the buyer has paid=Rs 0;ali · 190.928 munn · Bought at Rs 400=Rs 76,371|rana · 69.383 munn · Bought at Rs 446=Rs 30,945|Labour, rickshaw=Rs 3,748|Given at Rs 560=Rs 145,773|Profit=Rs 34,709|Your half=Rs 17,354|Ready, the buyer has paid=Rs 0
+is	person	kamran	26523	0	0	53518	26995	0	0	53518
+is	ledger	kamran	Total bill=Rs 53,518|Paid=−Rs 26,995|Left to pay=Rs 26,523	||Rs 0;Rs 31,398||Rs 31,398;|Rs 26,995|Rs 4,403;||Rs 4,403;||Rs 4,403;Rs 9,056||Rs 13,459;Rs 5,108||Rs 18,567;Rs 7,956||Rs 26,523	Rs 53,518|Rs 26,995|Rs 26,523
+is	partner	kamran	Paid extra=Rs 26,995|Waiting for buyer=Rs 53,518|Your share in all=Rs 53,518|Paid to you=Rs 26,995	Rs 0|Rs 0;Rs 31,398|Rs 0;Rs 0|Rs 0;Rs 0|Rs 0;Rs 9,056|Rs 0;Rs 5,108|Rs 0;Rs 7,956|Rs 0	Rs 53,518|Rs 0	51.619 munn · Taken at Rs 478=Rs 24,674|Truck rent and costs=Rs 2,797|Sold at Rs 843 − Rs 131=Rs 43,384|Profit=Rs 15,913|Your half=Rs 7,956|Ready, the buyer has paid=Rs 0;164.6 munn · Taken at Rs 421=Rs 69,297|Truck rent and costs=Rs 2,292|Sold at Rs 497=Rs 81,806|Profit=Rs 10,217|Your half=Rs 5,108|Ready, the buyer has paid=Rs 0;243.366 munn · Taken at Rs 516=Rs 125,577|Truck rent and costs=Rs 95|Sold at Rs 592 − Rs 288=Rs 143,785|Profit=Rs 18,113|Your half=Rs 9,056|Ready, the buyer has paid=Rs 0;54.026 munn · Taken at Rs 489=Rs 26,419|Truck rent and costs=Rs 3,557|Sold at Rs 461=Rs 24,906|Loss=Rs 5,070|Your half=Rs 0|Ready, the buyer has paid=Rs 0;162.008 munn · Taken at Rs 578=Rs 93,640|Truck rent and costs=Rs 4,650|Sold at Rs 579 − Rs 196=Rs 93,606|Loss=Rs 4,684|Your half=Rs 0|Ready, the buyer has paid=Rs 0;340.933 munn · Taken at Rs 577=Rs 196,718|Truck rent and costs=Rs 4,708|Sold at Rs 775=Rs 264,223|Profit=Rs 62,797|Your half=Rs 31,398|Ready, the buyer has paid=Rs 0;171.21 munn · Taken at Rs 551=Rs 94,337|Truck rent and costs=Rs 150|Sold at Rs 538=Rs 92,111|Loss=Rs 2,376|Your half=Rs 0|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 186,568|Money out=−Rs 740,932|Net money=−Rs 554,364|Bought=5,368.218 munn|Sold=2,620.796 munn	Rs 186,568|Rs 740,932
+is	months	434354	1753053	106068	46972	72217	2039229	155125
+is	cash	-560802
+is	stock	w1	64764.59999999999	412.4272
+is	stock	w2	45132.29999999999	384.0007
+is	stockReport	Munn collected=5,368.218 munn|Charged=Rs 2,039,229|Advance left=−Rs 1,684,625	noor|2,366.749|Rs 375|Rs 887,829|−Rs 743,034;rana|1,542.306|Rs 390|Rs 601,560|−Rs 579,500;ali|1,091.588|Rs 376|Rs 410,858|−Rs 362,091;Akram|310.65|Rs 378|Rs 117,279|—;Cash purchase|56.925|Rs 381|Rs 21,703|—	Totals|5,368.218||Rs 2,039,229|−Rs 1,684,625	Labourer not recorded|3,019.558;sajid|1,574.528;bilal|564.223;imran|209.908
+start
+do	0	truck			68	21292.100000000002	ghazi,21292.100000000002,711,0	0	413	Me	Toll,60	ali,7989.6,350,0,65943,-,;rana,4937.8,372,0,,-,;noor,8364.7,410,0,,-,	248	516	
+do	1	cancel	0
+do	2	expense	4485		1	39	
+do	3	expense	7755		0	15	ali
+do	4	cancel	3
+do	5	stockIn	w1	70		ali,5310.5,337,0,,-,;rana,4831.4,422,0,,-,;noor,446.9,379,0,,-,	Rickshaw,2199
+do	6	cancel	2
+do	7	pay	bilal	0	10771	Cash	1	22
+do	8	wages	sajid	0	79
+do	9	move	w1	w2	149	1315
+do	10	cancel	9
+do	11	expense	814		0	39	rana
+do	12	truck		w1	65	301	madina,150.5,737,0;ghazi,150.5,709,0	2055	4980	Buyer	Toll,372		0	0	
+do	13	cancel	8
+do	14	truck	12	w1	29	150.5	madina,75.25,675,0;ghazi,75.25,767,13	2004	574	Shared	Toll,109		0	0	
+do	15	truck	12	w1	3	75.25	madina,37.625,572,103;ghazi,37.625,586,0	1399	3952	Shared	Toll,293		0	0	
+do	16	pay	karim	0	51155	Cash	0	37
+do	17	cancel	7
+do	18	cancel	11
+do	19	wages	imran	0	139
+do	20	move	w1	w2	25	1303
+do	21	move	w1	w2	111	163
+do	22	stockIn	w1	64		noor,578.7,387,0,,-,;,63,440,1,,,	Rickshaw,2676
+do	23	truck			21	17252.2	ghazi,17252.2,849,0	0	4634	Shared	Toll,316	ali,6113.3,368,1,,-,usman;rana,7475.9,327,0,,-,usman;noor,3663,447,0,,-,	3844	449	
+is	person	ali	-44741	0	44741	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 44,741|Left to pay=Rs 44,741	|Rs 44,741|Rs 44,741;||Rs 44,741	Rs 0|Rs 44,741|−Rs 44,741
+is	person	rana	-112086	0	112086	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 112,086|Left to pay=Rs 112,086	|Rs 50,971|Rs 50,971;|Rs 61,115|Rs 112,086	Rs 0|Rs 112,086|−Rs 112,086
+is	person	noor	-50767	0	50767	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 50,767|Left to pay=Rs 50,767	|Rs 4,234|Rs 4,234;|Rs 5,599|Rs 9,833;|Rs 40,934|Rs 50,767	Rs 0|Rs 50,767|−Rs 50,767
+is	person	madina	435	0	0	0	0	435	0	0
+is	ledger	madina	Sold=Rs 435|Left to pay=Rs 435	Rs 435||Rs 435	Rs 435|Rs 0|Rs 435
+is	person	ghazi	366729	0	0	0	0	366729	0	0
+is	ledger	ghazi	Sold=Rs 366,729|Left to pay=Rs 366,729	Rs 366,178||Rs 366,178;Rs 551||Rs 366,729	Rs 366,729|Rs 0|Rs 366,729
+is	person	imran	-139	139	0	0	0	0	0	0
+is	ledger	imran	Paid=−Rs 139|Advance left=Rs 139	|Rs 139|Rs 139	Rs 0|Rs 139|−Rs 139
+is	person	bilal	0	0	0	0	0	0	0	0
+is	ledger	bilal	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	sajid	0	0	0	0	0	0	0	0
+is	ledger	sajid	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	karim	-51155	0	0	0	0	0	0	0
+is	ledger	karim	Paid=−Rs 51,155|Advance left=Rs 51,155	|Rs 51,155|Rs 51,155	Rs 0|Rs 51,155|−Rs 51,155
+is	person	usman	16077	0	0	16077	0	0	0	16077
+is	ledger	usman	Total bill=Rs 16,077|Left to pay=Rs 16,077	Rs 16,077||Rs 16,077	Rs 16,077|Rs 0|Rs 16,077
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 16,077|Your share in all=Rs 16,077|Paid to you=Rs 0	Rs 16,077|Rs 0	Rs 16,077|Rs 0	ali · 152.833 munn · Bought at Rs 368=Rs 56,242|rana · 186.897 munn · Bought at Rs 327=Rs 61,115|Labour, rickshaw=Rs 3,028|Given at Rs 449=Rs 152,539|Profit=Rs 32,154|Your half=Rs 16,077|Ready, the buyer has paid=Rs 0
+is	person	kamran	0	0	0	0	0	0	0	0
+is	ledger	kamran	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 0|Your share in all=Rs 0|Paid to you=Rs 0		Rs 0|Rs 0	
+is	business	Money in=+Rs 0|Money out=−Rs 124,715|Net money=−Rs 124,715|Bought=712.068 munn|Sold=433.186 munn	Rs 0|Rs 124,715
+is	months	181925	367164	16077	0	0	264529	16486
+is	cash	-124715
+is	stock	w1	11019.25	395.9497
+is	stock	w2	136	817.043
+is	stockReport	Munn collected=712.067 munn|Charged=Rs 264,529|Advance left=−Rs 207,594	rana|307.683|Rs 364|Rs 112,086|−Rs 112,086;ali|285.595|Rs 354|Rs 100,983|−Rs 44,741;noor|117.215|Rs 433|Rs 50,767|−Rs 50,767;Cash purchase|1.575|Rs 440|Rs 693|—	Totals|712.067||Rs 264,529|−Rs 207,594	Labourer not recorded|712.067
+do	24	truck		w1	56	680	ghazi,680,632,210	90	89	Me	Toll,118		0	0	
+do	25	move	w1	w2	392	304
+do	26	cancel	24
+do	27	pay	sajid	1	15105	Bank	0	45
+do	28	move	w1	w2	298	1125
+do	29	pay	rana	1	33500	Cash	0	48
+do	30	truck		w1	61	566	ghazi,566,695,0	2769	1982	Me	Toll,362		0	0	
+do	31	cancel	28
+do	32	pay	noor	0	10281	Bank	0	65
+do	33	stockIn	w2	6	bilal,sajid	rana,6763.1,440,1,,-,;noor,2287.5,313,0,,-,	Rickshaw,1648
+do	34	cancel	19
+do	35	truck			9	16157.5	ghazi,16157.5,724,0	0	225	Me	Toll,517	ali,8526.3,376,0,,-,;rana,7558.7,382,0,,-,;noor,72.5,342,0,,-,	4075	516	
+do	36	truck			54	20631.1	ghazi,20631.1,685,0	0	7377	Me	Toll,406	ali,1691.8,375,0,,-,usman;rana,7474.4,429,0,,-,usman;noor,8582.9,399,0,,-,;,2882,316,1,,,	2860	488	kamran
+do	37	truck		w1	22	568	madina,284,738,0;ghazi,284,761,0	2125	7504	Shared	Toll,230		0	0	
+do	38	cancel	33
+do	39	truck		w1	2	292	madina,146,834,0;ghazi,146,480,0	2199	2693	Me	Toll,436		0	0	
+do	40	cancel	32
+do	41	pay	karim	1	45042	Cash	0	38
+do	42	truck	35		69	8078.75	madina,8078.75,627,298	0	512	Me	Toll,599	ali,4263.15,376,0,,-,;rana,3779.35,382,0,,-,;noor,36.25,342,0,,-,	4075	516	
+do	43	move	w1	w2	226	1512
+do	44	truck	23		23	8626.1	madina,8626.1,888,0	0	854	Shared	Toll,569	ali,3056.65,368,1,,-,usman;rana,3737.95,327,0,,-,usman;noor,1831.5,447,0,,-,	3844	449	
+do	45	cancel	35
+do	46	expense	8650		0	69	ali
+do	47	pay	imran	0	52967	Cash	0	27
+do	48	stockIn	w1	49	sajid	ali,5736.3,426,0,,-,;rana,205.5,402,0,,-,;noor,7683.2,382,0,,-,;,1704,322,1,,Akram,	Rickshaw,744
+do	49	move	w1	w2	243	1178
+do	50	move	w1	w2	265	1242
+do	51	move	w1	w2	390	105
+do	52	truck	12	w1	24	37.625	madina,18.8125,733,0;ghazi,18.8125,843,0	2894	3412	Me	Toll,21		0	0	
+do	53	expense	5225	w1	1	35	
+is	person	ali	-130344	0	130344	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 130,344|Left to pay=Rs 130,344	|Rs 44,741|Rs 44,741;|Rs 8,650|Rs 53,391;|Rs 15,861|Rs 69,252;|Rs 61,092|Rs 130,344;||Rs 130,344	Rs 0|Rs 130,344|−Rs 130,344
+is	person	rana	-197257	0	197257	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 197,257|Left to pay=Rs 197,257	|Rs 50,971|Rs 50,971;|Rs 80,163|Rs 131,134;|Rs 2,065|Rs 133,199;|Rs 33,500|Rs 166,699;|Rs 30,558|Rs 197,257	Rs 0|Rs 197,257|−Rs 197,257
+is	person	noor	-189289	0	189289	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 189,289|Left to pay=Rs 189,289	|Rs 4,234|Rs 4,234;|Rs 5,599|Rs 9,833;|Rs 85,614|Rs 95,447;|Rs 73,375|Rs 168,822;|Rs 20,467|Rs 189,289	Rs 0|Rs 189,289|−Rs 189,289
+is	person	madina	200128	0	0	0	0	200128	0	0
+is	ledger	madina	Sold=Rs 200,128|Left to pay=Rs 200,128	Rs 345||Rs 345;Rs 191,499||Rs 191,844;Rs 5,240||Rs 197,084;Rs 3,044||Rs 200,128	Rs 200,128|Rs 0|Rs 200,128
+is	person	ghazi	370693	0	0	0	0	370693	0	0
+is	ledger	ghazi	Sold=Rs 370,693|Left to pay=Rs 370,693	Rs 9,834||Rs 9,834;Rs 353,308||Rs 363,142;Rs 396||Rs 363,538;Rs 5,403||Rs 368,941;Rs 1,752||Rs 370,693	Rs 370,693|Rs 0|Rs 370,693
+is	person	imran	-52967	52967	0	0	0	0	0	0
+is	ledger	imran	Paid=−Rs 52,967|Advance left=Rs 52,967	|Rs 52,967|Rs 52,967	Rs 0|Rs 52,967|−Rs 52,967
+is	person	bilal	0	0	0	0	0	0	0	0
+is	ledger	bilal	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	sajid	22770	0	0	22770	0	0	0	0
+is	ledger	sajid	Earned=Rs 22,770|Left to pay=Rs 22,770	Rs 7,665||Rs 7,665;Rs 15,105||Rs 22,770	Rs 22,770|Rs 0|Rs 22,770
+is	person	karim	-6113	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 45,042|Paid=−Rs 51,155|Advance left=Rs 6,113	Rs 45,042||Rs 45,042;|Rs 51,155|Rs 6,113	Rs 45,042|Rs 51,155|−Rs 6,113
+is	person	usman	14547	0	0	14547	0	0	0	14547
+is	ledger	usman	Total bill=Rs 14,547|Left to pay=Rs 14,547	Rs 7,266||Rs 7,266;Rs 7,281||Rs 14,547	Rs 14,547|Rs 0|Rs 14,547
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 14,547|Your share in all=Rs 14,547|Paid to you=Rs 0	Rs 7,266|Rs 0;Rs 7,281|Rs 0	Rs 14,547|Rs 0	ali · 76.416 munn · Bought at Rs 368=Rs 28,121|rana · 93.449 munn · Bought at Rs 327=Rs 30,558|Labour, rickshaw=Rs 3,028|Given at Rs 449=Rs 76,269|Profit=Rs 14,562|Your half=Rs 7,281|Ready, the buyer has paid=Rs 0;ali · 42.295 munn · Bought at Rs 375=Rs 15,861|rana · 186.86 munn · Bought at Rs 429=Rs 80,163|Labour, rickshaw=Rs 1,271|Given at Rs 488=Rs 111,827|Profit=Rs 14,532|Your half=Rs 7,266|Ready, the buyer has paid=Rs 0
+is	person	kamran	46913	0	0	46913	0	0	0	46913
+is	ledger	kamran	Total bill=Rs 46,913|Left to pay=Rs 46,913	Rs 46,913||Rs 46,913	Rs 46,913|Rs 0|Rs 46,913
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 46,913|Your share in all=Rs 46,913|Paid to you=Rs 0	Rs 46,913|Rs 0	Rs 46,913|Rs 0	515.777 munn · Taken at Rs 488=Rs 251,699|Truck rent and costs=Rs 7,783|Sold at Rs 685=Rs 353,308|Profit=Rs 93,826|Your half=Rs 46,913|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 93,647|Money out=−Rs 224,430|Net money=−Rs 130,783|Bought=1,395.418 munn|Sold=768.021 munn	Rs 93,647|Rs 224,430
+is	months	159096	570821	61460	7665	13875	540039	49784
+is	cash	-145888
+is	stock	w1	23443.875	407.2714
+is	stock	w2	1652	541.9172
+is	stockReport	Munn collected=1,395.418 munn|Charged=Rs 540,039|Advance left=−Rs 516,890	noor|478.08|Rs 396|Rs 189,289|−Rs 189,289;rana|406.231|Rs 403|Rs 163,757|−Rs 197,257;ali|394.881|Rs 379|Rs 149,815|−Rs 130,344;Cash purchase|73.625|Rs 319|Rs 23,461|—;Akram|42.6|Rs 322|Rs 13,717|—	Totals|1,395.418||Rs 540,039|−Rs 516,890	Labourer not recorded|1,012.192;sajid|383.225
+do	54	truck	37	w1	49	284	madina,142,869,208;ghazi,142,835,0	2811	5669	Me	Toll,510		0	0	
+do	55	truck	12	w1	61	18.8125	madina,18.8125,561,0	707	3619	Me	Toll,208		0	0	
+do	56	stockIn	w1	31	bilal,sajid	noor,8832.8,375,0,,-,	Rickshaw,2725
+do	57	stockIn	w2	53	bilal,sajid	rana,4498.1,412,1,,-,;noor,1558.1,317,0,,-,	Rickshaw,1493
+do	58	stockIn	w1	23	imran,bilal,sajid	ali,3380.1,328,0,,-,;rana,647.3,325,0,,-,;noor,7350.7,316,0,,-,	Rickshaw,404
+do	59	wages	imran	80	7
+do	60	move	w1	w2	192	1332
+do	61	stockIn	w1	59	bilal,sajid	ali,7928.1,418,0,,-,;rana,6960.1,323,0,,-,;noor,1254.6,448,0,,-,	Rickshaw,2573
+do	62	cancel	46
+do	63	wages	sajid	0	573
+do	64	truck		w1	20	203	ghazi,203,678,0	938	1540	Shared	Toll,226		0	0	
+do	65	stockIn	w2	38	bilal,sajid	ali,1637.4,311,0,,-,;rana,3967.9,426,0,,-,;noor,7620.3,317,0,,-,;,688,357,1,,,	Rickshaw,1248
+do	66	truck			52	9655.2	madina,9655.2,542,0	0	5106	Shared	Toll,202	rana,7340.3,401,1,,-,;noor,2314.9,356,0,,-,	3426	586	
+do	67	expense	5162		0	10	ali
+do	68	truck		w1	70	561	ghazi,561,520,90	1409	5855	Shared	Toll,48		0	0	
+do	69	truck	23		43	4313.05	madina,4313.05,571,90	0	8559	Shared	Toll,480	ali,1528.325,368,1,,-,usman;rana,1868.975,327,0,,-,usman;noor,915.75,447,0,,-,	3844	449	
+do	70	truck	23		55	2156.525	madina,2156.525,840,0	0	938	Shared	Toll,264	ali,764.1625,368,1,,-,usman;rana,934.4875,327,0,,-,usman;noor,457.875,447,0,,-,	3844	449	
+do	71	truck	30	w1	29	283	madina,141.5,718,0;ghazi,141.5,485,121	154	4295	Me	Toll,30		0	0	
+do	72	move	w1	w2	304	1993
+do	73	cancel	16
+do	74	expense	5915		1	62	
+do	75	truck			39	7092.3	ghazi,7092.3,795,290	0	8626	Buyer	Toll,258	rana,1553.7,431,0,,-,;noor,2556.6,446,0,,-,;,2982,370,1,,Akram,	4217	456	kamran
+do	76	truck			31	14466.1	ghazi,14466.1,602,0	0	473	Shared	Toll,88	rana,8260.6,391,0,45826,-,;noor,6205.5,392,0,,-,	2418	478	
+do	77	truck		w1	48	450	madina,450,708,187	207	686	Me	Toll,525		0	0	
+do	78	cancel	63
+do	79	wages	sajid	0	539
+do	80	move	w1	w2	231	1925
+do	81	truck			29	16991.1	madina,16991.1,705,46	0	2767	Shared	Toll,117	ali,2028.3,424,1,,-,usman;rana,8731.7,386,0,,-,usman;noor,6231.1,337,0,,-,	90	435	
+do	82	stockIn	w1	46	sajid	noor,2257.4,340,0,,-,	Rickshaw,1945
+do	83	wages	imran	390	342
+is	person	ali	-250153	0	250153	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 250,153|Left to pay=Rs 250,153	|Rs 44,741|Rs 44,741;|Rs 82,849|Rs 127,590;||Rs 127,590;|Rs 15,861|Rs 143,451;|Rs 61,092|Rs 204,543;|Rs 12,731|Rs 217,274;||Rs 217,274;|Rs 27,717|Rs 244,991;|Rs 5,162|Rs 250,153	Rs 0|Rs 250,153|−Rs 250,153
+is	person	rana	-413981	0	413981	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 413,981|Left to pay=Rs 413,981	|Rs 50,971|Rs 50,971;|Rs 56,203|Rs 107,174;|Rs 7,639|Rs 114,813;|Rs 80,163|Rs 194,976;||Rs 194,976;||Rs 194,976;|Rs 2,065|Rs 197,041;|Rs 33,500|Rs 230,541;|Rs 16,741|Rs 247,282;|Rs 42,258|Rs 289,540;|Rs 34,921|Rs 324,461;|Rs 84,261|Rs 408,722;|Rs 5,259|Rs 413,981	Rs 0|Rs 413,981|−Rs 413,981
+is	person	noor	-583217	0	583217	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 583,217|Left to pay=Rs 583,217	|Rs 4,234|Rs 4,234;|Rs 5,599|Rs 9,833;|Rs 14,052|Rs 23,885;|Rs 5,117|Rs 29,002;|Rs 85,614|Rs 114,616;|Rs 12,348|Rs 126,964;|Rs 20,603|Rs 147,567;|Rs 73,375|Rs 220,942;|Rs 19,188|Rs 240,130;|Rs 28,506|Rs 268,636;|Rs 60,391|Rs 329,027;|Rs 82,808|Rs 411,835;|Rs 60,814|Rs 472,649;|Rs 52,497|Rs 525,146;|Rs 58,071|Rs 583,217	Rs 0|Rs 583,217|−Rs 583,217
+is	person	madina	492040	0	0	0	0	492040	0	0
+is	ledger	madina	Sold=Rs 492,040|Left to pay=Rs 492,040	Rs 264||Rs 264;Rs 45,287||Rs 45,551;Rs 130,828||Rs 176,379;Rs 2,877||Rs 179,256;Rs 7,778||Rs 187,034;Rs 2,540||Rs 189,574;Rs 299,422||Rs 488,996;Rs 3,044||Rs 492,040	Rs 492,040|Rs 0|Rs 492,040
+is	person	ghazi	728647	0	0	0	0	728647	0	0
+is	ledger	ghazi	Sold=Rs 728,647|Left to pay=Rs 728,647	Rs 7,203||Rs 7,203;Rs 353,308||Rs 360,511;Rs 2,964||Rs 363,475;Rs 140,669||Rs 504,144;Rs 217,715||Rs 721,859;Rs 1,595||Rs 723,454;Rs 3,441||Rs 726,895;Rs 1,752||Rs 728,647	Rs 728,647|Rs 0|Rs 728,647
+is	person	imran	-51420	51890	0	1896	1426	0	0	0
+is	ledger	imran	Earned=Rs 1,896|Paid=−Rs 53,316|Advance left=Rs 51,420	|Rs 52,967|Rs 52,967;Rs 1,896||Rs 51,071;|Rs 7|Rs 51,078;|Rs 342|Rs 51,420	Rs 1,896|Rs 53,316|−Rs 51,420
+is	person	bilal	13132	0	0	13132	0	0	0	0
+is	ledger	bilal	Earned=Rs 13,132|Left to pay=Rs 13,132	Rs 4,036||Rs 4,036;Rs 1,514||Rs 5,550;Rs 3,478||Rs 9,028;Rs 2,208||Rs 11,236;Rs 1,896||Rs 13,132	Rs 13,132|Rs 0|Rs 13,132
+is	person	sajid	36492	0	0	36492	0	0	0	0
+is	ledger	sajid	Earned=Rs 37,031|Paid=−Rs 539|Left to pay=Rs 36,492	Rs 4,036||Rs 4,036;Rs 1,514||Rs 5,550;Rs 7,665||Rs 13,215;Rs 1,129||Rs 14,344;Rs 15,105||Rs 29,449;Rs 3,478||Rs 32,927;Rs 2,208||Rs 35,135;Rs 1,896||Rs 37,031;|Rs 539|Rs 36,492	Rs 37,031|Rs 539|Rs 36,492
+is	person	karim	45042	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 45,042|Left to pay=Rs 45,042	Rs 45,042||Rs 45,042	Rs 45,042|Rs 0|Rs 45,042
+is	person	usman	13549	0	0	13549	0	0	0	13549
+is	ledger	usman	Total bill=Rs 13,549|Left to pay=Rs 13,549	Rs 685||Rs 685;Rs 7,266||Rs 7,951;Rs 5,598||Rs 13,549	Rs 13,549|Rs 0|Rs 13,549
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 13,549|Your share in all=Rs 13,549|Paid to you=Rs 0	Rs 685|Rs 0;Rs 7,266|Rs 0;Rs 5,598|Rs 0	Rs 13,549|Rs 0	ali · 50.707 munn · Bought at Rs 424=Rs 21,500|rana · 218.293 munn · Bought at Rs 386=Rs 84,261|Labour, rickshaw=Rs 57|Given at Rs 435=Rs 117,015|Profit=Rs 11,197|Your half=Rs 5,598|Ready, the buyer has paid=Rs 0;ali · 42.295 munn · Bought at Rs 375=Rs 15,861|rana · 186.86 munn · Bought at Rs 429=Rs 80,163|Labour, rickshaw=Rs 1,271|Given at Rs 488=Rs 111,827|Profit=Rs 14,532|Your half=Rs 7,266|Ready, the buyer has paid=Rs 0;ali · 19.104 munn · Bought at Rs 368=Rs 7,030|rana · 23.362 munn · Bought at Rs 327=Rs 7,639|Labour, rickshaw=Rs 3,028|Given at Rs 449=Rs 19,067|Profit=Rs 1,370|Your half=Rs 685|Ready, the buyer has paid=Rs 0
+is	person	kamran	76692	0	0	76692	0	0	0	76692
+is	ledger	kamran	Total bill=Rs 76,692|Left to pay=Rs 76,692	Rs 46,913||Rs 46,913;Rs 29,779||Rs 76,692	Rs 76,692|Rs 0|Rs 76,692
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 76,692|Your share in all=Rs 76,692|Paid to you=Rs 0	Rs 46,913|Rs 0;Rs 29,779|Rs 0	Rs 76,692|Rs 0	177.308 munn · Taken at Rs 456=Rs 80,852|Truck rent and costs=Rs 258|Sold at Rs 795 − Rs 290=Rs 140,669|Profit=Rs 59,559|Your half=Rs 29,779|Ready, the buyer has paid=Rs 0;515.777 munn · Taken at Rs 488=Rs 251,699|Truck rent and costs=Rs 7,783|Sold at Rs 685=Rs 353,308|Profit=Rs 93,826|Your half=Rs 46,913|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 93,647|Money out=−Rs 418,509|Net money=−Rs 324,862|Bought=3,903.318 munn|Sold=1,827.103 munn	Rs 93,647|Rs 418,509
+is	months	341191	1220687	90241	36954	16302	1473864	88339
+is	cash	-339967
+is	stock	w1	60699.7875	394.3363
+is	stock	w2	22348.800000000003	407.5401
+is	stockReport	Munn collected=3,903.318 munn|Charged=Rs 1,473,864|Advance left=−Rs 1,242,189	noor|1,598.289|Rs 365|Rs 583,217|−Rs 583,217;rana|1,385.137|Rs 394|Rs 546,224|−Rs 413,981;ali|711.917|Rs 384|Rs 273,521|−Rs 244,991;Akram|117.15|Rs 353|Rs 41,301|—;Cash purchase|90.825|Rs 326|Rs 29,601|—	Totals|3,903.318||Rs 1,473,864|−Rs 1,242,189	Labourer not recorded|2,055.571;sajid|1,096.295;bilal|656.635;imran|94.818
+do	84	truck			13	4813.2	madina,4813.2,530,0	0	8795	Shared	Toll,317	ali,3169.1,342,0,14403,-,usman;rana,1236.7,433,0,,-,usman;noor,407.4,303,0,,-,	1614	473	
+do	85	wages	bilal	0	572
+do	86	wages	imran	63	617
+do	87	wages	bilal	0	678
+do	88	expense	1871		0	12	ali
+do	89	wages	sajid	0	499
+do	90	move	w1	w2	260	412
+do	91	wages	imran	388	641
+do	92	wages	sajid	0	893
+do	93	wages	sajid	0	483
+do	94	truck		w1	9	678	ghazi,678,862,159	2934	3970	Buyer	Toll,199		0	0	
+do	95	truck		w1	22	565	madina,282.5,545,152;ghazi,282.5,512,59	1749	8314	Buyer	Toll,477		0	0	
+do	96	expense	8203		1	15	
+do	97	truck			50	10753.7	ghazi,10753.7,781,0	0	1140	Me	Toll,68	rana,7786.2,327,0,,-,usman;noor,2967.5,314,0,,-,	2420	400	kamran
+do	98	expense	4438		1	19	
+do	99	cancel	39
+do	100	wages	imran	337	676
+do	101	expense	4737	w1	0	63	sajid
+do	102	pay	imran	1	3939	Cash	0	47
+do	103	move	w1	w2	394	1763
+do	104	wages	sajid	0	539
+do	105	pay	rana	1	46695	Bank	0	25
+do	106	pay	noor	0	55762	Cash	1	58
+do	107	truck	95	w1	8	282.5	ghazi,282.5,512,0	265	8388	Me	Toll,91		0	0	
+do	108	cancel	36
+do	109	stockIn	w1	18	bilal,sajid	rana,7512,356,0,,-,;noor,3620,402,0,,-,;,294,448,1,,,	Rickshaw,698
+do	110	expense	5204	w1	1	2	
+do	111	move	w1	w2	42	1603
+do	112	move	w1	w2	336	911
+do	113	truck		w1	13	650	madina,325,587,0;ghazi,325,819,0	216	2268	Me	Toll,402		0	0	
+is	person	ali	-248856	0	248856	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 248,856|Left to pay=Rs 248,856	|Rs 44,741|Rs 44,741;|Rs 82,849|Rs 127,590;||Rs 127,590;|Rs 61,092|Rs 188,682;|Rs 12,731|Rs 201,413;||Rs 201,413;|Rs 27,717|Rs 229,130;|Rs 12,693|Rs 241,823;|Rs 1,871|Rs 243,694;|Rs 5,162|Rs 248,856	Rs 0|Rs 248,856|−Rs 248,856
+is	person	rana	-524409	0	524409	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 524,409|Left to pay=Rs 524,409	|Rs 50,971|Rs 50,971;|Rs 56,203|Rs 107,174;|Rs 7,639|Rs 114,813;||Rs 114,813;||Rs 114,813;|Rs 63,652|Rs 178,465;|Rs 2,065|Rs 180,530;|Rs 33,500|Rs 214,030;|Rs 16,741|Rs 230,771;|Rs 42,258|Rs 273,029;|Rs 34,921|Rs 307,950;|Rs 84,261|Rs 392,211;|Rs 46,695|Rs 438,906;|Rs 5,259|Rs 444,165;|Rs 66,857|Rs 511,022;|Rs 13,387|Rs 524,409	Rs 0|Rs 524,409|−Rs 524,409
+is	person	noor	-504603	55762	560365	0	0	0	0	0
+is	ledger	noor	Advance given=Rs 55,762|Used in bills=−Rs 560,365|Left to pay=Rs 504,603	|Rs 4,234|Rs 4,234;|Rs 5,599|Rs 9,833;|Rs 14,052|Rs 23,885;Rs 55,762||Rs 31,877;|Rs 5,117|Rs 26,760;|Rs 12,348|Rs 14,412;|Rs 20,603|Rs 6,191;|Rs 23,295|Rs 29,486;|Rs 73,375|Rs 102,861;|Rs 19,188|Rs 122,049;|Rs 28,506|Rs 150,555;|Rs 60,391|Rs 210,946;|Rs 82,808|Rs 293,754;|Rs 60,814|Rs 354,568;|Rs 52,497|Rs 407,065;|Rs 58,071|Rs 465,136;|Rs 36,381|Rs 501,517;|Rs 3,086|Rs 504,603	Rs 55,762|Rs 560,365|−Rs 504,603
+is	person	madina	557540	0	0	0	0	557540	0	0
+is	ledger	madina	Sold=Rs 557,540|Left to pay=Rs 557,540	Rs 264||Rs 264;Rs 45,287||Rs 45,551;Rs 130,828||Rs 176,379;Rs 2,877||Rs 179,256;Rs 7,778||Rs 187,034;Rs 2,540||Rs 189,574;Rs 299,422||Rs 488,996;Rs 63,775||Rs 552,771;Rs 4,769||Rs 557,540	Rs 557,540|Rs 0|Rs 557,540
+is	person	ghazi	608275	0	0	0	0	608275	0	0
+is	ledger	ghazi	Sold=Rs 608,275|Left to pay=Rs 608,275	Rs 7,203||Rs 7,203;Rs 209,966||Rs 217,169;Rs 2,964||Rs 220,133;Rs 140,669||Rs 360,802;Rs 217,715||Rs 578,517;Rs 1,595||Rs 580,112;Rs 3,441||Rs 583,553;Rs 6,654||Rs 590,207;Rs 14,452||Rs 604,659;Rs 3,616||Rs 608,275	Rs 608,275|Rs 0|Rs 608,275
+is	person	imran	-49415	50673	0	1896	638	0	0	0
+is	ledger	imran	Earned=Rs 5,835|Paid=−Rs 55,250|Advance left=Rs 49,415	Rs 3,939||Rs 3,939;|Rs 52,967|Rs 49,028;Rs 1,896||Rs 47,132;|Rs 7|Rs 47,139;|Rs 342|Rs 47,481;|Rs 617|Rs 48,098;|Rs 641|Rs 48,739;|Rs 676|Rs 49,415	Rs 5,835|Rs 55,250|−Rs 49,415
+is	person	bilal	14739	0	0	15989	1250	0	0	0
+is	ledger	bilal	Earned=Rs 15,989|Paid=−Rs 1,250|Left to pay=Rs 14,739	Rs 4,036||Rs 4,036;Rs 1,514||Rs 5,550;Rs 3,478||Rs 9,028;Rs 2,208||Rs 11,236;Rs 1,896||Rs 13,132;Rs 2,857||Rs 15,989;|Rs 572|Rs 15,417;|Rs 678|Rs 14,739	Rs 15,989|Rs 1,250|Rs 14,739
+is	person	sajid	41672	0	0	41672	0	0	0	0
+is	ledger	sajid	Earned=Rs 44,625|Paid=−Rs 2,953|Left to pay=Rs 41,672	Rs 4,737||Rs 4,737;Rs 4,036||Rs 8,773;Rs 1,514||Rs 10,287;Rs 7,665||Rs 17,952;Rs 1,129||Rs 19,081;Rs 15,105||Rs 34,186;Rs 3,478||Rs 37,664;Rs 2,208||Rs 39,872;Rs 1,896||Rs 41,768;Rs 2,857||Rs 44,625;|Rs 539|Rs 44,086;|Rs 499|Rs 43,587;|Rs 893|Rs 42,694;|Rs 483|Rs 42,211;|Rs 539|Rs 41,672	Rs 44,625|Rs 2,953|Rs 41,672
+is	person	karim	45042	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 45,042|Left to pay=Rs 45,042	Rs 45,042||Rs 45,042	Rs 45,042|Rs 0|Rs 45,042
+is	person	usman	17581	0	0	17581	0	0	0	17581
+is	ledger	usman	Total bill=Rs 17,581|Left to pay=Rs 17,581	Rs 685||Rs 685;Rs 6,229||Rs 6,914;Rs 5,598||Rs 12,512;Rs 5,069||Rs 17,581	Rs 17,581|Rs 0|Rs 17,581
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 17,581|Your share in all=Rs 17,581|Paid to you=Rs 0	Rs 685|Rs 0;Rs 6,229|Rs 0;Rs 5,598|Rs 0;Rs 5,069|Rs 0	Rs 17,581|Rs 0	ali · 79.227 munn · Bought at Rs 342=Rs 27,096|rana · 30.918 munn · Bought at Rs 433=Rs 13,387|Labour, rickshaw=Rs 1,477|Given at Rs 473=Rs 52,099|Profit=Rs 10,139|Your half=Rs 5,069|Ready, the buyer has paid=Rs 0;ali · 50.707 munn · Bought at Rs 424=Rs 21,500|rana · 218.293 munn · Bought at Rs 386=Rs 84,261|Labour, rickshaw=Rs 57|Given at Rs 435=Rs 117,015|Profit=Rs 11,197|Your half=Rs 5,598|Ready, the buyer has paid=Rs 0;rana · 194.655 munn · Bought at Rs 327=Rs 63,652|Labour, rickshaw=Rs 1,752|Given at Rs 400=Rs 77,862|Profit=Rs 12,458|Your half=Rs 6,229|Ready, the buyer has paid=Rs 0;ali · 19.104 munn · Bought at Rs 368=Rs 7,030|rana · 23.362 munn · Bought at Rs 327=Rs 7,639|Labour, rickshaw=Rs 3,028|Given at Rs 449=Rs 19,067|Profit=Rs 1,370|Your half=Rs 685|Ready, the buyer has paid=Rs 0
+is	person	kamran	80389	0	0	80389	0	0	0	80389
+is	ledger	kamran	Total bill=Rs 80,389|Left to pay=Rs 80,389	Rs 50,610||Rs 50,610;Rs 29,779||Rs 80,389	Rs 80,389|Rs 0|Rs 80,389
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 80,389|Your share in all=Rs 80,389|Paid to you=Rs 0	Rs 50,610|Rs 0;Rs 29,779|Rs 0	Rs 80,389|Rs 0	177.308 munn · Taken at Rs 456=Rs 80,852|Truck rent and costs=Rs 258|Sold at Rs 795 − Rs 290=Rs 140,669|Profit=Rs 59,559|Your half=Rs 29,779|Ready, the buyer has paid=Rs 0;268.843 munn · Taken at Rs 400=Rs 107,537|Truck rent and costs=Rs 1,208|Sold at Rs 781=Rs 209,966|Profit=Rs 101,221|Your half=Rs 50,610|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 144,281|Money out=−Rs 506,777|Net money=−Rs 362,496|Bought=4,062.363 munn|Sold=1,733.461 munn	Rs 144,281|Rs 506,777
+is	months	306290	1165815	97970	42668	40755	1506505	102474
+is	cash	-424296
+is	stock	w1	69775.2875	394.5104
+is	stock	w2	23380.800000000003	414.9823
+is	stockReport	Munn collected=4,062.363 munn|Charged=Rs 1,506,505|Advance left=−Rs 1,270,835	rana|1,611.65|Rs 378|Rs 609,957|−Rs 524,409;noor|1,558.589|Rs 360|Rs 560,365|−Rs 504,603;ali|748.849|Rs 380|Rs 284,756|−Rs 241,823;Akram|117.15|Rs 353|Rs 41,301|—;Cash purchase|26.125|Rs 388|Rs 10,126|—	Totals|4,062.363||Rs 1,506,505|−Rs 1,270,835	Labourer not recorded|1,928.966;sajid|1,239.12;bilal|799.46;imran|94.818
+start
+do	0	expense	604	w1	1	4	
+do	1	pay	ghazi	1	42269	Cash	0	62
+do	2	truck			50	3018.8	madina,3018.8,667,0	0	414	Buyer	Toll,415	noor,1830.8,396,0,,-,;,1188,406,1,,,	2737	591	
+do	3	wages	imran	0	885
+do	4	expense	7124	w1	0	5	karim
+do	5	pay	usman	0	39729	Cash	0	39
+do	6	wages	imran	252	32
+do	7	expense	2464		1	6	
+do	8	truck			14	13783.3	ghazi,13783.3,471,0	0	5845	Buyer	Toll,412	ali,6211.9,382,1,,-,usman;rana,5142.5,308,0,,-,usman;noor,2428.9,381,0,,-,	3544	494	kamran
+do	9	wages	sajid	0	156
+do	10	truck			42	8626.3	ghazi,8626.3,673,25	0	4003	Shared	Toll,345	rana,5226.5,431,0,6804,-,;noor,3399.8,300,0,,-,	3224	575	kamran
+do	11	truck			49	6627.1	ghazi,6627.1,654,0	0	8140	Buyer	Toll,300	noor,6627.1,366,0,,-,	1101	423	
+do	12	expense	7375		1	23	
+do	13	stockIn	w1	11	bilal,sajid	rana,105.1,385,0,,-,;noor,4111.8,413,0,,-,	Rickshaw,24
+do	14	expense	3063		0	34	imran
+do	15	truck	8		58	6891.65	ghazi,6891.65,587,0	0	856	Me	Toll,130	ali,3105.95,382,1,,-,usman;rana,2571.25,308,0,,-,usman;noor,1214.45,381,0,,-,	3544	494	kamran
+do	16	wages	bilal	0	898
+do	17	wages	bilal	0	46
+do	18	truck			54	6568	madina,6568,826,0	0	1317	Buyer	Toll,75	noor,6568,322,0,,-,	1578	488	
+do	19	move	w1	w2	358	1259
+do	20	wages	sajid	0	323
+do	21	expense	687		1	64	
+do	22	truck		w1	37	583	madina,583,463,0	6	5904	Me	Toll,274		0	0	
+do	23	truck		w1	61	407	madina,203.5,711,0;ghazi,203.5,789,0	1193	624	Shared	Toll,59		0	0	
+do	24	truck		w1	25	296	madina,148,665,0;ghazi,148,450,0	1985	274	Buyer	Toll,538		0	0	
+do	25	expense	2839	w1	1	59	
+is	person	ali	0	0	0	0	0	0	0	0
+is	ledger	ali	Advance left=Rs 0	||Rs 0	Rs 0|Rs 0|Rs 0
+is	person	rana	-70323	0	70323	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 70,323|Left to pay=Rs 70,323	|Rs 19,799|Rs 19,799;|Rs 49,512|Rs 69,311;|Rs 1,012|Rs 70,323	Rs 0|Rs 70,323|−Rs 70,323
+is	person	noor	-211156	0	211156	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 211,156|Left to pay=Rs 211,156	|Rs 11,568|Rs 11,568;|Rs 52,872|Rs 64,440;|Rs 18,125|Rs 82,565;|Rs 60,638|Rs 143,203;|Rs 25,499|Rs 168,702;|Rs 42,454|Rs 211,156	Rs 0|Rs 211,156|−Rs 211,156
+is	person	madina	198793	0	0	0	0	198793	0	0
+is	ledger	madina	Sold=Rs 198,793|Left to pay=Rs 198,793	Rs 3,617||Rs 3,617;Rs 135,629||Rs 139,246;Rs 50,338||Rs 189,584;Rs 6,748||Rs 196,332;Rs 2,461||Rs 198,793	Rs 198,793|Rs 0|Rs 198,793
+is	person	ghazi	318010	0	0	0	0	360279	42269	0
+is	ledger	ghazi	Sold=Rs 360,279|Received=−Rs 42,269|Left to pay=Rs 318,010	|Rs 42,269|Rs 42,269;Rs 4,014||Rs 38,255;Rs 101,135||Rs 62,880;Rs 108,353||Rs 171,233;Rs 145,112||Rs 316,345;Rs 1,665||Rs 318,010	Rs 360,279|Rs 42,269|Rs 318,010
+is	person	imran	2146	0	0	2146	0	0	0	0
+is	ledger	imran	Earned=Rs 3,063|Paid=−Rs 917|Left to pay=Rs 2,146	Rs 3,063||Rs 3,063;|Rs 885|Rs 2,178;|Rs 32|Rs 2,146	Rs 3,063|Rs 917|Rs 2,146
+is	person	bilal	110	0	0	1054	944	0	0	0
+is	ledger	bilal	Earned=Rs 1,054|Paid=−Rs 944|Left to pay=Rs 110	Rs 1,054||Rs 1,054;|Rs 898|Rs 156;|Rs 46|Rs 110	Rs 1,054|Rs 944|Rs 110
+is	person	sajid	575	0	0	1054	479	0	0	0
+is	ledger	sajid	Earned=Rs 1,054|Paid=−Rs 479|Left to pay=Rs 575	Rs 1,054||Rs 1,054;|Rs 156|Rs 898;|Rs 323|Rs 575	Rs 1,054|Rs 479|Rs 575
+is	person	karim	7124	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 7,124|Left to pay=Rs 7,124	Rs 7,124||Rs 7,124	Rs 7,124|Rs 0|Rs 7,124
+is	person	usman	-30862	0	0	8867	39729	0	0	5513
+is	ledger	usman	Total bill=Rs 8,867|Paid=−Rs 39,729|Advance left=Rs 30,862	Rs 8,867||Rs 8,867;|Rs 39,729|Rs 30,862	Rs 8,867|Rs 39,729|−Rs 30,862
+is	partner	usman	Paid extra=Rs 36,375|Waiting for buyer=Rs 5,513|Your share in all=Rs 8,867|Paid to you=Rs 39,729	Rs 8,867|Rs 3,354	Rs 8,867|Rs 3,354	ali · 77.649 munn · Bought at Rs 382=Rs 29,662|rana · 64.281 munn · Bought at Rs 308=Rs 19,799|Labour, rickshaw=Rs 2,919|Given at Rs 494=Rs 70,114|Profit=Rs 17,734|Your half=Rs 8,867|Ready, the buyer has paid=Rs 3,354
+is	person	kamran	16899	0	0	16899	0	0	0	14056
+is	ledger	kamran	Total bill=Rs 16,899|Left to pay=Rs 16,899	Rs 7,518||Rs 7,518;Rs 9,381||Rs 16,899	Rs 16,899|Rs 0|Rs 16,899
+is	partner	kamran	Ready for you=Rs 2,843|Waiting for buyer=Rs 14,056|Your share in all=Rs 16,899|Paid to you=Rs 0	Rs 7,518|Rs 2,843;Rs 9,381|Rs 0	Rs 16,899|Rs 2,843	215.657 munn · Taken at Rs 575=Rs 124,003|Truck rent and costs=Rs 2,346|Sold at Rs 673 − Rs 25=Rs 145,112|Profit=Rs 18,763|Your half=Rs 9,381|Ready, the buyer has paid=Rs 0;172.291 munn · Taken at Rs 494=Rs 85,112|Truck rent and costs=Rs 986|Sold at Rs 587=Rs 101,135|Profit=Rs 15,037|Your half=Rs 7,518|Ready, the buyer has paid=Rs 2,843
+is	business	Money in=+Rs 42,269|Money out=−Rs 132,422|Net money=−Rs 90,153|Bought=898.719 munn|Sold=825.446 munn	Rs 42,269|Rs 132,422
+is	months	182115	559072	25766	2108	24156	330003	27860
+is	cash	-90153
+is	stock	w1	2572.9000000000005	432.5263
+is	stock	w2	358	573.1967
+is	stockReport	Munn collected=898.719 munn|Charged=Rs 330,003|Advance left=−Rs 281,479	noor|593.799|Rs 356|Rs 211,156|−Rs 211,156;rana|197.571|Rs 390|Rs 77,127|−Rs 70,323;ali|77.649|Rs 382|Rs 29,662|Rs 0;Cash purchase|29.7|Rs 406|Rs 12,058|—	Totals|898.719||Rs 330,003|−Rs 281,479	Labourer not recorded|793.296;bilal|52.711;sajid|52.711
+do	26	move	w1	w2	352	116
+do	27	truck	11		17	3313.55	madina,3313.55,608,0	0	7555	Me	Toll,458	noor,3313.55,366,0,,-,	1101	423	
+do	28	wages	sajid	0	12
+do	29	truck	8		53	3445.825	ghazi,3445.825,757,184	0	363	Me	Toll,480	ali,1552.975,382,1,,-,usman;rana,1285.625,308,0,,-,usman;noor,607.225,381,0,,-,	3544	494	kamran
+do	30	truck		w1	47	552	ghazi,552,630,0	664	2587	Shared	Toll,407		0	0	
+do	31	truck		w1	59	515	madina,257.5,584,0;ghazi,257.5,681,0	2684	924	Me	Toll,95		0	0	
+do	32	truck	2		19	1509.4	madina,1509.4,477,0	0	980	Shared	Toll,498	noor,915.4,396,0,,-,;,594,406,1,,,	2737	591	
+do	33	pay	usman	1	33363	Cash	0	37
+do	34	truck	31	w1	33	257.5	ghazi,257.5,716,0	502	2483	Buyer	Toll,4		0	0	
+do	35	wages	imran	0	202
+do	36	wages	bilal	0	307
+do	37	stockIn	w2	4		rana,7042.2,404,1,,-,;noor,4271.6,358,0,,-,	Rickshaw,1944
+do	38	truck		w1	48	292	madina,146,493,0;ghazi,146,768,0	2049	6703	Buyer	Toll,113		0	0	
+do	39	pay	kamran	1	2203	Cash	0	60
+do	40	truck		w1	52	447	madina,447,783,0	2575	7827	Me	Toll,533		0	0	
+do	41	move	w1	w2	343	736
+do	42	truck	30	w1	42	276	madina,138,767,0;ghazi,138,553,0	58	5860	Me	Toll,276		0	0	
+do	43	stockIn	w2	22		rana,1624.4,354,0,,-,;noor,87.2,319,0,,-,	Rickshaw,1068
+do	44	truck			61	18075.7	ghazi,18075.7,853,0	0	260	Me	Toll,143	ali,1939.6,310,1,,-,usman;rana,7664.1,412,0,,-,usman;noor,8472,403,0,,-,	1350	451	kamran
+do	45	stockIn	w2	7		rana,6614.4,390,0,,-,;noor,7257.8,378,0,,-,	Rickshaw,2561
+do	46	stockIn	w1	66	bilal,sajid	noor,176.8,329,0,701,-,	Rickshaw,1221
+do	47	move	w1	w2	384	88
+do	48	stockIn	w1	28		noor,2247.1,316,1,,-,	Rickshaw,1406
+do	49	stockIn	w2	57	imran,bilal,sajid	noor,6927.7,386,0,,-,	Rickshaw,1236
+do	50	cancel	14
+do	51	expense	7550	w1	0	4	noor
+do	52	move	w1	w2	390	1575
+do	53	pay	kamran	0	27830	Bank	0	5
+do	54	pay	ghazi	1	56585	Cash	0	19
+do	55	truck			1	11970.6	madina,11970.6,759,0	0	6918	Buyer	Toll,270	rana,7286.8,414,1,,-,usman;noor,4683.8,401,0,,-,	3642	451	
+is	person	ali	0	0	0	0	0	0	0	0
+is	ledger	ali	Advance left=Rs 0	||Rs 0;||Rs 0	Rs 0|Rs 0|Rs 0
+is	person	rana	-218229	0	218229	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 218,229|Left to pay=Rs 218,229	|Rs 78,940|Rs 78,940;|Rs 9,899|Rs 88,839;|Rs 49,512|Rs 138,351;|Rs 14,376|Rs 152,727;|Rs 1,012|Rs 153,739;|Rs 64,490|Rs 218,229;||Rs 218,229;||Rs 218,229	Rs 0|Rs 218,229|−Rs 218,229
+is	person	noor	-480967	0	480967	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 480,967|Left to pay=Rs 480,967	|Rs 753|Rs 753;|Rs 85,355|Rs 86,108;|Rs 66,852|Rs 152,960;|Rs 52,872|Rs 205,832;|Rs 5,784|Rs 211,616;|Rs 25,499|Rs 237,115;||Rs 237,115;|Rs 695|Rs 237,810;|Rs 9,062|Rs 246,872;|Rs 30,319|Rs 277,191;|Rs 42,454|Rs 319,645;|Rs 68,586|Rs 388,231;|Rs 38,231|Rs 426,462;|Rs 7,550|Rs 434,012;|Rs 46,955|Rs 480,967	Rs 0|Rs 480,967|−Rs 480,967
+is	person	madina	457158	0	0	0	0	457158	0	0
+is	ledger	madina	Sold=Rs 457,158|Left to pay=Rs 457,158	Rs 3,617||Rs 3,617;Rs 135,629||Rs 139,246;Rs 8,750||Rs 147,996;Rs 1,799||Rs 149,795;Rs 2,646||Rs 152,441;Rs 6,748||Rs 159,189;Rs 2,461||Rs 161,650;Rs 18,000||Rs 179,650;Rs 50,366||Rs 230,016;Rs 227,142||Rs 457,158	Rs 457,158|Rs 0|Rs 457,158
+is	person	ghazi	511749	0	0	0	0	610603	98854	0
+is	ledger	ghazi	Sold=Rs 610,603|Received=−Rs 98,854|Left to pay=Rs 511,749	|Rs 42,269|Rs 42,269;Rs 4,014||Rs 38,255;Rs 385,464||Rs 347,209;Rs 65,028||Rs 412,237;Rs 2,803||Rs 415,040;Rs 145,112||Rs 560,152;Rs 1,908||Rs 562,060;Rs 4,609||Rs 566,669;Rs 1,665||Rs 568,334;|Rs 56,585|Rs 511,749	Rs 610,603|Rs 98,854|Rs 511,749
+is	person	imran	36	216	0	1155	903	0	0	0
+is	ledger	imran	Earned=Rs 1,155|Paid=−Rs 1,119|Left to pay=Rs 36	Rs 1,155||Rs 1,155;|Rs 885|Rs 270;|Rs 32|Rs 238;|Rs 202|Rs 36	Rs 1,155|Rs 1,119|Rs 36
+is	person	bilal	1002	0	0	2253	1251	0	0	0
+is	ledger	bilal	Earned=Rs 2,253|Paid=−Rs 1,251|Left to pay=Rs 1,002	Rs 44||Rs 44;Rs 1,155||Rs 1,199;Rs 1,054||Rs 2,253;|Rs 898|Rs 1,355;|Rs 46|Rs 1,309;|Rs 307|Rs 1,002	Rs 2,253|Rs 1,251|Rs 1,002
+is	person	sajid	1762	0	0	2253	491	0	0	0
+is	ledger	sajid	Earned=Rs 2,253|Paid=−Rs 491|Left to pay=Rs 1,762	Rs 44||Rs 44;Rs 1,155||Rs 1,199;Rs 1,054||Rs 2,253;|Rs 156|Rs 2,097;|Rs 323|Rs 1,774;|Rs 12|Rs 1,762	Rs 2,253|Rs 491|Rs 1,762
+is	person	karim	7124	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 7,124|Left to pay=Rs 7,124	Rs 7,124||Rs 7,124	Rs 7,124|Rs 0|Rs 7,124
+is	person	usman	6396	0	0	12762	39729	0	0	11090
+is	ledger	usman	Total bill=Rs 46,125|Paid=−Rs 39,729|Left to pay=Rs 6,396	Rs 6,796||Rs 6,796;Rs 3,704||Rs 10,500;|Rs 39,729|Rs 29,229;Rs 33,363||Rs 4,134;Rs 2,262||Rs 6,396	Rs 46,125|Rs 39,729|Rs 6,396
+is	partner	usman	Paid extra=Rs 4,694|Waiting for buyer=Rs 11,090|Your share in all=Rs 12,762|Paid to you=Rs 39,729	Rs 6,796|Rs 1,672;Rs 3,704|Rs 0;Rs 2,262|Rs 0	Rs 12,762|Rs 1,672	rana · 182.17 munn · Bought at Rs 414=Rs 75,418|Labour, rickshaw=Rs 2,217|Given at Rs 451=Rs 82,159|Profit=Rs 4,524|Your half=Rs 2,262|Ready, the buyer has paid=Rs 0;ali · 38.824 munn · Bought at Rs 382=Rs 14,831|rana · 32.141 munn · Bought at Rs 308=Rs 9,899|Labour, rickshaw=Rs 2,919|Given at Rs 494=Rs 35,057|Profit=Rs 7,408|Your half=Rs 3,704|Ready, the buyer has paid=Rs 0;ali · 48.49 munn · Bought at Rs 310=Rs 15,032|rana · 191.603 munn · Bought at Rs 412=Rs 78,940|Labour, rickshaw=Rs 717|Given at Rs 451=Rs 108,282|Profit=Rs 13,593|Your half=Rs 6,796|Ready, the buyer has paid=Rs 1,672
+is	person	kamran	85196	0	0	110823	27830	0	0	88525
+is	ledger	kamran	Total bill=Rs 113,026|Paid=−Rs 27,830|Left to pay=Rs 85,196	Rs 90,628||Rs 90,628;Rs 2,203||Rs 92,831;Rs 10,814||Rs 103,645;Rs 9,381||Rs 113,026;|Rs 27,830|Rs 85,196	Rs 113,026|Rs 27,830|Rs 85,196
+is	partner	kamran	Paid extra=Rs 3,329|Waiting for buyer=Rs 88,525|Your share in all=Rs 110,823|Paid to you=Rs 27,830	Rs 90,628|Rs 22,298;Rs 10,814|Rs 0;Rs 9,381|Rs 0	Rs 110,823|Rs 22,298	215.657 munn · Taken at Rs 575=Rs 124,003|Truck rent and costs=Rs 2,346|Sold at Rs 673 − Rs 25=Rs 145,112|Profit=Rs 18,763|Your half=Rs 9,381|Ready, the buyer has paid=Rs 0;86.146 munn · Taken at Rs 494=Rs 42,556|Truck rent and costs=Rs 843|Sold at Rs 757 − Rs 184=Rs 65,028|Profit=Rs 21,629|Your half=Rs 10,814|Ready, the buyer has paid=Rs 0;451.893 munn · Taken at Rs 451=Rs 203,804|Truck rent and costs=Rs 403|Sold at Rs 853=Rs 385,464|Profit=Rs 181,257|Your half=Rs 90,628|Ready, the buyer has paid=Rs 22,298
+is	business	Money in=+Rs 134,420|Money out=−Rs 365,498|Net money=−Rs 231,078|Bought=2,349.387 munn|Sold=1,401.697 munn	Rs 134,420|Rs 365,498
+is	months	315344	1067761	123585	5661	28643	899339	73416
+is	cash	-203248
+is	stock	w1	2255.3	361.3914
+is	stock	w2	35652.299999999996	401.5312
+is	stockReport	Munn collected=2,349.387 munn|Charged=Rs 899,339|Advance left=−Rs 699,196	noor|1,325.994|Rs 371|Rs 491,870|−Rs 480,967;rana|921.228|Rs 403|Rs 371,577|−Rs 218,229;ali|87.314|Rs 342|Rs 29,863|Rs 0;Cash purchase|14.85|Rs 406|Rs 6,029|—	Totals|2,349.387||Rs 899,339|−Rs 699,196	Labourer not recorded|2,066.352;bilal|112.652;sajid|112.652;imran|57.731
+do	56	pay	sajid	0	45315	Cash	0	61
+do	57	pay	sajid	0	38047	Bank	0	42
+do	58	truck	22	w1	68	291.5	madina,145.75,547,0;ghazi,145.75,629,0	1598	5232	Me	Toll,439		0	0	
+do	59	truck		w1	58	485	madina,242.5,544,0;ghazi,242.5,484,0	118	1324	Shared	Toll,207		0	0	
+do	60	truck		w1	1	223	ghazi,223,815,244	2383	699	Me	Toll,170		0	0	
+do	61	truck			57	10330	ghazi,10330,814,0	0	8988	Shared	Toll,330	noor,8100,415,0,,-,;,2230,387,1,,Akram,	2569	493	kamran
+do	62	truck	61		59	5165	madina,5165,487,291	0	2987	Me	Toll,419	noor,4050,415,0,,-,;,1115,387,1,,Akram,	2569	493	kamran
+do	63	cancel	41
+do	64	stockIn	w1	31	bilal,sajid	rana,7997.8,373,0,71922,-,;noor,4095.5,320,0,,-,	Rickshaw,1469
+do	65	wages	imran	216	689
+do	66	move	w1	w2	71	379
+do	67	move	w1	w2	193	1449
+do	68	truck		w1	40	548	madina,274,690,0;ghazi,274,574,0	887	887	Buyer	Toll,89		0	0	
+do	69	pay	madina	1	17387	Bank	0	36
+do	70	pay	bilal	1	41282	Cash	0	69
+do	71	stockIn	w2	8	sajid	ali,63.8,404,0,,-,;rana,8197.3,409,0,,-,;noor,5253.6,413,0,,-,	Rickshaw,337
+do	72	truck		w1	64	699	ghazi,699,837,0	1903	3262	Buyer	Toll,389		0	0	
+do	73	stockIn	w1	38	bilal,sajid	noor,1186.8,407,0,3433,-,	Rickshaw,1073
+do	74	truck			30	15275	madina,15275,555,0	0	3015	Me	Toll,371	ali,1748.4,434,1,,-,usman;rana,6594.6,444,0,,-,usman;noor,5415,338,0,,-,;,1517,371,1,,Akram,	1492	462	kamran
+do	75	truck		w1	54	201	madina,201,899,0	2346	7111	Buyer	Toll,592		0	0	
+do	76	expense	7494	w1	0	8	bilal
+do	77	truck	40	w1	30	223.5	ghazi,223.5,648,0	71	3974	Me	Toll,398		0	0	
+do	78	truck	10		54	4313.15	ghazi,4313.15,779,281	0	3436	Shared	Toll,410	rana,2613.25,431,0,,-,;noor,1699.9,300,0,,-,	3224	575	kamran
+do	79	expense	105	w1	1	5	
+do	80	pay	karim	0	30944	Cash	0	16
+do	81	cancel	49
+do	82	cancel	31
+do	83	truck		w1	4	284	ghazi,284,564,0	1411	5856	Me	Toll,78		0	0	
+do	84	stockIn	w1	1	bilal,sajid	noor,855.4,375,1,,-,;,662,413,1,,,	Rickshaw,2628
+do	85	move	w1	w2	132	1257
+is	person	ali	-644	0	644	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 644|Left to pay=Rs 644	||Rs 0;||Rs 0;||Rs 0;|Rs 644|Rs 644	Rs 0|Rs 644|−Rs 644
+is	person	rana	-356549	0	356549	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 356,549|Left to pay=Rs 356,549	|Rs 78,940|Rs 78,940;|Rs 28,158|Rs 107,098;|Rs 9,899|Rs 116,997;|Rs 2,657|Rs 119,654;|Rs 73,200|Rs 192,854;|Rs 14,376|Rs 207,230;|Rs 1,012|Rs 208,242;|Rs 83,817|Rs 292,059;|Rs 64,490|Rs 356,549;||Rs 356,549;||Rs 356,549	Rs 0|Rs 356,549|−Rs 356,549
+is	person	noor	-584791	0	584791	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 584,791|Left to pay=Rs 584,791	|Rs 753|Rs 753;|Rs 85,355|Rs 86,108;|Rs 42,019|Rs 128,127;|Rs 52,872|Rs 180,999;|Rs 12,749|Rs 193,748;|Rs 5,784|Rs 199,532;|Rs 8,643|Rs 208,175;|Rs 32,764|Rs 240,939;|Rs 45,757|Rs 286,696;||Rs 286,696;|Rs 695|Rs 287,391;|Rs 9,062|Rs 296,453;|Rs 30,319|Rs 326,772;|Rs 42,454|Rs 369,226;|Rs 54,243|Rs 423,469;|Rs 68,586|Rs 492,055;|Rs 38,231|Rs 530,286;|Rs 7,550|Rs 537,836;|Rs 46,955|Rs 584,791;||Rs 584,791	Rs 0|Rs 584,791|−Rs 584,791
+is	person	madina	713342	0	0	0	0	730729	17387	0
+is	ledger	madina	Sold=Rs 730,729|Received=−Rs 17,387|Left to pay=Rs 713,342	Rs 1,993||Rs 1,993;Rs 3,617||Rs 5,610;Rs 62,593||Rs 68,203;Rs 3,298||Rs 71,501;Rs 135,629||Rs 207,130;Rs 4,517||Rs 211,647;Rs 1,799||Rs 213,446;Rs 2,646||Rs 216,092;Rs 4,727||Rs 220,819;|Rs 17,387|Rs 203,432;Rs 211,941||Rs 415,373;Rs 2,461||Rs 417,834;Rs 18,000||Rs 435,834;Rs 50,366||Rs 486,200;Rs 227,142||Rs 713,342	Rs 730,729|Rs 17,387|Rs 713,342
+is	person	ghazi	481456	0	0	0	0	580310	98854	0
+is	ledger	ghazi	Sold=Rs 580,310|Received=−Rs 98,854|Left to pay=Rs 481,456	Rs 2,292||Rs 2,292;Rs 14,627||Rs 16,919;|Rs 42,269|Rs 25,350;Rs 4,014||Rs 21,336;Rs 385,464||Rs 364,128;Rs 2,934||Rs 367,062;Rs 83,718||Rs 450,780;Rs 65,028||Rs 515,808;Rs 2,803||Rs 518,611;Rs 1,908||Rs 520,519;Rs 3,932||Rs 524,451;Rs 3,621||Rs 528,072;Rs 1,665||Rs 529,737;|Rs 56,585|Rs 473,152;Rs 4,004||Rs 477,156;Rs 4,300||Rs 481,456	Rs 580,310|Rs 98,854|Rs 481,456
+is	person	imran	-1808	2276	0	468	0	0	0	0
+is	ledger	imran	Paid=−Rs 1,808|Advance left=Rs 1,808	|Rs 885|Rs 885;|Rs 32|Rs 917;|Rs 202|Rs 1,119;|Rs 689|Rs 1,808	Rs 0|Rs 1,808|−Rs 1,808
+is	person	bilal	52322	0	0	52322	0	0	0	0
+is	ledger	bilal	Earned=Rs 53,573|Paid=−Rs 1,251|Left to pay=Rs 52,322	Rs 41,282||Rs 41,282;Rs 44||Rs 41,326;Rs 297||Rs 41,623;Rs 3,023||Rs 44,646;Rs 1,054||Rs 45,700;Rs 7,494||Rs 53,194;Rs 379||Rs 53,573;|Rs 898|Rs 52,675;|Rs 46|Rs 52,629;|Rs 307|Rs 52,322	Rs 53,573|Rs 1,251|Rs 52,322
+is	person	sajid	-72299	72299	0	11554	11554	0	0	0
+is	ledger	sajid	Earned=Rs 11,554|Paid=−Rs 83,853|Advance left=Rs 72,299	Rs 44||Rs 44;|Rs 45,315|Rs 45,271;|Rs 38,047|Rs 83,318;Rs 297||Rs 83,021;Rs 3,023||Rs 79,998;Rs 1,054||Rs 78,944;Rs 6,757||Rs 72,187;Rs 379||Rs 71,808;|Rs 156|Rs 71,964;|Rs 323|Rs 72,287;|Rs 12|Rs 72,299	Rs 11,554|Rs 83,853|−Rs 72,299
+is	person	karim	-23820	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 7,124|Paid=−Rs 30,944|Advance left=Rs 23,820	|Rs 30,944|Rs 30,944;Rs 7,124||Rs 23,820	Rs 7,124|Rs 30,944|−Rs 23,820
+is	person	usman	8084	0	0	14450	39729	0	0	13077
+is	ledger	usman	Total bill=Rs 47,813|Paid=−Rs 39,729|Left to pay=Rs 8,084	Rs 6,796||Rs 6,796;Rs 3,704||Rs 10,500;|Rs 39,729|Rs 29,229;Rs 33,363||Rs 4,134;Rs 1,688||Rs 5,822;Rs 2,262||Rs 8,084	Rs 47,813|Rs 39,729|Rs 8,084
+is	partner	usman	Paid extra=Rs 4,993|Waiting for buyer=Rs 13,077|Your share in all=Rs 14,450|Paid to you=Rs 39,729	Rs 6,796|Rs 1,373;Rs 3,704|Rs 0;Rs 1,688|Rs 0;Rs 2,262|Rs 0	Rs 14,450|Rs 1,373	rana · 182.17 munn · Bought at Rs 414=Rs 75,418|Labour, rickshaw=Rs 2,217|Given at Rs 451=Rs 82,159|Profit=Rs 4,524|Your half=Rs 2,262|Ready, the buyer has paid=Rs 0;ali · 43.71 munn · Bought at Rs 434=Rs 18,970|rana · 164.865 munn · Bought at Rs 444=Rs 73,200|Labour, rickshaw=Rs 815|Given at Rs 462=Rs 96,362|Profit=Rs 3,377|Your half=Rs 1,688|Ready, the buyer has paid=Rs 0;ali · 38.824 munn · Bought at Rs 382=Rs 14,831|rana · 32.141 munn · Bought at Rs 308=Rs 9,899|Labour, rickshaw=Rs 2,919|Given at Rs 494=Rs 35,057|Profit=Rs 7,408|Your half=Rs 3,704|Ready, the buyer has paid=Rs 0;ali · 48.49 munn · Bought at Rs 310=Rs 15,032|rana · 191.603 munn · Bought at Rs 412=Rs 78,940|Labour, rickshaw=Rs 717|Given at Rs 451=Rs 108,282|Profit=Rs 13,593|Your half=Rs 6,796|Ready, the buyer has paid=Rs 1,373
+is	person	kamran	101673	0	0	127300	27830	0	0	108980
+is	ledger	kamran	Total bill=Rs 129,503|Paid=−Rs 27,830|Left to pay=Rs 101,673	Rs 90,628||Rs 90,628;Rs 2,203||Rs 92,831;||Rs 92,831;Rs 9,794||Rs 102,625;Rs 10,814||Rs 113,439;Rs 16,064||Rs 129,503;|Rs 27,830|Rs 101,673	Rs 129,503|Rs 27,830|Rs 101,673
+is	partner	kamran	Paid extra=Rs 7,307|Waiting for buyer=Rs 108,980|Your share in all=Rs 127,300|Paid to you=Rs 27,830	Rs 90,628|Rs 18,320;Rs 0|Rs 0;Rs 9,794|Rs 0;Rs 10,814|Rs 0;Rs 16,064|Rs 0	Rs 127,300|Rs 18,320	381.875 munn · Taken at Rs 462=Rs 176,426|Truck rent and costs=Rs 3,386|Sold at Rs 555=Rs 211,941|Profit=Rs 32,129|Your half=Rs 16,064|Ready, the buyer has paid=Rs 0;86.146 munn · Taken at Rs 494=Rs 42,556|Truck rent and costs=Rs 843|Sold at Rs 757 − Rs 184=Rs 65,028|Profit=Rs 21,629|Your half=Rs 10,814|Ready, the buyer has paid=Rs 0;107.829 munn · Taken at Rs 575=Rs 62,002|Truck rent and costs=Rs 2,128|Sold at Rs 779 − Rs 281=Rs 83,718|Profit=Rs 19,588|Your half=Rs 9,794|Ready, the buyer has paid=Rs 0;129.125 munn · Taken at Rs 493=Rs 63,659|Truck rent and costs=Rs 3,406|Sold at Rs 487 − Rs 291=Rs 62,593|Loss=Rs 4,472|Your half=Rs 0|Ready, the buyer has paid=Rs 0;451.893 munn · Taken at Rs 451=Rs 203,804|Truck rent and costs=Rs 403|Sold at Rs 853=Rs 385,464|Profit=Rs 181,257|Your half=Rs 90,628|Ready, the buyer has paid=Rs 18,320
+is	business	Money in=+Rs 193,089|Money out=−Rs 636,963|Net money=−Rs 443,874|Bought=3,287.171 munn|Sold=1,846.556 munn	Rs 193,089|Rs 636,963
+is	months	331561	1311039	141750	16351	36242	1269360	102548
+is	cash	-395384
+is	stock	w1	15332.299999999997	398.8419
+is	stock	w2	42292.299999999996	411.0444
+is	stockReport	Munn collected=3,287.171 munn|Charged=Rs 1,269,360|Advance left=−Rs 941,984	noor|1,631.712|Rs 372|Rs 607,146|−Rs 584,791;rana|1,425.639|Rs 403|Rs 575,015|−Rs 356,549;ali|132.619|Rs 373|Rs 49,477|−Rs 644;Akram|65.8|Rs 378|Rs 24,858|—;Cash purchase|31.4|Rs 410|Rs 12,864|—	Totals|3,287.171||Rs 1,269,360|−Rs 941,984	Labourer not recorded|2,469.523;sajid|577.757;bilal|239.89
+do	86	truck	30	w1	64	138	madina,138,900,0	2454	410	Me	Toll,166		0	0	
+do	87	wages	sajid	1	199
+do	88	stockIn	w2	58	sajid	noor,1187.9,446,0,,-,;,3926,416,1,,Akram,	Rickshaw,868
+do	89	move	w1	w2	29	252
+do	90	move	w1	w2	185	132
+do	91	move	w1	w2	104	66
+do	92	truck	23	w1	61	203.5	ghazi,203.5,852,0	410	957	Me	Toll,515		0	0	
+do	93	truck		w1	17	681	madina,681,638,192	1375	1175	Shared	Toll,452		0	0	
+do	94	expense	8806		0	31	bilal
+do	95	expense	628		0	36	noor
+do	96	truck	38	w1	1	146	madina,73,673,0;ghazi,73,780,0	1325	8945	Me	Toll,255		0	0	
+do	97	truck		w1	27	552	madina,276,794,0;ghazi,276,528,0	1463	6300	Me	Toll,284		0	0	
+do	98	truck			56	22719.5	ghazi,22719.5,621,0	0	3490	Shared	Toll,595	ali,8396.7,323,1,,-,usman;rana,7611.6,320,0,,-,usman;noor,6711.2,316,0,,-,	603	438	
+do	99	truck	75	w1	33	100.5	madina,100.5,664,0	1621	3331	Buyer	Toll,51		0	0	
+do	100	stockIn	w1	16	bilal,sajid	rana,4444.1,407,0,,-,;noor,856.5,420,0,,-,	Rickshaw,2196
+do	101	truck	44		45	9037.85	ghazi,9037.85,800,278	0	3415	Shared	Toll,407	ali,969.8,310,1,,-,usman;rana,3832.05,412,0,,-,usman;noor,4236,403,0,,-,	1350	451	kamran
+do	102	truck	38	w1	63	73	ghazi,73,869,0	2535	6768	Shared	Toll,582		0	0	
+do	103	truck			57	9397.6	madina,9397.6,782,0	0	521	Buyer	Toll,245	rana,3358.9,413,0,,-,usman;noor,6038.7,423,0,,-,	151	440	kamran
+do	104	truck		w1	39	287	ghazi,287,476,0	1983	5619	Buyer	Toll,402		0	0	
+do	105	stockIn	w2	14	sajid	rana,7946.4,408,0,,-,;noor,4709.7,303,0,,-,	Rickshaw,2509
+do	106	truck		w1	7	274	ghazi,274,598,0	1026	8887	Me	Toll,503		0	0	
+do	107	move	w1	w2	374	1284
+do	108	truck	10		41	2156.575	madina,2156.575,893,0	0	6300	Me	Toll,179	rana,1306.625,431,0,,-,;noor,849.95,300,0,,-,	3224	575	kamran
+do	109	truck	74		26	7637.5	ghazi,7637.5,578,81	0	1505	Shared	Toll,15	ali,874.2,434,1,,-,usman;rana,3297.3,444,0,,-,usman;noor,2707.5,338,0,,-,;,758.5,371,1,,Akram,	1492	462	kamran
+do	110	truck	104	w1	2	143.5	ghazi,143.5,654,0	2845	6387	Buyer	Toll,558		0	0	
+do	111	stockIn	w2	48	bilal,sajid	rana,736.9,401,0,,-,;noor,6409.3,419,0,,-,	Rickshaw,310
+do	112	move	w1	w2	364	671
+do	113	cancel	97
+do	114	truck	106	w1	49	137	ghazi,137,745,284	550	792	Buyer	Toll,228		0	0	
+do	115	stockIn	w2	17		rana,6335.6,327,0,,-,;noor,1081.2,447,0,,-,	Rickshaw,1049
+is	person	ali	-644	0	644	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 644|Left to pay=Rs 644	||Rs 0;||Rs 0;||Rs 0;||Rs 0;|Rs 644|Rs 644	Rs 0|Rs 644|−Rs 644
+is	person	rana	-547427	0	547427	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 547,427|Left to pay=Rs 547,427	|Rs 34,681|Rs 34,681;|Rs 60,893|Rs 95,574;|Rs 9,899|Rs 105,473;|Rs 7,387|Rs 112,860;|Rs 39,470|Rs 152,330;|Rs 14,079|Rs 166,409;|Rs 2,657|Rs 169,066;|Rs 36,600|Rs 205,666;|Rs 14,376|Rs 220,042;|Rs 51,794|Rs 271,836;|Rs 45,219|Rs 317,055;|Rs 81,053|Rs 398,108;|Rs 1,012|Rs 399,120;|Rs 83,817|Rs 482,937;|Rs 64,490|Rs 547,427;||Rs 547,427;||Rs 547,427	Rs 0|Rs 547,427|−Rs 547,427
+is	person	noor	-767499	0	767499	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 767,499|Left to pay=Rs 767,499	|Rs 753|Rs 753;|Rs 42,019|Rs 42,772;|Rs 13,245|Rs 56,017;|Rs 63,859|Rs 119,876;|Rs 53,018|Rs 172,894;|Rs 52,872|Rs 225,766;|Rs 5,784|Rs 231,550;|Rs 67,137|Rs 298,687;|Rs 42,678|Rs 341,365;|Rs 6,375|Rs 347,740;|Rs 8,643|Rs 356,383;|Rs 628|Rs 357,011;|Rs 32,764|Rs 389,775;||Rs 389,775;|Rs 22,878|Rs 412,653;|Rs 695|Rs 413,348;|Rs 9,062|Rs 422,410;|Rs 30,319|Rs 452,729;|Rs 12,082|Rs 464,811;|Rs 8,993|Rs 473,804;|Rs 35,676|Rs 509,480;|Rs 42,454|Rs 551,934;|Rs 54,243|Rs 606,177;|Rs 68,586|Rs 674,763;|Rs 38,231|Rs 712,994;|Rs 7,550|Rs 720,544;|Rs 46,955|Rs 767,499;||Rs 767,499	Rs 0|Rs 767,499|−Rs 767,499
+is	person	madina	736134	0	0	0	0	753521	17387	0
+is	ledger	madina	Sold=Rs 753,521|Received=−Rs 17,387|Left to pay=Rs 736,134	Rs 1,993||Rs 1,993;Rs 3,105||Rs 5,098;Rs 62,593||Rs 67,691;Rs 3,298||Rs 70,989;Rs 183,723||Rs 254,712;Rs 135,629||Rs 390,341;Rs 48,146||Rs 438,487;Rs 4,727||Rs 443,214;|Rs 17,387|Rs 425,827;Rs 1,668||Rs 427,495;Rs 2,461||Rs 429,956;Rs 18,000||Rs 447,956;Rs 50,366||Rs 498,322;Rs 10,670||Rs 508,992;Rs 227,142||Rs 736,134	Rs 753,521|Rs 17,387|Rs 736,134
+is	person	ghazi	657564	0	0	0	0	756418	98854	0
+is	ledger	ghazi	Sold=Rs 756,418|Received=−Rs 98,854|Left to pay=Rs 657,564	Rs 2,292||Rs 2,292;Rs 14,627||Rs 16,919;Rs 1,586||Rs 18,505;|Rs 42,269|Rs 23,764;Rs 4,335||Rs 19,429;Rs 2,934||Rs 16,495;Rs 352,720||Rs 336,225;Rs 65,028||Rs 401,253;Rs 2,268||Rs 403,521;Rs 180,479||Rs 584,000;Rs 3,932||Rs 587,932;Rs 3,621||Rs 591,553;Rs 110,281||Rs 701,834;Rs 1,665||Rs 703,499;|Rs 56,585|Rs 646,914;Rs 4,004||Rs 650,918;Rs 2,346||Rs 653,264;Rs 4,300||Rs 657,564	Rs 756,418|Rs 98,854|Rs 657,564
+is	person	imran	-1808	2276	0	468	0	0	0	0
+is	ledger	imran	Paid=−Rs 1,808|Advance left=Rs 1,808	|Rs 885|Rs 885;|Rs 32|Rs 917;|Rs 202|Rs 1,119;|Rs 689|Rs 1,808	Rs 0|Rs 1,808|−Rs 1,808
+is	person	bilal	64240	0	0	64240	0	0	0	0
+is	ledger	bilal	Earned=Rs 65,491|Paid=−Rs 1,251|Left to pay=Rs 64,240	Rs 41,282||Rs 41,282;Rs 44||Rs 41,326;Rs 1,787||Rs 43,113;Rs 297||Rs 43,410;Rs 3,023||Rs 46,433;Rs 8,806||Rs 55,239;Rs 1,325||Rs 56,564;Rs 1,054||Rs 57,618;Rs 7,494||Rs 65,112;Rs 379||Rs 65,491;|Rs 898|Rs 64,593;|Rs 46|Rs 64,547;|Rs 307|Rs 64,240	Rs 65,491|Rs 1,251|Rs 64,240
+is	person	sajid	-60501	60502	0	23551	23550	0	0	0
+is	ledger	sajid	Earned=Rs 23,551|Paid=−Rs 84,052|Advance left=Rs 60,501	Rs 44||Rs 44;|Rs 45,315|Rs 45,271;Rs 2,557||Rs 42,714;Rs 1,787||Rs 40,927;|Rs 38,047|Rs 78,974;Rs 297||Rs 78,677;Rs 3,023||Rs 75,654;Rs 1,325||Rs 74,329;Rs 6,328||Rs 68,001;Rs 1,054||Rs 66,947;Rs 6,757||Rs 60,190;Rs 379||Rs 59,811;|Rs 156|Rs 59,967;|Rs 323|Rs 60,290;|Rs 12|Rs 60,302;|Rs 199|Rs 60,501	Rs 23,551|Rs 84,052|−Rs 60,501
+is	person	karim	-23820	0	0	0	0	0	0	0
+is	ledger	karim	Total bill=Rs 7,124|Paid=−Rs 30,944|Advance left=Rs 23,820	|Rs 30,944|Rs 30,944;Rs 7,124||Rs 23,820	Rs 7,124|Rs 30,944|−Rs 23,820
+is	person	usman	27650	0	0	34016	39729	0	0	29234
+is	ledger	usman	Total bill=Rs 67,379|Paid=−Rs 39,729|Left to pay=Rs 27,650	Rs 1,106||Rs 1,106;Rs 23,085||Rs 24,191;Rs 3,704||Rs 27,895;Rs 3,219||Rs 31,114;|Rs 39,729|Rs 8,615;Rs 33,363||Rs 24,748;Rs 640||Rs 25,388;Rs 2,262||Rs 27,650	Rs 67,379|Rs 39,729|Rs 27,650
+is	partner	usman	Paid extra=Rs 1,584|Waiting for buyer=Rs 29,234|Your share in all=Rs 34,016|Paid to you=Rs 39,729	Rs 1,106|Rs 0;Rs 23,085|Rs 4,782;Rs 3,704|Rs 0;Rs 3,219|Rs 0;Rs 640|Rs 0;Rs 2,262|Rs 0	Rs 34,016|Rs 4,782	rana · 182.17 munn · Bought at Rs 414=Rs 75,418|Labour, rickshaw=Rs 2,217|Given at Rs 451=Rs 82,159|Profit=Rs 4,524|Your half=Rs 2,262|Ready, the buyer has paid=Rs 0;ali · 21.855 munn · Bought at Rs 434=Rs 9,485|rana · 82.433 munn · Bought at Rs 444=Rs 36,600|Labour, rickshaw=Rs 815|Given at Rs 462=Rs 48,181|Profit=Rs 1,281|Your half=Rs 640|Ready, the buyer has paid=Rs 0;ali · 24.245 munn · Bought at Rs 310=Rs 7,516|rana · 95.801 munn · Bought at Rs 412=Rs 39,470|Labour, rickshaw=Rs 717|Given at Rs 451=Rs 54,141|Profit=Rs 6,438|Your half=Rs 3,219|Ready, the buyer has paid=Rs 0;ali · 38.824 munn · Bought at Rs 382=Rs 14,831|rana · 32.141 munn · Bought at Rs 308=Rs 9,899|Labour, rickshaw=Rs 2,919|Given at Rs 494=Rs 35,057|Profit=Rs 7,408|Your half=Rs 3,704|Ready, the buyer has paid=Rs 0;ali · 209.918 munn · Bought at Rs 323=Rs 67,803|rana · 190.29 munn · Bought at Rs 320=Rs 60,893|Labour, rickshaw=Rs 425|Given at Rs 438=Rs 175,291|Profit=Rs 46,170|Your half=Rs 23,085|Ready, the buyer has paid=Rs 4,782;rana · 83.973 munn · Bought at Rs 413=Rs 34,681|Labour, rickshaw=Rs 54|Given at Rs 440=Rs 36,948|Profit=Rs 2,213|Your half=Rs 1,106|Ready, the buyer has paid=Rs 0
+is	person	kamran	79453	0	0	105080	27830	0	0	105080
+is	ledger	kamran	Total bill=Rs 107,283|Paid=−Rs 27,830|Left to pay=Rs 79,453	Rs 2,203||Rs 2,203;||Rs 2,203;Rs 40,052||Rs 42,255;Rs 10,814||Rs 53,069;Rs 38,231||Rs 91,300;Rs 5,333||Rs 96,633;Rs 10,650||Rs 107,283;|Rs 27,830|Rs 79,453	Rs 107,283|Rs 27,830|Rs 79,453
+is	partner	kamran	Paid extra=Rs 25,627|Waiting for buyer=Rs 105,080|Your share in all=Rs 105,080|Paid to you=Rs 27,830	Rs 0|Rs 0;Rs 40,052|Rs 0;Rs 10,814|Rs 0;Rs 38,231|Rs 0;Rs 5,333|Rs 0;Rs 10,650|Rs 0	Rs 105,080|Rs 0	190.938 munn · Taken at Rs 462=Rs 88,213|Truck rent and costs=Rs 767|Sold at Rs 578 − Rs 81=Rs 110,281|Profit=Rs 21,301|Your half=Rs 10,650|Ready, the buyer has paid=Rs 0;53.914 munn · Taken at Rs 575=Rs 31,001|Truck rent and costs=Rs 6,479|Sold at Rs 893=Rs 48,146|Profit=Rs 10,666|Your half=Rs 5,333|Ready, the buyer has paid=Rs 0;225.946 munn · Taken at Rs 451=Rs 101,902|Truck rent and costs=Rs 2,114|Sold at Rs 800 − Rs 278=Rs 180,479|Profit=Rs 76,463|Your half=Rs 38,231|Ready, the buyer has paid=Rs 0;86.146 munn · Taken at Rs 494=Rs 42,556|Truck rent and costs=Rs 843|Sold at Rs 757 − Rs 184=Rs 65,028|Profit=Rs 21,629|Your half=Rs 10,814|Ready, the buyer has paid=Rs 0;234.94 munn · Taken at Rs 440=Rs 103,374|Truck rent and costs=Rs 245|Sold at Rs 782=Rs 183,723|Profit=Rs 80,104|Your half=Rs 40,052|Ready, the buyer has paid=Rs 0;129.125 munn · Taken at Rs 493=Rs 63,659|Truck rent and costs=Rs 3,406|Sold at Rs 487 − Rs 291=Rs 62,593|Loss=Rs 4,472|Your half=Rs 0|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 193,089|Money out=−Rs 744,700|Net money=−Rs 551,611|Bought=4,560.14 munn|Sold=2,186.197 munn	Rs 193,089|Rs 744,700
+is	months	413274	1509939	139096	31460	45676	1726915	125489
+is	cash	-503121
+is	stock	w1	19276.399999999998	412.6839
+is	stock	w2	75681.3	409.1898
+is	stockReport	Munn collected=4,560.14 munn|Charged=Rs 1,726,915|Advance left=−Rs 1,315,570	noor|2,111.738|Rs 374|Rs 789,226|−Rs 767,499;rana|1,975.578|Rs 388|Rs 765,893|−Rs 547,427;ali|296.437|Rs 338|Rs 100,279|−Rs 644;Akram|144.988|Rs 405|Rs 58,653|—;Cash purchase|31.4|Rs 410|Rs 12,864|—	Totals|4,560.14||Rs 1,726,915|−Rs 1,315,570	Labourer not recorded|2,987.073;sajid|1,177.593;bilal|395.475
+start
+do	0	wages	imran	0	138
+do	1	expense	5484		1	30	
+do	2	cancel	1
+do	3	expense	5402	w1	0	20	imran
+do	4	cancel	0
+do	5	expense	5614	w1	0	36	ali
+do	6	pay	madina	0	52267	Bank	0	2
+do	7	stockIn	w2	30	sajid	ali,5187,379,0,,-,;rana,3042.3,366,0,,-,;noor,5556.3,405,0,,-,	Rickshaw,1375
+do	8	wages	bilal	0	585
+do	9	cancel	5
+do	10	cancel	6
+do	11	expense	1881		1	21	
+do	12	stockIn	w1	44	sajid	ali,1967.9,308,0,,-,;rana,8982,345,0,,-,;noor,3773.4,376,0,,-,;,390,379,1,,Akram,	Rickshaw,448
+do	13	cancel	8
+do	14	truck			0	3711.2	madina,3711.2,601,0	0	2892	Shared	Toll,106	noor,3711.2,401,0,,-,	578	599	kamran
+do	15	cancel	14
+do	16	move	w1	w2	173	1947
+do	17	truck			40	8368.9	madina,8368.9,894,143	0	3301	Shared	Toll,226	rana,1833.4,362,0,10246,-,usman;noor,5436.5,317,0,,-,;,1099,362,1,,,	3667	570	
+do	18	expense	2746		0	21	noor
+do	19	wages	bilal	0	806
+do	20	truck		w1	54	493	ghazi,493,580,131	838	8537	Shared	Toll,537		0	0	
+do	21	truck	20	w1	12	246.5	madina,123.25,849,0;ghazi,123.25,733,297	680	1504	Shared	Toll,418		0	0	
+do	22	move	w1	w2	305	1228
+do	23	move	w1	w2	168	348
+is	person	ali	-64300	0	64300	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 64,300|Left to pay=Rs 64,300	|Rs 15,153|Rs 15,153;|Rs 49,147|Rs 64,300	Rs 0|Rs 64,300|−Rs 64,300
+is	person	rana	-111653	0	111653	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 111,653|Left to pay=Rs 111,653	|Rs 77,470|Rs 77,470;|Rs 6,346|Rs 83,816;|Rs 27,837|Rs 111,653	Rs 0|Rs 111,653|−Rs 111,653
+is	person	noor	-137558	0	137558	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 137,558|Left to pay=Rs 137,558	|Rs 35,470|Rs 35,470;|Rs 43,084|Rs 78,554;|Rs 56,258|Rs 134,812;|Rs 2,746|Rs 137,558	Rs 0|Rs 137,558|−Rs 137,558
+is	person	madina	189518	0	0	0	0	189518	0	0
+is	ledger	madina	Sold=Rs 189,518|Left to pay=Rs 189,518	Rs 186,902||Rs 186,902;Rs 2,616||Rs 189,518	Rs 189,518|Rs 0|Rs 189,518
+is	person	ghazi	1962	0	0	0	0	1962	0	0
+is	ledger	ghazi	Sold=Rs 1,962|Left to pay=Rs 1,962	Rs 1,962||Rs 1,962	Rs 1,962|Rs 0|Rs 1,962
+is	person	imran	5402	0	0	5402	0	0	0	0
+is	ledger	imran	Earned=Rs 5,402|Left to pay=Rs 5,402	Rs 5,402||Rs 5,402	Rs 5,402|Rs 0|Rs 5,402
+is	person	bilal	-806	806	0	0	0	0	0	0
+is	ledger	bilal	Paid=−Rs 806|Advance left=Rs 806	|Rs 806|Rs 806	Rs 0|Rs 806|−Rs 806
+is	person	sajid	14450	0	0	14450	0	0	0	0
+is	ledger	sajid	Earned=Rs 14,450|Left to pay=Rs 14,450	Rs 7,557||Rs 7,557;Rs 6,893||Rs 14,450	Rs 14,450|Rs 0|Rs 14,450
+is	person	karim	0	0	0	0	0	0	0	0
+is	ledger	karim	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	usman	4365	0	0	4365	0	0	0	4365
+is	ledger	usman	Total bill=Rs 4,365|Left to pay=Rs 4,365	Rs 4,365||Rs 4,365	Rs 4,365|Rs 0|Rs 4,365
+is	partner	usman	Ready for you=Rs 0|Waiting for buyer=Rs 4,365|Your share in all=Rs 4,365|Paid to you=Rs 0	Rs 4,365|Rs 0	Rs 4,365|Rs 0	rana · 45.835 munn · Bought at Rs 362=Rs 16,592|Labour, rickshaw=Rs 803|Given at Rs 570=Rs 26,126|Profit=Rs 8,731|Your half=Rs 4,365|Ready, the buyer has paid=Rs 0
+is	person	kamran	0	0	0	0	0	0	0	0
+is	ledger	kamran	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	partner	kamran	Ready for you=Rs 0|Waiting for buyer=Rs 0|Your share in all=Rs 0|Paid to you=Rs 0		Rs 0|Rs 0	
+is	business	Money in=+Rs 0|Money out=−Rs 39,313|Net money=−Rs 39,313|Bought=931.695 munn|Sold=215.385 munn	Rs 0|Rs 39,313
+is	months	97791	191480	4365	14450	10029	334652	12739
+is	cash	-39313
+is	stock	w1	14220.8	369.9865
+is	stock	w2	14431.599999999999	418.549
+is	stockReport	Munn collected=931.695 munn|Charged=Rs 334,652|Advance left=−Rs 310,765	noor|369.155|Rs 365|Rs 134,812|−Rs 134,812;rana|346.443|Rs 352|Rs 121,899|−Rs 111,653;ali|178.873|Rs 359|Rs 64,300|−Rs 64,300;Cash purchase|27.475|Rs 362|Rs 9,946|—;Akram|9.75|Rs 379|Rs 3,695|—	Totals|931.695||Rs 334,652|−Rs 310,765	sajid|722.473;Labourer not recorded|209.223
+do	24	stockIn	w1	10	sajid	ali,8842.5,313,1,,-,;rana,338.1,435,0,,-,;noor,1013,324,0,,-,	Rickshaw,1431
+do	25	stockIn	w2	2	sajid	rana,3866.7,363,1,,-,;noor,7047.4,323,0,,-,	Rickshaw,2257
+do	26	truck		w1	68	300	ghazi,300,676,51	757	6447	Buyer	Toll,54		0	0	
+do	27	stockIn	w2	10	imran,bilal,sajid	noor,5988.3,414,0,,-,;,260,349,1,,,	Rickshaw,2159
+do	28	truck			6	18563.1	ghazi,18563.1,591,0	0	1132	Me	Toll,193	ali,6238.6,390,0,,-,usman;rana,4091.1,349,0,,-,usman;noor,8233.4,362,0,,-,	4684	474	kamran
+do	29	cancel	28
+do	30	truck	20	w1	20	123.25	madina,61.625,679,0;ghazi,61.625,795,0	2567	4122	Me	Toll,582		0	0	
+do	31	move	w1	w2	376	821
+do	32	truck			70	5589.5	ghazi,5589.5,522,0	0	6118	Shared	Toll,107	rana,4671.5,418,1,,-,;noor,918,450,0,,-,	3023	424	kamran
+do	33	wages	imran	0	271
+do	34	pay	usman	1	418	Cash	0	39
+do	35	move	w1	w2	274	1889
+do	36	cancel	22
+do	37	expense	7011	w1	1	5	
+do	38	stockIn	w2	60		ali,3093.2,315,1,,-,;rana,5382.7,331,0,,-,;noor,8706.8,305,0,,-,	Rickshaw,481
+do	39	expense	3302		0	31	ali
+do	40	pay	kamran	1	2153	Bank	0	4
+do	41	stockIn	w1	26	imran,bilal,sajid	ali,4324.2,405,0,24942,-,;rana,5746.6,385,0,,-,;noor,7385,422,0,,-,	Rickshaw,1048
+do	42	expense	7053	w1	1	46	
+do	43	truck		w1	49	595	madina,297.5,561,0;ghazi,297.5,532,0	1216	1392	Me	Toll,562		0	0	
+do	44	truck	17		14	4184.45	madina,4184.45,883,0	0	3954	Me	Toll,455	rana,916.7,362,0,,-,usman;noor,2718.25,317,0,,-,;,549.5,362,1,,,	3667	570	
+do	45	cancel	16
+do	46	stockIn	w2	35	bilal,sajid	ali,2199.1,356,1,,-,;rana,784.4,329,0,,-,;noor,2344.9,450,0,,-,;,363,353,1,,,	Rickshaw,1026
+do	47	move	w1	w2	294	95
+do	48	cancel	42
+do	49	truck	43	w1	51	297.5	ghazi,297.5,856,0	845	8251	Buyer	Toll,209		0	0	
+do	50	expense	7637	w1	0	63	ali
+do	51	truck	43	w1	50	148.75	madina,148.75,548,0	2400	3956	Shared	Toll,186		0	0	
+do	52	truck		w1	21	291	madina,145.5,716,27;ghazi,145.5,510,175	1866	396	Shared	Toll,434		0	0	
+do	53	move	w1	w2	58	1971
+is	person	ali	-94080	0	94080	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 94,080|Left to pay=Rs 94,080	|Rs 7,637|Rs 7,637;||Rs 7,637;|Rs 15,153|Rs 22,790;||Rs 22,790;|Rs 3,302|Rs 26,092;|Rs 49,147|Rs 75,239;|Rs 18,841|Rs 94,080;||Rs 94,080	Rs 0|Rs 94,080|−Rs 94,080
+is	person	rana	-223585	0	223585	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 223,585|Left to pay=Rs 223,585	||Rs 0;|Rs 44,542|Rs 44,542;|Rs 77,470|Rs 122,012;|Rs 6,452|Rs 128,464;|Rs 27,837|Rs 156,301;|Rs 55,311|Rs 211,612;|Rs 8,296|Rs 219,908;|Rs 3,677|Rs 223,585;||Rs 223,585	Rs 0|Rs 223,585|−Rs 223,585
+is	person	noor	-424117	0	424117	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 424,117|Left to pay=Rs 424,117	|Rs 10,328|Rs 10,328;|Rs 66,389|Rs 76,717;|Rs 35,470|Rs 112,187;|Rs 26,380|Rs 138,567;|Rs 56,258|Rs 194,825;|Rs 77,912|Rs 272,737;|Rs 2,746|Rs 275,483;|Rs 21,542|Rs 297,025;|Rs 8,205|Rs 305,230;|Rs 61,979|Rs 367,209;|Rs 56,908|Rs 424,117	Rs 0|Rs 424,117|−Rs 424,117
+is	person	madina	98033	0	0	0	0	98033	0	0
+is	ledger	madina	Sold=Rs 98,033|Left to pay=Rs 98,033	Rs 2,038||Rs 2,038;Rs 2,577||Rs 4,615;Rs 1,046||Rs 5,661;Rs 92,372||Rs 98,033	Rs 98,033|Rs 0|Rs 98,033
+is	person	ghazi	80867	0	0	0	0	80867	0	0
+is	ledger	ghazi	Sold=Rs 80,867|Left to pay=Rs 80,867	Rs 72,943||Rs 72,943;Rs 5,019||Rs 77,962;Rs 1,680||Rs 79,642;Rs 1,225||Rs 80,867	Rs 80,867|Rs 0|Rs 80,867
+is	person	imran	9081	0	0	9081	0	0	0	0
+is	ledger	imran	Earned=Rs 9,352|Paid=−Rs 271|Left to pay=Rs 9,081	Rs 2,909||Rs 2,909;Rs 5,402||Rs 8,311;Rs 1,041||Rs 9,352;|Rs 271|Rs 9,081	Rs 9,352|Rs 271|Rs 9,081
+is	person	bilal	4567	0	0	5373	806	0	0	0
+is	ledger	bilal	Earned=Rs 5,373|Paid=−Rs 806|Left to pay=Rs 4,567	Rs 1,423||Rs 1,423;Rs 2,909||Rs 4,332;Rs 1,041||Rs 5,373;|Rs 806|Rs 4,567	Rs 5,373|Rs 806|Rs 4,567
+is	person	sajid	30377	0	0	30377	0	0	0	0
+is	ledger	sajid	Earned=Rs 30,377|Left to pay=Rs 30,377	Rs 7,557||Rs 7,557;Rs 1,423||Rs 8,980;Rs 6,893||Rs 15,873;Rs 2,909||Rs 18,782;Rs 5,097||Rs 23,879;Rs 1,041||Rs 24,920;Rs 5,457||Rs 30,377	Rs 30,377|Rs 0|Rs 30,377
+is	person	karim	0	0	0	0	0	0	0	0
+is	ledger	karim	Left to pay=Rs 0		Rs 0|Rs 0|Rs 0
+is	person	usman	2400	0	0	1982	0	0	0	1982
+is	ledger	usman	Total bill=Rs 2,400|Left to pay=Rs 2,400	Rs 418||Rs 418;Rs 1,982||Rs 2,400	Rs 2,400|Rs 0|Rs 2,400
+is	partner	usman	Ready for you=Rs 418|Waiting for buyer=Rs 1,982|Your share in all=Rs 1,982|Paid to you=Rs 0	Rs 1,982|Rs 0	Rs 1,982|Rs 0	rana · 22.918 munn · Bought at Rs 362=Rs 8,296|Labour, rickshaw=Rs 803|Given at Rs 570=Rs 13,063|Profit=Rs 3,964|Your half=Rs 1,982|Ready, the buyer has paid=Rs 0
+is	person	kamran	7417	0	0	5264	0	0	0	5264
+is	ledger	kamran	Total bill=Rs 7,417|Left to pay=Rs 7,417	Rs 5,264||Rs 5,264;Rs 2,153||Rs 7,417	Rs 7,417|Rs 0|Rs 7,417
+is	partner	kamran	Ready for you=Rs 2,153|Waiting for buyer=Rs 5,264|Your share in all=Rs 5,264|Paid to you=Rs 0	Rs 5,264|Rs 0	Rs 5,264|Rs 0	139.738 munn · Taken at Rs 424=Rs 59,249|Truck rent and costs=Rs 3,166|Sold at Rs 522=Rs 72,943|Profit=Rs 10,528|Your half=Rs 5,264|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 2,571|Money out=−Rs 290,840|Net money=−Rs 288,269|Bought=2,658.969 munn|Sold=265.924 munn	Rs 2,571|Rs 290,840
+is	months	12211	178900	7246	39700	27979	964210	44758
+is	cash	-290422
+is	stock	w1	40729.7	388.2158
+is	stock	w2	54992.1	379.6417
+is	stockReport	Munn collected=2,658.969 munn|Charged=Rs 964,210|Advance left=−Rs 741,782	noor|1,136.284|Rs 371|Rs 421,371|−Rs 424,117;rana|843.275|Rs 365|Rs 307,492|−Rs 223,585;ali|640.348|Rs 345|Rs 221,207|−Rs 94,080;Cash purchase|29.313|Rs 356|Rs 10,445|—;Akram|9.75|Rs 379|Rs 3,695|—	Totals|2,658.969||Rs 964,210|−Rs 741,782	sajid|1,518.842;Labourer not recorded|673.916;bilal|268.677;imran|197.534
+do	54	stockIn	w1	35		rana,8992.2,372,1,,-,;noor,650.6,334,0,,-,	Rickshaw,2986
+do	55	stockIn	w1	46		noor,6756.2,355,0,,-,	Rickshaw,673
+do	56	truck		w1	45	458	ghazi,458,614,0	2080	1233	Buyer	Toll,128		0	0	
+do	57	pay	karim	0	26544	Bank	0	22
+do	58	truck	56	w1	26	229	ghazi,229,814,0	1388	4598	Buyer	Toll,583		0	0	
+do	59	truck		w1	62	274	ghazi,274,700,0	1416	344	Shared	Toll,507		0	0	
+do	60	stockIn	w2	45	sajid	ali,3343.8,423,1,,-,;rana,3372,413,0,,-,;noor,7006.4,431,0,,-,;,1881,357,1,,,	Rickshaw,1469
+do	61	expense	4915		1	32	
+do	62	truck	17		41	2092.225	madina,2092.225,729,109	0	6199	Me	Toll,596	rana,458.35,362,0,,-,usman;noor,1359.125,317,0,,-,;,274.75,362,1,,,	3667	570	
+do	63	truck	56	w1	41	114.5	madina,57.25,704,0;ghazi,57.25,604,0	888	6302	Shared	Toll,85		0	0	
+do	64	cancel	11
+do	65	cancel	35
+do	66	expense	2968	w1	1	12	
+do	67	wages	sajid	0	355
+do	68	move	w1	w2	347	300
+do	69	expense	4710	w1	0	0	bilal
+do	70	stockIn	w2	5	bilal,sajid	rana,4009.1,302,0,,-,;noor,691.5,407,0,,-,	Rickshaw,2209
+do	71	expense	7506		1	12	
+do	72	cancel	25
+do	73	stockIn	w1	9	bilal,sajid	noor,6198.2,349,0,25380,-,;,2833,377,1,,Akram,	Rickshaw,2491
+do	74	cancel	41
+do	75	truck	32		40	2794.75	madina,2794.75,589,90	0	5062	Buyer	Toll,220	rana,2335.75,418,1,,-,;noor,459,450,0,,-,	3023	424	kamran
+do	76	stockIn	w2	21	bilal,sajid	noor,4749.6,332,0,,-,	Rickshaw,474
+do	77	truck	52	w1	45	145.5	madina,145.5,557,0	629	2845	Buyer	Toll,381		0	0	
+do	78	wages	sajid	0	737
+do	79	wages	imran	0	894
+do	80	cancel	39
+do	81	pay	imran	1	58706	Cash	0	62
+do	82	move	w1	w2	274	230
+do	83	truck			58	14847.5	madina,14847.5,530,0	0	30	Me	Toll,72	ali,7351,427,0,,-,;rana,2401.6,392,0,,-,;noor,5094.9,307,0,,-,	3709	539	kamran
+is	person	ali	-150409	0	150409	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 150,409|Left to pay=Rs 150,409	|Rs 7,637|Rs 7,637;||Rs 7,637;|Rs 78,472|Rs 86,109;||Rs 86,109;|Rs 15,153|Rs 101,262;||Rs 101,262;|Rs 49,147|Rs 150,409;||Rs 150,409	Rs 0|Rs 150,409|−Rs 150,409
+is	person	rana	-252747	0	252747	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 252,747|Left to pay=Rs 252,747	|Rs 44,542|Rs 44,542;|Rs 23,536|Rs 68,078;|Rs 34,816|Rs 102,894;|Rs 77,470|Rs 180,364;|Rs 4,148|Rs 184,512;||Rs 184,512;|Rs 6,452|Rs 190,964;||Rs 190,964;|Rs 27,837|Rs 218,801;|Rs 3,677|Rs 222,478;|Rs 30,269|Rs 252,747	Rs 0|Rs 252,747|−Rs 252,747
+is	person	noor	-528510	0	528510	0	0	0	0	0
+is	ledger	noor	Used in bills=−Rs 528,510|Left to pay=Rs 528,510	|Rs 66,389|Rs 66,389;|Rs 39,103|Rs 105,492;|Rs 59,961|Rs 165,453;|Rs 75,494|Rs 240,947;|Rs 35,470|Rs 276,417;|Rs 10,771|Rs 287,188;|Rs 5,164|Rs 292,352;|Rs 26,380|Rs 318,732;|Rs 5,433|Rs 324,165;|Rs 56,258|Rs 380,423;|Rs 2,746|Rs 383,169;|Rs 39,422|Rs 422,591;|Rs 8,205|Rs 430,796;|Rs 61,979|Rs 492,775;|Rs 28,699|Rs 521,474;|Rs 7,036|Rs 528,510	Rs 0|Rs 528,510|−Rs 528,510
+is	person	madina	281932	0	0	0	0	281932	0	0
+is	ledger	madina	Sold=Rs 281,932|Left to pay=Rs 281,932	Rs 196,729||Rs 196,729;Rs 2,038||Rs 198,767;Rs 2,026||Rs 200,793;Rs 38,022||Rs 238,815;Rs 1,008||Rs 239,823;Rs 41,063||Rs 280,886;Rs 1,046||Rs 281,932	Rs 281,932|Rs 0|Rs 281,932
+is	person	ghazi	11903	0	0	0	0	11903	0	0
+is	ledger	ghazi	Sold=Rs 11,903|Left to pay=Rs 11,903	Rs 5,019||Rs 5,019;Rs 4,795||Rs 9,814;Rs 864||Rs 10,678;Rs 1,225||Rs 11,903	Rs 11,903|Rs 0|Rs 11,903
+is	person	imran	63984	0	0	63984	0	0	0	0
+is	ledger	imran	Earned=Rs 65,149|Paid=−Rs 1,165|Left to pay=Rs 63,984	Rs 58,706||Rs 58,706;Rs 5,402||Rs 64,108;Rs 1,041||Rs 65,149;|Rs 271|Rs 64,878;|Rs 894|Rs 63,984	Rs 65,149|Rs 1,165|Rs 63,984
+is	person	bilal	10988	0	0	10988	0	0	0	0
+is	ledger	bilal	Earned=Rs 11,794|Paid=−Rs 806|Left to pay=Rs 10,988	Rs 1,423||Rs 1,423;Rs 1,187||Rs 2,610;Rs 1,041||Rs 3,651;Rs 2,258||Rs 5,909;Rs 1,175||Rs 7,084;|Rs 806|Rs 6,278;Rs 4,710||Rs 10,988	Rs 11,794|Rs 806|Rs 10,988
+is	person	sajid	33341	0	0	34433	1092	0	0	0
+is	ledger	sajid	Earned=Rs 34,433|Paid=−Rs 1,092|Left to pay=Rs 33,341	Rs 7,802||Rs 7,802;Rs 7,557||Rs 15,359;Rs 1,423||Rs 16,782;Rs 6,893||Rs 23,675;Rs 1,187||Rs 24,862;Rs 5,097||Rs 29,959;Rs 1,041||Rs 31,000;Rs 2,258||Rs 33,258;Rs 1,175||Rs 34,433;|Rs 355|Rs 34,078;|Rs 737|Rs 33,341	Rs 34,433|Rs 1,092|Rs 33,341
+is	person	karim	-26544	0	0	0	0	0	0	0
+is	ledger	karim	Paid=−Rs 26,544|Advance left=Rs 26,544	|Rs 26,544|Rs 26,544	Rs 0|Rs 26,544|−Rs 26,544
+is	person	usman	1208	0	0	790	0	0	0	790
+is	ledger	usman	Total bill=Rs 1,208|Left to pay=Rs 1,208	Rs 790||Rs 790;Rs 418||Rs 1,208	Rs 1,208|Rs 0|Rs 1,208
+is	partner	usman	Ready for you=Rs 418|Waiting for buyer=Rs 790|Your share in all=Rs 790|Paid to you=Rs 0	Rs 790|Rs 0	Rs 790|Rs 0	rana · 11.459 munn · Bought at Rs 362=Rs 4,148|Labour, rickshaw=Rs 803|Given at Rs 570=Rs 6,531|Profit=Rs 1,580|Your half=Rs 790|Ready, the buyer has paid=Rs 0
+is	person	kamran	7762	0	0	5609	0	0	0	5609
+is	ledger	kamran	Total bill=Rs 7,762|Left to pay=Rs 7,762	||Rs 0;Rs 5,609||Rs 5,609;Rs 2,153||Rs 7,762	Rs 7,762|Rs 0|Rs 7,762
+is	partner	kamran	Ready for you=Rs 2,153|Waiting for buyer=Rs 5,609|Your share in all=Rs 5,609|Paid to you=Rs 0	Rs 0|Rs 0;Rs 5,609|Rs 0	Rs 5,609|Rs 0	69.869 munn · Taken at Rs 424=Rs 29,624|Truck rent and costs=Rs 220|Sold at Rs 589 − Rs 90=Rs 41,063|Profit=Rs 11,219|Your half=Rs 5,609|Ready, the buyer has paid=Rs 0;371.188 munn · Taken at Rs 539=Rs 200,070|Truck rent and costs=Rs 102|Sold at Rs 530=Rs 196,729|Loss=Rs 3,443|Your half=Rs 0|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 61,277|Money out=−Rs 447,428|Net money=−Rs 386,151|Bought=3,460.824 munn|Sold=521.012 munn	Rs 61,277|Rs 447,428
+is	months	8645	293835	6399	42558	42895	1258326	58378
+is	cash	-361760
+is	stock	w1	48114.09999999999	368.5846
+is	stock	w2	69478.40000000001	391.5563
+is	stockReport	Munn collected=3,460.824 munn|Charged=Rs 1,258,326|Advance left=−Rs 931,666	noor|1,508.706|Rs 365|Rs 551,144|−Rs 528,510;rana|1,002.463|Rs 360|Rs 360,783|−Rs 252,747;ali|799.613|Rs 364|Rs 291,257|−Rs 150,409;Akram|80.575|Rs 377|Rs 30,396|—;Cash purchase|69.469|Rs 356|Rs 24,746|—	Totals|3,460.824||Rs 1,258,326|−Rs 931,666	sajid|1,721.622;Labourer not recorded|1,332.904;bilal|354.229;imran|52.069
+do	84	wages	sajid	0	382
+do	85	stockIn	w1	2		rana,4859.5,381,1,,-,;noor,4235.3,444,0,,-,;,2456,329,1,,Akram,	Rickshaw,2478
+do	86	pay	ali	1	47908	Cash	0	67
+do	87	stockIn	w2	46	imran,bilal,sajid	ali,8076.6,332,0,,-,;rana,3872.6,383,0,,-,;noor,7.8,414,0,,-,	Rickshaw,1069
+do	88	cancel	37
+do	89	expense	7180		1	27	
+do	90	truck			24	11846.2	ghazi,11846.2,702,0	0	2154	Shared	Toll,0	rana,7967.5,391,0,,-,usman;noor,3878.7,370,0,,-,	4419	477	
+do	91	wages	bilal	0	185
+do	92	wages	sajid	0	133
+do	93	stockIn	w2	22	bilal,sajid	rana,7121.9,383,0,,-,;noor,2183.9,435,0,,-,;,3876,361,1,,,	Rickshaw,1265
+do	94	truck			39	2367.3	madina,2367.3,518,0	0	1211	Buyer	Toll,312	noor,377.3,317,0,1844,-,;,1990,387,1,,,	961	586	
+do	95	wages	imran	0	876
+do	96	truck	43	w1	64	74.375	madina,37.1875,786,0;ghazi,37.1875,604,0	452	8706	Shared	Toll,56		0	0	
+do	97	move	w1	w2	93	630
+do	98	truck	26	w1	47	150	madina,75,846,0;ghazi,75,815,0	1060	5302	Shared	Toll,456		0	0	
+do	99	truck	56	w1	16	57.25	madina,28.625,649,0;ghazi,28.625,598,0	880	3129	Me	Toll,497		0	0	
+do	100	stockIn	w1	19	imran,bilal,sajid	rana,5165.5,302,0,,-,;noor,3669.8,431,0,,-,;,478,430,1,,Akram,	Rickshaw,105
+do	101	pay	karim	0	25345	Bank	0	40
+do	102	expense	6317		1	2	
+do	103	expense	8643		1	54	
+do	104	truck	56	w1	60	28.625	ghazi,28.625,549,0	536	235	Me	Toll,126		0	0	
+do	105	move	w1	w2	54	1823
+do	106	move	w1	w2	23	56
+do	107	truck	83		16	7423.75	ghazi,7423.75,464,139	0	6055	Buyer	Toll,469	ali,3675.5,427,0,,-,;rana,1200.8,392,0,,-,;noor,2547.45,307,0,,-,	3709	539	kamran
+do	108	wages	sajid	0	806
+do	109	pay	noor	0	46957	Cash	1	48
+do	110	pay	noor	0	22003	Bank	0	42
+do	111	truck		w1	63	547	madina,273.5,844,0;ghazi,273.5,737,0	2454	8305	Buyer	Toll,393		0	0	
+do	112	wages	bilal	0	826
+do	113	truck		w1	48	266	madina,133,725,259;ghazi,133,740,91	1574	5960	Buyer	Toll,180		0	0	
+is	person	ali	-226117	0	226117	0	0	0	0	0
+is	ledger	ali	Used in bills=−Rs 226,117|Left to pay=Rs 226,117	|Rs 47,908|Rs 47,908;|Rs 7,637|Rs 55,545;||Rs 55,545;|Rs 67,036|Rs 122,581;||Rs 122,581;|Rs 15,153|Rs 137,734;||Rs 137,734;|Rs 49,147|Rs 186,881;|Rs 39,236|Rs 226,117;||Rs 226,117	Rs 0|Rs 226,117|−Rs 226,117
+is	person	rana	-463133	0	463133	0	0	0	0	0
+is	ledger	rana	Used in bills=−Rs 463,133|Left to pay=Rs 463,133	|Rs 44,542|Rs 44,542;|Rs 37,080|Rs 81,622;|Rs 34,816|Rs 116,438;|Rs 77,470|Rs 193,908;|Rs 4,148|Rs 198,056;||Rs 198,056;|Rs 6,452|Rs 204,508;||Rs 204,508;|Rs 27,837|Rs 232,345;|Rs 77,882|Rs 310,227;|Rs 68,192|Rs 378,419;|Rs 39,000|Rs 417,419;|Rs 11,768|Rs 429,187;|Rs 3,677|Rs 432,864;|Rs 30,269|Rs 463,133;||Rs 463,133	Rs 0|Rs 463,133|−Rs 463,133
+is	person	noor	-587408	68960	656368	0	0	0	0	0
+is	ledger	noor	Advance given=Rs 68,960|Used in bills=−Rs 656,368|Left to pay=Rs 587,408	|Rs 66,389|Rs 66,389;Rs 46,957||Rs 19,432;|Rs 59,961|Rs 79,393;|Rs 81|Rs 79,474;|Rs 75,494|Rs 154,968;|Rs 35,470|Rs 190,438;Rs 22,003||Rs 168,435;|Rs 10,771|Rs 179,206;|Rs 5,164|Rs 184,370;|Rs 1,146|Rs 185,516;|Rs 26,380|Rs 211,896;|Rs 5,433|Rs 217,329;|Rs 56,258|Rs 273,587;|Rs 35,878|Rs 309,465;|Rs 23,750|Rs 333,215;|Rs 2,746|Rs 335,961;|Rs 39,422|Rs 375,383;|Rs 39,542|Rs 414,925;|Rs 19,552|Rs 434,477;|Rs 8,205|Rs 442,682;|Rs 61,979|Rs 504,661;|Rs 28,699|Rs 533,360;|Rs 7,036|Rs 540,396;|Rs 47,012|Rs 587,408	Rs 68,960|Rs 656,368|−Rs 587,408
+is	person	madina	123054	0	0	0	0	123054	0	0
+is	ledger	madina	Sold=Rs 123,054|Left to pay=Rs 123,054	Rs 731||Rs 731;Rs 5,771||Rs 6,502;Rs 2,152||Rs 8,654;Rs 1,586||Rs 10,240;Rs 2,026||Rs 12,266;Rs 38,022||Rs 50,288;Rs 41,063||Rs 91,351;Rs 30,657||Rs 122,008;Rs 1,046||Rs 123,054	Rs 123,054|Rs 0|Rs 123,054
+is	person	ghazi	309790	0	0	0	0	309790	0	0
+is	ledger	ghazi	Sold=Rs 309,790|Left to pay=Rs 309,790	Rs 562||Rs 562;Rs 5,039||Rs 5,601;Rs 4,795||Rs 10,396;Rs 393||Rs 10,789;Rs 2,370||Rs 13,159;Rs 1,528||Rs 14,687;Rs 207,901||Rs 222,588;Rs 1,225||Rs 223,813;Rs 85,977||Rs 309,790	Rs 309,790|Rs 0|Rs 309,790
+is	person	imran	66653	0	0	66653	0	0	0	0
+is	ledger	imran	Earned=Rs 68,694|Paid=−Rs 2,041|Left to pay=Rs 66,653	Rs 58,706||Rs 58,706;Rs 1,993||Rs 60,699;Rs 5,402||Rs 66,101;Rs 1,552||Rs 67,653;Rs 1,041||Rs 68,694;|Rs 271|Rs 68,423;|Rs 894|Rs 67,529;|Rs 876|Rs 66,653	Rs 68,694|Rs 2,041|Rs 66,653
+is	person	bilal	16817	0	0	16817	0	0	0	0
+is	ledger	bilal	Earned=Rs 18,634|Paid=−Rs 1,817|Left to pay=Rs 16,817	Rs 1,993||Rs 1,993;Rs 1,423||Rs 3,416;Rs 3,295||Rs 6,711;Rs 1,187||Rs 7,898;Rs 1,552||Rs 9,450;Rs 1,041||Rs 10,491;Rs 2,258||Rs 12,749;Rs 1,175||Rs 13,924;|Rs 806|Rs 13,118;Rs 4,710||Rs 17,828;|Rs 185|Rs 17,643;|Rs 826|Rs 16,817	Rs 18,634|Rs 1,817|Rs 16,817
+is	person	sajid	38860	0	0	41273	2413	0	0	0
+is	ledger	sajid	Earned=Rs 41,273|Paid=−Rs 2,413|Left to pay=Rs 38,860	Rs 1,993||Rs 1,993;Rs 7,802||Rs 9,795;Rs 7,557||Rs 17,352;Rs 1,423||Rs 18,775;Rs 6,893||Rs 25,668;Rs 3,295||Rs 28,963;Rs 1,187||Rs 30,150;Rs 1,552||Rs 31,702;Rs 5,097||Rs 36,799;Rs 1,041||Rs 37,840;Rs 2,258||Rs 40,098;Rs 1,175||Rs 41,273;|Rs 355|Rs 40,918;|Rs 737|Rs 40,181;|Rs 382|Rs 39,799;|Rs 133|Rs 39,666;|Rs 806|Rs 38,860	Rs 41,273|Rs 2,413|Rs 38,860
+is	person	karim	-51889	0	0	0	0	0	0	0
+is	ledger	karim	Paid=−Rs 51,889|Advance left=Rs 51,889	|Rs 25,345|Rs 25,345;|Rs 26,544|Rs 51,889	Rs 0|Rs 51,889|−Rs 51,889
+is	person	usman	8287	0	0	7869	0	0	0	7869
+is	ledger	usman	Total bill=Rs 8,287|Left to pay=Rs 8,287	Rs 790||Rs 790;Rs 418||Rs 1,208;Rs 7,079||Rs 8,287	Rs 8,287|Rs 0|Rs 8,287
+is	partner	usman	Ready for you=Rs 418|Waiting for buyer=Rs 7,869|Your share in all=Rs 7,869|Paid to you=Rs 0	Rs 790|Rs 0;Rs 7,079|Rs 0	Rs 7,869|Rs 0	rana · 199.188 munn · Bought at Rs 391=Rs 77,882|Labour, rickshaw=Rs 2,972|Given at Rs 477=Rs 95,012|Profit=Rs 14,158|Your half=Rs 7,079|Ready, the buyer has paid=Rs 0;rana · 11.459 munn · Bought at Rs 362=Rs 4,148|Labour, rickshaw=Rs 803|Given at Rs 570=Rs 6,531|Profit=Rs 1,580|Your half=Rs 790|Ready, the buyer has paid=Rs 0
+is	person	kamran	7762	0	0	5609	0	0	0	5609
+is	ledger	kamran	Total bill=Rs 7,762|Left to pay=Rs 7,762	Rs 5,609||Rs 5,609;||Rs 5,609;Rs 2,153||Rs 7,762	Rs 7,762|Rs 0|Rs 7,762
+is	partner	kamran	Ready for you=Rs 2,153|Waiting for buyer=Rs 5,609|Your share in all=Rs 5,609|Paid to you=Rs 0	Rs 5,609|Rs 0;Rs 0|Rs 0	Rs 5,609|Rs 0	185.594 munn · Taken at Rs 539=Rs 100,035|Truck rent and costs=Rs 469|Sold at Rs 464 − Rs 139=Rs 85,977|Loss=Rs 14,527|Your half=Rs 0|Ready, the buyer has paid=Rs 0;69.869 munn · Taken at Rs 424=Rs 29,624|Truck rent and costs=Rs 220|Sold at Rs 589 − Rs 90=Rs 41,063|Profit=Rs 11,219|Your half=Rs 5,609|Ready, the buyer has paid=Rs 0
+is	business	Money in=+Rs 109,185|Money out=−Rs 707,364|Net money=−Rs 598,179|Bought=4,780.641 munn|Sold=703.324 munn	Rs 109,185|Rs 707,364
+is	months	43086	432844	13478	59783	58024	1752075	77967
+is	cash	-526440
+is	stock	w1	68305.45	375.6185
+is	stock	w2	94787.20000000001	392.5613
+is	stockReport	Munn collected=4,780.641 munn|Charged=Rs 1,752,075|Advance left=−Rs 1,276,658	noor|1,803.839|Rs 377|Rs 680,846|−Rs 587,408;rana|1,697.117|Rs 364|Rs 617,456|−Rs 463,133;ali|909.64|Rs 351|Rs 319,057|−Rs 226,117;Cash purchase|216.119|Rs 365|Rs 78,980|—;Akram|153.925|Rs 362|Rs 55,736|—	Totals|4,780.641||Rs 1,752,075|−Rs 1,276,658	sajid|2,063.647;Labourer not recorded|1,791.418;bilal|696.254;imran|229.322

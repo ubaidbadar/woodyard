@@ -111,7 +111,7 @@ object Exports {
                 listOf(it.names.en, it.names.ur, it.type.name, it.cityNames.en, it.cityNames.ur, it.phone, it.balance, it.advanceGiven, it.advanceUsed, it.wagesEarned, it.wagesSettled, it.sold, it.received)
             })
         val stockSheet = Sheet("Warehouses", listOf(listOf("Warehouse", "City", "City (Urdu)", "Stock (munn)", "Stock (kg)", "Average cost per munn (Rs)")) +
-            warehouses.map { listOf(it.name, it.cityNames.en, it.cityNames.ur, round2(it.stockKg / kgPerMunn), round2(it.stockKg), it.avgCostPerMunn) })
+            warehouses.map { listOf(it.name, it.cityNames.en, it.cityNames.ur, round2(it.stockKg / kgPerMunn), round2(it.stockKg), round2(it.avgCostPerMunn)) })
         return Xlsx.build(listOf(entrySheet, peopleSheet, stockSheet))
     }
 
@@ -153,7 +153,9 @@ object Exports {
         val sorted = live.sortedWith(compareBy({ it.date }, { it.time }))
         fun description(e: Entry): String {
             val title = w.t(e.title)
-            val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(abs(e.weightKg)) else "").filter { it.isNotBlank() }.joinToString(" \u00b7 ")
+            // A sale or a bill is said in words: it is not money until it is paid.
+            val owed = if (money && e.money != e.amount) "${w.t(if (e.kind == EntryKind.Truck) "Sale" else "Bill")} ${w.rs(e.amount)}" else ""
+            val detail = listOf(e.detail, if (e.weightKg != 0.0) w.munn(abs(e.weightKg)) else "", owed).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
             return if (detail.isNotBlank()) title + "\n" + detail else title
         }
         return Report(
@@ -161,7 +163,7 @@ object Exports {
             title = w.t("Business report"),
             subtitle = listOf(w.period(from, to), whNames, w.count(live.size, "entry", "entries")).joinToString(" \u00b7 "),
             totals = if (money) listOf(
-                w.t("Money in") to w.plusRs(moneyIn), w.t("Money out") to w.minusRs(moneyOut), w.t("Net cash") to w.rsFlow(net),
+                w.t("Money in") to w.plusRs(moneyIn), w.t("Money out") to w.minusRs(moneyOut), w.t("Net money") to w.rsFlow(net),
             ) else stockFigures + (w.t("Entries") to live.size.toString()),
             totalTones = if (money) listOf(TileTone.Good, TileTone.Bad, if (net < 0) TileTone.Bad else TileTone.Good) else List(stockFigures.size + 1) { TileTone.Plain },
             heroes = if (money) listOf(0, 1) else emptyList(),
@@ -173,8 +175,8 @@ object Exports {
                     add(w.dayMonth(e.date))
                     add(description(e))
                     if (money) {
-                        add(if (e.amount > 0) w.rs(e.amount) else "")
-                        add(if (e.amount < 0) w.rs(-e.amount) else "")
+                        add(if (e.money > 0) w.rs(e.money) else "")
+                        add(if (e.money < 0) w.rs(-e.money) else "")
                     }
                 }
             },

@@ -159,8 +159,8 @@ data class Warehouse(
     val inCharge: String? = null,
     val rent: Long = 0,
     val capacityKg: Double = 0.0,
-    /** Average cost of the sawdust in stock (stock value ÷ munn). */
-    val avgCostPerMunn: Long = 0,
+    /** Average cost of a munn in stock, with the labour and everything else paid to bring it in. It keeps parts of a rupee; pages and trucks use the whole rupee. */
+    val avgCostPerMunn: Double = 0.0,
     val active: Boolean = true,
     /** Map pin as "lat,lng" ("" if none). */
     val pin: String = "",
@@ -187,15 +187,38 @@ val Person.owedByMe: Long get() = when (type) {
 }
 
 /**
- * The average cost per munn of a warehouse after [addKg] arrives costing [addCost] in all, mixed by weight with
- * what is there. Stock whose cost was never known (average 0) takes the cost of what arrives, and sawdust that
- * arrives with no known cost leaves the average as it was. Same rule as the web portal's `blendAverage`.
+ * The average cost per munn of a warehouse after [addKg] arrives costing [addCost] in all, or (both below zero) after an
+ * arrival is taken back, mixed by weight with what is there. Stock whose cost was never known (average 0) takes the cost of
+ * what arrives, and sawdust with no known cost leaves the average as it was. Same rule as the web portal's `blendAverage`.
  */
-fun blendAverage(stockKg: Double, average: Long, addKg: Double, addCost: Double): Long {
-    if (addKg <= 0 || addCost <= 0) return average
-    val addAverage = addCost / (addKg / Fmt.KG_PER_MUNN)
-    if (stockKg <= 0 || average <= 0) return Math.round(addAverage)
-    return Math.round((stockKg / Fmt.KG_PER_MUNN * average + addCost) / ((stockKg + addKg) / Fmt.KG_PER_MUNN))
+fun blendAverage(stockKg: Double, average: Double, addKg: Double, addCost: Double): Double {
+    val left = stockKg + addKg
+    if (addKg == 0.0 || addCost == 0.0 || left < 0.01) return average
+    val known = stockKg > 0 && average > 0
+    if (!known && addKg < 0) return average
+    val kg = if (known) left else addKg
+    val cost = if (known) stockKg / Fmt.KG_PER_MUNN * average + addCost else addCost
+    return if (cost > 0) Math.round(cost / (kg / Fmt.KG_PER_MUNN) * 10_000) / 10_000.0 else average
+}
+
+/**
+ * A workshop's or labourer's figures always add up to the balance, which every entry moves. Money given back, a bill or a
+ * balance from before the app is in the balance only; here it finds its place, so "given, used, left" and "earned, paid,
+ * to pay" are never apart from it. Same rule as the web portal's `settled`.
+ */
+fun Person.settled(): Person {
+    if (type == PersonType.Workshop) return (balance + advanceUsed).coerceAtLeast(0).let { copy(advanceGiven = it, advanceUsed = it - balance) }
+    if (type != PersonType.Labourer) return this
+    val other = balance - (wagesDue - advanceLeft)
+    // He gave money back: first his advance goes down, then he is owed it. Below nothing, he has it as an advance.
+    val back = if (other > 0) minOf(other, advanceLeft.coerceAtLeast(0)) else other
+    val rawLeft = advanceLeft - back
+    val rawDue = wagesDue + other - back
+    val due = rawDue.coerceAtLeast(0) + (-rawLeft).coerceAtLeast(0)
+    val left = rawLeft.coerceAtLeast(0) + (-rawDue).coerceAtLeast(0)
+    val earned = maxOf(wagesEarned, due)
+    val given = maxOf(advanceGiven, left)
+    return copy(wagesEarned = earned, wagesSettled = earned - due, advanceGiven = given, advanceUsed = given - left)
 }
 
 /** In the order of the tabs. */
@@ -269,7 +292,12 @@ data class Entry(
     /** Move stock: the warehouse it went to (same field as the web portal), so both warehouses list the move. */
     val toWarehouseId: String? = null,
     val personIds: List<String> = emptyList(),
+    /** What it did to the cash in hand. */
+    val cash: Long = 0,
 ) {
+    /** What really came (above zero) or went, in cash or through a bank. A sale is not money until the buyer pays, and a bill not until it is paid. */
+    val money: Long get() = if (kind in setOf(EntryKind.MoneyIn, EntryKind.MoneyOut, EntryKind.Advance, EntryKind.Wages)) amount else cash
+
     /** How this entry looks in [warehouseId]'s stock list: a move arrives there as plus stock. */
     fun seenFrom(warehouseId: String): Entry =
         if (kind == EntryKind.Move && toWarehouseId == warehouseId && this.warehouseId != warehouseId)
@@ -527,3 +555,6 @@ data class Change(
 
 /** What [kg] is worth at a price per munn, to the nearest rupee. The one rule for bills, wages, sales and stock value. */
 fun priceOf(kg: Double, perMunn: Long, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long = Math.round(kg / kgPerMunn * perMunn)
+
+/** What the stock is worth at its average cost. */
+val Warehouse.stockValue: Long get() = Math.round(stockKg / Fmt.KG_PER_MUNN * avgCostPerMunn)

@@ -8,7 +8,7 @@ import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
 
 /** Firestore takes 500 writes at once. */
-private const val PER_BATCH = 400
+internal const val PER_BATCH = 400
 private const val BY_CITY = "byCity."
 private const val OTHER = "Other"
 

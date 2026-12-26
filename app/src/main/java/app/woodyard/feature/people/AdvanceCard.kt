@@ -26,12 +26,9 @@ internal fun AdvanceCard(w: Person) {
     ) {
         if (!visible) return@SummaryCard
         ProgressTrack(if (w.advanceGiven > 0) w.balance.toFloat() / w.advanceGiven else 0f)
-        // What the workshop had, or was owed, before the app. With it the figures add up to what is left.
-        val earlier = w.balance - w.advanceLeft
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Figure("Advance given", Fmt.rs(w.advanceGiven), Modifier.weight(1f))
             Figure("Used in bills", Fmt.rs(w.advanceUsed), Modifier.weight(1f))
-            if (earlier != 0L) Figure("Earlier balance", Fmt.rsMinus(earlier), Modifier.weight(1f))
         }
     }
 }

@@ -47,9 +47,9 @@ internal object SampleData {
     val cities = listOf("Lahore", "Faisalabad", "Gujranwala", "Kasur", "Multan", "Sheikhupura").map { City(Names.fold(it), completeCity(Names(it))) }
 
     val warehouses = listOf(
-        Warehouse("lahore", "Lahore warehouse", "Lahore", 1200 * M, "Shahdara", "Imran", 25_000, avgCostPerMunn = 365),
-        Warehouse("faisalabad", "Faisalabad warehouse", "Faisalabad", 850 * M, "", "Tariq", 22_800, avgCostPerMunn = 360),
-        Warehouse("gujranwala", "Gujranwala warehouse", "Gujranwala", 400 * M, "", "You", 5_000, avgCostPerMunn = 370),
+        Warehouse("lahore", "Lahore warehouse", "Lahore", 1200 * M, "Shahdara", "Imran", 25_000, avgCostPerMunn = 365.0),
+        Warehouse("faisalabad", "Faisalabad warehouse", "Faisalabad", 850 * M, "", "Tariq", 22_800, avgCostPerMunn = 360.0),
+        Warehouse("gujranwala", "Gujranwala warehouse", "Gujranwala", 400 * M, "", "You", 5_000, avgCostPerMunn = 370.0),
     )
 
     val people = listOf(
@@ -94,7 +94,7 @@ internal object SampleData {
             personIds = listOf("ali", "rana", "noor-ww", "bashir", "javed", "nadeem")),
         Entry("e2", EntryKind.Truck, "Truck LES-4521", "300 munn to 2 brick kilns · on road", 156_000, -300 * M, today, "1:40 PM", "You", "lahore", EntryStatus.OnRoad, 3, refId = "les4521"),
         Entry("e3", EntryKind.MoneyIn, "Payment from Al-Madina", "cash", 50_000, 0.0, today, "3:05 PM", "You"),
-        Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore"),
+        Entry("e4", EntryKind.Expense, "Truck rent · Karim", "cash", -18_000, 0.0, today, "4:20 PM", "You", "lahore", cash = -18_000),
         Entry("e5", EntryKind.Wages, "Wages paid · Bashir", "cash", -1_010, 0.0, today, "6:10 PM", "You"),
         Entry("e6", EntryKind.Move, "Moved to Faisalabad", "truck LEA-221", 0, -200 * M, daysAgo(2), "", "Tariq", "lahore"),
         Entry("e7", EntryKind.Correction, "Correction: sawdust dried", "after weighing", 0, -15 * M, daysAgo(4), "", "You", "lahore"),

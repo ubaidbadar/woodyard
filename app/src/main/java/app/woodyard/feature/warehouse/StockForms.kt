@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.data.wholeAverage
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoField
@@ -185,7 +186,7 @@ private fun FormScope.Difference(list: List<Warehouse>) {
                     style = ts(18, 700, if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text(
-                    "about ${Fmt.rs(priceOf(abs(diff), w.avgCostPerMunn))}",
+                    "about ${Fmt.rs(priceOf(abs(diff), w.wholeAverage))}",
                     style = WyType.Muted, textAlign = TextAlign.End,
                 )
             }

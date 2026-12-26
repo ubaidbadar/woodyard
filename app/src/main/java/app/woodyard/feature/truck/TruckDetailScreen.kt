@@ -115,7 +115,9 @@ fun TruckDetailScreen(truckId: String) {
                     if (t.straight) StraightTruckCards(t, people)
                     else {
                         SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
-                        t.drops.forEach { DropCard(it, people.firstOrNull { p -> p.id == it.buyerId }) }
+                        val paid = usePaidTrucks()?.drops?.get(t.id)
+                        // As far as the buyer's money goes: it pays the oldest truck first.
+                        t.drops.forEachIndexed { i, d -> DropCard(d.copy(paid = paid?.getOrNull(i) ?: 0), people.firstOrNull { p -> p.id == d.buyerId }) }
                         SectionHeader("Costs of this truck")
                         CostsCard(t)
                     }

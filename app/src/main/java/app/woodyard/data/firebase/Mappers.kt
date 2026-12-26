@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.model.settled
 import app.woodyard.data.asMap
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.util.Fmt
@@ -57,7 +58,7 @@ internal fun DocumentSnapshot.toPerson() = Person(
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
     cnicPhoto = getString("cnicPhoto"), names = names(), cityId = cityId(), cityNames = oldCity(),
     partnerRole = if (getString("type") == PersonType.Partner.name) enum("partnerRole", PartnerRole.Collect) else null, partnerId = getString("partnerId"),
-)
+).settled()
 
 /** Until the owner's phone has changed the old records (CityConversion.kt), a city's name stands in for its id, also in a staff member's cities. */
 private fun DocumentSnapshot.cityId() = str("cityId").ifBlank { str("city") }
@@ -83,7 +84,7 @@ internal fun Person.formFields(): Map<String, Any?> = mapOf(
 internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     id = id, name = str("name"), city = "", stockKg = dbl("stockKg"), address = str("address"),
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
-    avgCostPerMunn = long("avgCostPerMunn"),
+    avgCostPerMunn = dbl("avgCostPerMunn"),
     active = getBoolean("active") ?: true,
     pin = str("pin"), photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
 )
@@ -93,7 +94,7 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     amount = long("amount"), weightKg = dbl("weightKg"), date = day("day"), time = str("time"), by = str("by"),
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
     photos = strings("photos").size, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
-    personIds = strings("personIds"),
+    personIds = strings("personIds"), cash = (get("effects.cash") as? Number)?.toLong() ?: 0,
 )
 
 private fun DocumentSnapshot.toPickups(): List<Pickup> = maps("pickups").mapIndexedNotNull { i, m ->

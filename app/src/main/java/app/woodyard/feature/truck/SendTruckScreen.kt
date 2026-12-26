@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.wholeAverage
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.ChipField
 import app.woodyard.feature.stockin.set
@@ -327,7 +328,7 @@ private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehou
     val warehouseId = watch<String>(T.Warehouse)
     // A truck being changed keeps the cost it was sent at.
     val average = truck?.takeIf { it.warehouseId == warehouseId }?.avgCostPerMunn
-        ?: warehouses.firstOrNull { it.id == warehouseId }?.avgCostPerMunn ?: 0
+        ?: warehouses.firstOrNull { it.id == warehouseId }.wholeAverage
     val now = live { truck(people, average) }
     // Not "drops": a truck filled at the workshops can have a weight before it has a buyer.
     val filled = now.straight || now.drops.isNotEmpty()

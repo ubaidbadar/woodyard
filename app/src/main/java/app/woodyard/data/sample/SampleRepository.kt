@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.model.settled
 import app.woodyard.data.withWaiting
 import app.woodyard.data.EMAIL_TAKEN
 import app.woodyard.data.PHONE_TAKEN
@@ -289,7 +290,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     override fun people(): Flow<List<Person>> = combine(_people, _cities, language) { list, cities, urdu ->
         val names = cities.associate { it.id to it.names }
         list.map { it.placed(names, urdu) }
-    }.withWaiting(::trucks)
+    }.map { list -> list.map { it.settled() } }.withWaiting(::trucks)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun rateHistory(personId: String): Flow<List<RateChange>> = _rates.map { all -> all.filter { it.personId == personId } }
 
@@ -425,10 +426,10 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     private fun warehouse(id: String) = _warehouses.value.first { it.id == id }.placed(cityNames(), AppLanguage.urdu)
     private fun findPerson(id: String?) = placedPeople().firstOrNull { it.id == id }
 
-    /** The balances, stock and cash of a posting; [sign] = -1 takes them back. [cost] is what the stock cost, for its average. */
-    private fun settle(p: Posting, sign: Int = 1, cost: Double = 0.0) {
+    /** The balances, stock and cash of a posting; [sign] = -1 takes them back. */
+    private fun settle(p: Posting, sign: Int = 1) {
         p.people.forEach { (pid, d) -> applyDelta(pid, if (sign > 0) d else -d) }
-        p.stock.forEach { (wid, kg) -> changeStock(wid, sign * kg, cost) }
+        p.stock.forEach { (wid, kg) -> changeStock(wid, sign * kg, if (sign < 0 || kg > 0) sign * (p.cost[wid] ?: 0.0) else 0.0) }
         if (p.cash != 0L) moveCash(p.date, sign * p.cash)
     }
 
@@ -453,10 +454,10 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     /** What was bought: for a warehouse, or for a truck that was filled at the workshops. */
     private fun recordPurchase(draft: StockInDraft, posting: Posting): Entry {
         val before = _people.value.associateBy { it.id }
-        settle(posting, cost = draft.pickups.sumOf { it.bill }.toDouble())
+        settle(posting)
         val e = Entry(
             id(), EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
-            posting.warehouseId, photos = posting.photos.size, refId = posting.refId, personIds = posting.personIds,
+            posting.warehouseId, photos = posting.photos.size, refId = posting.refId, personIds = posting.personIds, cash = posting.cash,
         )
         _purchaseWeights.update { it + (e.id to draft.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
         // Mirror the sellers' ledgers so their screens update in the sample app too.
@@ -509,7 +510,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         bought?.let { (what, posting) -> recordPurchase(what, posting) }
         settle(sale)
         val e = Entry(id(), EntryKind.Truck, sale.title, sale.detail,
-            t.sale, -t.kg, t.date, t.time, "You", sale.warehouseId, sale.status, t.slipPhotos, refId = t.id)
+            t.sale, -t.kg, t.date, t.time, "You", sale.warehouseId, sale.status, t.slipPhotos, refId = t.id, cash = sale.cash)
         addEntry(e)
         keepRates(rates, t.date, e.id)
         if (t.money.partners) _insideRate.value = t.insideRate
@@ -565,7 +566,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         // Pay later: we owe them, so it goes on their balance (same rule as the real app).
         Postings.expense(draft, type, findPerson(draft.paidToId)).people.forEach { (id, d) -> applyDelta(id, d) }
         addEntry(Entry(id(), EntryKind.Expense, listOfNotNull(type, to).joinToString(" · "), if (draft.paidNow) "cash" else "pay later",
-            -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid))
+            -draft.amount, 0.0, draft.date, now(), "You", draft.warehouseId, if (draft.paidNow) EntryStatus.Paid else EntryStatus.Unpaid, cash = if (draft.paidNow) -draft.amount else 0))
     }
 
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
@@ -617,7 +618,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         changeStock(fromId, -kg); changeStock(toId, kg, kg / Fmt.KG_PER_MUNN * warehouse(fromId).avgCostPerMunn + cost)
         if (cost > 0) moveCash(LocalDate.now(), -cost)
         addEntry(Entry(id(), EntryKind.Move, "Moved to ${warehouse(toId).city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
-            -cost, -kg, LocalDate.now(), now(), "You", fromId, toWarehouseId = toId))
+            -cost, -kg, LocalDate.now(), now(), "You", fromId, toWarehouseId = toId, cash = -cost))
     }
 
     override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {

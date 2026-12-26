@@ -81,24 +81,22 @@ fun readyPart(share: Long, paid: Long, sale: Long): Long = if (paid >= sale) sha
 private fun List<Truck>.newestFirst() = filterNot { it.cancelled }.sortedByDescending { it.date }
 
 /**
- * How much of each truck is paid. A buyer's money pays the oldest truck first, so what he still owes stands on the newest
- * ones. [owes] is a buyer's balance today.
+ * How much of each drop of each truck is paid. A buyer's money pays the oldest truck first, so what he still owes today, his
+ * balance, stands on the newest ones.
  */
-fun List<Truck>.paid(owes: (buyerId: String) -> Long): Map<String, Long> {
-    val left = HashMap<String, Long>()
-    val paid = HashMap<String, Long>()
-    newestFirst().forEach { t ->
-        t.drops.forEach { d ->
-            val owed = left[d.buyerId] ?: owes(d.buyerId).coerceAtLeast(0)
-            val open = minOf(d.amount, owed)
-            left[d.buyerId] = owed - open
-            paid[t.id] = (paid[t.id] ?: 0) + d.amount - open
+fun List<Truck>.paidDrops(people: List<Person>): Map<String, List<Long>> {
+    val owed = people.associateTo(HashMap()) { it.id to it.balance.coerceAtLeast(0) }
+    return newestFirst().associate { t ->
+        t.id to t.drops.map { d ->
+            val open = minOf(d.amount, owed[d.buyerId] ?: 0)
+            owed[d.buyerId] = (owed[d.buyerId] ?: 0) - open
+            d.amount - open
         }
     }
-    return paid
 }
 
-fun List<Truck>.paid(people: List<Person>): Map<String, Long> = people.associate { it.id to it.balance }.let { balances -> paid { balances[it] ?: 0 } }
+/** The same for each whole truck. */
+fun List<Truck>.paid(people: List<Person>): Map<String, Long> = paidDrops(people).mapValues { it.value.sum() }
 
 /** [ready]: of his share, what the buyer's money has made ready; the rest waits. [due]: of what is ready, what he has not been paid. */
 data class PartnerTruck(val truck: Truck, val share: Share, val ready: Long, val due: Long = 0) {

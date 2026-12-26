@@ -1,5 +1,7 @@
 package app.woodyard.data.firebase
 
+import java.util.WeakHashMap
+import app.woodyard.data.model.blendAverage
 import app.woodyard.data.withWaiting
 import app.woodyard.data.byDate
 import app.woodyard.data.homeSummary
@@ -186,6 +188,10 @@ class FirestoreBusinessRepository(
     private val convertedBusinesses = ConcurrentHashMap.newKeySet<String>()
     private fun converted(snapshot: QuerySnapshot): List<DocumentSnapshot> {
         val open = auth.business.value
+        // Warehouses from before 26 December 2026: their cost is counted again once, with the labour in it (CostConversion.kt).
+        if (open?.role == Role.Owner && snapshot.documents.any { it.contains("stockKg") && it.getBoolean("fullCost") != true } && !snapshot.metadata.isFromCache && convertedBusinesses.add(open.id + "/costs")) scope.launch {
+            runCatching { convertCosts(open.id) }.onFailure { convertedBusinesses.remove(open.id + "/costs") }
+        }
         if (open?.role == Role.Owner && snapshot.documents.any { it.contains("city") } && convertedBusinesses.add(open.id)) scope.launch {
             // Without internet nothing changes now, and the next start does it.
             runCatching { convertCities(open.id, auth.session.value?.userId.orEmpty()) }.onFailure { convertedBusinesses.remove(open.id) }
@@ -202,12 +208,14 @@ class FirestoreBusinessRepository(
 
     /** Filled by [people]; every write path reads people first, so it is up to date when a posting is written. */
     @Volatile private var workshopIds: Set<String> = emptySet()
+    /** The same for [warehouses]. */
+    @Volatile private var stores: List<Warehouse> = emptyList()
     private fun personDoc(id: String) = col(if (id in workshopIds) "workshops" else "people").document(id)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
     override fun warehouses(): Flow<List<Warehouse>> = shared("warehouses") {
         combine(col("warehouses").live().map { s -> converted(s).map { it.toWarehouse() } }, savedCities(), language) { warehouses, cities, language ->
             val names = cities.associate { it.id to it.names }
-            warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }
+            warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }.also { stores = it }
         }
     }
     override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).live().map { s -> s.documents.map { it.toTruck() } } }
@@ -277,7 +285,7 @@ class FirestoreBusinessRepository(
         // Which collection holds the lines is only known once people (and so the workshop ids) are read.
         val lines = people().map { personId in workshopIds }.distinctUntilChanged().flatMapLatest { workshop ->
             col(if (workshop) "workshops" else "people").document(personId).collection("lines")
-                .orderBy("createdAt", Query.Direction.DESCENDING).limit(300).live()
+                .orderBy("createdAt", Query.Direction.DESCENDING).live()
         }
         combine(person(personId), lines) { p, s ->
             s.documents.filter { it.getBoolean("replaced") != true }.map { d ->
@@ -369,7 +377,7 @@ class FirestoreBusinessRepository(
             month, sales = n("sales").toLong(), profit = n("profit").toLong(), costs = n("costs").toLong(),
             boughtKg = n("boughtKg"), soldKg = n("soldKg"), trucks = n("trucks").toInt(),
             weekly = (0..3).map { (pairs("weekly").firstOrNull { p -> p.first == "$it" }?.second ?: 0.0).toLong() },
-            byCity = pairs("byCity").map { (cities[it.first] ?: it.first) to it.second }, topBuyers = pairs("topBuyers").take(5).map { it.first to it.second.toLong() },
+            byCity = pairs("byCity").map { (cities[it.first] ?: it.first) to it.second }, topBuyers = pairs("topBuyers").map { it.first to it.second.toLong() },
             costsByType = pairs("costsByType").map { it.first to it.second.toLong() },
             bought = n("bought").toLong(), expenses = n("expenses").toLong(), wages = n("wages").toLong(), shares = n("shares").toLong(),
         )
@@ -542,21 +550,24 @@ class FirestoreBusinessRepository(
             "warehouseId" to p.warehouseId, "status" to p.status.name, "photos" to p.photos, "refId" to p.refId,
             "personIds" to p.personIds, "createdAt" to FieldValue.serverTimestamp(),
             "effects" to mapOf(
-                "people" to p.people.mapValues { it.value.asMap() }, "stock" to p.stock, "cash" to p.cash,
+                "people" to p.people.mapValues { it.value.asMap() }, "stock" to p.stock, "cash" to p.cash, "cost" to p.cost,
                 "month" to p.month, "lines" to linePaths,
             ),
         ) + p.payload)
-        apply(batch, p.people, p.stock, p.cash, p.month, p.date, sign = 1, personRefs = personRefs)
-        // The new average cost is a value, not a running total, so cancelling an entry leaves it (same as the portal).
-        p.average.forEach { (wid, avg) -> batch.update(col("warehouses").document(wid), "avgCostPerMunn", avg) }
+        apply(batch, p.people, p.stock, p.cost, p.cash, p.month, p.date, sign = 1, personRefs = personRefs)
         batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
         batch.putPhotos(p.photos)
         return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
     }
 
+    /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
+    private class Held(val kg: Double, val average: Double)
+    private val inBatch = WeakHashMap<WriteBatch, MutableMap<String, Held>>()
+    private fun held(batch: WriteBatch) = synchronized(inBatch) { inBatch.getOrPut(batch) { stores.associateTo(HashMap()) { it.id to Held(it.stockKg, it.avgCostPerMunn) } } }
+
     /** Adds ([sign] = 1) or removes (−1, on cancel) the running-total part of a posting. */
     private fun apply(
-        batch: WriteBatch, people: Map<String, PersonDelta>, stock: Map<String, Double>, cash: Long,
+        batch: WriteBatch, people: Map<String, PersonDelta>, stock: Map<String, Double>, cost: Map<String, Double>, cash: Long,
         month: Map<String, Double>, date: LocalDate, sign: Int,
         personRefs: Map<String, DocumentReference> = emptyMap(),
     ) {
@@ -566,7 +577,14 @@ class FirestoreBusinessRepository(
         }
         val ym = YearMonth.from(date)
         stock.forEach { (wid, kg) ->
-            batch.update(col("warehouses").document(wid), "stockKg", FieldValue.increment(sign * kg))
+            val stored = col("warehouses").document(wid)
+            batch.update(stored, "stockKg", FieldValue.increment(sign * kg))
+            held(batch)[wid]?.let { now ->
+                // What leaves goes at the average; what arrives, or is taken back, changes it.
+                val average = if (sign < 0 || kg > 0) blendAverage(now.kg, now.average, sign * kg, sign * (cost[wid] ?: 0.0)) else now.average
+                if (average != now.average) batch.update(stored, "avgCostPerMunn", average)
+                held(batch)[wid] = Held(now.kg + sign * kg, average)
+            }
             batch.set(col("warehouseMonths").document("${wid}_$ym"),
                 mapOf((if (kg > 0) "inKg" else "outKg") to FieldValue.increment(sign * abs(kg))), SetOptions.merge())
         }
@@ -743,7 +761,7 @@ class FirestoreBusinessRepository(
             "pin" to warehouse.pin, "photo" to warehouse.photo,
             "name" to warehouse.name.trim(), "cityId" to warehouse.cityId, "address" to warehouse.address,
             "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
-        ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L) else emptyMap(), SetOptions.merge())
+        ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L, "fullCost" to true) else emptyMap(), SetOptions.merge())
         batch.commit()
         return warehouse.copy(id = ref.id, stockKg = if (warehouse.id.isBlank()) openingKg else warehouse.stockKg)
     }
@@ -767,6 +785,7 @@ class FirestoreBusinessRepository(
         val doc = ref.get().await()
         if (doc.getString("status") == EntryStatus.Cancelled.name) return
         peopleById() // so personDoc knows which ids are workshops
+        warehouses().first() // and what each has in stock
         val batch = Fire.db.batch()
         // A truck and what was bought for it are cancelled together.
         val truckId = doc.getString("refId").takeIf { doc.getString("kind") in truckKinds }
@@ -790,6 +809,7 @@ class FirestoreBusinessRepository(
             batch,
             (fx["people"] as? Map<String, Map<String, Any?>>).orEmpty().mapValues { PersonDelta.from(it.value) },
             (fx["stock"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
+            (fx["cost"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
             (fx["cash"] as? Number)?.toLong() ?: 0,
             (fx["month"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
             doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,

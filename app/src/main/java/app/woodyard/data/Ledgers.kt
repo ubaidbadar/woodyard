@@ -16,12 +16,10 @@ internal val LedgerLine.isOpening get() = title == "Opening balance"
  * The balances are worked out backwards from the person's totals now, so the newest line always shows what is true today.
  */
 internal fun List<LedgerLine>.byDate(p: Person?): List<LedgerLine> {
-    val now = mutableMapOf(
-        Measure.Balance.label to (p?.balance ?: 0L), Measure.AdvanceLeft.label to (p?.advanceLeft ?: 0L), Measure.WagesDue.label to (p?.wagesDue ?: 0L),
-    )
+    var now = p?.balance ?: 0L
     return sortedWith(compareBy<LedgerLine> { it.isOpening }.thenByDescending { it.date }).map { line ->
-        val after = now[line.balanceLabel] ?: 0L
-        if (!line.cancelled) now[line.balanceLabel] = after - line.change
+        val after = now
+        if (!line.cancelled) now -= line.change
         line.copy(balanceAfter = after)
     }
 }
