@@ -203,11 +203,7 @@ private fun WarehousePhoto(w: Warehouse, size: Dp, detail: Boolean = false) {
 private fun WarehouseTopBar(w: Warehouse?) {
     if (w == null) return TopBar("")
     val uri = LocalUriHandler.current
-    val maps = when {
-        w.pin.isNotBlank() -> "geo:${w.pin}?q=${w.pin}"
-        w.address.isNotBlank() -> "geo:0,0?q=" + URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
-        else -> null
-    }
+    val maps = if (w.address.isBlank()) null else "geo:0,0?q=" + URLEncoder.encode("${w.address}, ${w.city}", "UTF-8")
     TopBar(
         w.name,
         subtitle = listOf(w.city, w.address).filter { it.isNotBlank() }.distinct().joinToString(" · ") +

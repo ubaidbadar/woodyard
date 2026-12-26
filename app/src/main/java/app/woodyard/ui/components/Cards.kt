@@ -75,6 +75,10 @@ fun Card(
     CardColumn(modifier.fillMaxWidth().card(), onClick, padding, spacing, content)
 }
 
+/** The boxes of a form that belong together: name and photo, how to reach them, money. */
+@Composable
+fun FormCard(content: @Composable ColumnScope.() -> Unit) = Card(padding = PaddingValues(WySize.Gutter), spacing = 14.dp, content = content)
+
 /** Round avatar with initials (`.av`), coloured by person type. */
 @Composable
 fun Avatar(initials: String, tone: Tone, size: Dp = 42.dp, fontSize: Int = 14) {

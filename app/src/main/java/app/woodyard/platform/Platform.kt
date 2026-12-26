@@ -2,14 +2,10 @@ package app.woodyard.platform
 
 import android.content.ClipData
 import app.woodyard.data.RecentSearches
-import java.util.Locale
 import java.security.MessageDigest
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import android.os.CancellationSignal
-import android.location.LocationManager
-import android.content.pm.PackageManager
 import android.annotation.SuppressLint
 import app.woodyard.data.DeviceLock
 import app.woodyard.app.tr
@@ -20,7 +16,6 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.CustomCredential
 import androidx.credentials.CredentialOption
 import androidx.credentials.CredentialManager
-import androidx.core.location.LocationManagerCompat
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.runtime.remember
 import androidx.biometric.compose.rememberAuthenticationLauncher
@@ -40,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -304,35 +298,3 @@ fun useShareFile(): (name: String, mime: String, bytes: ByteArray, whatsapp: Str
         }
     }
 }
-
-/**
- * Returns a function that asks for location permission once, then gives "lat,lng" of where the
- * phone is now (or null if it could not find it). Used to pin a warehouse on the map.
- */
-@Composable
-fun useCurrentLocation(onFound: (String?) -> Unit): () -> Unit {
-    val context = LocalContext.current
-    val latest by rememberUpdatedState(onFound)
-    fun find() {
-        val lm = context.getSystemService(LocationManager::class.java)
-        val granted = ContextCompatGranted(context, android.Manifest.permission.ACCESS_FINE_LOCATION) ||
-            ContextCompatGranted(context, android.Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (lm == null || !granted) { latest(null); return }
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { lm.isProviderEnabled(it) } ?: run { latest(null); return }
-        try {
-            LocationManagerCompat.getCurrentLocation(
-                lm, provider, null as CancellationSignal?, ContextCompat.getMainExecutor(context),
-            ) { loc -> latest(loc?.let { "%.6f,%.6f".format(Locale.US, it.latitude, it.longitude) }) }
-        } catch (_: SecurityException) {
-            latest(null)
-        }
-    }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { find() }
-    return {
-        ask.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
-    }
-}
-
-private fun ContextCompatGranted(context: Context, permission: String) =
-    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

@@ -762,7 +762,7 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(warehouse.photo))
         batch.set(ref, mapOf(
-            "pin" to warehouse.pin, "photo" to warehouse.photo,
+            "photo" to warehouse.photo,
             "name" to warehouse.name.trim(), "cityId" to warehouse.cityId, "address" to warehouse.address,
             "inCharge" to warehouse.inCharge, "rent" to warehouse.rent, "capacityKg" to warehouse.capacityKg, "active" to warehouse.active,
         ) + if (warehouse.id.isBlank()) mapOf("stockKg" to openingKg, "avgCostPerMunn" to 0L, "fullCost" to true) else emptyMap(), SetOptions.merge())

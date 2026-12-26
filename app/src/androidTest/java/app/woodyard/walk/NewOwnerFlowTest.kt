@@ -71,7 +71,7 @@ class NewOwnerFlowTest {
 
             fun addPerson(name: String, type: String?, city: String, extra: () -> Unit = {}) {
                 go(Route.Home); open(if (type == null) Route.WorkshopForm() else Route.PersonForm())
-                type(if (type == null) "Workshop name (English)" else "Name", name); if (type != null) tap(type); pickCity(city); extra()
+                type(if (type == null) "Name (English)" else "Name", name); if (type != null) tap(type); pickCity(city); extra()
                 shot("person-$name"); tap("Save")
                 ui.saved({ "person $name (people now: ${runBlocking { repo.people().first() }.map { "'${it.name}' ${it.type}" }})" }) {
                     runBlocking { repo.people().first() }.any { it.name == name }

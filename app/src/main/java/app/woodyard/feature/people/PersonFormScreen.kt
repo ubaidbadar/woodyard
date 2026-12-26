@@ -1,5 +1,9 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SkeletonFormCards
+import app.woodyard.ui.theme.WySize
+import app.woodyard.feature.settings.SwitchLine
+import app.woodyard.ui.components.FormCard
 import app.woodyard.ui.theme.ts
 import app.woodyard.data.model.HALF
 import app.woodyard.app.tr
@@ -16,13 +20,11 @@ import app.woodyard.ui.components.LabeledField
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.overlay.Sheet
-import app.woodyard.ui.components.SkeletonForm
 import app.woodyard.ui.components.SkeletonScreen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +50,6 @@ import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.components.SwitchRow
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.card
@@ -123,7 +124,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
         preset == PersonType.Labourer -> "labourer"
         else -> "person"
     }
-    if (personId != null && existing.loading) return SkeletonScreen("Edit $noun") { SkeletonForm(5) }
+    if (personId != null && existing.loading) return SkeletonScreen("Edit $noun") { SkeletonFormCards() }
 
     Form(
         defaultValues = existing.data.asValues() + when {
@@ -157,6 +158,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
     ) {
         Screen(
             top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
+            spacing = WySize.SectionGap,
             bottom = {
                 FormSaveBar {
                     Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
@@ -164,23 +166,30 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                 }
             },
         ) {
-            PhotoField()
-            if (isWorkshop) NameFields("Workshop name") else TextInput(register("name"), "Name")
-            TextInput(register("phone"), "Phone", keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
-            if (!isWorkshop) TypeChips()
-            if (PersonType.Partner in watch<Set<PersonType>>("types")) {
-                ChipField(register<PartnerRole>("partnerRole"), "What he does", roles)
-                HisShare()
+            FormCard {
+                PhotoField(beside = if (isWorkshop) "Workshop photo" else "Photo")
+                if (isWorkshop) NameFields("Name", inRow = true) else TextInput(register("name"), "Name")
             }
-            val whatsapp = register<Boolean>("whatsapp")
-            SwitchRow("Same number on WhatsApp", whatsapp.value, whatsapp.onChange, height = 52.dp)
-            CityField(register("city"))
-            // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
-            if (isWorkshop) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MoneyInput(register("rate"), "Usual rate per munn", Modifier.weight(1f), placeholder = "Optional")
-                if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", Modifier.weight(1f), placeholder = "Optional")
+            FormCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                    TextInput(register("phone"), "Phone", Modifier.weight(1f), keyboard = KeyboardType.Phone, placeholder = "0300 1234567")
+                    CityField(register("city"), Modifier.weight(1f))
+                }
+                val whatsapp = register<Boolean>("whatsapp")
+                SwitchLine("Same number on WhatsApp", null, whatsapp.value, onChange = whatsapp.onChange)
             }
-            if (isWorkshop) WhoseProfit()
+            FormCard {
+                if (isWorkshop) {
+                    // A workshop sells at its own price (filled in on stock in); its advance can be given right here.
+                    MoneyInput(register("rate"), "Usual rate per munn", placeholder = "Optional")
+                    if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", placeholder = "Optional")
+                    WhoseProfit()
+                } else TypeChips()
+                if (PersonType.Partner in watch<Set<PersonType>>("types")) {
+                    LabeledField("What he does") { SegmentedTabs(register<PartnerRole>("partnerRole"), roles) }
+                    HisShare()
+                }
+            }
             Overlay(trigger = { MoreRow(it.show) }) { tools -> MoreDetails(tools.hide) }
         }
     }
@@ -226,7 +235,11 @@ private fun FormScope.WhoseProfit() {
     val repo = useRepo()
     val partners = useLive { repo.people() }.data.orEmpty().filter { it.partnerRole == PartnerRole.Collect }
     if (partners.isEmpty()) return
-    ChipField(register<String>("partnerId"), "Profit of this workshop", partners.map { it.id to "${it.sharePercent}% ${tr("with")} ${it.name}" } + ("" to "Only mine"))
+    val partner = register<String>("partnerId")
+    val options = partners.map { it.id to "${it.sharePercent}% ${tr("with")} ${it.name}" } + ("" to "Only mine")
+    // Tabs hold two; more partners than one need the room of chips.
+    if (options.size > 2) ChipField(partner, "Profit of this workshop", options)
+    else LabeledField("Profit of this workshop") { SegmentedTabs(partner, options) }
 }
 
 @Composable

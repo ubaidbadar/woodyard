@@ -90,7 +90,7 @@ internal fun DocumentSnapshot.toWarehouse() = Warehouse(
     inCharge = getString("inCharge"), rent = long("rent"), capacityKg = dbl("capacityKg"),
     avgCostPerMunn = dbl("avgCostPerMunn"),
     active = getBoolean("active") ?: true,
-    pin = str("pin"), photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
+    photo = getString("photo"), cityId = cityId(), cityNames = oldCity(),
 )
 
 internal fun DocumentSnapshot.toEntry() = Entry(
