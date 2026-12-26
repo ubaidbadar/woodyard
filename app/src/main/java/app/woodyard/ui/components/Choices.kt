@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.graphics.drawscope.inset
 import app.woodyard.app.tr
 import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.FlexBox
@@ -36,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.LayoutDirection
 import kotlin.math.abs
@@ -57,7 +56,7 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
 /**
- * The one look of all tabs: a green pill on a grey track, on a card and on the page alike (Money in | Money out, language).
+ * The one look of all tabs: the box of [SearchBar], and the dark green of the bottom bar on the chosen one (Money in | Money out, language).
  * [labelStyle] lets one option use another font (Urdu).
  */
 @Composable
@@ -78,11 +77,12 @@ fun <T> SegmentedTabs(
     val ends = options.map { (_, label) -> if (fit) (if (translate) tr(label) else label).length + 3f else 1f }.runningFold(0f, Float::plus)
     val index = options.indexOfFirst { it.first == selected }
     val position = animateFloatAsState(index.coerceAtLeast(0).toFloat(), tween(WyMotion.Tab), label = "segment position")
-    val pill = Wy.Primary
     Row(
         modifier
-            .background(Wy.Track, Pill)
-            .padding(4.dp)
+            .background(Wy.Card, Pill)
+            .border(1.dp, Wy.Border, Pill)
+            // The border and a gap of 2.
+            .padding(3.dp)
             // One pill behind all the names; it travels to the chosen one.
             .drawBehind {
                 if (index < 0) return@drawBehind
@@ -96,7 +96,7 @@ fun <T> SegmentedTabs(
                 val start = from + position.value * gap
                 val width = until - from
                 val x = if (layoutDirection == LayoutDirection.Rtl) size.width - width - start else start
-                drawRoundRect(pill, Offset(x, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+                inset(x, 0f, size.width - x - width, 0f) { drawRoundRect(Wy.Banner, cornerRadius = CornerRadius(size.height / 2)) }
             },
         horizontalArrangement = Arrangement.spacedBy(SegmentGap),
     ) {
@@ -105,13 +105,13 @@ fun <T> SegmentedTabs(
                 label, i == index,
                 // How much of this name the pill covers, which is what turns it white. Asked while drawing only.
                 { if (index < 0) 0f else (1f - abs(position.value - i)).coerceIn(0f, 1f) },
-                Modifier.weight(ends[i + 1] - ends[i]).height(if (small) 36.dp else 40.dp), if (small || fit) 13 else 14, labelStyle(value), translate,
+                Modifier.weight(ends[i + 1] - ends[i]).height(if (small) 36.dp else 42.dp), if (small || fit) 13 else 14, labelStyle(value), translate,
             ) { onSelect(value) }
         }
     }
 }
 
-private val SegmentGap = 4.dp
+private val SegmentGap = 2.dp
 
 @Composable
 private fun Segment(
