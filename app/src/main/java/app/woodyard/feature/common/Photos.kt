@@ -1,6 +1,5 @@
 package app.woodyard.feature.common
 
-import app.woodyard.ui.icons.WyLogo
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.theme.ts
 import app.woodyard.ui.form.PhotoState
@@ -128,9 +127,7 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
                 Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally,
             ) {
                 Box {
-                    // Until a business has its own logo it uses WoodYard's, here as on its PDFs.
-                    if (id == null && kind == PhotoKind.Logo) WyLogo(96.dp, Modifier.clip(CircleShape))
-                    else if (id == null) IconCircle(WyIcons.Camera, Tones.Green, 96.dp, 30.dp) else PhotoThumb(id, Modifier.size(96.dp), CircleShape)
+                    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, 96.dp, 30.dp) else PhotoThumb(id, Modifier.size(96.dp), CircleShape)
                     // A ring in the colour of the page sets the badge apart from the picture.
                     Box(
                         Modifier.align(Alignment.BottomEnd).size(34.dp).background(Wy.Page, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape),
