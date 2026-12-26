@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.graphics.drawscope.inset
 import app.woodyard.app.tr
 import androidx.compose.foundation.layout.FlexWrap
@@ -290,11 +291,36 @@ private fun Tick(checked: Boolean, box: Modifier) =
 fun WrapRow(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) =
     FlexBox(modifier, config = { wrap(FlexWrap.Wrap); gap(spacing) }) { content() }
 
+/** Like [WrapRow], but each part goes in the first line that still has room for it: a short one moves up beside others, so there are fewer lines. */
+@Composable
+fun FilledRows(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) = Layout(content, modifier) { parts, constraints ->
+    val gap = spacing.roundToPx()
+    val room = constraints.copy(minWidth = 0, minHeight = 0)
+    var left = parts.map { it.measure(room) }
+    val lines = buildList {
+        while (left.isNotEmpty()) {
+            var free = constraints.maxWidth + gap
+            val (line, later) = left.partition { part -> (part.width + gap <= free).also { if (it) free -= part.width + gap } }
+            add(line)
+            left = later
+        }
+    }
+    val height = lines.sumOf { line -> line.maxOf { it.height } } + gap * (lines.size - 1).coerceAtLeast(0)
+    layout(constraints.maxWidth, height.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+        var y = 0
+        lines.forEach { line ->
+            var x = 0
+            line.forEach { it.placeRelative(x, y); x += it.width + gap }
+            y += line.maxOf { it.height } + gap
+        }
+    }
+}
+
 /** One choice of a few, as chips under a label. [more] is a chip after them that does something else. */
 @Composable
 fun <T> ChipField(field: Field<T>, label: String, options: List<Pair<T, String>>, more: (@Composable () -> Unit)? = null) =
     LabeledField(label, error = field.error, required = field.required) {
-        WrapRow {
+        FilledRows {
             options.forEach { (value, text) -> Chip(text, field.value == value, { field.value = value }) }
             more?.invoke()
         }
