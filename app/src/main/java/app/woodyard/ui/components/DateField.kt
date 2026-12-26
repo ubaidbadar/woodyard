@@ -101,7 +101,7 @@ fun DaysSheet(
     /** The first tap is made; the next one is the other end. */
     var half by remember { mutableStateOf(false) }
     val usual = listOfNotNull(
-        Days.today(today) to "Today", Days.week(today) to "Week", Days.month(today) to "Month", Days.lastMonth(today) to "Last month",
+        Days.today(today) to "Today", Days.week(today) to "Week", Days.month(today) to "Month",
         (Days.all(today) to "All").takeIf { all },
     )
     Sheet("Choose dates", onClose) {

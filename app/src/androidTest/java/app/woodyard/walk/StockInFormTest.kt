@@ -110,7 +110,7 @@ class StockInFormTest {
         with(Ui(t, "stock-list")) {
             see("Total cost"); see(Days.month(today).label(today)); see("170.75 munn"); see("Expenses Rs 1,500"); see("per munn"); gone("777"); shot("list")
             fun dates() = t.onNodeWithContentDescription("Dates,", substring = true).performClick()
-            dates(); see("Choose dates"); shot("dates"); choose("Last month"); shot("last-month"); tap("Show"); gone("Choose dates")
+            dates(); see("Choose dates"); shot("dates"); tapIcon("Previous month"); tap("1"); shot("month-ago"); tap("Show"); gone("Choose dates")
             see("777"); gone("Expenses Rs 1,500"); shot("month-before")
             // One day, then from there to another one.
             dates(); choose("Today"); tap("Show"); gone("Choose dates"); see("170.75 munn"); gone("777"); gone("Hamid Furniture")

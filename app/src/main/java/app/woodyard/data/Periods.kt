@@ -45,7 +45,6 @@ data class Days(val from: LocalDate, val to: LocalDate) : Serializable {
         /** From Monday. */
         fun week(today: LocalDate) = Days(today.minusDays(today.dayOfWeek.value - 1L), today)
         fun month(today: LocalDate) = Days(today.withDayOfMonth(1), today)
-        fun lastMonth(today: LocalDate) = wholeMonth(YearMonth.from(today).minusMonths(1), today)
         fun wholeMonth(month: YearMonth, today: LocalDate) = Days(month.atDay(1), minOf(month.atEndOfMonth(), today))
         fun all(today: LocalDate) = Days(FIRST, today)
     }

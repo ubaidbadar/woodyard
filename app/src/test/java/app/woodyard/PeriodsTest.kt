@@ -32,7 +32,7 @@ class PeriodsTest {
         fun day(m: Int, d: Int) = LocalDate.of(2026, m, d)
         fun label(a: LocalDate, b: LocalDate) = Days.between(a, b).label(today)
         assertEquals("March", Days.month(today).label(today))
-        assertEquals("February", Days.lastMonth(today).label(today))
+        assertEquals("February", Days.wholeMonth(YearMonth.from(today).minusMonths(1), today).label(today))
         assertEquals("December 2025", Days.wholeMonth(YearMonth.of(2025, 12), today).label(today))
         assertEquals("All dates", Days.all(today).label(today))
         assertEquals("Today", label(today, today))
