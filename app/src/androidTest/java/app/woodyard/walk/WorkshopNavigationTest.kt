@@ -1,6 +1,7 @@
 package app.woodyard.walk
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -211,7 +212,8 @@ class WorkshopNavigationTest {
         ui.shot("more")
         ui.tap("Workshops")
         ui.see("Hamid Furniture")
-        ui.tap("Settled")
+        // The chip; the rows below say the same word.
+        t.onAllNodes(hasText("Settled") and hasClickAction()).onFirst().performClick()
         ui.see("Noor Wood Works")
         ui.gone("Ali Workshop")
         ui.tap("All")
