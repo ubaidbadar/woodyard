@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchField
@@ -128,7 +129,7 @@ fun SlipsScreen() {
             }.chunked(3)
         }
         // Hundreds of photos: only the ones on screen are loaded.
-        LazyPage(WySize.ListPadding, WySize.SectionGap, header = {
+        LazyPage(WySize.ScreenPadding, WySize.SectionGap, header = {
             ScrollRow {
                 slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
             }
@@ -180,7 +181,6 @@ fun SearchScreen() {
         top = {
             SearchField(text, { text = it }, "Name, truck, amount", router::back)
         },
-        contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
         if (text.isBlank()) RecentList(recent, { text = it }, { save(emptyList()) })
@@ -196,7 +196,7 @@ private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LabelRow("Recent") {
+        LabelRow("Recent", Modifier.underHeader()) {
             Text("Clear", Modifier.press(onClick = onClear).padding(horizontal = 8.dp, vertical = 10.dp), style = ts(13, 600, Wy.Primary700))
         }
         WrapRow {
@@ -247,7 +247,6 @@ fun RemindersScreen() {
     var kind by rememberSaveable { mutableStateOf<ReminderKind?>(null) }
     Screen(
         top = { TabHeader("Reminders") { Overlay(trigger = { IconButton(WyIcons.Plus, "Add reminder", it.show, color = Wy.Text) }) { AddReminderSheet(it.hide) } } },
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
         ScrollRow {
             Chip("All", kind == null, { kind = null })

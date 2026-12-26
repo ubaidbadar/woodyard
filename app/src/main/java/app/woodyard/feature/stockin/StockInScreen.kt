@@ -1,6 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.truck.RateSheet as PriceSheet
 import app.woodyard.feature.common.INSIDE
 import app.woodyard.data.model.PartnerRole
@@ -148,7 +147,6 @@ private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<Run
         bottom = {
             FormSaveBar(above = { UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.byId[row]?.name.orEmpty() } }) { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
         },
-        contentPadding = WySize.LabelFirstPadding,
     ) {
         // Keyboard Next on the last box saves, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {

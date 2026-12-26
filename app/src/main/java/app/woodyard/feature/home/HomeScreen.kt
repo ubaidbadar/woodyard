@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.InkRow
 import androidx.compose.runtime.computedStateOf
 import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.EqualCards
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -129,13 +129,13 @@ private fun LoadingHome(summary: Query<HomeSummary> = Query()) {
 }
 
 @Composable
-internal fun HomeHeader(actions: @Composable RowScope.() -> Unit = { HomeActions() }) {
+internal fun HomeHeader(actions: @Composable () -> Unit = { HomeActions() }) {
     Row(
-        Modifier.fillMaxWidth().height(WySize.Header).padding(start = 16.dp, end = 8.dp),
+        Modifier.fillMaxWidth().height(WySize.Header).padding(horizontal = WySize.Gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BusinessTitle(Modifier.weight(1f)) { DateAndSync() }
-        actions()
+        InkRow(before = 14.dp, actions)
     }
 }
 

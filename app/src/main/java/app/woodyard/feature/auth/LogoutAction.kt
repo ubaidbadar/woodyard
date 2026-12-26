@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.ink
 import app.woodyard.ui.components.SubmitTop
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +23,7 @@ import app.woodyard.ui.theme.WySize
 @Composable
 internal fun LogoutAction(modifier: Modifier = Modifier) {
     val auth = useAuth()
-    Overlay(trigger = { LinkText("Log out", it.show, modifier.padding(horizontal = 8.dp), color = Wy.MoneyOut) }) { tools ->
+    Overlay(trigger = { LinkText("Log out", it.show, modifier.ink(8.dp, 8.dp).padding(horizontal = 8.dp), color = Wy.MoneyOut) }) { tools ->
         Sheet("Log out?", tools.hide) {
             Text("You will need to log in again to open your businesses.", style = WyType.BodyLabel)
             Form(onSubmit = { auth.logout() }) {

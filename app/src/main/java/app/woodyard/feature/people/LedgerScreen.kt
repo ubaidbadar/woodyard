@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
@@ -70,16 +71,15 @@ fun LedgerScreen(personId: String) {
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
         QueryView(person, loading = {
-            Column(Modifier.padding(LedgerPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
+            Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
         }) { p ->
-            if (p == null) Box(Modifier.padding(LedgerPadding)) { EmptyState(WyIcons.Person, "Person not found", "They may have been removed.") }
+            if (p == null) Box(Modifier.padding(WySize.ScreenPadding)) { EmptyState(WyIcons.Person, "Person not found", "They may have been removed.") }
             else if (p.type == PersonType.Partner) PartnerPage(p)
             else LedgerPage(p)
         }
     }
 }
 
-internal val LedgerPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
 
 /** The summary, the tabs, and the lines of the chosen tab. A ledger can be hundreds of lines, so only those on screen exist. */
 @Composable
@@ -89,7 +89,7 @@ private fun LedgerPage(p: Person) {
     val ledger = useLive(p.id) { repo.ledger(p.id) }
     val lines = remember(ledger.data, tab, p.type) { ledger.data.orEmpty().filter { tab.shows(it, p.type) } }
     RecordList(
-        lines, { it.id }, LedgerPadding, 16.dp,
+        lines, { it.id }, WySize.ScreenPadding, 16.dp,
         header = {
             when (p.type) {
                 PersonType.Workshop -> AdvanceCard(p)

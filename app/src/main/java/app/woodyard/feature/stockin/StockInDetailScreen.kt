@@ -10,7 +10,6 @@ import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -89,7 +88,6 @@ fun StockInDetailScreen(entryId: String) {
     val pdf = rememberPdfSender()
     Screen(
         top = { TopBar("Stock in") { if (r != null && people != null) ShareStockIn(r, warehouse, byId) } },
-        contentPadding = PaddingValues(16.dp),
         spacing = 16.dp,
     ) {
         stock.error?.let { Notice("Could not load", it, NoticeKind.Error) }

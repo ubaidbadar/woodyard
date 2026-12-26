@@ -103,7 +103,7 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     val finding = name.isNotEmpty()
     val shown = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
     RecordList(
-        shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
+        shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
         header = { if (!finding && all.isNotEmpty()) StockTotals(shown) },
         empty = {
             QueryView(stock, loading = {

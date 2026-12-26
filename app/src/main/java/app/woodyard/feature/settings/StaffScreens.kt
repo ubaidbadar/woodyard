@@ -70,7 +70,7 @@ fun StaffScreen() {
     val router = LocalRouter.current
     Screen(top = {
         TopBar("Staff") { IconButton(WyIcons.Plus, "Add staff", { router.push(Route.AddStaff) }, color = Wy.Text) }
-    }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    }, spacing = 16.dp) {
         val rows = useLive {
             combine(repo.staff(), repo.warehouses(), repo.cities()) { staff, warehouses, cities ->
                 staff.map { m -> Triple(m, warehouses.filter { it.id in m.warehouseIds }.map { it.name }, cities.filter { it.id in m.cities }.map { it.name }) }
@@ -120,7 +120,7 @@ private fun StaffRow(m: StaffMember, where: String, last: Boolean, onPick: () ->
 @Composable
 fun StaffPermissionsScreen(staffId: String) {
     val repo = useRepo()
-    Screen(top = { TopBar("Permissions") }, contentPadding = PaddingValues(16.dp), spacing = 14.dp) {
+    Screen(top = { TopBar("Permissions") }, spacing = 14.dp) {
         QueryView(useLive { repo.staff() }, loading = { SkeletonList(6) }) { staff ->
             val m = staff.firstOrNull { it.id == staffId }
             if (m == null) Notice("This person is no longer on your staff.")

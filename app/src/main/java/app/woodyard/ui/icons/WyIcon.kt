@@ -26,6 +26,8 @@ import app.woodyard.ui.theme.Wy
 @Immutable
 class WyIconPath(val data: String) {
     val path: Path by lazy { PathParser().parsePathString(data).toPath() }
+    /** How far across the box the drawing starts and ends, with half of its line. */
+    val drawn: ClosedFloatingPointRange<Float> by lazy { path.getBounds().let { (it.left - 1f) / 24f..(it.right + 1f) / 24f } }
 }
 
 /** Draws a line icon exactly like the design's `<svg stroke-linecap="round" stroke-linejoin="round">`. */

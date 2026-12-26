@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.components.IconButton
+import androidx.compose.foundation.layout.offset
 import app.woodyard.feature.stockin.emptyPickup
 import app.woodyard.feature.common.INSIDE
 import app.woodyard.feature.common.whose
@@ -91,7 +94,7 @@ private fun FormScope.SoldTo(people: TruckPeople) {
                     people.name(id), last = true,
                     leading = { Avatar(Fmt.initials(people.name(id)), PersonType.Buyer.tone, 40.dp) },
                     subtitleContent = { if (can(Permission.SeeRates)) RateButton(SALE) { rateLabel(saleRate(people), truck(people, 0).kg) } },
-                    trailing = { EndIconButton(WyIcons.ChevronDown, "Change buyer", open, iconSize = 18.dp) },
+                    trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
                 )
             }
         }

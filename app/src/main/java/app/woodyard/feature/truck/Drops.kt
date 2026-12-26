@@ -27,7 +27,6 @@ import app.woodyard.feature.common.weightTexts
 import app.woodyard.ui.form.FormState
 import app.woodyard.ui.form.FormValues
 import app.woodyard.data.model.WeightUnit
-import app.woodyard.util.Fmt
 import java.time.LocalDate
 
 /** Filled straight at the workshops: the choice beside the warehouses. */

@@ -11,7 +11,6 @@ import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,7 +58,6 @@ fun BalancesScreen(start: BalanceTab) {
     var tab by rememberSaveable { mutableStateOf(start) }
     Screen(
         top = { TopBar("Balances") },
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         spacing = 12.dp,
     ) {
         QueryView(useLive { repo.people() }, loading = {

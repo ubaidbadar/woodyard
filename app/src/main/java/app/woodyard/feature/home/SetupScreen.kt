@@ -1,9 +1,9 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.BackArrow
 import androidx.compose.foundation.layout.wrapContentHeight
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.CardRows
-import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.StepHeader
 import app.woodyard.ui.components.Screen
 import app.woodyard.feature.auth.SetupBar
@@ -62,7 +62,6 @@ import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
@@ -119,14 +118,15 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
         Screen(
             step = index,
             top = {
-                Row(Modifier.fillMaxWidth().height(WySize.Header).padding(start = if (index > 0) 4.dp else WySize.Gutter, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (index > 0) IconButton(WyIcons.Back, "Back", { move { index-- } }, color = Wy.Text)
+                Row(Modifier.fillMaxWidth().height(WySize.Header).padding(start = WySize.Gutter, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (index > 0) BackArrow { move { index-- } }
                     BusinessTitle(Modifier.weight(1f))
                     if (!step.needed && items.isNullOrEmpty()) LinkText("Skip", { move(::next) }, Modifier.padding(horizontal = 8.dp), enabled = !loading)
                     if (!loading) LogoutAction()
                 }
                 StepHeader(index + 2, SETUP_STEPS, step.title)
             },
+            contentPadding = WySize.PagePadding,
             bottom = {
                 SetupBar {
                     PrimaryButton(

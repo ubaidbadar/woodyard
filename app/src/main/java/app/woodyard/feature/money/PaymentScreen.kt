@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
@@ -179,7 +180,6 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, a
         Screen(
             top = { TopBar(title) { TopBarDate(register("date")) } },
             bottom = { FormSaveBar { AfterAndSave(people, Modifier.weight(1f)) } },
-            contentPadding = WySize.LabelFirstPadding,
         ) {
             Who(people, kind.value, amountFocus) {
                 // Another kind of payment is with someone else, unless this page was opened for one person.
@@ -210,7 +210,7 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
     val pick: (String) -> Unit = { field.value = it; picked++ }
     val chosen = people.firstOrNull { it.id == field.value }
     Column {
-        LabelRow(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }) {
+        LabelRow(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }, Modifier.underHeader()) {
             Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
         }
         TabsCard(PayKind.entries.map { it to it.label }, kind, onKind) {

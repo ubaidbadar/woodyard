@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -75,7 +76,7 @@ internal fun PartnerPage(p: Person) {
     val payments = remember(ledger.data) { ledger.data?.filterNot { it.title.startsWith("Truck") || it.title.startsWith("Stock in") } }
     val rows: List<Any>? = when (tab) { PartnerTab.Shares -> shares; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }
     RecordList(
-        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role else (it as LedgerLine).id }, LedgerPadding, 16.dp,
+        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role else (it as LedgerLine).id }, WySize.ScreenPadding, 16.dp,
         header = {
             ReadyCards(p)
             if (p.partnerRole == PartnerRole.Collect && can(Permission.EditPeople)) SharedWorkshops(p, people.orEmpty())

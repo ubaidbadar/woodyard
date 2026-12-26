@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.ink
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import app.woodyard.ui.components.Figure
@@ -66,7 +68,7 @@ import app.woodyard.util.Fmt
 /** Firestore keeps everything online and on the phone; this screen shows that and the export options. */
 @Composable
 fun BackupScreen() {
-    Screen(top = { TopBar("Backup and sync") { BackUpNow() } }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    Screen(top = { TopBar("Backup and sync") { BackUpNow() } }, spacing = 16.dp) {
         BackupCard()
         Card(padding = PaddingValues(16.dp), spacing = 14.dp) {
             SettingSwitch("Back up automatically", "Every night, when online", { it.autoBackup }) { copy(autoBackup = it) }
@@ -114,7 +116,7 @@ private fun BackupCard() {
 private fun BackUpNow() {
     val repo = useRepo()
     Form(onSubmit = { repo.retrySync() }) {
-        if (loading) Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), Wy.Primary, 2.5.dp) }
+        if (loading) Box(Modifier.ink(12.dp, 12.dp).size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), Wy.Primary, 2.5.dp) }
         else IconButton(WyIcons.Cloud, "Back up now", submit, color = Wy.Text)
     }
 }
@@ -160,7 +162,7 @@ fun ChangeLogScreen() {
     val list = remember(changes.data, kind) { changes.data.orEmpty().filter { kind == null || it.kind == kind } }
     Screen(top = { TopBar("Change history") }, contentPadding = PaddingValues(0.dp), scroll = false) {
         RecordList(
-            list, { it.id }, PaddingValues(16.dp), 16.dp,
+            list, { it.id }, WySize.ScreenPadding, 16.dp,
             header = {
                 ScrollRow {
                     Chip("All", kind == null, { kind = null })

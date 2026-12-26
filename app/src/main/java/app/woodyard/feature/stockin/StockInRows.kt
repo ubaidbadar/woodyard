@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.underHeader
+import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.Card
 import app.woodyard.feature.common.whose
 import app.woodyard.feature.common.InsidePriceRow
@@ -74,7 +76,7 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
 private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     val rows = watch<List<String>>(RowField.Rows)
     Column {
-        LabelRow("Picked up from") {
+        LabelRow("Picked up from", Modifier.underHeader()) {
             AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
         }
         RowsCard(rows, empty = {

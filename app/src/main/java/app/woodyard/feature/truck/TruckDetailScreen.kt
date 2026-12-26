@@ -92,7 +92,6 @@ fun TruckDetailScreen(truckId: String) {
                     if (canEdit && truck.data?.cancelled != true) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it)) } }, iconSize = 20.dp)
                 }
             },
-            contentPadding = PaddingValues(16.dp),
             spacing = 16.dp,
             bottom = {
                 val t = truck.data

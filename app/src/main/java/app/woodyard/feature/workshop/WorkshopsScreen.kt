@@ -109,7 +109,7 @@ fun WorkshopsScreen() {
             // Its city says something only when there is another one.
             val towns = remember(all) { workshopCitySummaries(all).filter { it.name.isNotBlank() } }
             RecordList(
-                shown, { it.id }, WySize.ListPadding, WySize.SectionGap,
+                shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
                 header = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         BalanceChips(balance, Modifier.weight(1f)) { balance = it }
@@ -197,7 +197,7 @@ private fun Standing(balance: Long) {
 /** Money cards, then rows, while the list loads. */
 @Composable
 private fun WorkshopsSkeleton() {
-    Column(Modifier.padding(WySize.ListPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         SkeletonStats(2)
         SkeletonList(4, circle = 42.dp)
     }

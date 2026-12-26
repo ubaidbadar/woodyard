@@ -54,7 +54,7 @@ fun UnitsScreen() {
         TopBar("Units") {
             Overlay(trigger = { IconButton(WyIcons.Plus, "Add unit", it.show, color = Wy.Text) }) { tools -> UnitSheet(null, tools.hide) }
         }
-    }, contentPadding = PaddingValues(16.dp), spacing = 16.dp) {
+    }, spacing = 16.dp) {
         QueryView(units) { list ->
             CardRows(list, { it.id }) { u, last -> UnitRow(u, last) }
         }

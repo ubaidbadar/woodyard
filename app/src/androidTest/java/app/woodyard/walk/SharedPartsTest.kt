@@ -1,5 +1,13 @@
 package app.woodyard.walk
 
+import app.woodyard.ui.icons.WyIcons
+import app.woodyard.ui.components.InkRow
+import app.woodyard.ui.components.IconButton
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -70,6 +78,47 @@ class SharedPartsTest {
         t.runOnIdle { assertEquals(listOf("a", "b", "c", "d"), drawn.sorted()); drawn.clear(); list = listOf("b", "c", "d") }
         t.runOnIdle { assertEquals(emptyList<String>(), drawn); list = listOf("b", "c") }
         t.runOnIdle { assertEquals(listOf("c"), drawn) }
+    }
+
+    /** Whatever stands in a header, what is seen ends in line with the cards and stands 20 dp apart; in Urdu the same the other way round. */
+    @Test fun iconsLineUpWithTheCards() {
+        var urdu by mutableStateOf(false)
+        t.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides if (urdu) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Row(Modifier.width(300.dp).testTag("page")) {
+                    Box(Modifier.weight(1f))
+                    InkRow { IconButton(WyIcons.Search, "Search", {}); IconButton(WyIcons.Plus, "Add", {}) }
+                }
+            }
+        }
+        // A plus is drawn from 4 to 20 of its box of 24, a search from 3 to 21; each box is 22 dp in a tap area of 44.
+        val (plus, search) = (11 + 22 * 4 / 24f) to (11 + 22 * 3 / 24f)
+        fun box(name: String) = t.onNodeWithContentDescription(name).getUnclippedBoundsInRoot().let { it.left.value to it.right.value }
+        val page = t.onNodeWithTag("page").getUnclippedBoundsInRoot()
+        assertEquals(page.right.value, box("Add").second - plus, 1f)
+        assertEquals(20f, box("Add").first + plus - (box("Search").second - search), 1f)
+        t.runOnIdle { urdu = true }
+        val left = t.onNodeWithTag("page").getUnclippedBoundsInRoot().left.value
+        assertEquals(left, box("Add").first + plus, 1f)
+        assertEquals(20f, box("Search").first + search - (box("Add").second - plus), 1f)
+    }
+
+    /** The back arrow is drawn 16 dp from the side on every screen, like the cards. */
+    @Test fun everyHeaderStartsInLineWithTheCards() {
+        val repo = testRepository()
+        val router = Router(Route.Home)
+        runBlocking { repo.login("0300 1234567", "secret123", true); repo.openBusiness(repo.businesses().first().first().id) }
+        t.setContent { WoodYardApp(Services(repo, repo), router = router) }
+        val drawnAt = 11 + 22 * 7 / 24f
+        listOf(
+            Route.StockIn(), Route.SendTruck(), Route.Payment(null, true), Route.Workshops, Route.People, Route.Warehouses, Route.Reports, Route.DayBook,
+            Route.Settings, Route.WorkshopDetail("ali"), Route.Ledger("madina"), Route.PersonForm(), Route.Search,
+        ).forEach { route ->
+            t.runOnIdle { router.reset(Route.Home); router.push(route) }
+            t.waitUntil(8_000) { t.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Back"))).fetchSemanticsNodes().size == 1 }
+            t.waitForIdle()
+            assertEquals("$route", 16f, t.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot().left.value + drawnAt, 1f)
+        }
     }
 
     /** A row like the app's own: a component, told what it shows. */
