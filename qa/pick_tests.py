@@ -19,6 +19,9 @@ OTHERS = 4
 
 def tests():
     for file in sorted(pathlib.Path("app/src/androidTest").rglob("*.kt")):
+        # These need the test database beside them (qa/real_books.sh).
+        if file.parent.name == "real":
+            continue
         text = file.read_text()
         package = re.search(r"^package (\S+)", text, re.M)
         # The class a test stands in is the last one that starts before it.

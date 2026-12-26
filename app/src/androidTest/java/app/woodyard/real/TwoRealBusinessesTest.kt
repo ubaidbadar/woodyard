@@ -41,7 +41,7 @@ class TwoRealBusinessesTest {
             }
         }
     }
-    @get:Rule(order = 1) val t = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 1) val phone = createAndroidComposeRule<MainActivity>()
 
     private val db get() = FirebaseFirestore.getInstance()
     private val long = 40_000L
@@ -61,12 +61,12 @@ class TwoRealBusinessesTest {
     private fun stock(business: String) = list(business, "warehouses").single().getDouble("stockKg")!!
     private fun average(business: String) = list(business, "warehouses").single().getDouble("avgCostPerMunn")!!
 
-    @Test fun anOwnerSellsFromCollectingToTrading(): Unit = with(Ui(t, "two-real-businesses")) {
+    @Test fun anOwnerSellsFromCollectingToTrading(): Unit = with(Ui(phone, "two-real-businesses")) {
         fun home() {
             repeat(6) {
                 t.waitForIdle()
                 if (t.onAllNodes(hasContentDescription("New entry")).fetchSemanticsNodes().isNotEmpty()) return@repeat
-                t.runOnUiThread { t.activity.onBackPressedDispatcher.onBackPressed() }
+                t.runOnUiThread { phone.activity.onBackPressedDispatcher.onBackPressed() }
             }
             tap("Home"); see("Day book")
         }
@@ -148,6 +148,6 @@ class TwoRealBusinessesTest {
         open("Trading", "Collecting"); tap("More"); tap("People"); tap("Usman"); see("Ready to pay"); see("Rs 3,000 ready"); shot("usman")
 
         // ---- Closed and opened again, the app is still in the same business
-        t.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again")
+        phone.activityRule.scenario.recreate(); home(); see("Collecting"); see("50"); shot("opened-again")
     }
 }

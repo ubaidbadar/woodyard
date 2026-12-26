@@ -29,6 +29,7 @@ run_tests() { # share count
   timeout 600 adb shell am instrument -w -e class "$tests" -e pictures "${PICTURES:-false}" \
     pk.woodyard.test/androidx.test.runner.AndroidJUnitRunner > /tmp/result.txt
   pkill -f "adb logcat" || true
+  mkdir -p app/build
   adb pull /sdcard/Android/data/pk.woodyard/files/walk app/build/walk-shots >/dev/null 2>&1 || true
   # `am instrument` ends with 0 even when tests fail; only its last line tells. The number shows that none was left out.
   if ! grep -qF "OK ($expected test" /tmp/result.txt; then
