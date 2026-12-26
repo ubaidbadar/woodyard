@@ -113,8 +113,8 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
         val gap = 2.dp.roundToPx()
         val available = (constraints.maxWidth - gap * tabs.lastIndex).coerceAtLeast(0)
         // "Workshops" needs the room on a small phone.
-        val minTarget = 44.dp.roundToPx().coerceAtMost(available / tabs.size)
-        val preferred = (available / (tabs.size + 1.4f)).roundToInt()
+        val minTarget = 42.dp.roundToPx().coerceAtMost(available / tabs.size)
+        val preferred = (available / (tabs.size + 2.1f)).roundToInt()
         val narrow = (preferred - (fontScale - 1f).coerceAtLeast(0f) * 24.dp.toPx()).roundToInt()
             .coerceAtLeast(maxOf(minTarget, available / (tabs.size + 1)))
         val wide = available - narrow * tabs.lastIndex
