@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.feature.truck.maySellStock
 import app.woodyard.ui.theme.WyType
 import app.woodyard.app.LocalAccess
 import app.woodyard.data.model.Permission
@@ -45,6 +46,7 @@ private val tiles get() = listOf(
     EntryTile("Money out / advance", "Advance or payment to anyone", WyIcons.Upload, Tones.Danger, Route.Payment(), Permission.AddMoney),
     EntryTile("Pay wages", "Labourers who are still owed", WyIcons.Person, Tones.Green, Route.Balances(BalanceTab.ToGive), Permission.AddMoney),
     EntryTile("Expense", "Rent, diesel, bags, tea, repair", WyIcons.Receipt, grey, Route.Expense, Permission.AddExpenses),
+    EntryTile("Sell stock", "To another business of yours", WyIcons.Tag, Tones.Green, Route.SellStock, Permission.SendTrucks),
     EntryTile("Move stock", "From one warehouse to another", WyIcons.Move, grey, Route.MoveStock(), Permission.MoveStock),
     EntryTile("Stock correction", "After weighing, waste, drying", WyIcons.Trend, grey, Route.StockCorrection(), Permission.MoveStock),
 )
@@ -56,7 +58,8 @@ fun NewEntrySheet() {
     Sheet("Add new", router::back, background = Wy.Page, titleSize = 22, gap = 10.dp, maxHeight = 740.dp) {
         // Only what their switches allow (Settings › Staff); the owner sees all.
         val access = LocalAccess.current
-        tiles.filter { access.can(it.needs) }.chunked(2).forEach { row ->
+        val sells = maySellStock()
+        tiles.filter { access.can(it.needs) && (sells || it.route != Route.SellStock) }.chunked(2).forEach { row ->
             // Both tiles of a row are as tall as the taller one.
             Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { t -> Tile(t, Modifier.weight(1f).fillMaxHeight()) { router.replace(t.route) } }

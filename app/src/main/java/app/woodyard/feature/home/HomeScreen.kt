@@ -1,5 +1,13 @@
 package app.woodyard.feature.home
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
+import app.woodyard.ui.overlay.choices
+import app.woodyard.ui.overlay.MenuItem
+import app.woodyard.ui.overlay.MenuGroup
+import app.woodyard.ui.overlay.DropDown
+import app.woodyard.app.useAuth
 import app.woodyard.ui.components.InkRow
 import androidx.compose.runtime.computedStateOf
 import app.woodyard.ui.components.GlassPill
@@ -134,8 +142,27 @@ internal fun HomeHeader(actions: @Composable () -> Unit = { HomeActions() }) {
         Modifier.fillMaxWidth().height(WySize.Header).padding(horizontal = WySize.Gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BusinessTitle(Modifier.weight(1f)) { DateAndSync() }
+        Box(Modifier.weight(1f)) { BusinessMenu { DateAndSync() } }
         InkRow(before = 14.dp, content = actions)
+    }
+}
+
+/** The business, and for an owner the way to the others: a tap on it opens the list, where one more can be added. */
+@Composable
+private fun BusinessMenu(under: @Composable () -> Unit) {
+    val auth = useAuth()
+    val router = LocalRouter.current
+    val scope = rememberCoroutineScope()
+    val open = auth.business.collectAsState().value
+    val all = useLive(open?.id) { auth.businesses() }.data.orEmpty()
+    if (open?.role != Role.Owner && all.size < 2) return BusinessTitle(under = under)
+    DropDown("Switch business", {
+        listOf(
+            choices(null, all.map { it.id to it.name }, open?.id) { id -> if (id != null && id != open?.id) scope.launch { auth.openBusiness(id); router.reset(Route.Home) } },
+            MenuGroup(null, listOf(MenuItem("Add business", end = WyIcons.Plus) { router.push(Route.SetUpBusiness) })),
+        )
+    }, start = true) { show ->
+        BusinessTitle(Modifier.press(onClick = show), after = { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }, under = under)
     }
 }
 

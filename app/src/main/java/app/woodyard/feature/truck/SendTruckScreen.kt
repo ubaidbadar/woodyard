@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.take
 import app.woodyard.data.wholeAverage
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.ChipField
@@ -109,7 +110,7 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
     val ready = remember(people.data, last, inside.data, access) {
         val all = people.data
         if (all == null || last == null || inside.loading) null
-        else TruckPeople(all, access.visible(all), last, inside.data ?: 0, truck)
+        else TruckPeople(all, access.visible(all), last.filter { it.soldTo == null }, inside.data ?: 0, truck)
     }
 
     Form(
@@ -330,7 +331,11 @@ private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehou
     // A truck being changed keeps the cost it was sent at.
     val average = truck?.takeIf { it.warehouseId == warehouseId }?.avgCostPerMunn
         ?: warehouses.firstOrNull { it.id == warehouseId }.wholeAverage
-    val now = live { truck(people, average) }
+    val repo = useRepo()
+    val lots = useLive { repo.lots() }.data.orEmpty()
+    // What a truck being changed took is back before it leaves again; its parts stay as they are while its weight does.
+    val from = warehouses.firstOrNull { it.id == warehouseId }
+    val now = live { truck(people, average) { kg -> if (truck != null && truck.warehouseId == warehouseId && truck.kg == kg) truck.parts else from?.let { lots.take(it, minOf(kg, it.stockKg)).parts }.orEmpty() } }
     // Not "drops": a truck filled at the workshops can have a weight before it has a buyer.
     val filled = now.straight || now.drops.isNotEmpty()
     val profit = warehouseId == WORKSHOPS && can(Permission.SeeProfit) && can(Permission.SeeRates)
@@ -359,12 +364,14 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
         t.drops.forEach { d -> SumLine(people.name(d.buyerId), Fmt.rs(d.amount), "${Fmt.munnAndKg(d.kg)} × ${Fmt.rs(d.ratePerMunn)}" + if (d.less > 0) " − ${Fmt.rs(d.less)}" else "") }
         SumLine("Sale", Fmt.rs(t.sale))
         if (can(Permission.SeeProfit)) {
-            SumLine("Cost of sawdust", "− ${Fmt.rs(t.sawdustCost)}", if (t.straight) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
+            SumLine("Cost of sawdust", "− ${Fmt.rs(t.sawdustCost)}", if (t.straight || t.parts.isNotEmpty()) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
             if (t.collectCost > 0) SumLine("Labour, rickshaw", "− ${Fmt.rs(t.collectCost)}")
             if (t.loadingLabour > 0) SumLine("Loading labour", "− ${Fmt.rs(t.loadingLabour)}")
             rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", "− ${Fmt.rs(it)}") }
             t.otherCosts.forEach { SumLine(it.label, "− ${Fmt.rs(it.amount)}") }
             ProfitTotal(t.money.whole)
+            t.money.shares.forEach { s -> SumLine("${people.byId[s.partnerId]?.name ?: tr("Partner")} ${tr("gets")} ${s.percent}%", "− ${Fmt.rs(s.amount)}", "${tr("Shared sawdust")} ${Fmt.munn(s.kg)}") }
+            if (t.money.partners) SumLine("You keep", Fmt.rsMinus(t.profit))
         }
     }
 }

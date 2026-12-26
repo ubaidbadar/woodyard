@@ -2,11 +2,8 @@ package app.woodyard.feature.stockin
 
 import app.woodyard.ui.components.underHeader
 import androidx.compose.ui.Modifier
-import app.woodyard.ui.components.Card
 import app.woodyard.feature.common.whose
-import app.woodyard.feature.common.InsidePriceRow
 import app.woodyard.data.sharedBy
-import androidx.compose.foundation.layout.PaddingValues
 import app.woodyard.feature.common.AddRowsSheet
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
@@ -65,7 +62,6 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Workshops(people, started)
-        InsidePrice(people)
         LabourerChips(people)
     }
 }
@@ -83,13 +79,6 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last -> PurchaseRow(row, people.byId[row], last, emptyPickup(row).sharedBy(people.byId).whose().takeIf { people.shares }) }
     }
-}
-
-/** Once a workshop you share is in the list. */
-@Composable
-private fun FormScope.InsidePrice(people: RunPeople) {
-    if (!can(Permission.SeeRates) || !live { watch<List<String>>(RowField.Rows).any { emptyPickup(it).sharedBy(people.byId).partnerId != null } }) return
-    Card(padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) { InsidePriceRow { rateLabel(insideRate(people), total(people).sharedKg) } }
 }
 
 /** Opens the other workshops, a cash purchase, or a new workshop. */

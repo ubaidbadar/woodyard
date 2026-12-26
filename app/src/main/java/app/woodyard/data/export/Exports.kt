@@ -411,7 +411,9 @@ object Exports {
             if (t == null || s.role == PartnerRole.Collect) {
                 s.pickups.forEach { add("${w.t(it.sourceName(people))} \u00b7 ${w.munn(it.kg)} \u00b7 ${at("Bought", it.ratePerMunn)}" to w.rs(it.bill)) }
                 if (s.labour > 0) add(w.t("Labour, rickshaw") to w.rs(s.labour))
-                add(at("Given", s.insideRate) to w.rs(s.inside))
+                // Out of the warehouse: what his sawdust was sold for, and what it had cost.
+                if (s.pickups.isEmpty()) { add(w.t("Sold") to w.rs(s.inside)); add(w.t("Workshop and labour") to w.rs(s.inside - s.profit)) }
+                else add(at("Given", s.insideRate) to w.rs(s.inside))
             } else {
                 add("${w.munn(s.kg)} \u00b7 ${at("Taken", s.insideRate)}" to w.rs(s.inside))
                 t.money.sendCosts.let { if (it > 0) add(w.t("Truck rent and costs") to w.rs(it)) }

@@ -1,5 +1,6 @@
 package app.woodyard.data.model
 
+import app.woodyard.data.StockPart
 import app.woodyard.data.TruckMoney
 import kotlin.math.abs
 import androidx.compose.runtime.Immutable
@@ -359,7 +360,15 @@ data class Truck(
     /** His percentage on that day. */
     val supplyShare: Long = HALF,
     val cancelled: Boolean = false,
+    /** Whose sawdust it took out of the warehouse, when some of it there was shared. */
+    val parts: List<StockPart> = emptyList(),
+    /** Not a truck but a sale to this other business of yours, whose name stands as the [number]. */
+    val soldTo: String? = null,
+    /** That business paid on the spot. */
+    val paidNow: Boolean = false,
 ) {
+    /** "Truck LES-4521", or "Sold to Trading". */
+    val title get() = if (soldTo == null) "Truck $number" else "Sold to $number"
     val slipPhotos: Int get() = photos.size
     val straight get() = pickups.isNotEmpty()
     /** Worked out once for each truck. */

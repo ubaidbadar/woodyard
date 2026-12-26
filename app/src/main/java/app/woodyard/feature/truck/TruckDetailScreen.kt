@@ -81,21 +81,20 @@ fun TruckDetailScreen(truckId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
     val truck = useLive(truckId) { repo.truck(truckId) }
-    val number = truck.data?.number.orEmpty()
     // Changing a truck takes back its old entry, which not everyone may do.
-    val canEdit = can(Permission.SendTrucks) && can(Permission.EditOld)
+    val canEdit = can(Permission.SendTrucks) && can(Permission.EditOld) && truck.data?.soldTo == null
 
     Form(onSubmit = { repo.markDelivered(truckId); router.back() }) {
         Screen(
             top = {
-                TopBar("Truck $number") {
+                TopBar(truck.data?.title.orEmpty()) {
                     if (canEdit && truck.data?.cancelled != true) IconButton(WyIcons.Edit, "Edit truck", { truck.data?.let { router.push(Route.SendTruck(it)) } }, iconSize = 20.dp)
                 }
             },
             spacing = 16.dp,
             bottom = {
                 val t = truck.data
-                if (t?.straight == true) { if (!t.cancelled) StraightActions(t) }
+                if (t?.straight == true || t?.soldTo != null) { if (!t.cancelled) StraightActions(t) }
                 else if (t?.cancelled != true && t?.step != TruckStep.Delivered) SaveBar {
                     if (canEdit) ChipButton("Edit", { truck.data?.let { router.push(Route.SendTruck(it)) } })
                     Spacer(Modifier.weight(1f))
@@ -111,7 +110,7 @@ fun TruckDetailScreen(truckId: String) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     if (t.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
                     TruckCard(t, people)
-                    if (t.straight) StraightTruckCards(t, people)
+                    if (t.straight || t.soldTo != null) StraightTruckCards(t, people)
                     else {
                         SectionHeader("Buyers on this truck", note = Fmt.count(t.drops.size, "drop"))
                         val paid = usePaidTrucks()?.drops?.get(t.id)
@@ -119,8 +118,9 @@ fun TruckDetailScreen(truckId: String) {
                         t.drops.forEachIndexed { i, d -> DropCard(d.copy(paid = paid?.getOrNull(i) ?: 0), people.firstOrNull { p -> p.id == d.buyerId }) }
                         SectionHeader("Costs of this truck")
                         CostsCard(t)
+                        if (t.money.partners && can(Permission.SeeProfit)) WhoGetsWhat(t, remember(people) { people.associateBy { it.id } })
                     }
-                    SlipPhotos(t.id, t.photos)
+                    if (t.soldTo == null) SlipPhotos(t.id, t.photos)
                 }
             }
         }
@@ -135,10 +135,10 @@ private fun TruckCard(t: Truck, people: List<Person>) {
     val to = t.drops.mapNotNull { d -> people.firstOrNull { it.id == d.buyerId }?.city }.distinct()
     val owner = people.firstOrNull { it.id == t.ownerId }?.name
     SummaryCard(
-        "$from to ${to.joinToString(" and ")}", Fmt.munn(t.kg), listOfNotNull("${tr("Driver")} ${t.driver}".takeIf { t.driver.isNotBlank() }, owner).joinToString(" · "),
+        if (t.soldTo != null) "$from · ${tr("Sold to")} ${t.number}" else "$from to ${to.joinToString(" and ")}", Fmt.munn(t.kg), listOfNotNull("${tr("Driver")} ${t.driver}".takeIf { t.driver.isNotBlank() }, owner).joinToString(" · "),
         end = { Tag(Fmt.dayMonth(t.date), Tones.Off, size = 13) },
     ) {
-        Row(Modifier.lineAbove(gap = WySize.SectionGap)) {
+        if (t.soldTo == null) Row(Modifier.lineAbove(gap = WySize.SectionGap)) {
             TruckStep.entries.forEach { s -> StepDot(s, t.step, Modifier.weight(1f)) }
         }
     }
@@ -186,12 +186,20 @@ private fun DropCard(d: TruckDrop, buyer: Person?) {
 private fun StraightTruckCards(t: Truck, people: List<Person>) {
     val byId = remember(people) { people.associateBy { it.id } }
     if (!t.cancelled) BuyerPaid(t)
-    if (can(Permission.SeeProfit) && can(Permission.SeeRates)) {
+    if (t.soldTo != null) { if (can(Permission.SeeProfit) && can(Permission.SeeRates)) WhoGetsWhat(t, byId) }
+    else if (can(Permission.SeeProfit) && can(Permission.SeeRates)) {
         SummaryCard(if (t.money.whole >= 0) "Profit" else "Loss", Fmt.rsMinus(t.money.whole), color = if (t.money.whole >= 0) Wy.Primary700 else Wy.MoneyOut) {
             if (t.money.partners) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ShareLines(t, byId) }
         }
         if (t.money.partners) Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, byId) } else CostsCard(t)
     }
+}
+
+/** Sawdust from a warehouse where some of it is shared: each part with what it brought. */
+@Composable
+private fun WhoGetsWhat(t: Truck, people: Map<String, Person>) {
+    SectionHeader("Who gets what")
+    Card(padding = WySize.PagePadding, spacing = 10.dp) { StockSides(t, people, if (t.soldTo != null) "${t.number} ${tr("pays")}" else "Sale, less truck costs") }
 }
 
 /** The buyer's money pays the oldest truck first. */
@@ -208,7 +216,7 @@ private fun BuyerPaid(t: Truck) {
 @Composable
 private fun FormScope.StraightActions(t: Truck) {
     val router = LocalRouter.current
-    val buyer = t.drops.firstOrNull()?.buyerId?.takeIf { can(Permission.AddMoney) }
+    val buyer = t.drops.firstOrNull()?.buyerId?.takeIf { can(Permission.AddMoney) && !t.paidNow }
     if (t.step == TruckStep.Delivered && buyer == null) return
     SaveBar {
         if (t.step != TruckStep.Delivered) OutlineButton("Delivered", submit, Modifier.weight(1f), padding = 10.dp)

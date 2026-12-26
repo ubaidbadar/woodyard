@@ -47,7 +47,6 @@ import app.woodyard.app.useAuth
 import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
 import app.woodyard.feature.common.FirstCityField
-import app.woodyard.data.hasOwnBusiness
 import app.woodyard.data.model.Business
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
@@ -75,7 +74,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Only reached with something to choose: a login owns one business but can also be staff in others.
+ * Only reached with something to choose: a login can own several businesses, and be staff in others.
  * With just one, it opens straight away. The chosen card has a green border.
  */
 @Composable
@@ -151,8 +150,7 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
                         if (!opening) { chosen = b.id; open(b.id) }
                     }
                 }
-                // Staff of another yard may still set up their own, once.
-                if (!opening && !items.hasOwnBusiness()) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
+                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
             }
         }
     }

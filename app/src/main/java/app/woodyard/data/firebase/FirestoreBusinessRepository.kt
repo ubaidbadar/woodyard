@@ -1,5 +1,16 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.with
+import app.woodyard.data.mirrored
+import app.woodyard.data.ownBusinessId
+import app.woodyard.data.ownBusiness
+import app.woodyard.data.asStockIn
+import app.woodyard.data.sale
+import app.woodyard.data.SaleDraft
+import app.woodyard.data.take
+import app.woodyard.data.Taken
+import app.woodyard.data.LotDelta
+import app.woodyard.data.Lot
 import java.util.WeakHashMap
 import app.woodyard.data.model.blendAverage
 import app.woodyard.data.withWaiting
@@ -219,6 +230,16 @@ class FirestoreBusinessRepository(
         }
     }
     override fun trucks(): Flow<List<Truck>> = shared("trucks") { col("trucks").orderBy("createdAt", Query.Direction.DESCENDING).live().map { s -> s.documents.map { it.toTruck() } } }
+    /** Only what is not used up yet: whose sawdust is still in the warehouses. */
+    override fun lots(): Flow<List<Lot>> = shared("lots") { col("lots").whereGreaterThan("kg", 0).live().map { s -> s.documents.map { it.toLot() } } }
+
+    override fun warehousesOf(businessId: String): Flow<List<Warehouse>> = shared("of/$businessId") {
+        val other = Paths.business(businessId)
+        combine(other.collection("warehouses").live(), other.collection("cities").live(), language) { warehouses, cities, language ->
+            val names = cities.documents.associate { it.id to it.toCity().names }
+            warehouses.documents.map { it.toWarehouse().placed(names, language == Language.Urdu) }.sortedBy { it.name }
+        }
+    }
     override fun insideRate(): Flow<Long> = businessDoc.map { it.getLong("insideRate") ?: 0 }
     override fun truck(id: String): Flow<Truck?> = shared("truck/$id") { col("trucks").document(id).live().map { if (it.exists()) it.toTruck() else null } }
     override fun reminders(): Flow<List<Reminder>> = shared("reminders") { col("reminders").orderBy("day").live().map { s -> s.documents.map { it.toReminder() } } }
@@ -509,6 +530,20 @@ class FirestoreBusinessRepository(
 
     // ---- Writing -----------------------------------------------------------------------------
 
+    /** Where a posting is written: the open business, or another one of the same owner. */
+    private class Space(val biz: DocumentReference, private val workshop: (String) -> Boolean, val stores: () -> List<Warehouse>) {
+        fun col(name: String): CollectionReference = biz.collection(name)
+        fun personDoc(id: String) = col(if (workshop(id)) "workshops" else "people").document(id)
+    }
+    private val here get() = Space(biz, { it in workshopIds }) { stores }
+
+    /** Another business of this owner, with what its warehouses hold. Only the owner of both may write in both. */
+    private suspend fun ownSpace(businessId: String): Space {
+        if (auth.businesses().first().none { it.id == businessId && it.role == Role.Owner }) throw UserError("Only the owner of both businesses can do this.")
+        val warehouses = warehousesOf(businessId).first()
+        return Space(Paths.business(businessId), { false }) { warehouses }
+    }
+
     private suspend fun peopleById() = people().first().associateBy { it.id }
     private suspend fun warehouse(id: String) = warehouses().first().firstOrNull { it.id == id } ?: throw UserError("Choose a warehouse.", "warehouseId")
     private suspend fun findPerson(id: String?) = id?.let { peopleById()[it] }
@@ -531,19 +566,20 @@ class FirestoreBusinessRepository(
      * Puts a [Posting] in the batch, to be sent with whatever else is in it: the entry (with its effects, for cancelling),
      * running totals of people and warehouses, ledger lines, cash, and the day/month counters.
      */
-    private fun write(p: Posting, batch: WriteBatch, personRefs: Map<String, DocumentReference>): Entry {
-        val entryRef = col("entries").document()
+    private fun write(p: Posting, batch: WriteBatch, personRefs: Map<String, DocumentReference>, at: Space = here, entryRef: DocumentReference = at.col("entries").document()): Entry {
         val month = YearMonth.from(p.date).toString()
         val time = now()
         val linePaths = mutableListOf<String>()
         p.ledger.forEachIndexed { i, l ->
-            val ref = (personRefs[l.personId] ?: personDoc(l.personId)).collection("lines").document("${entryRef.id}_$i")
+            val ref = (personRefs[l.personId] ?: at.personDoc(l.personId)).collection("lines").document("${entryRef.id}_$i")
             linePaths += ref.path
             batch.set(ref, mapOf(
                 "entryId" to entryRef.id, "title" to l.title, "detail" to l.detail, "change" to l.change, "measure" to l.measure.name,
                 "hasSlip" to l.hasSlip, "day" to p.date.toString(), "createdAt" to FieldValue.serverTimestamp(),
             ) + if (l.paid > 0) mapOf("paid" to l.paid) else emptyMap())
         }
+        val newLots = p.newLots.mapIndexed { i, lot -> lot.copy(id = "${entryRef.id}_$i") }
+        newLots.forEach { batch.set(at.col("lots").document(it.id), it.toMap()) }
         batch.set(entryRef, mapOf(
             "kind" to p.kind.name, "title" to p.title, "detail" to p.detail, "amount" to p.amount, "weightKg" to p.weightKg,
             "day" to p.date.toString(), "month" to month, "time" to time, "by" to (me?.name ?: ""), "byUid" to me?.userId,
@@ -552,10 +588,11 @@ class FirestoreBusinessRepository(
             "effects" to mapOf(
                 "people" to p.people.mapValues { it.value.asMap() }, "stock" to p.stock, "cash" to p.cash, "cost" to p.cost,
                 "month" to p.month, "lines" to linePaths,
+                "lots" to p.lots.mapValues { it.value.asMap() } + newLots.associate { it.id to LotDelta(it.kg, it.cost).asMap() },
             ),
         ) + p.payload)
-        apply(batch, p.people, p.stock, p.cost, p.cash, p.month, p.date, sign = 1, personRefs = personRefs)
-        batch.update(biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
+        apply(batch, p.people, p.stock, p.cost, p.cash, p.month, p.date, sign = 1, personRefs = personRefs, lots = p.lots, exact = p.exact, at = at)
+        batch.update(at.biz, mapOf("entryCount" to FieldValue.increment(1), "photoCount" to FieldValue.increment(p.photos.size.toLong())))
         batch.putPhotos(p.photos)
         return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
     }
@@ -563,37 +600,41 @@ class FirestoreBusinessRepository(
     /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
     private class Held(val kg: Double, val average: Double)
     private val inBatch = WeakHashMap<WriteBatch, MutableMap<String, Held>>()
-    private fun held(batch: WriteBatch) = synchronized(inBatch) { inBatch.getOrPut(batch) { stores.associateTo(HashMap()) { it.id to Held(it.stockKg, it.avgCostPerMunn) } } }
+    private fun held(batch: WriteBatch, at: Space) = synchronized(inBatch) {
+        inBatch.getOrPut(batch) { HashMap() }.also { all -> at.stores().forEach { all.getOrPut(it.id) { Held(it.stockKg, it.avgCostPerMunn) } } }
+    }
 
     /** Adds ([sign] = 1) or removes (−1, on cancel) the running-total part of a posting. */
     private fun apply(
         batch: WriteBatch, people: Map<String, PersonDelta>, stock: Map<String, Double>, cost: Map<String, Double>, cash: Long,
         month: Map<String, Double>, date: LocalDate, sign: Int,
-        personRefs: Map<String, DocumentReference> = emptyMap(),
+        personRefs: Map<String, DocumentReference> = emptyMap(), lots: Map<String, LotDelta> = emptyMap(), exact: Boolean = false, at: Space = here,
     ) {
+        lots.forEach { (id, d) -> batch.update(at.col("lots").document(id), mapOf("kg" to FieldValue.increment(sign * d.kg), "cost" to FieldValue.increment(sign * d.cost))) }
         people.forEach { (id, d) ->
             val m = (if (sign > 0) d else -d).asMap()
-            if (m.isNotEmpty()) batch.update(personRefs[id] ?: personDoc(id), m.mapValues { FieldValue.increment(it.value) })
+            if (m.isNotEmpty()) batch.update(personRefs[id] ?: at.personDoc(id), m.mapValues { FieldValue.increment(it.value) })
         }
         val ym = YearMonth.from(date)
         stock.forEach { (wid, kg) ->
-            val stored = col("warehouses").document(wid)
+            val stored = at.col("warehouses").document(wid)
             batch.update(stored, "stockKg", FieldValue.increment(sign * kg))
-            held(batch)[wid]?.let { now ->
-                // What leaves goes at the average; what arrives, or is taken back, changes it.
-                val average = if (sign < 0 || kg > 0) blendAverage(now.kg, now.average, sign * kg, sign * (cost[wid] ?: 0.0)) else now.average
+            val held = held(batch, at)
+            held[wid]?.let { now ->
+                // What leaves goes at the average; what arrives, is taken back, or was shared and has its own cost, changes it.
+                val average = if (sign < 0 || kg > 0 || exact) blendAverage(now.kg, now.average, sign * kg, sign * (cost[wid] ?: 0.0)) else now.average
                 if (average != now.average) batch.update(stored, "avgCostPerMunn", average)
-                held(batch)[wid] = Held(now.kg + sign * kg, average)
+                held[wid] = Held(now.kg + sign * kg, average)
             }
-            batch.set(col("warehouseMonths").document("${wid}_$ym"),
+            batch.set(at.col("warehouseMonths").document("${wid}_$ym"),
                 mapOf((if (kg > 0) "inKg" else "outKg") to FieldValue.increment(sign * abs(kg))), SetOptions.merge())
         }
         if (cash != 0L) {
-            batch.update(biz, "cash", FieldValue.increment(sign * cash))
-            batch.set(col("days").document(date.toString()),
+            batch.update(at.biz, "cash", FieldValue.increment(sign * cash))
+            batch.set(at.col("days").document(date.toString()),
                 mapOf((if (cash > 0) "moneyIn" else "moneyOut") to FieldValue.increment(sign * abs(cash))), SetOptions.merge())
         }
-        if (month.isNotEmpty()) batch.set(col("months").document(ym.toString()), nested(month.mapValues { FieldValue.increment(sign * it.value) }), SetOptions.merge())
+        if (month.isNotEmpty()) batch.set(at.col("months").document(ym.toString()), nested(month.mapValues { FieldValue.increment(sign * it.value) }), SetOptions.merge())
     }
 
     /** {"byCity.Lahore": x} → {"byCity": {"Lahore": x}}, so a merge-set adds to nested counters. */
@@ -619,18 +660,16 @@ class FirestoreBusinessRepository(
         val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into) { col("people").document().id }
         // Worked out before anything is written, so a refused stock in saves no seller either.
         val posting = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn)
-        val inside = insideRate().first()
         // A new seller is saved in the same batch, so the two arrive together even offline.
         val batch = Fire.db.batch()
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
         return post(posting, batch, refs) { entry ->
             keepRates(Postings.newRates(resolved, known), known, draft.date, entry.id)
-            if (resolved.pickups.any { it.partnerId != null }) keepInsideRate(resolved.insideRate, inside)
         }
     }
 
-    /** The price to your own business is kept for the next stock in or truck. */
+    /** The price to your own business is kept for the next truck. */
     private fun WriteBatch.keepInsideRate(rate: Long, before: Long) { if (rate != before) update(biz, "insideRate", rate) }
 
     /** The rates changed on this entry become the usual ones, each with its line in the history. */
@@ -657,10 +696,13 @@ class FirestoreBusinessRepository(
         val filled = draft.copy(pickups = pickups)
         val ref = if (draft.id == null) col("trucks").document() else col("trucks").document(draft.id)
         val old = draft.id?.let { ref.get().await().toTruck() }
+        if (old?.soldTo != null) throw UserError("Cancel this sale and save it again.")
         val entries = draft.id?.let { id -> entriesOf(id).ifEmpty { throw UserError("This truck was cancelled.") } }.orEmpty()
-        val truck = if (old == null) Postings.newTruck(ref.id, filled, wh).copy(time = now()) else Postings.changedTruck(old, filled, wh)
         // What the old entry took out of this warehouse is back before the new one leaves.
-        val sale = Postings.truck(truck, all, if (wh != null && old?.warehouseId == wh.id) wh.copy(stockKg = wh.stockKg + old.kg) else wh)
+        val from = if (wh != null && old?.warehouseId == wh.id) wh.with(old) else wh
+        val taken = from?.let { lotsWithout(entries).take(it, filled.kg) } ?: Taken.None
+        val truck = if (old == null) Postings.newTruck(ref.id, filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)
+        val sale = Postings.truck(truck, all, from, taken)
         val bought = if (truck.straight) Postings.stockIn(Postings.purchaseOf(truck), all, null, auth.business.value?.kgPerMunn ?: Fmt.KG_PER_MUNN, truck) else null
         // Everything in one batch, so stock and balances never count both, and it all arrives together.
         val batch = Fire.db.batch()
@@ -671,9 +713,66 @@ class FirestoreBusinessRepository(
         val entry = write(sale.copy(photos = draft.slipPhotos, payload = sale.payload + ("photos" to truck.photos)), batch, refs)
         if (old == null) batch.set(ref, truck.toMap(truck.photos) + ("createdAt" to FieldValue.serverTimestamp())) else batch.update(ref, truck.toMap(truck.photos))
         batch.keepRates(Postings.newRates(truck, known), known, truck.date, entry.id)
-        if (truck.money.partners) batch.keepInsideRate(truck.insideRate, insideRate().first())
+        if (truck.money.sides) batch.keepInsideRate(truck.insideRate, insideRate().first())
         batch.commit()
         return truck
+    }
+
+    /** The lots as they were before these entries, also the ones that are used up. */
+    private suspend fun lotsWithout(entries: List<DocumentSnapshot>): List<Lot> {
+        val left = lots().first()
+        val back = entries.flatMap { it.lotDeltas().toList() }
+        if (back.isEmpty()) return left
+        val used = back.map { it.first }.filter { id -> left.none { it.id == id } }.map { col("lots").document(it).get().await() }.filter { it.exists() }.map { it.toLot() }
+        return (left + used).map { lot -> back.filter { it.first == lot.id }.fold(lot) { l, (_, d) -> l.copy(kg = l.kg - d.kg, cost = l.cost - d.cost) } }
+    }
+
+    override suspend fun sellStock(draft: SaleDraft): Truck {
+        val mine = auth.business.value ?: throw UserError("Open a business first.")
+        val from = warehouse(draft.warehouseId)
+        val known = peopleById()
+        val there = ownSpace(draft.toBusinessId)
+        val into = there.stores().firstOrNull { it.id == draft.toWarehouseId } ?: throw UserError("Choose a warehouse.", "toWarehouseId")
+        val taken = lots().first().take(from, draft.kg)
+        val ref = col("trucks").document()
+        val sale = Postings.sale(ref.id, draft, from, taken, now())
+        val buyer = ownBusiness(draft.toBusinessId, draft.toBusinessName, PersonType.Buyer, from.cityId, draft.ratePerMunn)
+        val seller = ownBusiness(mine.id, mine.name, PersonType.Other, into.cityId, draft.ratePerMunn)
+        // Worked out before anything is written; then both businesses are saved in one batch.
+        val sold = Postings.truck(sale, known + (buyer.id to buyer), from, taken)
+        val bought = Postings.stockIn(draft.asStockIn(mine.id, mine.name), mapOf(seller.id to seller), into, mine.kgPerMunn)
+        val batch = Fire.db.batch()
+        batch.keepOwnBusiness(here, buyer)
+        batch.keepOwnBusiness(there, seller)
+        writeBoth(batch, sold, bought, there)
+        batch.set(ref, sale.toMap(emptyList()) + ("createdAt" to FieldValue.serverTimestamp()))
+        batch.commit()
+        return sale
+    }
+
+    /** The person who stands for the other business is there from the first sale on. The balance only moves with the entries. */
+    private fun WriteBatch.keepOwnBusiness(at: Space, p: Person) {
+        set(at.personDoc(p.id), p.names.fields() + mapOf(
+            "type" to p.type.name, "cityId" to p.cityId, "rate" to p.rate, "balance" to FieldValue.increment(0), "createdAt" to FieldValue.serverTimestamp(),
+        ), SetOptions.merge())
+    }
+
+    /** The same event in two businesses: each entry knows the other, so cancelling or changing one does both. */
+    private fun writeBoth(batch: WriteBatch, own: Posting, theirs: Posting, there: Space): Entry {
+        val ref = col("entries").document()
+        val other = there.col("entries").document()
+        write(theirs.copy(payload = theirs.payload + ("mirror" to mapOf("businessId" to bid, "entryId" to ref.id))), batch, emptyMap(), there, other)
+        return write(own.copy(payload = own.payload + ("mirror" to mapOf("businessId" to there.biz.id, "entryId" to other.id))), batch, emptyMap(), entryRef = ref)
+    }
+
+    /** Takes back the other business's half of these entries. */
+    private suspend fun takeBackMirrors(batch: WriteBatch, entries: List<DocumentSnapshot>, reason: String, replaced: Boolean = false) = entries.forEach { doc ->
+        val mirror = doc.get("mirror") as? Map<*, *> ?: return@forEach
+        val there = ownSpace(mirror["businessId"] as String)
+        val other = there.col("entries").document(mirror["entryId"] as String).get().await()
+        if (!other.exists() || other.getString("status") == EntryStatus.Cancelled.name) return@forEach
+        takeBack(batch, other, reason, replaced, there)
+        if (other.getString("kind") == EntryKind.Truck.name) other.getString("refId")?.let { batch.update(there.col("trucks").document(it), "cancelled", true) }
     }
 
     override suspend fun markDelivered(truckId: String) {
@@ -685,7 +784,15 @@ class FirestoreBusinessRepository(
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
-        return if (draft.changes == null) post(Postings.payment(draft, p)) else changePayment(draft, draft.changes, p)
+        return if (draft.changes != null) changePayment(draft, draft.changes, p) else pay(Postings.payment(draft, p), draft, p, Fire.db.batch())
+    }
+
+    /** A payment to or from another business of yours is saved in both. */
+    private suspend fun pay(posting: Posting, draft: PaymentDraft, p: Person, batch: WriteBatch): Entry {
+        val other = p.ownBusinessId ?: return post(posting, batch)
+        val mine = auth.business.value ?: throw UserError("Open a business first.")
+        val me = ownBusiness(mine.id, mine.name, if (p.type == PersonType.Buyer) PersonType.Other else PersonType.Buyer, "", 0)
+        return writeBoth(batch, posting, Postings.payment(draft.mirrored(mine.id), me), ownSpace(other)).also { batch.commit() }
     }
 
     /** Takes back the old entry and posts the new one in one batch, so balances and cash never count both. */
@@ -696,7 +803,8 @@ class FirestoreBusinessRepository(
         val posting = Postings.payment(draft.copy(photos = photos), p)
         val batch = Fire.db.batch()
         takeBack(batch, old, "Payment changed", replaced = true)
-        return post(posting.copy(photos = draft.photos, payload = posting.payload + ("photos" to photos)), batch)
+        takeBackMirrors(batch, listOf(old), "Payment changed", replaced = true)
+        return pay(posting.copy(photos = draft.photos, payload = posting.payload + ("photos" to photos)), draft, p, batch)
     }
 
     override suspend fun payWages(draft: WagesDraft): Entry {
@@ -771,7 +879,8 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {
-        post(Postings.move(warehouse(fromId), warehouse(toId), kg, truck, cost).copy(photos = photos))
+        val from = warehouse(fromId)
+        post(Postings.move(from, warehouse(toId), kg, truck, cost, lots().first().take(from, kg)).copy(photos = photos))
     }
 
     override suspend fun correctStock(warehouseId: String, countedKg: Double, reason: String, photos: List<String>) {
@@ -799,6 +908,7 @@ class FirestoreBusinessRepository(
             together.forEach { takeBack(batch, it, reason) }
             batch.update(col("trucks").document(truckId!!), "cancelled", true)
         }
+        takeBackMirrors(batch, together.ifEmpty { listOf(doc) }, reason)
         batch.commit()
     }
 
@@ -807,7 +917,7 @@ class FirestoreBusinessRepository(
         .filter { it.getString("kind") in truckKinds && it.getString("status") != EntryStatus.Cancelled.name }
 
     /** Marks an entry cancelled and puts back everything it changed. When another one [replaced] it, ledgers show only that one. */
-    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String, replaced: Boolean = false) {
+    private fun takeBack(batch: WriteBatch, doc: DocumentSnapshot, reason: String, replaced: Boolean = false, at: Space = here) {
         val fx = doc.get("effects") as? Map<String, Any?> ?: emptyMap()
         apply(
             batch,
@@ -816,15 +926,15 @@ class FirestoreBusinessRepository(
             (fx["cost"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
             (fx["cash"] as? Number)?.toLong() ?: 0,
             (fx["month"] as? Map<String, Number>).orEmpty().mapValues { it.value.toDouble() },
-            doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1,
+            doc.getString("day")?.let(LocalDate::parse) ?: LocalDate.now(), sign = -1, lots = doc.lotDeltas(), at = at,
         )
         (fx["lines"] as? List<String>).orEmpty().forEach { batch.update(Fire.db.document(it), mapOf("cancelled" to true, "replaced" to replaced)) }
         batch.update(doc.reference, mapOf("status" to EntryStatus.Cancelled.name, "cancelReason" to reason, "cancelledBy" to me?.name))
-        logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason)
+        logChange(batch, doc.getString("title").orEmpty(), ChangeKind.Cancelled, reason = reason, at = at)
     }
 
-    private fun logChange(batch: WriteBatch, what: String, kind: ChangeKind, from: String? = null, to: String? = null, reason: String? = null) {
-        batch.set(col("changes").document(), mapOf(
+    private fun logChange(batch: WriteBatch, what: String, kind: ChangeKind, from: String? = null, to: String? = null, reason: String? = null, at: Space = here) {
+        batch.set(at.col("changes").document(), mapOf(
             "what" to what, "kind" to kind.name, "who" to (me?.name ?: ""), "time" to "${Fmt.date(LocalDate.now())}, ${now()}",
             "from" to from, "to" to to, "reason" to reason, "createdAt" to FieldValue.serverTimestamp(),
         ))

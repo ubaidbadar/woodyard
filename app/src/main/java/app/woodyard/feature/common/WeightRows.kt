@@ -221,7 +221,7 @@ internal fun FormScope.RateButton(row: String, label: FormState.() -> RateLabel)
 
 /** One box, or munn and kg side by side. The tabs above the list say the unit. */
 @Composable
-private fun FormScope.WeightBoxes(row: String, name: String) {
+internal fun FormScope.WeightBoxes(row: String, name: String) {
     val c = remember(row) { WeightCells(row) }
     val unit = watch<WeightUnit>(RowField.Unit)
     val focus = remember { FocusRequester() }

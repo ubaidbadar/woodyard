@@ -40,13 +40,16 @@ internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
 
 /** The open business's logo and name at the top of Home, with [under] below the name. */
 @Composable
-internal fun BusinessTitle(modifier: Modifier = Modifier, color: Color = Wy.Text, under: @Composable () -> Unit = {}) {
+internal fun BusinessTitle(modifier: Modifier = Modifier, color: Color = Wy.Text, /** After the name, such as the arrow of a menu. */ after: @Composable () -> Unit = {}, under: @Composable () -> Unit = {}) {
     val business = useAuth().business.collectAsState().value
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (business != null) {
             BusinessAvatar(business, 36.dp)
             Column {
-                Text(business.name, style = WyType.TopBar.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(business.name, Modifier.weight(1f, fill = false), style = WyType.TopBar.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    after()
+                }
                 under()
             }
         }

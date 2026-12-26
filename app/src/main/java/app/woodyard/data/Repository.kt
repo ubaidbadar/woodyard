@@ -96,8 +96,6 @@ data class StockInDraft(
     val costs: List<Cost>,
     val slipPhotos: List<String>,
     val note: String,
-    /** The price to your own business, for the workshops you share. */
-    val insideRate: Long = 0,
 )
 
 data class TruckDraft(
@@ -226,6 +224,10 @@ interface BusinessRepository {
     /** The usual price per munn to your own business; 0 until it is typed on a truck. */
     fun insideRate(): Flow<Long>
     fun truck(id: String): Flow<Truck?>
+    /** What is left of every stock in, for whose sawdust goes out next. */
+    fun lots(): Flow<List<Lot>>
+    /** The warehouses of another business of yours, to sell into. */
+    fun warehousesOf(businessId: String): Flow<List<Warehouse>>
     fun slips(): Flow<List<Slip>>
     fun reminders(): Flow<List<Reminder>>
     fun expenseTypes(): Flow<List<ExpenseType>>
@@ -253,6 +255,8 @@ interface BusinessRepository {
     suspend fun saveStockIn(draft: StockInDraft): Entry
     /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
+    /** Sells stock to another business of yours: sold here and bought there, in one save. */
+    suspend fun sellStock(draft: SaleDraft): Truck
     suspend fun markDelivered(truckId: String)
     /** Saves a payment or advance, or changes one: its old entry is cancelled and a new one takes its place. */
     suspend fun savePayment(draft: PaymentDraft): Entry

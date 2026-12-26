@@ -1,5 +1,6 @@
 package app.woodyard.app
 
+import app.woodyard.feature.truck.SellStockScreen
 import app.woodyard.feature.auth.AddPhoneScreen
 import androidx.compose.runtime.computedStateOf
 import app.woodyard.feature.workshop.WorkshopsScreen
@@ -239,6 +240,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.Saved -> SavedScreen(route)
         Route.StockList -> StockListScreen()
         is Route.StockInDetail -> StockInDetailScreen(route.entryId)
+        Route.SellStock -> SellStockScreen()
         is Route.SendTruck -> SendTruckScreen(route.truck, route.buyerId)
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()

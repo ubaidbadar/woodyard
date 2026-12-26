@@ -51,6 +51,7 @@ internal object Fire {
  *   warehouses/{id}                   name, cityId, stockKg (running), avgCostPerMunn
  *   entries/{id}                      day book: kind, day "2026-12-19", month "2026-12", amount, effects{}
  *   trucks/{id}                       number, drops[], costs, step
+ *   lots/{entry}_{n}                  whose sawdust a stock in left in a warehouse: partnerId, percent, kg (left), cost (of it)
  *   months/{yyyy-MM}                  counters for Reports: sales, profit, byCity{}, topBuyers{}...
  *   days/{yyyy-MM-dd}                 cash counters for the Day book: moneyIn, moneyOut
  *   warehouseMonths/{wid}_{yyyy-MM}   inKg, outKg, costs

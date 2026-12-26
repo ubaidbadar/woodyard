@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.StockPart
+import app.woodyard.data.ownBusinessId
 import app.woodyard.feature.common.INSIDE
 import app.woodyard.data.sharedBy
 import app.woodyard.data.model.HALF
@@ -107,7 +109,7 @@ internal fun FormState.addBuyer(id: String): String {
 
 /** Everyone the page needs ([seen]: those this login may choose), what buyers paid per munn before, and the truck being changed. [insideRate] is the usual price to your own business. */
 internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks: List<Truck>, private val insideRate: Long, private val changing: Truck?) {
-    val buyers = seen.filter { it.type == PersonType.Buyer }
+    val buyers = seen.filter { it.type == PersonType.Buyer && it.ownBusinessId == null }
     val workshops = seen.filter { it.type == PersonType.Workshop }
     val suppliers = all.filter { it.partnerRole == PartnerRole.Supply }
     /** Someone collects with you, so each workshop says whose its profit is. */
@@ -185,9 +187,9 @@ private val moneyFields = arrayOf(
 )
 
 /** The truck as it stands on the page, for the bottom bar and its sheet. [averageCost] is what a munn in the warehouse has cost. */
-internal fun FormState.truck(people: TruckPeople, averageCost: Long): Truck {
+internal fun FormState.truck(people: TruckPeople, averageCost: Long, parts: (kg: Double) -> List<StockPart> = { emptyList() }): Truck {
     val cells = watch<List<String>>(RowField.Rows).flatMap { row -> WeightCells(row).let { listOf(it.munn, it.kg) } + Cells(row).all }
-    return Postings.newTruck("", read(*moneyFields, *cells.toTypedArray()).draft(people, null), null).copy(avgCostPerMunn = averageCost)
+    return Postings.newTruck("", read(*moneyFields, *cells.toTypedArray()).draft(people, null), null).let { it.copy(avgCostPerMunn = averageCost, parts = if (it.straight) emptyList() else parts(it.kg)) }
 }
 
 internal fun FormState.saleRate(people: TruckPeople): Long =

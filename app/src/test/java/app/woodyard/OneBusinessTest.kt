@@ -2,7 +2,7 @@ package app.woodyard
 
 import app.woodyard.data.Names
 import app.woodyard.data.NewBusiness
-import app.woodyard.data.ONE_BUSINESS
+import app.woodyard.data.othersOwned
 import app.woodyard.data.sample.SampleRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -11,13 +11,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OneBusinessTest {
-    @Test fun ownerCannotCreateASecondBusiness() = runBlocking {
-        val repo = SampleRepository()
+    @Test fun anOwnerCanAddASecondBusiness() = runBlocking {
+        val repo = SampleRepository(latency = 0)
         repo.login("03001234567", "secret123", true)
         val before = repo.businesses().first()
-        val error = runCatching { repo.createBusiness(NewBusiness("Second yard", Names("Lahore"), "Main road")) }.exceptionOrNull()
-        assertEquals(ONE_BUSINESS, error?.message)
-        assertEquals(before, repo.businesses().first())
+        repo.createBusiness(NewBusiness("Trading", Names("Lahore"), "Main road"))
+        assertEquals("Trading", repo.business.value?.name)
+        assertEquals(before.size + 1, repo.businesses().first().size)
+        // The others of the same owner, which stock can be sold to.
+        assertTrue(repo.businesses().first().othersOwned(repo.business.value).none { it.name == "Trading" })
     }
 
     @Test fun newBusinessStartsWithItsCityAndNoWarehouse() = runBlocking {
