@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.app.tr
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.ChipField
 import app.woodyard.ui.components.LabeledField
@@ -104,7 +105,7 @@ private fun FormScope.WhereFields() {
         )
         SelectField(
             register<String>("truckId"), "Truck", "Truck",
-            trucks.filter { it.soldTo == null }.map { Choice(it.id, it.number, it.step.label, icon = WyIcons.Truck, tone = Tones.Buyer) },
+            trucks.filter { it.soldTo == null }.map { Choice(it.id, it.name(tr("Truck")), it.step.label, icon = WyIcons.Truck, tone = Tones.Buyer) },
             Modifier.weight(1f), placeholder = "None", showPicture = false,
         )
     }

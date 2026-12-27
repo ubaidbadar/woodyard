@@ -404,7 +404,7 @@ object Exports {
         val waiting = all.sumOf { it.waiting }
         val ready = p.balance - waiting
         fun at(word: String, rate: Long) = "${w.t(word)} ${w.t("at")} ${w.rs(rate)}"
-        fun what(row: PartnerRow) = row.truck?.let { w.isolate(it.number) } ?: w.t("Stock in")
+        fun what(row: PartnerRow) = row.truck?.let { w.isolate(it.name(w.t("Truck"))) } ?: w.t("Stock in")
         fun working(row: PartnerRow) = buildList {
             val t = row.truck
             val s = row.share

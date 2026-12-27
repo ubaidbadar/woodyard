@@ -107,7 +107,7 @@ class RedrawTest {
     /** One more digit draws its own box, the total and the button; not the other rows, the chips or the page. */
     @Test fun typingRedrawsOnlyWhatShowsIt() {
         val over = listOf(
-            Route.StockIn() to "Ali Workshop, Kg", Route.SendTruck() to "Al-Madina Bricks, Kg", Route.SendTruck() to "Truck number", Route.Payment("madina", moneyIn = true) to "Amount",
+            Route.StockIn() to "Ali Workshop, Kg", Route.SendTruck() to "Al-Madina Bricks, Kg", Route.Payment("madina", moneyIn = true) to "Amount",
         ).mapNotNull { (r, box) ->
             open(r)
             val field = t.onAllNodes(hasSetTextAction() and (hasContentDescription(box) or hasText(box))).onFirst()

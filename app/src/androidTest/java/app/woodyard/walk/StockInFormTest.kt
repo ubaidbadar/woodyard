@@ -117,7 +117,7 @@ class StockInFormTest {
             see("777"); gone("Expenses Rs 1,500"); shot("month-before")
             // One day, then from there to another one.
             dates(); choose("Today"); tap("Show"); gone("Choose dates"); see("170.75 munn"); gone("777"); gone("Hamid Furniture")
-            dates(); choose("All"); tap("Show 3 stocks"); gone("Choose dates"); see("All dates"); see("Hamid Furniture")
+            dates(); choose("All"); tap("Show 3 stocks"); gone("Choose dates"); see("All dates"); see("Hamid Furniture"); see(Fmt.dayMonth(old).substringAfter(' ')); shot("all")
             tapIcon("Search"); typeAmount("hamid"); gone("Total cost"); gone("Expenses Rs 1,500"); see("90 munn"); shot("found")
             typeAmount("zzzz"); see("Nothing found"); tapIcon("Back"); see("Total cost")
             tap("Ali Workshop"); see("What it cost"); see("Rs 42,263"); see("Weight is shared equally"); shot("one")

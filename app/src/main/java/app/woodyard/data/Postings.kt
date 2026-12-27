@@ -234,7 +234,7 @@ object Postings {
             .mapKeys { "byCity.${it.key}" }.mapValues { (_, l) -> l.sumOf { it.kg } }
         return Posting(
             EntryKind.StockIn, "Stock in · ${Fmt.munn(kg)}",
-            stockInDetail(if (warehouse != null) warehouse.city else "Truck ${onto?.number.orEmpty()}", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect && !it.fromOwn }, d.pickups.firstOrNull { it.fromOwn }?.seller),
+            stockInDetail(if (warehouse != null) warehouse.city else onto?.title ?: "Truck", workshops.size, d.labourerIds.map { people[it]?.name ?: "Labourer" }, d.pickups.count { it.isDirect && !it.fromOwn }, d.pickups.firstOrNull { it.fromOwn }?.seller),
             -(bills + costs), kg, d.date, warehouse?.id, refId = onto?.id, photos = d.slipPhotos + d.pickups.flatMap { it.photos },
             people = deltas, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to kg) else emptyMap(),
             // All that was paid or is owed for this sawdust.
@@ -263,12 +263,15 @@ object Postings {
         if (t.pickups.any { it.ratePerMunn <= 0 }) throw UserError("Type the rate")
         if (warehouse != null && t.kg > warehouse.stockKg) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
         // Two drops for one buyer count together.
-        val sold = t.drops.groupBy { it.buyerId }.mapValues { (_, d) -> d.sumOf { it.amount }.let { if (t.paidNow) PersonDelta(sold = it, received = it) else PersonDelta(balance = it, sold = it) } }
+        val sold = t.drops.groupBy { it.buyerId }.mapValues { (_, d) ->
+            val paid = d.sumOf(t::paidOn)
+            d.sumOf { it.amount }.let { PersonDelta(balance = it - paid, sold = it, received = paid) }
+        }
         // A partner can have both sides of one truck.
         val shared = money.shares.groupBy { it.partnerId }.mapValues { (_, s) -> s.sumOf { it.amount }.let { PersonDelta(balance = it, wagesEarned = it) } }
         val lines = t.drops.map {
             val less = if (it.less > 0) " · ${Fmt.rs(it.less)} less" else ""
-            LedgerPost(it.buyerId, "${t.title} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", if (t.paidNow) 0 else it.amount, hasSlip = t.slipPhotos > 0, paid = if (t.paidNow) it.amount else 0)
+            LedgerPost(it.buyerId, "${t.title} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", it.amount - t.paidOn(it), hasSlip = t.slipPhotos > 0, paid = t.paidOn(it))
         } + money.shares.map { shareLine(t.title, it) }
         val buyers = sold.entries.associate { (id, d) -> "topBuyers.${people[id]?.name ?: id}" to d.sold.toDouble() }
         val delivered = t.step == TruckStep.Delivered
@@ -279,7 +282,7 @@ object Postings {
             people = sold + shared, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to -t.kg) else emptyMap(),
             cost = if (warehouse != null) mapOf(warehouse.id to -money.sawdust.toDouble()) else emptyMap(),
             exact = t.parts.isNotEmpty(), lots = taken.lots,
-            cash = (if (t.paidNow) t.sale else 0) - money.sendCosts,
+            cash = t.drops.sumOf(t::paidOn) - money.sendCosts,
             month = mapOf(
                 "sales" to t.sale.toDouble(), "soldKg" to t.kg, "trucks" to if (t.soldTo == null) 1.0 else 0.0, "profit" to t.profit.toDouble(),
                 "costs" to money.sendCosts.toDouble(), "weekly.${week(t.date)}" to t.profit.toDouble(),

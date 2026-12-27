@@ -84,7 +84,7 @@ internal object SampleData {
     val trucks = listOf(
         Truck(
             "les4521", "LES-4521", "lahore", "karim", "Aslam", 300 * M,
-            listOf(TruckDrop("madina", 180 * M, 520, 179.5 * M, paid = 50_000), TruckDrop("sharif", 120 * M, 520, 120 * M)),
+            listOf(TruckDrop("madina", 180 * M, 520, 179.5 * M), TruckDrop("sharif", 120 * M, 520, 120 * M)),
             4_500, 18_000, RentBy.Me, listOf(Cost("Toll tax", 600)), 365, TruckStep.OnRoad, today, "1:40 PM", listOf("s2", "s5", "s3"),
         ),
     )

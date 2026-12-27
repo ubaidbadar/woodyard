@@ -3,6 +3,8 @@ package app.woodyard
 import org.junit.Assert.assertTrue
 import app.woodyard.data.model.Cost
 import app.woodyard.data.PaymentDraft
+import app.woodyard.data.PersonDelta
+import app.woodyard.data.paidDrops
 import app.woodyard.data.Postings
 import app.woodyard.data.StockInDraft
 import app.woodyard.data.UserError
@@ -125,6 +127,21 @@ class PostingsTest {
         assertEquals(16_000L, p.people.getValue("kiln").balance)
         assertEquals(16_000.0, p.month.getValue("topBuyers.Kiln"), 0.0)
         assertEquals(mapOf("kiln" to 550L), Postings.newRates(t, mapOf("kiln" to kiln)))
+    }
+
+    @Test fun whatTheBuyerGivesWithTheTruckIsCash() {
+        // 10 munn at 500 with 2,000 given, and 20 at 550 with more than its bill.
+        val t = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500, paid = 2_000), TruckDrop("kiln", 800.0, 550, paid = 99_999)).copy(number = ""), lahore)
+        val p = Postings.truck(t, emptyMap(), lahore)
+        assertEquals("Truck", p.title)
+        assertEquals(PersonDelta(balance = 3_000, sold = 16_000, received = 13_000), p.people["kiln"])
+        assertEquals(listOf(3_000L to 2_000L, 0L to 11_000L), p.ledger.map { it.change to it.paid })
+        assertEquals(13_000 - t.money.sendCosts, p.cash)
+        // It is for this truck, also when an older one is still open; the rest of what he owes stands on the newest first.
+        val older = t.copy(id = "o", date = t.date.minusDays(1), drops = listOf(TruckDrop("kiln", 400.0, 500)))
+        fun paid(balance: Long) = listOf(t, older).paidDrops(listOf(Person("kiln", "kiln", PersonType.Buyer, "Lahore", balance = balance)))
+        assertEquals(mapOf("t" to listOf(2_000L, 11_000L), "o" to listOf(0L)), paid(8_000))
+        assertEquals(mapOf("t" to listOf(2_000L, 11_000L), "o" to listOf(5_000L)), paid(3_000))
     }
 
     @Test fun aChangedTruckKeepsWhatWasNotTyped() {

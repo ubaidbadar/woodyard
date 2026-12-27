@@ -66,7 +66,7 @@ class PartnersTest {
 
             t.runOnIdle { router.reset(Route.Home); router.push(Route.SendTruck()) }
             see("Who buys it"); tapIcon("From, Lahore"); shot("from"); tap("Workshops"); see("Picked up from"); see("Sold to"); see("Rs 350 per munn · 40%"); shot("truck")
-            tap("LES-4521"); type("Ali Workshop, Kg", "2400"); type("Hamid Furniture, Kg", "1600")
+            type("Ali Workshop, Kg", "2400"); type("Hamid Furniture, Kg", "1600")
             type("Labour, rickshaw", "1000"); type("Truck rent", "2000"); shot("typed")
             // The price to your own business is asked once, by the main button.
             tapFor("Add rate", "Rate per munn"); typeAmount("450", last = true); shot("inside"); tap("Done"); gone("Rate per munn")

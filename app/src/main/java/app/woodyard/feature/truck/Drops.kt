@@ -66,6 +66,44 @@ internal object T {
 /** Blank until it is changed: the buyer's usual rate is used. */
 internal fun rateCell(row: String) = "rate:$row"
 
+/** What a buyer gives when the truck is sent: nothing, a part of the bill, or all of it. */
+internal enum class BuyerPays(val label: String) { None("Not paid"), Part("Advance"), Full("Paid") }
+
+internal fun payCell(row: String) = "pays:$row"
+/** How much, for [BuyerPays.Part]. */
+internal fun partCell(row: String) = "paid:$row"
+
+/** Nothing, until something else is chosen. */
+internal fun FormValues.pays(row: String) = map[payCell(row)] as? BuyerPays ?: BuyerPays.None
+
+private val TruckDrop.pays get() = if (paid <= 0) BuyerPays.None else if (paid < amount) BuyerPays.Part else BuyerPays.Full
+
+/** The boxes of what was paid when it was sent, as it was saved. */
+private fun paidValues(row: String, d: TruckDrop) = listOf(payCell(row) to d.pays, partCell(row) to if (d.pays == BuyerPays.Part) typed(d.paid) else "")
+
+internal fun FormState.setPays(row: String, pays: BuyerPays) {
+    if (watch<String?>(partCell(row)) == null) setValue(partCell(row), "")
+    setValue(payCell(row), pays)
+    errors.remove(partCell(row))
+}
+
+/** [d] with what is given for it. */
+private fun FormValues.paid(row: String, d: TruckDrop) = d.copy(
+    paid = when (pays(row)) {
+        BuyerPays.None -> 0
+        BuyerPays.Part -> number(partCell(row)).toLong()
+        BuyerPays.Full -> d.amount
+    },
+)
+
+/** What is wrong with the advance typed for [d], or null. Without a rate there is no bill yet to compare with. */
+internal fun FormState.payProblem(row: String, d: TruckDrop): String? = when {
+    read(payCell(row)).pays(row) != BuyerPays.Part || d.amount <= 0 -> null
+    d.paid <= 0 -> "Type how much the buyer gave"
+    d.paid >= d.amount -> "It must be less than the bill"
+    else -> null
+}
+
 /** A row is the buyer's id; the second drop for one buyer on an older truck gets "id#2". */
 internal fun buyerOf(row: String) = row.substringBefore('#')
 
@@ -94,8 +132,8 @@ internal fun truckValues(truck: Truck?): Map<String, Any?> {
         T.Collect to typed(truck?.collectCost), T.Inside to typed(truck?.insideRate), T.Supply to truck?.supplyPartnerId.orEmpty(),
     ) + rowValues((rows.keys + bought.keys).toList()) + bought.flatMap { (row, p) -> Cells(row).filled(p).toList() } + rows.flatMap { (row, d) ->
         val c = WeightCells(row)
-        listOf(c.munn to "", c.kg to weightTexts(d.kg, WeightUnit.Kg).second, rateCell(row) to typed(d.ratePerMunn))
-    }
+        listOf(c.munn to "", c.kg to weightTexts(d.kg, WeightUnit.Kg).second, rateCell(row) to typed(d.ratePerMunn)) + paidValues(row, d)
+    } + sold?.let { paidValues(it.buyerId, it) }.orEmpty()
 }
 
 private fun typed(amount: Long?) = amount?.takeIf { it > 0 }?.toString().orEmpty()
@@ -103,7 +141,7 @@ private fun typed(amount: Long?) = amount?.takeIf { it > 0 }?.toString().orEmpty
 /** Puts a buyer on the page and returns the row. */
 internal fun FormState.addBuyer(id: String): String {
     val c = WeightCells(id)
-    addRow(id, listOf(c.munn, c.kg, rateCell(id)))
+    if (addRow(id, listOf(c.munn, c.kg, rateCell(id), partCell(id)))) setPays(id, BuyerPays.None)
     return id
 }
 
@@ -141,15 +179,15 @@ internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks
         return TruckDrop(
             buyerOf(row), kg, typedRate.takeIf { it > 0 } ?: usualRate(row),
             // What the buyer weighed belongs to the weight it was sent with.
-            receivedKg = old?.receivedKg?.takeIf { old.kg == kg }, paid = old?.paid ?: 0,
+            receivedKg = old?.receivedKg?.takeIf { old.kg == kg },
         )
     }
 }
 
-private fun FormValues.drop(row: String, people: TruckPeople) = people.drop(row, rowKg(row), number(rateCell(row)).toLong())
+private fun FormValues.drop(row: String, people: TruckPeople) = paid(row, people.drop(row, rowKg(row), number(rateCell(row)).toLong()))
 
 internal fun FormState.drop(row: String, people: TruckPeople): TruckDrop =
-    WeightCells(row).let { read(RowField.Unit, it.munn, it.kg, rateCell(row)) }.drop(row, people)
+    WeightCells(row).let { read(RowField.Unit, it.munn, it.kg, rateCell(row), payCell(row), partCell(row)) }.drop(row, people)
 
 /** Every buyer with a weight. */
 internal fun FormValues.drops(people: TruckPeople): List<TruckDrop> =
@@ -161,7 +199,7 @@ private fun FormValues.pickups(people: TruckPeople): List<Pickup> = purchases(pe
 private fun FormValues.sale(people: TruckPeople, kg: Double): TruckDrop? {
     val buyer = string(T.Buyer)
     if (kg <= 0 || buyer.isEmpty()) return null
-    return people.drop(buyer, kg, number(T.SaleRate).toLong()).copy(less = number(T.Less).toLong())
+    return paid(buyer, people.drop(buyer, kg, number(T.SaleRate).toLong()).copy(less = number(T.Less).toLong()))
 }
 
 internal val FormValues.straight get() = string(T.Warehouse) == WORKSHOPS
@@ -189,7 +227,8 @@ private val moneyFields = arrayOf(
 
 /** The truck as it stands on the page, for the bottom bar and its sheet. [averageCost] is what a munn in the warehouse has cost. */
 internal fun FormState.truck(people: TruckPeople, averageCost: Long, parts: (kg: Double) -> List<StockPart> = { emptyList() }): Truck {
-    val cells = watch<List<String>>(RowField.Rows).flatMap { row -> WeightCells(row).let { listOf(it.munn, it.kg) } + Cells(row).all }
+    val cells = watch<List<String>>(RowField.Rows).flatMap { row -> WeightCells(row).let { listOf(it.munn, it.kg) } + Cells(row).all + payCell(row) + partCell(row) } +
+        watch<String>(T.Buyer).let { listOf(payCell(it), partCell(it)) }
     return Postings.newTruck("", read(*moneyFields, *cells.toTypedArray()).draft(people, null), null).let { it.copy(avgCostPerMunn = averageCost, parts = if (it.straight) emptyList() else parts(it.kg)) }
 }
 

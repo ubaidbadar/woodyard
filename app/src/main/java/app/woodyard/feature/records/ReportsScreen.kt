@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.app.tr
 import app.woodyard.ui.components.TopBar
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawBehind
@@ -132,7 +133,7 @@ private fun ReportList(report: MonthReport?) {
     data class Item(val title: String, val icon: WyIconPath, val rows: (() -> List<Pair<String, String>>)? = null, val route: Route? = null)
     val items = listOf(
         Item("Day book", WyIcons.Slip, route = Route.DayBook),
-        Item("Profit by truck", WyIcons.Truck, rows = { trucks.filter { !it.cancelled && YearMonth.from(it.date) == report?.month }.map { it.number to Fmt.rsMinus(it.profit) } }),
+        Item("Profit by truck", WyIcons.Truck, rows = { trucks.filter { !it.cancelled && YearMonth.from(it.date) == report?.month }.map { it.name(tr("Truck")) to Fmt.rsMinus(it.profit) } }),
         Item("Purchase by workshop", WyIcons.StockIn, route = Route.Balances(BalanceTab.Advance)),
         Item("Purchase by city", WyIcons.Pin, rows = { report?.byCity.orEmpty().map { it.first to Fmt.munn(it.second) } }),
         Item("Sales by buyer", WyIcons.Upload, rows = { report?.topBuyers.orEmpty().map { it.first to Fmt.rs(it.second) } }),
