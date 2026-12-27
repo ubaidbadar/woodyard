@@ -437,6 +437,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "You will need to log in again to open your businesses." to "اپنے کاروبار کھولنے کے لیے آپ کو دوبارہ لاگ اِن کرنا ہوگا۔",
     "Could not load businesses. Try again." to "کاروبار لوڈ نہیں ہو سکے۔ دوبارہ کوشش کریں۔",
     "Log out" to "لاگ آؤٹ",
+    "Version" to "ورژن",
     "Making the file…" to "فائل بن رہی ہے…",
     "Mark delivered" to "پہنچ گیا لکھیں",
     "Money in" to "رقم آئی",

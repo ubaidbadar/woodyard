@@ -18,8 +18,10 @@ android {
         minSdk = 26 // java.time without desugaring
         targetSdk = 37
         // CI sets VERSION_CODE to (highest Play bundle + 1); local builds stay 1.
-        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = "1.0"
+        val build = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+        versionCode = build
+        // Goes up by itself with every release: build 78 is 1.0.1, 79 is 1.0.2. Everything up to 77 was called 1.0; local builds are 1.0.0.
+        versionName = "1.0.${(build - 77).coerceAtLeast(0)}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_FIREBASE", file("google-services.json").exists().toString())

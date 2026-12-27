@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.BuildConfig
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.SubmitButton
@@ -44,6 +45,7 @@ import app.woodyard.ui.form.schema
 import app.woodyard.ui.components.PasswordInput
 import app.woodyard.ui.components.DangerButton
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import app.woodyard.app.useLock
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -94,6 +96,8 @@ fun SettingsScreen() {
             }
             Row(WyIcons.Slip, "Change history", "See every edit and delete", last = true) { router.push(Route.ChangeLog) }
         }
+        // Which one is on this phone: an update can take a while to reach it.
+        Text("${tr("Version")} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.fillMaxWidth(), style = WyType.Muted, textAlign = TextAlign.Center)
     }
 }
 
