@@ -191,7 +191,7 @@ private fun StraightTruckCards(t: Truck, people: List<Person>) {
         SummaryCard(if (t.money.whole >= 0) "Profit" else "Loss", Fmt.rsMinus(t.money.whole), color = if (t.money.whole >= 0) Wy.Primary700 else Wy.MoneyOut) {
             if (t.money.partners) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { ShareLines(t, byId) }
         }
-        if (t.money.partners) Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, byId) } else CostsCard(t)
+        if (t.money.partners) Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, byId) } else CostsCard(t, byId)
     }
 }
 
@@ -225,8 +225,9 @@ private fun FormScope.StraightActions(t: Truck) {
 }
 
 @Composable
-private fun CostsCard(t: Truck) {
+private fun CostsCard(t: Truck, people: Map<String, Person> = emptyMap()) {
     Card(padding = WySize.PagePadding, spacing = 8.dp) {
+        PickupLines(t, people)
         SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost))
         if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
         SumLine("Loading labour", Fmt.rs(t.loadingLabour))
