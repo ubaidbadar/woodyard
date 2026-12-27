@@ -34,11 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
@@ -196,20 +192,18 @@ private fun OwnerRow(whose: Whose, sum: StockSum, color: Color) = Row(horizontal
     Text(money(Permission.SeeMoneyTotals, Fmt.rs(sum.cost)), Modifier.weight(1f), style = WyType.BodyStrong, textAlign = TextAlign.End, maxLines = 1)
 }
 
-/** "Sawdust Rs 101,550 · Expenses Rs 9,700" in one text, so it goes to a second line by itself when it is long. Nothing is said of what was not paid. */
+/** What the cost is made of, side by side in one row: each has its amount under it, so a big one never goes to a second line. Nothing is said of what was not paid. */
 @Composable
 private fun CostLine(list: List<StockInRecord>, modifier: Modifier) {
     val parts = listOf("Sawdust" to list.sumOf { it.sawdust }, "Wages" to list.sumOf { it.wagesTotal }, "Expenses" to list.sumOf { it.otherCosts }).filter { it.second > 0 }
-    Text(
-        buildAnnotatedString {
-            parts.forEachIndexed { i, (label, amount) ->
-                if (i > 0) append(" \u00b7 ")
-                append(tr(label) + " ")
-                withStyle(SpanStyle(color = Wy.Text, fontWeight = FontWeight.SemiBold)) { append(Fmt.rs(amount)) }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        parts.forEach { (label, amount) ->
+            Column(Modifier.weight(1f)) {
+                Text(label, style = WyType.Muted, maxLines = 1)
+                Text(Fmt.rs(amount), style = WyType.BodyStrong, maxLines = 1)
             }
-        },
-        modifier.fillMaxWidth(), style = WyType.Muted,
-    )
+        }
+    }
 }
 
 /**
