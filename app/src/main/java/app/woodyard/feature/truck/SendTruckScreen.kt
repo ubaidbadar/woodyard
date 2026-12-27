@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.model.Person
+import app.woodyard.data.sourceName
 import app.woodyard.data.Lot
 import app.woodyard.data.paidOn
 import app.woodyard.data.take
@@ -372,6 +374,7 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
         t.drops.forEach { d -> SumLine(people.name(d.buyerId), Fmt.rs(d.amount), "${Fmt.munnAndKg(d.kg)} × ${Fmt.rs(d.ratePerMunn)}" + if (d.less > 0) " − ${Fmt.rs(d.less)}" else "") }
         SumLine("Sale", Fmt.rs(t.sale))
         if (can(Permission.SeeProfit)) {
+            PickupLines(t, people.byId)
             SumLine("Cost of sawdust", "− ${Fmt.rs(t.sawdustCost)}", if (t.straight || t.parts.isNotEmpty()) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
             if (t.collectCost > 0) SumLine("Labour, rickshaw", "− ${Fmt.rs(t.collectCost)}")
             if (t.loadingLabour > 0) SumLine("Loading labour", "− ${Fmt.rs(t.loadingLabour)}")
@@ -382,6 +385,12 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
             if (t.money.partners) SumLine("You keep", Fmt.rsMinus(t.profit))
         }
     }
+}
+
+/** Each workshop of a truck filled at them, with what it cost, as on Stock in. */
+@Composable
+internal fun PickupLines(t: Truck, people: Map<String, Person>) = t.pickups.forEach { p ->
+    SumLine(tr(p.sourceName(people)), Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
 }
 
 /** Everything that must be there before sending. A missing rate opens its own sheet. */
