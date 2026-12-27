@@ -90,7 +90,7 @@ class SendTruckTest {
             tap("Food"); type("Food, Amount", "900"); see("Rs 7,000"); shot("costs")
             tapIcon("Remove Food"); see("Rs 6,100"); tap("Food")
             tapIcon("Add cost"); type("What for", "Toll"); typeAmount("200", last = true); tap("Add"); see("Rs 6,300"); shot("costs-other")
-            tap("Rs 79,500"); see("Rs 18,450"); see("− Rs 1,500"); shot("profit-costs"); tapIcon("Close"); gone("Cost of sawdust")
+            tap("Rs 79,500"); see("Rs 18,450"); see("Total cost"); see("Rs 1,500"); shot("profit-costs"); tapIcon("Close"); gone("Cost of sawdust")
             tap("Send truck"); see("Open truck"); shot("saved")
         }
         assertEquals(303_600L + 52_000, balance("madina"))

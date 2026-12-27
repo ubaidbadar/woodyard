@@ -299,7 +299,7 @@ internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String, first
 
 /** The weight so far, in the unit it is typed in, and the money under it; [what] says which money when it is not the plain total. A tap shows how it is made up. */
 @Composable
-internal fun FormScope.FooterTotal(kg: Double, amount: Long, what: String? = null, onClick: () -> Unit) {
+internal fun FormScope.FooterTotal(kg: Double, amount: Long, what: String? = null, profit: Boolean = false, onClick: () -> Unit) {
     val rates = can(Permission.SeeRates)
     Column(Modifier.widthIn(max = 180.dp).then(if (rates) Modifier.press(onClick = onClick) else Modifier)) {
         val weight = when (watch<WeightUnit>(RowField.Unit)) {
@@ -309,7 +309,7 @@ internal fun FormScope.FooterTotal(kg: Double, amount: Long, what: String? = nul
         }
         Text(if (what != null) "$weight · ${tr(what)}" else weight, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (rates) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Fmt.rsMinus(amount), style = ts(18, 700, if (amount < 0) Wy.MoneyOut else Wy.Text))
+            Text(Fmt.rsMinus(amount), style = ts(18, 700, if (amount < 0) Wy.MoneyOut else if (profit) Wy.MoneyIn else Wy.Text))
             WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
         }
     }

@@ -736,7 +736,7 @@ class FirestoreBusinessRepository(
         if (bought != null) write(bought, batch, refs)
         val entry = write(sale.copy(photos = draft.slipPhotos, payload = sale.payload + ("photos" to truck.photos)), batch, refs)
         if (old == null) batch.set(ref, truck.toMap(truck.photos) + ("createdAt" to FieldValue.serverTimestamp())) else batch.update(ref, truck.toMap(truck.photos))
-        batch.keepRates(Postings.newRates(truck, known), known, truck.date, entry.id)
+        batch.keepRates(Postings.newRates(truck, known, old), known, truck.date, entry.id)
         if (truck.money.sides) batch.keepInsideRate(truck.insideRate, insideRate().first())
         batch.commit()
         return truck

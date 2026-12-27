@@ -184,7 +184,11 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
                     MoneyInput(register("rate"), "Usual rate per munn", placeholder = "Optional")
                     if (personId == null && can(Permission.AddMoney)) MoneyInput(register("advanceNow"), "Advance given now", placeholder = "Optional")
                     WhoseProfit()
-                } else TypeChips()
+                } else {
+                    TypeChips()
+                    // A buyer's own price is asked up front too; Send truck fills it in.
+                    if (can(Permission.SeeRates) && watch<Set<PersonType>>("types").buysOnly) MoneyInput(register("rate"), "Usual rate per munn", placeholder = "Optional")
+                }
                 if (PersonType.Partner in watch<Set<PersonType>>("types")) {
                     LabeledField("What he does") { SegmentedTabs(register<PartnerRole>("partnerRole"), roles) }
                     HisShare()
@@ -251,11 +255,14 @@ private fun FormScope.MoreRow(onClick: () -> Unit) {
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
             Text("More details (optional)", style = WyType.Body)
-            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else "CNIC, address, rate, balance", style = WyType.Muted)
+            Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else if (watch<Set<PersonType>>("types").buysOnly) "CNIC, address, balance" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)
     }
 }
+
+/** The rate is what he pays per munn. Of someone who also labours it is his wage. */
+private val Set<PersonType>.buysOnly get() = PersonType.Buyer in this && PersonType.Labourer !in this
 
 /** "More details" opens as a bottom sheet over the same form: nothing here is required. "Done" closes it. */
 @Composable
@@ -275,7 +282,8 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         else {
             TextInput(register("address"), "Address")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MoneyInput(register("rate"), if (PersonType.Labourer in watch<Set<PersonType>>("types")) "Wage per munn" else "Usual rate per munn", Modifier.weight(1f))
+                // A buyer's is on the page itself.
+                if (!watch<Set<PersonType>>("types").buysOnly) MoneyInput(register("rate"), if (PersonType.Labourer in watch<Set<PersonType>>("types")) "Wage per munn" else "Usual rate per munn", Modifier.weight(1f))
                 TextInput(register("phone2"), "Second phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)
             }
         }

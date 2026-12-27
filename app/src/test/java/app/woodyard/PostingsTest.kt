@@ -129,6 +129,15 @@ class PostingsTest {
         assertEquals(mapOf("kiln" to 550L), Postings.newRates(t, mapOf("kiln" to kiln)))
     }
 
+    @Test fun changingAnOldTruckDoesNotBringBackItsOldRate() {
+        val old = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500)), lahore)
+        // The kiln's usual rate has moved on since.
+        val now = mapOf("kiln" to kiln.copy(rate = "Rs 600 per munn"))
+        assertEquals(emptyMap<String, Long>(), Postings.newRates(old, now, old))
+        val changed = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 650)), lahore)
+        assertEquals(mapOf("kiln" to 650L), Postings.newRates(changed, now, old))
+    }
+
     @Test fun whatTheBuyerGivesWithTheTruckIsCash() {
         // 10 munn at 500 with 2,000 given, and 20 at 550 with more than its bill.
         val t = Postings.newTruck("t", truck(TruckDrop("kiln", 400.0, 500, paid = 2_000), TruckDrop("kiln", 800.0, 550, paid = 99_999)).copy(number = ""), lahore)
