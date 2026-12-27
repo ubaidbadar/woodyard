@@ -537,7 +537,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         val before = old?.let { sent[it.id]?.lots }.orEmpty()
         val taken = from?.let { _lots.value.map { l -> before[l.id]?.let { d -> l.copy(kg = l.kg - d.kg, cost = l.cost - d.cost) } ?: l }.take(it, filled.kg) } ?: Taken.None
         val t = if (old == null) Postings.newTruck(id(), filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)
-        val rates = Postings.newRates(t, _people.value.associateBy { it.id })
+        val rates = Postings.newRates(t, _people.value.associateBy { it.id }, old)
         val known = (_people.value + sellers).associateBy { it.id }
         val sale = Postings.truck(t, known, from, taken)
         val bought = purchaseOf(t, known)

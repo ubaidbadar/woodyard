@@ -726,6 +726,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "All entries" to "تمام اندراج",
     "App says" to "ایپ کے مطابق",
     "CNIC" to "شناختی کارڈ",
+    "CNIC, address, balance" to "شناختی کارڈ، پتا، بقایا",
     "CNIC, address, rate, balance" to "شناختی کارڈ، پتا، ریٹ، بقایا",
     "I already have an account" to "میرا اکاؤنٹ پہلے سے ہے",
     "I owe them" to "میں نے دینا ہے",

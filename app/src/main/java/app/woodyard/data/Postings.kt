@@ -182,8 +182,12 @@ object Postings {
     }
 
     /** The same for a truck: its buyers, and the workshops it was filled at. */
-    fun newRates(t: Truck, people: Map<String, Person>): Map<String, Long> =
-        newRates(t.pickups.filter { !it.isDirect }.map { it.workshopId to it.ratePerMunn } + t.drops.map { it.buyerId to it.ratePerMunn }, people)
+    fun newRates(t: Truck, people: Map<String, Person>, old: Truck? = null): Map<String, Long> {
+        val agreed = old?.rates().orEmpty().toSet()
+        return newRates(t.rates(), people).filterNot { (id, rate) -> (id to rate) in agreed }
+    }
+
+    private fun Truck.rates() = pickups.filter { !it.isDirect }.map { it.workshopId to it.ratePerMunn } + drops.map { it.buyerId to it.ratePerMunn }
 
     private fun newRates(rates: List<Pair<String, Long>>, people: Map<String, Person>): Map<String, Long> =
         rates.filter { it.second > 0 }.toMap().filter { (id, rate) -> people[id]?.let { it.ratePerMunn != rate } == true }
