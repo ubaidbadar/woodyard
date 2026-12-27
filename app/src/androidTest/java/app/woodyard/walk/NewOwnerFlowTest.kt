@@ -117,13 +117,11 @@ class NewOwnerFlowTest {
             assert(person("Bashir").owedByMe >= 1_500L)
 
             open(Route.Balances(BalanceTab.ToGive)); see("Total you have to give"); shot("balances-give")
-            go(Route.Reports); see("Profit"); see("Stock report"); see("Business report"); shot("reports")
-            go(Route.BusinessReport); see("Money in and out"); shot("business-report")
+            go(Route.TruckList); see("Madina Bricks"); see("Left Rs 36,000"); shot("trucks")
+            go(Route.Home); open(Route.Expenses); see("Total expenses"); see("Rs 3,500"); shot("expenses")
             go(Route.Home); open(Route.DayBook); see("Day book"); shot("daybook")
-            // Both reports are shared as a PDF only.
+            // It is shared as a PDF only.
             tapIcon("Share day book"); see("Money in and out"); see("Share PDF"); gone("WhatsApp"); shot("daybook-share")
-            go(Route.Home); open(Route.StockReport); see("By workshop")
-            tapIcon("Share report"); see("Munn collected"); see("Share PDF"); gone("WhatsApp"); shot("stock-report-share")
 
             // Dark mode and Urdu
             go(Route.Home); open(Route.Settings); see("Dark mode"); see("Version 1.0."); fits("Language", "Dark mode", "Account"); tap("Dark"); shot("settings-dark")

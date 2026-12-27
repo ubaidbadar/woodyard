@@ -71,7 +71,7 @@ class PartnersTest {
             // The price to your own business is asked once, by the main button.
             tapFor("Add rate", "Rate per munn"); typeAmount("450", last = true); shot("inside"); tap("Done"); gone("Rate per munn")
             see("Rs 9,740"); tap("Rs 9,740"); see("Who gets what"); see("Usman, collecting"); see("Rs 2,160"); see("Kamran, supply"); see("Rs 2,500"); shot("who-gets-what"); tapIcon("Close"); gone("Who gets what")
-            tap("Send truck"); see("Open truck"); shot("saved"); tap("Open truck"); see("Buyer paid"); see("of Rs 52,000"); see("Rs 14,400"); shot("truck-page")
+            tap("Send truck"); see("Open truck"); shot("saved"); tap("Open truck"); see("Total bill"); see("Rs 52,000"); see("Left to take"); see("Rs 14,400"); shot("truck-page")
             assertEquals(2_160, balance("Usman"))
             assertEquals(2_500, balance("Kamran"))
 

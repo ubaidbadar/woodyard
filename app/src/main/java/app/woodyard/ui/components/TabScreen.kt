@@ -56,6 +56,7 @@ import app.woodyard.ui.theme.WyType
 enum class MainTab(val label: String, val icon: WyIconPath, val route: Route) {
     Home("Home", WyIcons.Home, Route.Home),
     Stock("Stock", WyIcons.Stock, Route.StockList),
+    Trucks("Trucks", WyIcons.Truck, Route.TruckList),
     More("More", WyIcons.Menu, Route.More),
 }
 
@@ -213,7 +214,8 @@ private fun PlusButton(onClick: () -> Unit) {
 fun mainTabForRoute(screen: Route, root: Route, homeReady: Boolean): MainTab? = when (screen) {
     Route.Home -> MainTab.Home.takeIf { homeReady }
     Route.StockList -> MainTab.Stock
-    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.Reports, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
+    Route.TruckList -> MainTab.Trucks
+    Route.More, Route.People, Route.Warehouses, Route.Workshops, Route.Expenses, is Route.WarehouseDetail, is Route.WorkshopDetail -> MainTab.More
     Route.Settings -> MainTab.More.takeIf { root == Route.More }
     // The day book opens from More or from Home; the bar keeps showing where it came from.
     Route.DayBook -> if (root == Route.More) MainTab.More else MainTab.Home.takeIf { homeReady }

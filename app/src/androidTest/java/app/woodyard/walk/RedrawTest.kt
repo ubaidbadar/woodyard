@@ -90,10 +90,10 @@ class RedrawTest {
      */
     @Test fun screensStayLight() {
         val most = mapOf(
-            Route.Home to 110, Route.Workshops to 112, Route.WorkshopDetail("ali") to 85, Route.Ledger("madina") to 73, Route.Balances(BalanceTab.ToTake) to 112,
-            Route.Reports to 107, Route.StockReport to 103, Route.Warehouses to 76, Route.More to 58, Route.Settings to 106, Route.StockIn() to 95,
-            Route.Payment() to 67, Route.SendTruck() to 102, Route.Expense to 72, Route.MoveStock("lahore") to 97, Route.TruckDetail("les4521") to 118,
-            Route.StockList to 73, Route.DayBook to 88, Route.People to 98, Route.Slips to 76, Route.WarehouseDetail("lahore") to 110,
+            Route.Home to 114, Route.Workshops to 116, Route.WorkshopDetail("ali") to 89, Route.Ledger("madina") to 73, Route.Balances(BalanceTab.ToTake) to 112,
+            Route.TruckList to 94, Route.Expenses to 84, Route.Warehouses to 80, Route.More to 68, Route.Settings to 116, Route.StockIn() to 95,
+            Route.Payment() to 67, Route.SendTruck() to 102, Route.Expense to 72, Route.MoveStock("lahore") to 97, Route.TruckDetail("les4521") to 130,
+            Route.StockList to 77, Route.DayBook to 92, Route.People to 102, Route.Slips to 76, Route.WarehouseDetail("lahore") to 114,
         )
         val over = most.mapNotNull { (r, max) ->
             open(r)
@@ -126,7 +126,7 @@ class RedrawTest {
             Triple(Route.Workshops, "Sort by", 400), Triple(Route.Workshops, "You owe", 400), Triple(Route.Workshops, null, 400), Triple(Route.People, "Buyers", 400), Triple(Route.People, null, 400),
             Triple(Route.WorkshopDetail("ali"), "More actions", 400), Triple(Route.Ledger("madina"), "Trucks", 400), Triple(Route.StockIn(), "Munn", 400), Triple(Route.StockIn(), "To warehouse, Lahore", 400), Triple(Route.StockIn(), null, 400),
             Triple(Route.SendTruck(), "Munn", 400), Triple(Route.Payment(), "Advance", 400), Triple(Route.Payment(), "Paid by, Cash", 400), Triple(Route.Balances(BalanceTab.ToTake), "To give", 400), Triple(Route.Home, null, 400),
-            Triple(Route.StockList, null, 400), Triple(Route.DayBook, "Today", 400), Triple(Route.StockReport, null, 400), Triple(Route.Settings, null, 400), Triple(Route.Reports, null, 400),
+            Triple(Route.StockList, null, 400), Triple(Route.DayBook, "Today", 400), Triple(Route.TruckList, null, 400), Triple(Route.Settings, null, 400), Triple(Route.Expenses, null, 400),
         ).mapNotNull { (r, words, most) ->
             open(r); ran.clear()
             runCatching { (if (words == null) slide else tap(words))() }.onFailure { android.util.Log.i("TestRunner", "taps: $r $words NOT FOUND") }

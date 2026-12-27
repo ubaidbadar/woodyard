@@ -29,7 +29,6 @@ sealed interface Route {
     data class WorkshopDetail(val workshopId: String) : Route
     data object More : Route
     data object People : Route
-    data object Reports : Route
 
     // Home and stock in
     data object NewEntry : Route, SheetRoute
@@ -48,6 +47,7 @@ sealed interface Route {
     data class SendTruck(val truck: Truck? = null, val buyerId: String? = null) : Route
     /** Stock sold to another business of the same owner. */
     data object SellStock : Route
+    data object TruckList : Route
     data class TruckDetail(val truckId: String) : Route
 
     // Warehouses
@@ -67,11 +67,11 @@ sealed interface Route {
     data class PayWages(val personId: String) : Route
     data class GiveAdvance(val personId: String? = null) : Route
     data object Expense : Route
+    /** Every expense, month by month. */
+    data object Expenses : Route
 
     // Records
     data object DayBook : Route
-    data object StockReport : Route
-    data object BusinessReport : Route
     data object Slips : Route
     data object Search : Route
     data object Reminders : Route

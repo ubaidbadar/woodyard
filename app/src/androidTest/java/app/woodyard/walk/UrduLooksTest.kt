@@ -65,7 +65,7 @@ class UrduLooksTest {
         t.waitUntil(8000) { t.onAllNodes(hasText("گودام", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         ui.shot("home")
         mapOf(
-            "reports" to Route.Reports, "more" to Route.More, "people" to Route.People, "workshops" to Route.Workshops,
+            "trucks" to Route.TruckList, "expenses" to Route.Expenses, "more" to Route.More, "people" to Route.People, "workshops" to Route.Workshops,
             "workshop" to Route.WorkshopDetail(people.first { it.type == app.woodyard.data.model.PersonType.Workshop }.id),
             "stock-in" to Route.StockIn(), "payment" to Route.Payment(), "person-form" to Route.PersonForm(), "day-book" to Route.DayBook,
             "settings" to Route.Settings, "expense" to Route.Expense, "cities" to Route.Cities, "balances" to Route.Balances(), "warehouses" to Route.Warehouses,

@@ -126,18 +126,18 @@ fun readyPart(share: Long, paid: Long, sale: Long): Long = if (paid >= sale) sha
 /** Live trucks, newest first. They come newest saved first, so trucks of one day keep that order. */
 private fun List<Truck>.newestFirst() = filterNot { it.cancelled }.sortedByDescending { it.date }
 
-/** What the buyer gave for [d] when it was sent: all of it, or what was typed, and never more than the bill. */
-fun Truck.paidOn(d: TruckDrop): Long = if (paidNow) d.amount else d.paid.coerceIn(0, d.amount)
+/** What the buyer gave for [d] when it was sent: all of it, or what was typed, and never more than the bill of that day. The factory may weigh less later: what he gave stays. */
+fun Truck.paidOn(d: TruckDrop): Long = if (paidNow) d.amount else d.paid.coerceIn(0, maxOf(d.amount, d.sentBill - d.less).coerceAtLeast(0))
 
 /**
  * How much of each drop of each truck is paid. What the buyer gave when it was sent is for that truck. All his other money pays
- * the oldest truck first, so what he still owes today, his balance, stands on the newest ones.
+ * the oldest truck first, so what he still owes today, his balance, stands on the newest ones. A completed order has nothing open.
  */
 fun List<Truck>.paidDrops(people: List<Person>): Map<String, List<Long>> {
     val owed = people.associateTo(HashMap()) { it.id to it.balance.coerceAtLeast(0) }
     return newestFirst().associate { t ->
         t.id to t.drops.map { d ->
-            val open = minOf(d.amount - t.paidOn(d), owed[d.buyerId] ?: 0)
+            val open = if (t.completed != null) 0 else minOf(d.amount - t.paidOn(d), owed[d.buyerId] ?: 0).coerceAtLeast(0)
             owed[d.buyerId] = (owed[d.buyerId] ?: 0) - open
             d.amount - open
         }

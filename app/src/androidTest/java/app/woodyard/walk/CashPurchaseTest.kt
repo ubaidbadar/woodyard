@@ -90,9 +90,6 @@ class CashPurchaseTest {
             gone("Seller name")
             tap("Save")
             see("Saved")
-            t.runOnIdle { router.push(Route.StockReport) }
-            see("By seller")
-            shot("stock-report")
         }
         assertEquals(before - 40_000L, cash())
         val akram = runBlocking { repo.people().first() }.single { it.name == "Akram" }

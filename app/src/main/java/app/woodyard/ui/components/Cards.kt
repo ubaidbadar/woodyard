@@ -252,11 +252,11 @@ fun CardGroup(title: String, content: @Composable () -> Unit) {
 
 /** The figure at the end of a row with its grey line under it: "+ Rs 80,000 / Left Rs 37,737". */
 @Composable
-fun EndFigure(value: String, note: String?, color: Color, style: TextStyle = ts(14, 700)) {
+fun EndFigure(value: String, note: String?, color: Color, style: TextStyle = ts(14, 700), noteColor: Color = Wy.Muted) {
     if (note == null) return Text(value, style = style.copy(color = color))
     Column(horizontalAlignment = Alignment.End) {
         Text(value, style = style.copy(color = color))
-        Text(note, style = WyType.Muted, textAlign = TextAlign.End)
+        Text(note, style = WyType.Muted.copy(color = noteColor), textAlign = TextAlign.End)
     }
 }
 

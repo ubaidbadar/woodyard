@@ -2,6 +2,7 @@ package app.woodyard.data
 
 import androidx.compose.runtime.Immutable
 import app.woodyard.app.AppLanguage
+import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.model.Person
@@ -73,6 +74,12 @@ fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse
         kind == EntryKind.MoneyOut && who != null -> copy(title = words("Payment to {}", "{} کو ادائیگی", who))
         kind == EntryKind.Advance && who != null -> copy(title = words("Advance to {}", "{} کو پیشگی", who))
         kind == EntryKind.Truck && title.startsWith("Sold to ") && who != null -> copy(title = words("Sold to {}", "{} کو بیچا", who))
+        // A truck is called by its buyers; one that was saved as "Truck LES-4521" keeps its number in the line under them.
+        kind == EntryKind.Truck && !title.startsWith("Sold to ") -> personIds.mapNotNull(people::get).filter { it.type != PersonType.Partner }.let { buyers ->
+            val number = if (title.startsWith("Truck")) title.removePrefix("Truck").trim() else ""
+            if (buyers.isEmpty()) this
+            else copy(title = buyers.first().names.shown(urdu) + if (buyers.size > 1) " +${buyers.size - 1}" else "", detail = if (number.isEmpty()) detail else "$number · $detail")
+        }
         kind == EntryKind.Move && to != null -> copy(title = words("Moved to {}", "{} منتقل کیا", to))
         // "Lahore · 2 workshops · Imran": the city comes first.
         kind == EntryKind.StockIn && into != null && " · " in detail -> copy(detail = apart(into, detail) + " · " + detail.substringAfter(" · "))

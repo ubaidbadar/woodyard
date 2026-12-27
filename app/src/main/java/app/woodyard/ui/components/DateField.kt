@@ -112,7 +112,7 @@ fun DaysSheet(
                 half = !half
             }
         }
-        Text(if (marked.isEmpty()) "Tap one day, or a first and last day." else "Tap one day, or a first and last day. Dots show stock.", style = WyType.Muted)
+        Text(if (marked.isEmpty()) "Tap one day, or a first and last day." else "Tap one day, or a first and last day. A dot means there is something.", style = WyType.Muted)
         SubmitButton(button(chosen), { onPick(chosen); onClose() })
     }
 }

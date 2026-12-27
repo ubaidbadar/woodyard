@@ -53,6 +53,9 @@ fun PersonTopBar(person: Person?, showType: Boolean = true) {
     ) { PersonActionsMenu(person) }
 }
 
+/** A truck sent to a buyer is said as the sawdust it carried; before that it was said as "Truck". */
+internal fun LedgerLine.isTruck() = title.startsWith("Sawdust") || title.startsWith("Truck")
+
 internal fun LedgerLine.isWagesEarned() =
     title.startsWith("Wages earned", ignoreCase = true) || title.startsWith("Wages · stock in", ignoreCase = true)
 
@@ -60,7 +63,7 @@ internal fun LedgerLine.isWagesEarned() =
 @Composable
 internal fun LedgerLine.onTap(): (() -> Unit)? {
     val router = LocalRouter.current
-    if (cancelled || entryId.isBlank() || title.startsWith("Truck")) return null
+    if (cancelled || entryId.isBlank() || isTruck()) return null
     if (title.startsWith("Stock in", true) || isWagesEarned()) return { router.push(Route.StockInDetail(entryId)) }
     if (!can(Permission.EditOld)) return null
     return { router.push(if (isPayment) Route.EditPayment(entryId) else Route.CancelEntry(entryId)) }

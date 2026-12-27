@@ -92,7 +92,8 @@ private fun FormValues.paid(row: String, d: TruckDrop) = d.copy(
     paid = when (pays(row)) {
         BuyerPays.None -> 0
         BuyerPays.Part -> number(partCell(row)).toLong()
-        BuyerPays.Full -> d.amount
+        // He gave the whole bill of that day, also when the factory weighed less since.
+        BuyerPays.Full -> maxOf(d.amount, d.sentBill - d.less)
     },
 )
 
@@ -178,8 +179,8 @@ internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks
         val old = before[row]
         return TruckDrop(
             buyerOf(row), kg, typedRate.takeIf { it > 0 } ?: usualRate(row),
-            // What the buyer weighed belongs to the weight it was sent with.
-            receivedKg = old?.receivedKg?.takeIf { old.kg == kg },
+            // What the buyer weighed stays, whatever is corrected here.
+            receivedKg = old?.receivedKg, byFactory = old?.byFactory == true,
         )
     }
 }

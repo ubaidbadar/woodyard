@@ -93,6 +93,7 @@ fun SettingsScreen() {
             if (owner) {
                 Row(WyIcons.Person, "Staff", "Who can use this business and what they see") { router.push(Route.Staff) }
                 BackupRow()
+                Row(WyIcons.Camera, "Slips and photos", "Every picture you added") { router.push(Route.Slips) }
             }
             Row(WyIcons.Slip, "Change history", "See every edit and delete", last = true) { router.push(Route.ChangeLog) }
         }

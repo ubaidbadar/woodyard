@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import androidx.compose.runtime.remember
+import app.woodyard.util.Fmt
 import app.woodyard.app.tr
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.ChipField
@@ -97,6 +99,8 @@ private fun FormScope.WhereFields() {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     val trucks = useLive { repo.trucks() }.data.orEmpty()
+    val people = useLive { repo.people() }.data.orEmpty()
+    val byId = remember(people) { people.associateBy { it.id } }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SelectField(
             register<String>("warehouseId"), "Warehouse", "Warehouse",
@@ -105,7 +109,7 @@ private fun FormScope.WhereFields() {
         )
         SelectField(
             register<String>("truckId"), "Truck", "Truck",
-            trucks.filter { it.soldTo == null }.map { Choice(it.id, it.name(tr("Truck")), it.step.label, icon = WyIcons.Truck, tone = Tones.Buyer) },
+            trucks.filter { it.soldTo == null && !it.cancelled }.map { Choice(it.id, it.name(byId), listOf(Fmt.dayMonth(it.date), it.number).filter(String::isNotEmpty).joinToString(" · "), icon = WyIcons.Truck, tone = Tones.Buyer) },
             Modifier.weight(1f), placeholder = "None", showPicture = false,
         )
     }
