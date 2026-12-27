@@ -1,6 +1,9 @@
 package app.woodyard.data.firebase
 
 import app.woodyard.data.with
+import app.woodyard.data.DropWeight
+import app.woodyard.data.paidDrops
+import app.woodyard.data.model.PayMethod
 import app.woodyard.data.mirrored
 import app.woodyard.data.ownBusinessId
 import app.woodyard.data.ownBusiness
@@ -721,6 +724,7 @@ class FirestoreBusinessRepository(
         val ref = if (draft.id == null) col("trucks").document() else col("trucks").document(draft.id)
         val old = draft.id?.let { ref.get().await().toTruck() }
         if (old?.soldTo != null) throw UserError("Cancel this sale and save it again.")
+        Postings.checkOpen(old)
         val entries = draft.id?.let { id -> entriesOf(id).ifEmpty { throw UserError("This truck was cancelled.") } }.orEmpty()
         // What the old entry took out of this warehouse is back before the new one leaves.
         val from = if (wh != null && old?.warehouseId == wh.id) wh.with(old) else wh
@@ -806,29 +810,82 @@ class FirestoreBusinessRepository(
         entries.documents.filter { it.getString("status") == EntryStatus.OnRoad.name }.forEach { it.reference.update("status", EntryStatus.Done.name, "detail", (it.getString("detail") ?: "").replace("on road", "delivered")) }
     }
 
+    override suspend fun saveFactoryWeight(truckId: String, weights: List<DropWeight>) {
+        val old = savedTruck(truckId)
+        val batch = Fire.db.batch()
+        saveAgain(batch, old, Postings.reached(old, weights))
+        batch.commit()
+    }
+
+    override suspend fun completeTruck(truckId: String, nets: List<Long>, method: PayMethod) {
+        val old = savedTruck(truckId)
+        val known = peopleById()
+        val paid = trucks().first().paidDrops(known.values.toList())[truckId] ?: throw UserError("This truck was cancelled.")
+        val (done, now) = Postings.completed(old, nets, paid)
+        val batch = Fire.db.batch()
+        // What he gives now is money of today, so it is an entry of its own and not a part of the sale.
+        val payments = old.drops.zip(now).filter { it.second > 0 }.map { (d, amount) ->
+            val buyer = known[d.buyerId] ?: throw UserError("Choose a person.")
+            val draft = PaymentDraft(d.buyerId, true, amount, method, false, null, emptyList(), LocalDate.now())
+            payInto(batch, Postings.payment(draft, buyer), draft, buyer).id
+        }
+        saveAgain(batch, old, done.copy(completed = done.completed?.copy(payments = payments)))
+        batch.commit()
+    }
+
+    override suspend fun reopenTruck(truckId: String) {
+        if (auth.business.value?.role != Role.Owner) throw UserError("Only the owner can reopen an order.")
+        val old = savedTruck(truckId)
+        val batch = Fire.db.batch()
+        saveAgain(batch, old, Postings.reopened(old))
+        batch.commit()
+    }
+
+    private suspend fun savedTruck(id: String) = col("trucks").document(id).get().await().toTruck()
+
+    /** Takes back the sale of a truck and posts it again as [new]. It carries the same sawdust, so the stock and what was bought for it stay. */
+    private suspend fun saveAgain(batch: WriteBatch, old: Truck, new: Truck) {
+        val sales = entriesOf(old.id).filter { it.getString("kind") == EntryKind.Truck.name }.ifEmpty { throw UserError("This truck was cancelled.") }
+        val from = if (old.straight) null else warehouse(old.warehouseId).with(old)
+        val sale = Postings.truck(new, peopleById(), from).copy(lots = sales.fold(emptyMap()) { all, it -> all + it.lotDeltas() })
+        sales.forEach { takeBack(batch, it, "Truck changed", replaced = true) }
+        // The photos were sent with the first one.
+        write(sale.copy(photos = emptyList(), payload = sale.payload + ("photos" to new.photos)), batch, emptyMap())
+        batch.update(col("trucks").document(old.id), new.toMap(new.photos))
+    }
+
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
         return if (draft.changes != null) changePayment(draft, draft.changes, p) else pay(Postings.payment(draft, p), draft, p, Fire.db.batch())
     }
 
     /** A payment to or from another business of yours is saved in both. */
-    private suspend fun pay(posting: Posting, draft: PaymentDraft, p: Person, batch: WriteBatch): Entry {
-        val other = p.ownBusinessId ?: return post(posting, batch)
+    private suspend fun pay(posting: Posting, draft: PaymentDraft, p: Person, batch: WriteBatch): Entry =
+        payInto(batch, posting, draft, p).also { batch.commit() }
+
+    private suspend fun payInto(batch: WriteBatch, posting: Posting, draft: PaymentDraft, p: Person): Entry {
+        val other = p.ownBusinessId ?: return write(posting, batch, emptyMap())
         val mine = auth.business.value ?: throw UserError("Open a business first.")
         val me = ownBusiness(mine.id, mine.name, if (p.type == PersonType.Buyer) PersonType.Other else PersonType.Buyer, "", 0)
-        return writeBoth(batch, posting, Postings.payment(draft.mirrored(mine.id), me), ownSpace(other)).also { batch.commit() }
+        return writeBoth(batch, posting, Postings.payment(draft.mirrored(mine.id), me), ownSpace(other))
     }
 
     /** Takes back the old entry and posts the new one in one batch, so balances and cash never count both. */
     private suspend fun changePayment(draft: PaymentDraft, id: String, p: Person): Entry {
         val old = col("entries").document(id).get().await()
         if (!old.exists() || old.getString("status") == EntryStatus.Cancelled.name) throw UserError("This entry was cancelled.")
+        checkPayment(old)
         val photos = (old.get("photos") as? List<*>).orEmpty().filterIsInstance<String>() + draft.photos
         val posting = Postings.payment(draft.copy(photos = photos), p)
         val batch = Fire.db.batch()
         takeBack(batch, old, "Payment changed", replaced = true)
         takeBackMirrors(batch, listOf(old), "Payment changed", replaced = true)
         return pay(posting.copy(photos = draft.photos, payload = posting.payload + ("photos" to photos)), draft, p, batch)
+    }
+
+    private suspend fun checkPayment(entry: DocumentSnapshot) {
+        if (entry.getString("kind") != EntryKind.MoneyIn.name) return
+        Postings.checkPayment(entry.id, entry.strings("personIds"), entry.day("day"), trucks().first())
     }
 
     override suspend fun payWages(draft: WagesDraft): Entry {
@@ -926,6 +983,7 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         // A truck and what was bought for it are cancelled together.
         val truckId = doc.getString("refId").takeIf { doc.getString("kind") in truckKinds }
+        if (truckId == null) checkPayment(doc) else Postings.checkOpen(savedTruck(truckId))
         val together = truckId?.let { entriesOf(it) }.orEmpty()
         if (together.isEmpty()) takeBack(batch, doc, reason)
         else {

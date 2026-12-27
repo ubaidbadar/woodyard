@@ -43,10 +43,7 @@ import app.woodyard.feature.auth.SetUpBusinessScreen
 import app.woodyard.feature.home.HomeScreen
 import app.woodyard.feature.records.CancelEntrySheet
 import app.woodyard.feature.records.DayBookScreen
-import app.woodyard.feature.records.StockReportScreen
-import app.woodyard.feature.records.BusinessReportScreen
 import app.woodyard.feature.records.RemindersScreen
-import app.woodyard.feature.records.ReportsScreen
 import app.woodyard.feature.records.SearchScreen
 import app.woodyard.feature.records.SlipsScreen
 import app.woodyard.feature.money.BalancesScreen
@@ -66,6 +63,8 @@ import app.woodyard.feature.stockin.StockInDetailScreen
 import app.woodyard.feature.stockin.StockListScreen
 import app.woodyard.feature.truck.SendTruckScreen
 import app.woodyard.feature.truck.TruckDetailScreen
+import app.woodyard.feature.truck.TruckListScreen
+import app.woodyard.feature.money.ExpenseListScreen
 import app.woodyard.feature.stockin.StockInScreen
 import app.woodyard.feature.common.SavedScreen
 import app.woodyard.feature.home.NewEntrySheet
@@ -123,7 +122,7 @@ fun WoodYardApp(services: Services, start: Route = Route.Login, router: Router =
             if (redirect != null) {
                 Column(Modifier.fillMaxSize().background(Wy.Page)) {}
             } else PortalHost(Modifier.background(Wy.Page)) { ProvideAccess(activeBusiness) {
-                val secondaryTab = router.root == Route.More || router.root == Route.StockList
+                val secondaryTab = router.root == Route.More || router.root == Route.StockList || router.root == Route.TruckList
                 SystemBackHandler(router.canGoBack || secondaryTab, router::leave)
                 // Keep the Home snapshot for the open business across tab visits. Neither the
                 // dashboard nor the bar flashes while a new owner is still loading setup.
@@ -242,6 +241,7 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.StockInDetail -> StockInDetailScreen(route.entryId)
         Route.SellStock -> SellStockScreen()
         is Route.SendTruck -> SendTruckScreen(route.truck, route.buyerId)
+        Route.TruckList -> TruckListScreen()
         is Route.TruckDetail -> TruckDetailScreen(route.truckId)
         Route.Warehouses -> WarehousesScreen()
         Route.Workshops -> WorkshopsScreen()
@@ -257,10 +257,8 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.EditPayment -> EditPaymentScreen(route.entryId)
         is Route.PayWages -> PayWagesScreen(route.personId)
         Route.Expense -> ExpenseScreen()
-        Route.Reports -> ReportsScreen()
+        Route.Expenses -> ExpenseListScreen()
         Route.DayBook -> DayBookScreen()
-        Route.StockReport -> StockReportScreen()
-        Route.BusinessReport -> BusinessReportScreen()
         Route.Slips -> SlipsScreen()
         Route.Search -> SearchScreen()
         Route.Reminders -> RemindersScreen()

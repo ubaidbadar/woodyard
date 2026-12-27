@@ -67,6 +67,11 @@ class NamesTest {
         assertEquals("\u2068علی ورکشاپ\u2069 کو پیشگی", entry(EntryKind.Advance, "Advance to Ali Workshop").inWords(people, warehouses, urdu = true).title)
         assertEquals("\u2068لاہور\u2069 · 2 workshops", entry(EntryKind.StockIn, "Stock in", "Lahore · 2 workshops").inWords(people, warehouses, urdu = true).detail)
         // Someone who is not in the list any more keeps the saved words.
+        // A truck is called by its buyers, also one that was saved with its number as the title. A partner in it is no buyer.
+        val buyers = people + mapOf("b" to Person("b", "Alghani", PersonType.Buyer, ""), "c" to Person("c", "Madina", PersonType.Buyer, ""), "p" to Person("p", "Usman", PersonType.Partner, ""))
+        val truck = Entry("t", EntryKind.Truck, "Truck LES-4521", "80 munn to 2 buyers · on road", date = LocalDate.now(), personIds = listOf("b", "c", "p"))
+        assertEquals("Alghani +1" to "LES-4521 · 80 munn to 2 buyers · on road", truck.inWords(buyers, warehouses, urdu = false).let { it.title to it.detail })
+        assertEquals("Truck LES-4521", truck.inWords(emptyMap(), warehouses, urdu = false).title)
         assertEquals("Payment to Gone", entry(EntryKind.MoneyOut, "Payment to Gone").inWords(emptyMap(), warehouses, urdu = true).title)
     }
 

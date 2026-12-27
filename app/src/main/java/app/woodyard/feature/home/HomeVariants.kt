@@ -149,7 +149,7 @@ private fun StaffRow(e: Entry, last: Boolean) {
         else -> "Added"
     }
     ListRow(
-        e.title + if (e.kind == EntryKind.Truck) " loaded" else "",
+        e.title,
         subtitle = listOf(e.time, e.detail.substringAfter(" · ", e.detail)).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
         titleStyle = WyType.Body,

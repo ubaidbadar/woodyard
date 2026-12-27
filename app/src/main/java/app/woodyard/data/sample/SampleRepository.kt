@@ -1,6 +1,8 @@
 package app.woodyard.data.sample
 
 import app.woodyard.data.with
+import app.woodyard.data.DropWeight
+import app.woodyard.data.paidDrops
 import app.woodyard.data.ownBusiness
 import app.woodyard.data.sale
 import app.woodyard.data.SaleDraft
@@ -531,6 +533,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         delay(latency)
         val wh = if (draft.pickups.isEmpty()) warehouse(draft.warehouseId) else null
         val old = draft.id?.let { id -> _trucks.value.first { it.id == id } }
+        Postings.checkOpen(old)
         val (pickups, sellers) = Postings.resolveSellers(draft.pickups, _people.value, wh ?: _warehouses.value.firstOrNull()) { id() }
         val filled = draft.copy(pickups = pickups)
         val from = if (wh != null && old?.warehouseId == wh.id) wh.with(old) else wh
@@ -578,12 +581,47 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         _trucks.update { list -> list.map { if (it.id == truckId) it.copy(step = TruckStep.Delivered) else it } }
     }
 
+    override suspend fun saveFactoryWeight(truckId: String, weights: List<DropWeight>) {
+        delay(latency)
+        val old = _trucks.value.first { it.id == truckId }
+        saveAgain(old, Postings.reached(old, weights))
+    }
+
+    override suspend fun completeTruck(truckId: String, nets: List<Long>, method: PayMethod) {
+        delay(latency)
+        val old = _trucks.value.first { it.id == truckId }
+        val (done, now) = Postings.completed(old, nets, _trucks.value.paidDrops(_people.value)[truckId] ?: throw UserError("This truck was cancelled."))
+        val payments = old.drops.zip(now).filter { it.second > 0 }.map { (d, amount) ->
+            val buyer = checkNotNull(findPerson(d.buyerId))
+            recordPayment(Postings.payment(PaymentDraft(d.buyerId, true, amount, method, false, null, emptyList(), LocalDate.now()), buyer), buyer).id
+        }
+        saveAgain(old, done.copy(completed = done.completed?.copy(payments = payments)))
+    }
+
+    override suspend fun reopenTruck(truckId: String) {
+        delay(latency)
+        val old = _trucks.value.first { it.id == truckId }
+        saveAgain(old, Postings.reopened(old))
+    }
+
+    /** The sale of [old] posted again as [new]: it carries the same sawdust, so what was bought for it stays. */
+    private fun saveAgain(old: Truck, new: Truck) {
+        val known = _people.value.associateBy { it.id }
+        val from = if (old.straight) null else warehouse(old.warehouseId).with(old)
+        val lots = sent[old.id]?.lots.orEmpty()
+        takeBack(old)
+        purchaseOf(new, known)?.let { (what, posting) -> recordPurchase(what, posting) }
+        _trucks.update { list -> list.map { if (it.id == old.id) new else it } }
+        recordSale(new, Postings.truck(new, known, from).copy(lots = lots))
+    }
+
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         delay(latency)
         if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
         val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
         val posting = Postings.payment(draft, p)
         _entries.value.firstOrNull { it.id == draft.changes }?.let { old ->
+            Postings.checkPayment(old.id, old.personIds, old.date, _trucks.value)
             val was = old.asPayment()
             applyDelta(was.personId, -Postings.payment(was, checkNotNull(findPerson(was.personId))).people.getValue(was.personId))
             if (was.method == PayMethod.Cash) moveCash(was.date, -old.amount)
@@ -690,9 +728,11 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         val e = _entries.value.firstOrNull { it.id == entryId }
         val truck = _trucks.value.firstOrNull { it.id == e?.refId }?.takeIf { e?.kind == EntryKind.Truck || e?.kind == EntryKind.StockIn }
         if (truck != null) {
+            Postings.checkOpen(truck)
             takeBack(truck)
             _trucks.update { list -> list.map { if (it.id == truck.id) it.copy(cancelled = true) else it } }
         } else {
+            if (e?.kind == EntryKind.MoneyIn) Postings.checkPayment(e.id, e.personIds, e.date, _trucks.value)
             _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
             e?.warehouseId?.let { changeStock(it, -e.weightKg) }
         }

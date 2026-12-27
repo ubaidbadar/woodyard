@@ -3,6 +3,7 @@ package app.woodyard.data.firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import app.woodyard.data.StockPart
+import app.woodyard.data.model.Completed
 import app.woodyard.data.LotDelta
 import app.woodyard.data.Lot
 import app.woodyard.data.model.HALF
@@ -47,7 +48,7 @@ private fun DocumentSnapshot.str(k: String) = getString(k).orEmpty()
 private fun DocumentSnapshot.long(k: String) = getLong(k) ?: 0L
 private fun DocumentSnapshot.dbl(k: String) = getDouble(k) ?: 0.0
 internal fun DocumentSnapshot.strings(k: String) = (get(k) as? List<*>).orEmpty().filterIsInstance<String>()
-private fun DocumentSnapshot.day(k: String) = getString(k)?.let(LocalDate::parse) ?: LocalDate.now()
+internal fun DocumentSnapshot.day(k: String) = getString(k)?.let(LocalDate::parse) ?: LocalDate.now()
 private inline fun <reified E : Enum<E>> DocumentSnapshot.enum(k: String, default: E): E =
     getString(k)?.let { v -> enumValues<E>().firstOrNull { it.name == v } } ?: default
 
@@ -139,7 +140,7 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     kg = dbl("kg"),
     drops = maps("drops").map {
         TruckDrop(it["buyerId"] as? String ?: "", it.num("kg")?.toDouble() ?: 0.0, it.num("rate")?.toLong() ?: 0,
-            it.num("receivedKg")?.toDouble(), it.num("paid")?.toLong() ?: 0, it.num("less")?.toLong() ?: 0)
+            it.num("receivedKg")?.toDouble(), it.num("paid")?.toLong() ?: 0, it.num("less")?.toLong() ?: 0, it["byFactory"] == true)
     },
     loadingLabour = long("loadingLabour"), rent = long("rent"), rentBy = enum("rentBy", RentBy.Me),
     otherCosts = maps("otherCosts").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
@@ -148,6 +149,12 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     pickups = toPickups(), collectCost = long("collectCost"), insideRate = long("insideRate"), supplyPartnerId = getString("supplyPartnerId"), supplyShare = percent(getLong("supplyShare")), cancelled = getBoolean("cancelled") ?: false,
     parts = maps("parts").map { StockPart(it["partnerId"] as? String, percent(it.num("percent")?.toLong()), it.num("kg")?.toDouble() ?: 0.0, it.num("cost")?.toLong() ?: 0) },
     soldTo = getString("soldTo"), paidNow = getBoolean("paidNow") ?: false,
+    completed = (get("completed") as? Map<*, *>)?.let { c ->
+        Completed(
+            LocalDate.parse(c["day"] as String), (c["payments"] as? List<*>).orEmpty().filterIsInstance<String>(),
+            (c["lessBefore"] as? List<*>).orEmpty().map { (it as? Number)?.toLong() ?: 0 },
+        )
+    },
 )
 
 /** When a stock in was first saved: one that was changed keeps its place among the lots of its day. */
@@ -175,12 +182,13 @@ internal fun DocumentSnapshot.lotDeltas(): Map<String, LotDelta> = ((get("effect
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
     "number" to number, "warehouseId" to warehouseId, "ownerId" to ownerId, "driver" to driver, "kg" to kg,
-    "drops" to drops.map { mapOf("buyerId" to it.buyerId, "kg" to it.kg, "rate" to it.ratePerMunn, "receivedKg" to it.receivedKg, "paid" to it.paid, "less" to it.less) },
+    "drops" to drops.map { mapOf("buyerId" to it.buyerId, "kg" to it.kg, "rate" to it.ratePerMunn, "receivedKg" to it.receivedKg, "paid" to it.paid, "less" to it.less, "byFactory" to it.byFactory) },
     "loadingLabour" to loadingLabour, "rent" to rent, "rentBy" to rentBy.name,
     "otherCosts" to otherCosts.map { mapOf("label" to it.label, "amount" to it.amount) },
     "avgCostPerMunn" to avgCostPerMunn, "step" to step.name, "day" to date.toString(), "time" to time, "photos" to photos,
     "pickups" to pickups.map { it.asMap() }, "collectCost" to collectCost, "insideRate" to insideRate, "supplyPartnerId" to supplyPartnerId, "supplyShare" to supplyShare, "cancelled" to cancelled,
     "parts" to parts.map { mapOf("partnerId" to it.partnerId, "percent" to it.percent, "kg" to it.kg, "cost" to it.cost) }, "soldTo" to soldTo, "paidNow" to paidNow,
+    "completed" to completed?.let { mapOf("day" to it.date.toString(), "payments" to it.payments, "lessBefore" to it.lessBefore) },
 )
 
 internal fun DocumentSnapshot.toReminder() = Reminder(

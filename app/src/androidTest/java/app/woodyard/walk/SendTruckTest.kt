@@ -62,11 +62,38 @@ class SendTruckTest {
         assertEquals(303_600L + 32_000, balance("madina"))
         assertEquals(before + 20_000, cash())
         with(Ui(t, "truck-paid-all")) {
-            tap("Open truck"); see("Paid Rs 20,000"); shot("detail"); tap("Edit"); see("Still to take Rs 32,000"); choose("Paid"); see("Added to cash in hand"); shot("all")
-            tap("Save"); see("Paid Rs 52,000"); shot("changed")
+            tap("Open truck"); see("Left to take"); see("Rs 20,000"); shot("detail"); tapIcon("Edit truck"); see("Still to take Rs 32,000"); choose("Paid"); see("Added to cash in hand"); shot("all")
+            tap("Save"); see("Left to take"); gone("Rs 32,000"); shot("changed")
         }
         assertEquals(303_600L, balance("madina"))
         assertEquals(before + 52_000, cash())
+    }
+
+    /** The factory weighs less, the order is completed for a round amount, and only then opened again by the owner. */
+    @Test fun weighedAtTheFactoryThenCompletedAndReopened() {
+        fun cash() = runBlocking { repo.home().first().cashInHand }
+        t.runOnIdle { router.push(Route.SendTruck()) }
+        with(Ui(t, "truck-order")) {
+            see("Who buys it"); type("Al-Madina Bricks, Kg", "4000"); tap("Send truck"); see("Open truck"); tap("Open truck")
+            see("On road"); shot("open"); tap("Reached factory"); see("Weight at factory")
+            typeAmount("98"); typeAmount("20", last = true); see("60 kg less"); see("Rs 51,220"); shot("factory-weight"); tap("Save"); gone("Buyer pays for")
+            see("60 kg less"); see("Rs 51,220"); shot("weighed")
+        }
+        assertEquals(303_600L + 51_220, balance("madina"))
+        val before = cash()
+        with(Ui(t, "truck-complete")) {
+            tap("Complete order"); see("Net amount you accept"); typeAmount("51000"); see("Rs 220 will be let go"); shot("net"); tap("Complete order")
+            see("Order completed"); gone("Net amount you accept"); shot("completed")
+        }
+        assertEquals(303_600L, balance("madina"))
+        assertEquals(before + 51_000, cash())
+        t.runOnIdle { router.reset(Route.TruckList) }
+        with(Ui(t, "trucks")) {
+            see("Total sale"); see("Let go"); shot("all"); choose("Completed"); see("Al-Madina Bricks"); shot("done"); tap("Al-Madina Bricks"); see("Order completed")
+            tap("Reopen order"); see("Reopen this order?"); shot("reopen"); tap("Reopen"); gone("Order completed"); see("Complete order")
+        }
+        assertEquals(303_600L + 220, balance("madina"))
+        assertEquals(before + 51_000, cash())
     }
 
     @Test fun sentOnOnePageThenChanged() {
@@ -103,9 +130,9 @@ class SendTruckTest {
         assertEquals(520L, runBlocking { repo.person("madina").first() }!!.ratePerMunn)
 
         with(Ui(t, "edit-truck")) {
-            tap("Open truck"); see("Mark delivered"); shot("detail")
-            tap("Edit"); see("Who buys it"); see("Rs 550 per munn"); shot("open")
-            type("Al-Madina Bricks, Kg", "4400"); see("Rs 84,700"); tap("Save"); see("Mark delivered"); shot("changed")
+            tap("Open truck"); see("Reached factory"); shot("detail")
+            tapIcon("Edit truck"); see("Who buys it"); see("Rs 550 per munn"); shot("open")
+            type("Al-Madina Bricks, Kg", "4400"); see("Rs 84,700"); tap("Save"); see("Reached factory"); shot("changed")
         }
         // The same truck with new figures: nothing is counted twice.
         assertEquals(trucks + 1, runBlocking { repo.trucks().first() }.size)

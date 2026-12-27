@@ -263,6 +263,12 @@ interface BusinessRepository {
     /** Sells stock to another business of yours: sold here and bought there, in one save. */
     suspend fun sellStock(draft: SaleDraft): Truck
     suspend fun markDelivered(truckId: String)
+    /** The truck reached the factory: what each buyer weighed changes his bill, and with it the profit and the shares. */
+    suspend fun saveFactoryWeight(truckId: String, weights: List<DropWeight>)
+    /** Finishes the order: each buyer pays [nets], what is still missing of it is taken now by [method], and the rest is let go. */
+    suspend fun completeTruck(truckId: String, nets: List<Long>, method: PayMethod)
+    /** Only the owner may open a completed order again. */
+    suspend fun reopenTruck(truckId: String)
     /** Saves a payment or advance, or changes one: its old entry is cancelled and a new one takes its place. */
     suspend fun savePayment(draft: PaymentDraft): Entry
     suspend fun payWages(draft: WagesDraft): Entry

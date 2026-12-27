@@ -84,7 +84,7 @@ class WorkshopNavigationTest {
             t.mainClock.advanceTimeBy(64)
             val during = t.onAllNodes(add).fetchSemanticsNodes().single().boundsInRoot
             assertEquals(before, during)
-            for (tab in listOf("More", "Home", "Stock")) {
+            for (tab in listOf("More", "Trucks", "Home", "Stock")) {
                 t.onNodeWithContentDescription(tab).performClick()
                 t.mainClock.advanceTimeBy(48)
                 t.onNodeWithContentDescription(tab).assertIsSelected()
@@ -207,7 +207,8 @@ class WorkshopNavigationTest {
         t.onNodeWithContentDescription("More").performClick()
         ui.see("Warehouses")
         ui.see("Workshops")
-        ui.see("Reports")
+        ui.see("Day book")
+        ui.see("Expenses")
         ui.see("People")
         ui.see("Settings")
         ui.shot("more")
@@ -261,9 +262,11 @@ class WorkshopNavigationTest {
         ui.see("Buyers")
         t.onNodeWithContentDescription("More").assertIsSelected()
         t.onNodeWithContentDescription("Back").performClick()
-        ui.tap("Reports"); ui.see("Stock report"); t.onNodeWithContentDescription("More").assertIsSelected()
         ui.tap("Day book"); t.onNodeWithContentDescription("Next day").assertExists(); t.onNodeWithContentDescription("Back").performClick()
-        ui.see("Stock report")
+        ui.tap("Expenses"); ui.see("Total expenses"); t.onNodeWithContentDescription("More").assertIsSelected()
+        t.onNodeWithContentDescription("Trucks").performClick()
+        ui.see("Total sale")
+        t.onNodeWithContentDescription("Trucks").assertIsSelected()
         t.onNodeWithContentDescription("Stock").performClick()
         ui.see("Total cost")
         t.onNodeWithContentDescription("Stock").assertIsSelected()

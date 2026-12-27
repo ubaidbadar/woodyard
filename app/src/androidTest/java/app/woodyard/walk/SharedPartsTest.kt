@@ -111,7 +111,7 @@ class SharedPartsTest {
         t.setContent { WoodYardApp(Services(repo, repo), router = router) }
         val drawnAt = 11 + 22 * 7 / 24f
         listOf(
-            Route.StockIn(), Route.SendTruck(), Route.Payment(null, true), Route.Workshops, Route.People, Route.Warehouses, Route.Reports, Route.DayBook,
+            Route.StockIn(), Route.SendTruck(), Route.Payment(null, true), Route.Workshops, Route.People, Route.Warehouses, Route.Expenses, Route.DayBook,
             Route.Settings, Route.WorkshopDetail("ali"), Route.Ledger("madina"), Route.PersonForm(), Route.Search,
         ).forEach { route ->
             t.runOnIdle { router.reset(Route.Home); router.push(route) }
@@ -203,7 +203,7 @@ class SharedPartsTest {
         ui.choose("Receipts"); ui.shot("receipts")
     }
 
-    @Test fun reportsWarehousesAndBalancesUseTheSameCards() {
+    @Test fun trucksWarehousesAndBalancesUseTheSameCards() {
         val repo = testRepository()
         runBlocking {
             repo.login("0300 1234567", "secret123", true)
@@ -214,7 +214,7 @@ class SharedPartsTest {
         val ui = Ui(t, "shared-cards")
         ui.see("Still to take"); ui.shot("balances")
         ui.choose("Advance"); ui.see("Cut from wages"); ui.shot("balances-advance"); ui.choose("To give"); ui.see("Who to pay"); ui.shot("balances-give")
-        listOf(Route.Reports to "sawdust cost", Route.Warehouses to "All warehouses", Route.Workshops to "Bills this month", Route.StockReport to "Collected").forEach { (route, text) ->
+        listOf(Route.TruckList to "Total sale", Route.Warehouses to "All warehouses", Route.Workshops to "Bills this month", Route.Expenses to "Total expenses").forEach { (route, text) ->
             t.runOnIdle { router.push(route) }
             ui.see(text); ui.shot(text.lowercase().replace(' ', '-'))
         }

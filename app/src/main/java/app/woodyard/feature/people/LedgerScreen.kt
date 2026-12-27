@@ -167,7 +167,7 @@ private fun LedgerTab.label(type: PersonType) = when {
 private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
     LedgerTab.Ledger -> true
     LedgerTab.Second -> when (label(type)) {
-        "Trucks" -> line.title.startsWith("Truck")
+        "Trucks" -> line.isTruck()
         "Stock" -> line.title.startsWith("Stock in")
         else -> line.isWagesEarned()
     }

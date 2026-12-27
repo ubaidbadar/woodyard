@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.Completed
 import app.woodyard.data.model.ratePerMunnText
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.RentBy
@@ -273,15 +274,16 @@ object Postings {
         }
         // A partner can have both sides of one truck.
         val shared = money.shares.groupBy { it.partnerId }.mapValues { (_, s) -> s.sumOf { it.amount }.let { PersonDelta(balance = it, wagesEarned = it) } }
+        val number = if (t.soldTo != null || t.number.isEmpty()) "" else "${t.number} · "
         val lines = t.drops.map {
             val less = if (it.less > 0) " · ${Fmt.rs(it.less)} less" else ""
-            LedgerPost(it.buyerId, "${t.title} · ${Fmt.munn(it.kg)}", "Rs ${it.ratePerMunn} per munn$less", it.amount - t.paidOn(it), hasSlip = t.slipPhotos > 0, paid = t.paidOn(it))
+            LedgerPost(it.buyerId, "${if (t.soldTo == null) "Sawdust" else t.title} · ${Fmt.munn(it.billKg)}", "${number}Rs ${it.ratePerMunn} per munn$less", it.amount - t.paidOn(it), hasSlip = t.slipPhotos > 0, paid = t.paidOn(it))
         } + money.shares.map { shareLine(t.title, it) }
         val buyers = sold.entries.associate { (id, d) -> "topBuyers.${people[id]?.name ?: id}" to d.sold.toDouble() }
         val delivered = t.step == TruckStep.Delivered
         return Posting(
-            EntryKind.Truck, t.title,
-            if (t.soldTo != null) "${Fmt.munn(t.kg)} · ${if (t.paidNow) "paid in cash" else "to be paid"}" else "${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · ${if (delivered) "delivered" else "on road"}",
+            EntryKind.Truck, if (t.soldTo != null) t.title else t.name(people),
+            if (t.soldTo != null) "${Fmt.munn(t.kg)} · ${if (t.paidNow) "paid in cash" else "to be paid"}" else "$number${Fmt.munn(t.kg)} to ${plural(t.drops.size, "buyer")} · ${if (delivered) "delivered" else "on road"}",
             t.sale, -t.kg, t.date, warehouse?.id, if (delivered) EntryStatus.Done else EntryStatus.OnRoad, refId = t.id,
             people = sold + shared, ledger = lines, stock = if (warehouse != null) mapOf(warehouse.id to -t.kg) else emptyMap(),
             cost = if (warehouse != null) mapOf(warehouse.id to -money.sawdust.toDouble()) else emptyMap(),
@@ -415,7 +417,64 @@ object Postings {
         time = old.time, step = old.step, photos = old.photos + d.slipPhotos,
         avgCostPerMunn = when (warehouse?.id) { null -> 0; old.warehouseId -> old.avgCostPerMunn; else -> warehouse.wholeAverage },
     )
+
+    // ---------- The order: the factory's weight, completing it and opening it again ----------
+
+    /** A completed order stays as it is. */
+    fun checkOpen(t: Truck?) {
+        if (t?.completed != null) throw UserError("This order is completed. Reopen it first.")
+    }
+
+    /** [t] reached the factory: [weights] has what each buyer weighed and which weight he pays for. */
+    fun reached(t: Truck, weights: List<DropWeight>): Truck {
+        checkOpen(t)
+        if (weights.size != t.drops.size || weights.any { it.kg <= 0 }) throw UserError("Type the weight.", "kg")
+        return t.copy(step = TruckStep.Delivered, drops = t.drops.zip(weights) { d, w ->
+            d.copy(receivedKg = w.kg, byFactory = w.byFactory).also { sane(it.bill, "kg") }
+        })
+    }
+
+    /**
+     * [t] is finished: each buyer pays the [nets] amount for his drop and the rest of the bill is let go. [paid] is what he
+     * has paid of it so far. The second is what he gives now, for each drop.
+     */
+    fun completed(t: Truck, nets: List<Long>, paid: List<Long>, date: LocalDate = LocalDate.now()): Pair<Truck, List<Long>> {
+        checkOpen(t)
+        if (t.cancelled || t.soldTo != null) throw UserError("This truck was cancelled.")
+        if (t.drops.isEmpty() || t.drops.any { it.ratePerMunn <= 0 }) throw UserError("Type the rate")
+        t.drops.forEachIndexed { i, d ->
+            if (nets[i] <= 0) throw UserError("Type the amount.", netField(i))
+            if (nets[i] > d.bill) throw UserError("It cannot be more than the bill.", netField(i))
+            if (nets[i] < paid[i]) throw UserError("${Fmt.rs(paid[i])} is already received.", netField(i))
+        }
+        val done = t.copy(
+            step = TruckStep.Delivered, drops = t.drops.mapIndexed { i, d -> d.copy(less = d.bill - nets[i]) },
+            completed = Completed(date, lessBefore = t.drops.map { it.less }),
+        )
+        return done to nets.zip(paid) { net, before -> net - before }
+    }
+
+    /** The order is open again. The money that was taken stays; what was let go to complete it is owed again. */
+    fun reopened(t: Truck): Truck {
+        val done = t.completed ?: throw UserError("This order is open.")
+        return t.copy(completed = null, drops = t.drops.mapIndexed { i, d -> d.copy(less = done.lessBefore.getOrElse(i) { 0 }) })
+    }
+
+    /** The box of what is taken for the drop at this place. */
+    fun netField(at: Int) = "net:$at"
+
+    /** Money of a completed order cannot be changed: what was taken to complete it, or what this buyer gave while it was open. */
+    fun checkPayment(entryId: String, personIds: Collection<String>, date: LocalDate, trucks: List<Truck>) {
+        val order = trucks.firstOrNull { t ->
+            val done = t.completed.takeIf { !t.cancelled } ?: return@firstOrNull false
+            entryId in done.payments || (t.drops.any { it.buyerId in personIds } && date >= t.date && date < done.date)
+        } ?: return
+        throw UserError("This money is in the completed order of ${Fmt.dayMonth(order.date)}. Reopen that order first.")
+    }
 }
+
+/** What a buyer weighed of his drop, and whether he pays for that weight or for what was sent. */
+data class DropWeight(val kg: Double, val byFactory: Boolean = true)
 
 /** What a sale to another business of yours saves in both: sold here, bought there. */
 data class SaleDraft(

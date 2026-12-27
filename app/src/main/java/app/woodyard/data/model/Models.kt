@@ -327,14 +327,32 @@ data class TruckDrop(
     val paid: Long = 0,
     /** What was let go of the bill. */
     val less: Long = 0,
+    /** The buyer pays for what the factory weighed ([receivedKg]) and not for what was sent. */
+    val byFactory: Boolean = false,
 ) {
-    val amount: Long get() = (priceOf(kg, ratePerMunn) - less).coerceAtLeast(0)
+    /** The weight the buyer pays for. */
+    val billKg: Double get() = receivedKg?.takeIf { byFactory } ?: kg
+    /** The bill as it was when the truck left. */
+    val sentBill: Long get() = priceOf(kg, ratePerMunn)
+    /** The bill before anything is let go. */
+    val bill: Long get() = priceOf(billKg, ratePerMunn)
+    val amount: Long get() = (bill - less).coerceAtLeast(0)
     val status: EntryStatus get() = when {
         paid <= 0 -> EntryStatus.Unpaid
         paid < amount -> EntryStatus.PartPaid
         else -> EntryStatus.Paid
     }
 }
+
+/** A finished order. Nothing of it can be changed until the owner opens it again. */
+@Immutable
+data class Completed(
+    val date: LocalDate,
+    /** The entries of the money that was taken when it was completed. */
+    val payments: List<String> = emptyList(),
+    /** What was already let go of each drop before, to go back to when it is opened again. */
+    val lessBefore: List<Long> = emptyList(),
+)
 
 @Immutable
 data class Truck(
@@ -371,10 +389,23 @@ data class Truck(
     val soldTo: String? = null,
     /** That business paid on the spot. */
     val paidNow: Boolean = false,
+    /** Null while the order is open. */
+    val completed: Completed? = null,
 ) {
     /** "Truck LES-4521", or "Sold to Trading"; only "Truck" when nobody typed its number. */
     val title get() = (if (soldTo == null) "Truck $number" else "Sold to $number").trim()
-    /** The number for a list, or the day when nobody typed one. [word] is "Truck" in the language it is shown in. */
+    /** Who it went to: "Alghani", or "Alghani +1" for more buyers. The number, or [title], when a buyer is not known. */
+    fun name(people: Map<String, Person>): String {
+        if (soldTo != null) return number
+        val buyers = drops.map { it.buyerId }.distinct().mapNotNull { people[it]?.name }
+        return if (buyers.isEmpty()) title else buyers.first() + if (buyers.size > 1) " +${buyers.size - 1}" else ""
+    }
+    /** What the buyers weighed, as far as they did; the sent weight for the rest. */
+    val factoryKg: Double get() = kg + drops.sumOf { (it.receivedKg ?: it.kg) - it.kg }
+    val weighed: Boolean get() = drops.any { it.receivedKg != null }
+    val bill: Long get() = drops.sumOf { it.bill }
+    val letGo: Long get() = drops.sumOf { it.bill - it.amount }
+    /** For who may not know the buyer: the number, or the day when nobody typed one. [word] is "Truck" in the language it is shown in. */
     fun name(word: String) = number.ifEmpty { "$word · ${Fmt.dayMonth(date)}" }
     val slipPhotos: Int get() = photos.size
     val straight get() = pickups.isNotEmpty()

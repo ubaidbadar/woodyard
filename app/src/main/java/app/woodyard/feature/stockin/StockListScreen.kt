@@ -90,7 +90,7 @@ fun StockListScreen() {
     val days = chosen ?: remember(all) { Days.wholeMonth(all.maxOfOrNull { YearMonth.from(it.date) } ?: YearMonth.now(), LocalDate.now()) }
     Screen(
         top = {
-            SearchTopBar("Stock", search, "Workshop or labourer", tab = true, before = { StockDays(days, all) { chosen = it } }) {
+            SearchTopBar("Stock", search, "Workshop or labourer", tab = true, before = { ListDays(days, all.map { it.date }, "stock", "stocks") { chosen = it } }) {
                 if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text)
             }
         },
@@ -99,17 +99,17 @@ fun StockListScreen() {
     ) { StockRecords(stock, days, search) }
 }
 
-/** "December": the days the page shows. A tap opens the calendar, where a dot is a day with stock. */
+/** "December": the days a list shows. A tap opens the calendar, where a dot is a day with something ([dates]), said as "Show 3 stocks". */
 @Composable
-private fun StockDays(days: Days, all: List<StockInRecord>, onPick: (Days) -> Unit) {
+internal fun ListDays(days: Days, all: List<LocalDate>, one: String, many: String, onPick: (Days) -> Unit) {
     if (all.isEmpty()) return
     Overlay(trigger = { PickText(days.label(), "Dates", it.show) }) { tools ->
-        val marked = remember(all) { all.mapTo(HashSet()) { it.date } }
+        val marked = remember(all) { all.toHashSet() }
         DaysSheet(days, onPick, tools.hide, all = true, marked = marked, button = { chosen ->
-            when (val n = all.count { it.date in chosen }) {
+            when (val n = all.count { it in chosen }) {
                 0 -> "Show"
-                1 -> "${tr("Show")} 1 ${tr("stock")}"
-                else -> "${tr("Show")} $n ${tr("stocks")}"
+                1 -> "${tr("Show")} 1 ${tr(one)}"
+                else -> "${tr("Show")} $n ${tr(many)}"
             }
         })
     }
@@ -244,7 +244,7 @@ private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Bool
  * name is under the day.
  */
 @Composable
-private fun DayCircle(date: LocalDate, whose: Whose?, month: Boolean) {
+internal fun DayCircle(date: LocalDate, whose: Whose?, month: Boolean) {
     val (day, name) = Fmt.dayMonth(date).split(' ')
     val start = if (whose == Whose.Shared) Tones.Workshop else Tones.Green
     val end = if (whose == Whose.All) Tones.Workshop else start
