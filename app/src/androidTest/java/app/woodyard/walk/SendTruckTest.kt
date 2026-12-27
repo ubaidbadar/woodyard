@@ -47,6 +47,28 @@ class SendTruckTest {
         }
     }
 
+    /** What the buyer gives with the truck is in the cash, and only the rest is owed; without a number the truck has only its day. */
+    @Test fun buyerPaysAnAdvanceThenAll() {
+        fun cash() = runBlocking { repo.home().first().cashInHand }
+        val before = cash()
+        t.runOnIdle { router.push(Route.SendTruck()) }
+        with(Ui(t, "truck-paid")) {
+            see("Who buys it"); type("Al-Madina Bricks, Kg", "4000"); see("Payment from buyer"); shot("not-paid")
+            choose("Advance"); tapFor("Send truck", "Type how much the buyer gave"); shot("no-amount")
+            type("Advance received", "60000"); tapFor("Send truck", "It must be less than the bill")
+            type("Advance received", "20000"); see("Still to take Rs 32,000"); shot("advance")
+            tap("Send truck"); see("Open truck"); see("Buyer paid"); shot("saved")
+        }
+        assertEquals(303_600L + 32_000, balance("madina"))
+        assertEquals(before + 20_000, cash())
+        with(Ui(t, "truck-paid-all")) {
+            tap("Open truck"); see("Paid Rs 20,000"); shot("detail"); tap("Edit"); see("Still to take Rs 32,000"); choose("Paid"); see("Added to cash in hand"); shot("all")
+            tap("Save"); see("Paid Rs 52,000"); shot("changed")
+        }
+        assertEquals(303_600L, balance("madina"))
+        assertEquals(before + 52_000, cash())
+    }
+
     @Test fun sentOnOnePageThenChanged() {
         val stock = stock()
         val trucks = runBlocking { repo.trucks().first() }.size
@@ -54,18 +76,14 @@ class SendTruckTest {
         with(Ui(t, "send-truck")) {
             // The usual buyers are there, at the rate of their last truck.
             see("Who buys it"); see("Al-Madina Bricks"); see("Rs 520 per munn"); see("Type a weight to send"); shot("open")
-            fits("Truck number", "Who buys it", "Type a weight to send")
-            type("Al-Madina Bricks, Kg", "4000"); see("Rs 52,000")
-
-            // Nothing is sent without the truck's number; a truck used lately is one tap.
-            tapFor("Send truck", "Type the truck number"); shot("no-number")
-            tap("LES-4521")
+            see("Truck number, driver, rent, other costs"); fits("Who buys it", "Type a weight to send")
+            type("Al-Madina Bricks, Kg", "4000"); see("Rs 52,000"); see("Not paid"); see("Still to take Rs 52,000")
 
             type("Sharif Board Factory, Kg", "2000"); see("Rs 78,000")
             tap("Rs 520 per munn"); see("Rate per munn"); typeAmount("550", last = true); shot("rate"); tap("Done"); gone("Rate per munn")
             see("Rs 79,500"); choose("Munn"); see("150 munn"); shot("typed")
             tap("Rs 79,500"); see("Cost of sawdust"); see("Rs 24,750"); shot("profit"); tapIcon("Close"); gone("Cost of sawdust")
-            tap("More details"); see("Loading labour"); type("Truck rent", "4000"); see("Who pays the rent"); shot("more")
+            tap("More details"); see("Truck number"); shot("number"); tap("LES-4521"); see("LES-4521 · Aslam"); see("Loading labour"); type("Truck rent", "4000"); see("Who pays the rent"); shot("more")
 
             // Other costs: one tap and the amount. A wrong one goes with the bin; one left empty is not a cost.
             tap("Unloading"); type("Unloading, Amount", "1500"); tap("Tea"); type("Tea, Amount", "600"); see("Rs 6,100")

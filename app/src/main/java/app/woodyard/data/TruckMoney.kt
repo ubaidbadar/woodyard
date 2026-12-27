@@ -8,6 +8,7 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Truck
+import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.priceOf
 import app.woodyard.data.model.rentShare
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -125,16 +126,18 @@ fun readyPart(share: Long, paid: Long, sale: Long): Long = if (paid >= sale) sha
 /** Live trucks, newest first. They come newest saved first, so trucks of one day keep that order. */
 private fun List<Truck>.newestFirst() = filterNot { it.cancelled }.sortedByDescending { it.date }
 
+/** What the buyer gave for [d] when it was sent: all of it, or what was typed, and never more than the bill. */
+fun Truck.paidOn(d: TruckDrop): Long = if (paidNow) d.amount else d.paid.coerceIn(0, d.amount)
+
 /**
- * How much of each drop of each truck is paid. A buyer's money pays the oldest truck first, so what he still owes today, his
- * balance, stands on the newest ones.
+ * How much of each drop of each truck is paid. What the buyer gave when it was sent is for that truck. All his other money pays
+ * the oldest truck first, so what he still owes today, his balance, stands on the newest ones.
  */
 fun List<Truck>.paidDrops(people: List<Person>): Map<String, List<Long>> {
     val owed = people.associateTo(HashMap()) { it.id to it.balance.coerceAtLeast(0) }
     return newestFirst().associate { t ->
-        if (t.paidNow) return@associate t.id to t.drops.map { it.amount }
         t.id to t.drops.map { d ->
-            val open = minOf(d.amount, owed[d.buyerId] ?: 0)
+            val open = minOf(d.amount - t.paidOn(d), owed[d.buyerId] ?: 0)
             owed[d.buyerId] = (owed[d.buyerId] ?: 0) - open
             d.amount - open
         }

@@ -323,7 +323,7 @@ data class TruckDrop(
     val kg: Double,
     val ratePerMunn: Long,
     val receivedKg: Double? = null,
-    /** Paid against this drop so far. */
+    /** What the buyer gave in cash when the truck was sent. The truck's own page shows with it what he paid since. */
     val paid: Long = 0,
     /** What was let go of the bill. */
     val less: Long = 0,
@@ -372,8 +372,10 @@ data class Truck(
     /** That business paid on the spot. */
     val paidNow: Boolean = false,
 ) {
-    /** "Truck LES-4521", or "Sold to Trading". */
-    val title get() = if (soldTo == null) "Truck $number" else "Sold to $number"
+    /** "Truck LES-4521", or "Sold to Trading"; only "Truck" when nobody typed its number. */
+    val title get() = (if (soldTo == null) "Truck $number" else "Sold to $number").trim()
+    /** The number for a list, or the day when nobody typed one. [word] is "Truck" in the language it is shown in. */
+    fun name(word: String) = number.ifEmpty { "$word · ${Fmt.dayMonth(date)}" }
     val slipPhotos: Int get() = photos.size
     val straight get() = pickups.isNotEmpty()
     /** Worked out once for each truck. */

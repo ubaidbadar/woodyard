@@ -71,6 +71,8 @@ internal fun FormScope.StraightRows(people: TruckPeople, new: Boolean, buyerId: 
         }
     }
     SoldTo(people)
+    val sold = live { watch<String>(T.Buyer).takeIf { truck(people, 0).drops.isNotEmpty() } }
+    BuyersPay(people, listOfNotNull(sold)) { truck(people, 0).drops.firstOrNull() }
     Card(padding = PaddingValues(14.dp), spacing = 12.dp) {
         InsidePrice(people)
         Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
@@ -105,8 +107,8 @@ private fun FormScope.PickBuyer(people: TruckPeople, id: String, trigger: @Compo
     Overlay(trigger = { trigger(it.show) }) { tools ->
         ChoiceSheet(
             "Choose buyers", people.buyers.asChoices(), id.ifEmpty { null },
-            // The rate typed was for the one before.
-            { if (it != id) { setValue(T.Buyer, it); setValue(T.SaleRate, "") } }, tools.hide,
+            // The rate and the payment typed were for the one before.
+            { if (it != id) { setValue(T.Buyer, it); setValue(T.SaleRate, ""); form.setPays(it, BuyerPays.None) } }, tools.hide,
             searchHint = "Search factory or brick kiln",
             addLabel = "New buyer".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Buyer) { choose(it.id) } },
