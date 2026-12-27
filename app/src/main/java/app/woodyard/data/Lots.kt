@@ -79,6 +79,12 @@ fun List<Lot>.take(w: Warehouse, kg: Double): Taken {
 /** What is still in warehouse [w] of the lots [ids]. */
 fun List<Lot>.leftOf(w: Warehouse, ids: Set<String>): Double = within(w).filter { it.id in ids }.sumOf { it.kg }
 
+/** What of warehouse [w] is only yours now, and what is shared with a partner, with what each cost. Together they are its stock and its value. */
+fun List<Lot>.owners(w: Warehouse): Pair<StockSum, StockSum> {
+    val shared = within(w).filter { it.partnerId != null }.let { his -> StockSum(his.sumOf { it.kg }, his.sumOf { it.cost }) }
+    return StockSum((w.stockKg - shared.kg).coerceAtLeast(0.0), (w.stockValue - shared.cost).coerceAtLeast(0)) to shared
+}
+
 /** The warehouse as it was before [old] took its sawdust out. */
 fun Warehouse.with(old: Truck) = copy(stockKg = stockKg + old.kg, avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.kg, old.sawdustCost.toDouble()))
 

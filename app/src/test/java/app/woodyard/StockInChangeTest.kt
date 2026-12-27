@@ -6,7 +6,12 @@ import app.woodyard.data.StockInDraft
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.StockSum
 import app.woodyard.data.UserError
+import app.woodyard.data.Whose
+import app.woodyard.data.partOf
+import app.woodyard.data.pickupsOf
+import app.woodyard.data.whose
 import app.woodyard.data.mineAndShared
+import app.woodyard.data.owners
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.PartnerRole
@@ -88,6 +93,10 @@ class StockInChangeTest {
         val left = runBlocking { repo.lots().first() }.take(yard(), 2_000.0)
         assertEquals(listOf(null to 1_200.0, usman to 800.0), left.parts.map { it.partnerId to it.kg })
         assertEquals(12_000L, left.parts.last().cost)
+        // The banner says the same: what is there now, whose it is, and what it cost.
+        val (mine, shared) = runBlocking { repo.lots().first() }.owners(yard())
+        assertEquals(listOf(1_200.0, 800.0), listOf(mine.kg, shared.kg))
+        assertEquals(listOf(Math.round(worth) + 1_000 - 12_000, 12_000L), listOf(mine.cost, shared.cost))
         // What has left cannot be taken out of it, but it can be made smaller down to that.
         val now = inYard().first { r -> r.pickups.all { it.partnerId == null } }.id
         assertThrows(UserError::class.java) { save(draft(cash(9, 400)).copy(changes = now)) }
@@ -122,6 +131,10 @@ class StockInChangeTest {
         val own = StockInRecord("b", today, emptyList(), listOf(cash(5, 300)))
         assertEquals(StockSum(600.0, 4_333 + 1_500) to StockSum(800.0, 10_667), listOf(mixed, own).mineAndShared())
         assertEquals(StockSum(0.0, 0) to StockSum(0.0, 0), emptyList<StockInRecord>().mineAndShared())
+        // Under a tab each row counts only that part of it, so the rows add up to the card on top.
+        assertEquals(listOf(Whose.All, Whose.Mine), listOf(mixed.whose, own.whose))
+        assertEquals(listOf(StockSum(400.0, 4_333), StockSum(800.0, 10_667)), listOf(Whose.Mine, Whose.Shared).map { mixed.partOf(it) })
+        assertEquals(listOf(listOf(20 * 40.0), emptyList()), listOf(mixed, own).map { r -> r.pickupsOf(Whose.Shared).map { it.kg } })
     }
 
     @Test fun thePageStartsWithEverythingAsItWasSaved() {

@@ -5,9 +5,16 @@ import app.woodyard.data.costPerMunn
 import app.woodyard.data.Query
 import app.woodyard.data.Days
 import app.woodyard.ui.overlay.Overlay
-import app.woodyard.ui.theme.ts
 import androidx.compose.ui.Modifier
-import app.woodyard.ui.components.Figure
+import app.woodyard.ui.components.SplitBar
+import app.woodyard.ui.components.StatLines
+import app.woodyard.ui.components.Text
+import app.woodyard.ui.components.dotBefore
+import app.woodyard.ui.components.lineAbove
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.theme.ts
+import app.woodyard.ui.components.CardTabs
+import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DaysSheet
 import app.woodyard.ui.components.PickText
@@ -15,10 +22,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.SkeletonStats
-import app.woodyard.ui.components.StatCard
-import app.woodyard.ui.components.EqualCards
+import app.woodyard.ui.components.SkeletonSummary
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
@@ -35,7 +56,11 @@ import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.StockSum
+import app.woodyard.data.Whose
 import app.woodyard.data.mineAndShared
+import app.woodyard.data.partOf
+import app.woodyard.data.pickupsOf
+import app.woodyard.data.whose
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
@@ -104,26 +129,33 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     val all = stock.data.orEmpty()
     val name = search.text.trim()
     val finding = name.isNotEmpty()
-    val shown = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
+    val found = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
+    // Someone collects with you, or did: then it matters whose each one is.
+    val owners = can(Permission.SeeProfit) && (people.any { it.partnerRole == PartnerRole.Collect } || found.any { it.whose != Whose.Mine })
+    var chosen by rememberSaveable { mutableStateOf(Whose.All) }
+    val tabs = owners && !finding && found.isNotEmpty()
+    val whose = if (tabs) chosen else Whose.All
+    val shown = remember(found, whose) { found.filter { it.pickupsOf(whose).isNotEmpty() } }
     RecordList(
         shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
-        header = { if (!finding && all.isNotEmpty()) StockTotals(shown, partners = people.any { it.partnerRole == PartnerRole.Collect }) },
+        header = { if (!finding && all.isNotEmpty()) StockTotals(found, owners) },
         empty = {
             QueryView(stock, loading = {
                 Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
-                    SkeletonStats(2, lines = 3)
-                    SkeletonStats(3, columns = 3)
+                    SkeletonSummary()
                     SkeletonList(4)
                 }
             }) {
                 when {
+                    tabs -> EmptyState(WyIcons.StockIn, "Nothing here", "Tap the date at the top to choose other days.")
                     finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                     all.isEmpty() -> EmptyState(WyIcons.StockIn, "No stock yet", "Every stock in you save shows here.")
                     else -> EmptyState(WyIcons.StockIn, "No stock on these days", "Tap the date at the top to choose other days.")
                 }
             }
         },
-    ) { r, last, part -> StockRow(r, byId, last, part) }
+        tabs = if (tabs) ({ CardTabs(Whose.entries.map { it to it.label }, chosen, { chosen = it }) }) else null,
+    ) { r, last, part -> StockRow(r, byId, owners, whose, last, part) }
 }
 
 /** Those with a workshop, seller or labourer of this name. */
@@ -131,53 +163,103 @@ private fun List<StockInRecord>.about(name: String, people: Map<String, Person>)
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
-/** What came and all that it cost; with [partners], how much of both is only yours and how much is shared; then what the cost is made of. */
+/** All in one card: what came and what it cost; with [owners], how much of both is only yours and how much is shared; then what the cost is made of. */
 @Composable
-private fun StockTotals(list: List<StockInRecord>, partners: Boolean) {
+private fun StockTotals(list: List<StockInRecord>, owners: Boolean) {
     val kg = list.sumOf { it.kg }
     val total = list.sumOf { it.total }
-    @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
-    EqualCards { half ->
-        StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "${Fmt.num(kg)} ${tr("kg")}", unit = "munn", size = 22)
-        StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
-    }
+    val seesMoney = can(Permission.SeeMoneyTotals)
     val (mine, shared) = remember(list) { list.mineAndShared() }
-    if (can(Permission.SeeProfit) && (partners || shared.kg > 0)) EqualCards { half ->
-        @Composable fun part(label: String, sum: StockSum) =
-            StatCard(label, Fmt.munn(sum.kg, unit = false), half, note = if (can(Permission.SeeMoneyTotals)) Fmt.rs(sum.cost) else null, unit = "munn")
-        part("Only mine", mine)
-        part("Partnership", shared)
+    Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+            Column(Modifier.weight(1f)) { StatLines("Collected", Fmt.munn(kg, unit = false), Wy.Primary700, "${Fmt.num(kg)} ${tr("kg")}", 22, "munn") }
+            Column(Modifier.weight(1f)) {
+                StatLines("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(total)), note = if (seesMoney) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
+            }
+        }
+        if (owners) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SplitBar(listOf(mine.kg to Wy.Primary, shared.kg to Wy.Shared), Modifier.padding(bottom = 6.dp))
+            OwnerRow(Whose.Mine, mine, Wy.Primary)
+            OwnerRow(Whose.Shared, shared, Wy.Shared)
+        }
+        // Only sawdust is the total itself, so there is nothing to tell.
+        if (seesMoney && total > list.sumOf { it.sawdust }) CostLine(list, Modifier.lineAbove(Wy.Line, 10.dp))
     }
-    val parts = listOf(
-        "Sawdust" to rupees(list.sumOf { it.sawdust }), "Wages" to rupees(list.sumOf { it.wagesTotal }), "Expenses" to rupees(list.sumOf { it.otherCosts }),
-    )
-    // All three in one size, also when only one of them is long.
-    val size = if (parts.any { it.second.length > 10 }) 13 else 15
-    EqualCards { third -> parts.forEach { (label, value) -> Part(label, value, size, third) } }
 }
 
-/** One part of the cost in its own small card. */
+/** "● Partnership   111.05 munn   Rs 50,311": whose it is, how much, and what it cost, each under the other. */
 @Composable
-private fun Part(label: String, value: String, size: Int, modifier: Modifier) =
-    Card(modifier, padding = PaddingValues(12.dp)) { Figure(label, value, style = ts(size, 800)) }
+private fun OwnerRow(whose: Whose, sum: StockSum, color: Color) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(whose.label, Modifier.weight(1f).dotBefore(color), style = WyType.BodyRegular, maxLines = 1)
+    Text(Fmt.munn(sum.kg), Modifier.weight(1f), style = WyType.BodyMuted, textAlign = TextAlign.End, maxLines = 1)
+    Text(money(Permission.SeeMoneyTotals, Fmt.rs(sum.cost)), Modifier.weight(1f), style = WyType.BodyStrong, textAlign = TextAlign.End, maxLines = 1)
+}
 
-/** The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses. */
+/** "Sawdust Rs 101,550 · Expenses Rs 9,700" in one text, so it goes to a second line by itself when it is long. Nothing is said of what was not paid. */
 @Composable
-private fun StockRow(r: StockInRecord, people: Map<String, Person>, last: Boolean, modifier: Modifier) {
+private fun CostLine(list: List<StockInRecord>, modifier: Modifier) {
+    val parts = listOf("Sawdust" to list.sumOf { it.sawdust }, "Wages" to list.sumOf { it.wagesTotal }, "Expenses" to list.sumOf { it.otherCosts }).filter { it.second > 0 }
+    Text(
+        buildAnnotatedString {
+            parts.forEachIndexed { i, (label, amount) ->
+                if (i > 0) append(" \u00b7 ")
+                append(tr(label) + " ")
+                withStyle(SpanStyle(color = Wy.Text, fontWeight = FontWeight.SemiBold)) { append(Fmt.rs(amount)) }
+            }
+        },
+        modifier.fillMaxWidth(), style = WyType.Muted,
+    )
+}
+
+/**
+ * The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses.
+ * With [owners] the icon and the weight have the colour of whose it is. Under a tab ([whose]) only that part of it counts, so the
+ * rows add up to the card on top.
+ */
+@Composable
+private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Boolean, whose: Whose, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
-    val from = remember(r, people) { r.pickups.map { it.sourceName(people) }.distinct() }
+    val from = remember(r, people, whose) { r.pickupsOf(whose).map { it.sourceName(people) }.distinct() }
+    val part = remember(r, whose) { r.partOf(whose) }
     val others = if (from.size > 1) " +${from.size - 1}" else ""
-    val shared = if (can(Permission.SeeProfit)) r.pickups.count { it.partnerId != null } else 0
-    val partnership = when (shared) { 0 -> ""; r.pickups.size -> " \u00b7 ${tr("Partnership")}"; else -> " \u00b7 ${tr("Part partnership")}" }
+    val whole = whose == Whose.All || r.whose == whose
+    val words = when {
+        !owners -> ""
+        !whole -> " \u00b7 ${tr("part of")} ${Fmt.munn(r.kg)}"
+        whose != Whose.All || r.whose == Whose.Mine -> ""
+        else -> " \u00b7 ${tr(if (r.whose == Whose.Shared) "Partnership" else "Both")}"
+    }
+    val colour = if (!owners) null else if (whose == Whose.All) r.whose else whose
     ListRow(
-        Fmt.munn(r.kg), modifier,
-        subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others$partnership",
+        Fmt.munn(part.kg), modifier,
+        subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others$words",
+        titleStyle = ts(15, 600, when (colour) { Whose.Mine -> Wy.Primary700; Whose.Shared -> Wy.Warning; else -> Wy.Text }),
         subtitleLines = 2,
         last = last,
         onClick = { router.push(Route.StockInDetail(r.id)) },
-        leading = { IconCircle(WyIcons.StockIn, Tones.Green, 40.dp) },
-        trailing = {
-            if (can(Permission.SeeMoneyTotals)) EndFigure(Fmt.rs(r.total), if (r.otherCosts > 0) "${tr("Expenses")} ${Fmt.rs(r.otherCosts)}" else null, Wy.Text)
+        leading = {
+            when (colour) {
+                Whose.All -> BothIcon()
+                Whose.Shared -> IconCircle(WyIcons.StockIn, Tones.Workshop, 40.dp)
+                else -> IconCircle(WyIcons.StockIn, Tones.Green, 40.dp)
+            }
         },
+        trailing = {
+            if (can(Permission.SeeMoneyTotals)) EndFigure(Fmt.rs(part.cost), if (whole && r.otherCosts > 0) "${tr("Expenses")} ${Fmt.rs(r.otherCosts)}" else null, Wy.Text)
+        },
+    )
+}
+
+/** Half green and half amber: some of it is yours and some is shared. */
+@Composable
+private fun BothIcon() {
+    val mine = Tones.Green.bg
+    val shared = Tones.Workshop.bg
+    WyIcon(
+        WyIcons.StockIn, 18.dp, Wy.Text, 2f,
+        Modifier.size(40.dp).clip(CircleShape).drawBehind {
+            drawRect(mine)
+            drawRect(shared, Offset(size.width / 2, 0f), Size(size.width / 2, size.height))
+        }.wrapContentSize(),
     )
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.StockSum
 import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.CardRows
 import app.woodyard.data.Query
@@ -90,9 +91,9 @@ private fun StaffOverview() {
     }
 }
 
-/** Banner of the only warehouse, or the assistant's own, with today's in and out. */
+/** Banner of the only warehouse, or the assistant's own, with today's in and out; with [owners] also whose it is, and then today only when something moved. */
 @Composable
-internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>, onClick: (() -> Unit)? = null) {
+internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>, owners: Pair<StockSum, StockSum>? = null, onClick: (() -> Unit)? = null) {
     if (warehouses == null) return SkeletonBanner()
     val warehouse = warehouses.firstOrNull() ?: return
     val (inKg, outKg) = remember(entries, warehouse.id) {
@@ -117,7 +118,8 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
             }
             GlassPill("= ${Fmt.num(warehouse.stockKg)} kg")
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+        owners?.let { (mine, shared) -> BannerOwners(mine, shared) }
+        if (owners == null || inKg > 0 || outKg > 0) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             GlassBox("Came in today", (if (inKg > 0) "+" else "") + Fmt.munn(inKg), Modifier.weight(1f))
             GlassBox("Went out today", Fmt.munn(outKg), Modifier.weight(1f))
         }

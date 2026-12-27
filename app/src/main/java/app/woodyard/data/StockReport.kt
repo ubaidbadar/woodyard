@@ -48,6 +48,23 @@ data class StockInRecord(
         .let { his -> StockSum(his.sumOf { (p, _) -> p.kg }, his.sumOf { (p, spent) -> p.bill + spent }) }
 }
 
+/** Whose sawdust: all of it, only yours, or what a partner shares. */
+enum class Whose(val label: String) { All("All"), Mine("Only mine"), Shared("Partnership") }
+
+/** Whose a stock in is; [Whose.All] when some of it is yours and some is shared. */
+val StockInRecord.whose: Whose
+    get() = when (pickups.count { it.partnerId != null }) { 0 -> Whose.Mine; pickups.size -> Whose.Shared; else -> Whose.All }
+
+/** The purchases of that part of it. */
+fun StockInRecord.pickupsOf(whose: Whose): List<Pickup> = if (whose == Whose.All) pickups else pickups.filter { (it.partnerId != null) == (whose == Whose.Shared) }
+
+/** Weight and cost of that part of it. The two parts are the whole, to the rupee. */
+fun StockInRecord.partOf(whose: Whose): StockSum = when (whose) {
+    Whose.All -> StockSum(kg, total)
+    Whose.Shared -> inPartnership
+    Whose.Mine -> StockSum(pickupsOf(whose).sumOf { it.kg }, total - inPartnership.cost)
+}
+
 /** Weight, and all that it cost. */
 data class StockSum(val kg: Double, val cost: Long) {
     operator fun plus(o: StockSum) = StockSum(kg + o.kg, cost + o.cost)
