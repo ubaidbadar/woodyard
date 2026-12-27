@@ -17,7 +17,7 @@ import java.time.LocalDate
 
 /** What is still there of one stock in. [cost] is what that part cost in all, and only kept for shared sawdust: your own goes at its average. */
 data class Lot(
-    val id: String, val warehouseId: String, val date: LocalDate, /** When it was saved: the order within a day. */ val order: Long,
+    val id: String, val warehouseId: String, val date: LocalDate, /** When it was saved: the order within a day. 0 on a new one: now. */ val order: Long,
     val partnerId: String?, val percent: Long, val kg: Double, val cost: Long,
 )
 
@@ -75,6 +75,9 @@ fun List<Lot>.take(w: Warehouse, kg: Double): Taken {
         StockPart(list.first().partnerId, list.first().percent, part, if (list.first().partnerId == null) own.costOf(part) else list.sumOf { it.cost })
     })
 }
+
+/** What is still in warehouse [w] of the lots [ids]. */
+fun List<Lot>.leftOf(w: Warehouse, ids: Set<String>): Double = within(w).filter { it.id in ids }.sumOf { it.kg }
 
 /** The warehouse as it was before [old] took its sawdust out. */
 fun Warehouse.with(old: Truck) = copy(stockKg = stockKg + old.kg, avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.kg, old.sawdustCost.toDouble()))

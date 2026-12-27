@@ -3,6 +3,9 @@ package app.woodyard.walk
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import app.woodyard.data.Days
+import app.woodyard.data.model.PartnerRole
+import app.woodyard.data.model.Person
+import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.StockInDraft
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -127,6 +130,28 @@ class StockInFormTest {
         }
         t.runOnIdle { AppTheme.mode = ThemeMode.Dark }
         with(Ui(t, "stock-list-dark")) { shot("list"); tap("Hamid Furniture"); see("What it cost"); shot("one") }
+    }
+
+    /** A cash purchase of your own becomes shared and gets its rent, on its own page; the list says how much is yours and how much is shared. */
+    @Test fun aSavedStockIsChanged() {
+        val id = runBlocking {
+            repo.savePerson(Person("", "Usman", PersonType.Partner, "Lahore", partnerRole = PartnerRole.Collect, sharePercent = 40), setOf(PersonType.Partner), 0)
+            repo.saveStockIn(StockInDraft("lahore", LocalDate.now(), emptyList(), listOf(Pickup("c", "", 400.0, 500, seller = "", paidCash = true)), emptyList(), emptyList(), "")).id
+        }
+        val before = runBlocking { repo.warehouses().first() }.first { it.id == "lahore" }.stockKg
+        t.runOnIdle { router.push(Route.StockList); router.push(Route.StockInDetail(id)) }
+        with(Ui(t, "stock-change")) {
+            see("Total cost Rs 5,000"); tapIcon("Edit stock in"); see("More details"); shot("open")
+            tap("Rs 500 per munn"); see("Profit of this purchase"); choose("40% with Usman"); shot("shared"); tap("Done"); gone("Rate and payment")
+            see("Rs 500 per munn \u00b7 40%")
+            tap("More details"); type("Loader rickshaw rent", "1500"); tap("More details"); tap("Save")
+            gone("More details"); see("Total cost Rs 6,500"); see("40% with Usman"); shot("changed")
+            t.runOnIdle { router.back() }
+            see("Only mine"); see("Partnership"); see("Rs 6,500"); shot("list")
+        }
+        val now = lastSaved()
+        assertEquals(listOf(6_500L, emptyList<String>()), listOf(now.total, now.labourerIds))
+        assertEquals(before, runBlocking { repo.warehouses().first() }.first { it.id == "lahore" }.stockKg, 0.001)
     }
 
     @Test fun anotherWorkshopFromThePlus() {

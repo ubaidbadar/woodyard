@@ -38,6 +38,32 @@ data class StockInRecord(
     val kgEach get() = pickups.kgShare(labourerIds.size)
     /** What the partners get. What went straight on a truck is shared on that truck. */
     val shares: List<Share> by lazy(LazyThreadSafetyMode.NONE) { if (truckId != null) emptyList() else stockShares(pickups, wagesTotal + otherCosts, insideRate) }
+    /**
+     * It can be changed on its own page. Not what is on a truck (the truck is changed), what came from another business of yours
+     * (it is saved in both), or what a partner already got his share of when it was bought.
+     */
+    val mayChange get() = truckId == null && shares.isEmpty() && pickups.none { it.fromOwn }
+    /** What of it is shared with a partner, with its part of the wages and other costs: the same rule as its lots. */
+    val inPartnership: StockSum get() = pickups.zip(splitBy(wagesTotal + otherCosts, pickups.map { it.kg })).filter { (p, _) -> p.partnerId != null }
+        .let { his -> StockSum(his.sumOf { (p, _) -> p.kg }, his.sumOf { (p, spent) -> p.bill + spent }) }
+}
+
+/** Weight, and all that it cost. */
+data class StockSum(val kg: Double, val cost: Long) {
+    operator fun plus(o: StockSum) = StockSum(kg + o.kg, cost + o.cost)
+}
+
+/** What is only yours, and what is in partnership. Together they are all of it, to the rupee. */
+fun List<StockInRecord>.mineAndShared(): Pair<StockSum, StockSum> {
+    val shared = fold(StockSum(0.0, 0)) { sum, r -> sum + r.inPartnership }
+    return StockSum(sumOf { it.kg } - shared.kg, sumOf { it.total } - shared.cost) to shared
+}
+
+/** What a labourer earns for [kg]. On a stock in that is changed ([old]) he keeps the rate it was saved with, whatever his rate is today. */
+fun Person.wageIn(old: StockInRecord?, kg: Double, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long {
+    val now = wageFor(kg, kgPerMunn)
+    val was = old?.wages?.get(id) ?: return now
+    return if (wageFor(old.kgEach, kgPerMunn) == was) now else if (ratePerMunn == null || old.kgEach <= 0) was else Math.round(was * kg / old.kgEach)
 }
 
 /** Who a pick-up was from, in the words of the lists. */

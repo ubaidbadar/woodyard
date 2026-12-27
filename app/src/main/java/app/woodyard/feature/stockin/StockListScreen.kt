@@ -34,6 +34,9 @@ import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.StockInRecord
+import app.woodyard.data.StockSum
+import app.woodyard.data.mineAndShared
+import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.sourceName
@@ -104,7 +107,7 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     val shown = remember(all, days, byId, name) { if (finding) all.about(name, byId) else all.filter { it.date in days } }
     RecordList(
         shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
-        header = { if (!finding && all.isNotEmpty()) StockTotals(shown) },
+        header = { if (!finding && all.isNotEmpty()) StockTotals(shown, partners = people.any { it.partnerRole == PartnerRole.Collect }) },
         empty = {
             QueryView(stock, loading = {
                 Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
@@ -128,15 +131,22 @@ private fun List<StockInRecord>.about(name: String, people: Map<String, Person>)
     r.pickups.any { it.seller.orEmpty().contains(name, true) } || (r.pickups.map { it.workshopId } + r.labourerIds).any { people[it]?.names?.has(name) == true }
 }
 
-/** What came and all that it cost, then what the cost is made of. */
+/** What came and all that it cost; with [partners], how much of both is only yours and how much is shared; then what the cost is made of. */
 @Composable
-private fun StockTotals(list: List<StockInRecord>) {
+private fun StockTotals(list: List<StockInRecord>, partners: Boolean) {
     val kg = list.sumOf { it.kg }
     val total = list.sumOf { it.total }
     @Composable fun rupees(amount: Long) = money(Permission.SeeMoneyTotals, Fmt.rs(amount))
     EqualCards { half ->
         StatCard("Collected", Fmt.munn(kg, unit = false), half, Wy.Primary700, note = "${Fmt.num(kg)} ${tr("kg")}", unit = "munn", size = 22)
         StatCard("Total cost", rupees(total), half, note = if (can(Permission.SeeMoneyTotals)) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
+    }
+    val (mine, shared) = remember(list) { list.mineAndShared() }
+    if (can(Permission.SeeProfit) && (partners || shared.kg > 0)) EqualCards { half ->
+        @Composable fun part(label: String, sum: StockSum) =
+            StatCard(label, Fmt.munn(sum.kg, unit = false), half, note = if (can(Permission.SeeMoneyTotals)) Fmt.rs(sum.cost) else null, unit = "munn")
+        part("Only mine", mine)
+        part("Partnership", shared)
     }
     val parts = listOf(
         "Sawdust" to rupees(list.sumOf { it.sawdust }), "Wages" to rupees(list.sumOf { it.wagesTotal }), "Expenses" to rupees(list.sumOf { it.otherCosts }),

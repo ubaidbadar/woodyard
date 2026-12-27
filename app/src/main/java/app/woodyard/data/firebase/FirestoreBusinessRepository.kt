@@ -669,15 +669,27 @@ class FirestoreBusinessRepository(
         val kgPerMunn = auth.business.value?.kgPerMunn ?: Fmt.KG_PER_MUNN
         val known = peopleById()
         val into = warehouse(draft.warehouseId)
+        val before = draft.changes?.let { col("entries").document(it).get().await() }
+        val old = before?.let { it.toStockInRecord() ?: throw UserError("This entry was cancelled.") }
+        old?.let { r -> Postings.checkChange(r, warehouses().first().firstOrNull { it.id == r.warehouseId }, if (into.id == r.warehouseId) draft.pickups.sumOf { it.kg } else 0.0, lots().first(), before.lotDeltas().keys) }
         val (resolved, sellers) = Postings.resolveSellers(draft, known.values, into) { col("people").document().id }
         // Worked out before anything is written, so a refused stock in saves no seller either.
-        val posting = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn)
+        val worked = Postings.stockIn(resolved, known + sellers.associateBy { it.id }, into, kgPerMunn, old = old)
+        val posting = if (old == null) worked else before.firstSaved().let { first ->
+            // Only the photos it did not have yet are counted and sent.
+            worked.copy(
+                newLots = worked.newLots.map { it.copy(order = first) }, photos = worked.photos - old.photos.toSet(),
+                payload = worked.payload + mapOf("photos" to worked.photos, "firstSaved" to first),
+            )
+        }
         // A new seller is saved in the same batch, so the two arrive together even offline.
         val batch = Fire.db.batch()
         val refs = sellers.associate { it.id to col("people").document(it.id) }
         sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
         return post(posting, batch, refs) { entry ->
-            keepRates(Postings.newRates(resolved, known), known, draft.date, entry.id)
+            keepRates(Postings.newRates(resolved, known, old), known, draft.date, entry.id)
+            // Both in one batch, so stock and balances never count both. The new one first: then the average is worked out over all that is there.
+            if (before != null) takeBack(this, before, "Stock in changed", replaced = true)
         }
     }
 
