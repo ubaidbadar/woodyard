@@ -5,6 +5,7 @@ import app.woodyard.data.costPerMunn
 import app.woodyard.data.Query
 import app.woodyard.data.Days
 import app.woodyard.ui.overlay.Overlay
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.SplitBar
 import app.woodyard.ui.components.StatLines
@@ -14,7 +15,6 @@ import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.ui.components.CardTabs
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.DaysSheet
 import app.woodyard.ui.components.PickText
@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -50,6 +49,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -71,7 +71,6 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.RecordList
@@ -136,6 +135,8 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     val tabs = owners && !finding && found.isNotEmpty()
     val whose = if (tabs) chosen else Whose.All
     val shown = remember(found, whose) { found.filter { it.pickupsOf(whose).isNotEmpty() } }
+    // The day alone says enough while all are of the month on top. Not when they are of several, or found by a name on any day.
+    val month = finding || remember(shown) { shown.distinctBy { YearMonth.from(it.date) }.size > 1 }
     RecordList(
         shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
         header = { if (!finding && all.isNotEmpty()) StockTotals(found, owners) },
@@ -155,7 +156,7 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
             }
         },
         tabs = if (tabs) ({ CardTabs(Whose.entries.map { it to it.label }, chosen, { chosen = it }) }) else null,
-    ) { r, last, part -> StockRow(r, byId, owners, whose, last, part) }
+    ) { r, last, part -> StockRow(r, byId, owners, whose, month, last, part) }
 }
 
 /** Those with a workshop, seller or labourer of this name. */
@@ -212,12 +213,12 @@ private fun CostLine(list: List<StockInRecord>, modifier: Modifier) {
 }
 
 /**
- * The weight, the day and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses.
- * With [owners] the icon and the weight have the colour of whose it is. Under a tab ([whose]) only that part of it counts, so the
+ * The day in a circle, the weight and who it came from (the first name and how many more); at the end all it cost, and how much of that was other expenses.
+ * With [owners] the day and the weight have the colour of whose it is. Under a tab ([whose]) only that part of it counts, so the
  * rows add up to the card on top.
  */
 @Composable
-private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Boolean, whose: Whose, last: Boolean, modifier: Modifier) {
+private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Boolean, whose: Whose, month: Boolean, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
     val from = remember(r, people, whose) { r.pickupsOf(whose).map { it.sourceName(people) }.distinct() }
     val part = remember(r, whose) { r.partOf(whose) }
@@ -232,34 +233,36 @@ private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Bool
     val colour = if (!owners) null else if (whose == Whose.All) r.whose else whose
     ListRow(
         Fmt.munn(part.kg), modifier,
-        subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others$words",
+        subtitle = "${tr(from.firstOrNull().orEmpty())}$others$words",
         titleStyle = ts(15, 600, when (colour) { Whose.Mine -> Wy.Primary700; Whose.Shared -> Wy.Warning; else -> Wy.Text }),
         subtitleLines = 2,
         last = last,
         onClick = { router.push(Route.StockInDetail(r.id)) },
-        leading = {
-            when (colour) {
-                Whose.All -> BothIcon()
-                Whose.Shared -> IconCircle(WyIcons.StockIn, Tones.Workshop, 40.dp)
-                else -> IconCircle(WyIcons.StockIn, Tones.Green, 40.dp)
-            }
-        },
+        leading = { DayCircle(r.date, colour, month) },
         trailing = {
             if (can(Permission.SeeMoneyTotals)) EndFigure(Fmt.rs(part.cost), if (whole && r.otherCosts > 0) "${tr("Expenses")} ${Fmt.rs(r.otherCosts)}" else null, Wy.Text)
         },
     )
 }
 
-/** Half green and half amber: some of it is yours and some is shared. */
+/**
+ * The day it came, in the colour of whose it is: green yours, amber shared, half and half when some of it is each. With [month] its
+ * name is under the day.
+ */
 @Composable
-private fun BothIcon() {
-    val mine = Tones.Green.bg
-    val shared = Tones.Workshop.bg
-    WyIcon(
-        WyIcons.StockIn, 18.dp, Wy.Text, 2f,
+private fun DayCircle(date: LocalDate, whose: Whose?, month: Boolean) {
+    val (day, name) = Fmt.dayMonth(date).split(' ')
+    val start = if (whose == Whose.Shared) Tones.Workshop else Tones.Green
+    val end = if (whose == Whose.All) Tones.Workshop else start
+    val colour = if (whose == Whose.All) Wy.Text else start.fg
+    Column(
         Modifier.size(40.dp).clip(CircleShape).drawBehind {
-            drawRect(mine)
-            drawRect(shared, Offset(size.width / 2, 0f), Size(size.width / 2, size.height))
-        }.wrapContentSize(),
-    )
+            drawRect(start.bg)
+            drawRect(end.bg, Offset(size.width / 2, 0f), Size(size.width / 2, size.height))
+        },
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(day, style = ts(if (month) 14 else 16, 700, colour, lineHeight = 1.1.em))
+        if (month) Text(name, style = ts(10, 600, colour, lineHeight = 1.1.em))
+    }
 }
