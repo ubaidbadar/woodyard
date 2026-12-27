@@ -33,15 +33,16 @@ import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.feature.stockin.AddRow
 import app.woodyard.feature.stockin.PurchaseRow
 import app.woodyard.feature.stockin.addRow
-import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
 import app.woodyard.ui.components.LabelRow
+import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SumLine
+import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.live
 import app.woodyard.ui.icons.WyIcons
@@ -63,7 +64,7 @@ internal fun FormScope.StraightRows(people: TruckPeople, new: Boolean, buyerId: 
     }
     val rows = watch<List<String>>(RowField.Rows)
     Column {
-        LabelRow("Picked up from") { AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } }
+        LabelRow("Picked up from", Modifier.underHeader()) { AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } }
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last ->
@@ -86,14 +87,12 @@ internal fun FormScope.StraightRows(people: TruckPeople, new: Boolean, buyerId: 
 @Composable
 private fun FormScope.SoldTo(people: TruckPeople) {
     val id = watch<String>(T.Buyer)
-    Column {
-        LabelRow("Sold to") {}
+    LabeledField("Sold to") {
         Card {
             PickBuyer(people, id) { open ->
                 if (id.isEmpty()) ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = open)
                 else ListRow(
-                    people.name(id), last = true,
-                    leading = { Avatar(Fmt.initials(people.name(id)), PersonType.Buyer.tone, 40.dp) },
+                    people.name(id), last = true, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     subtitleContent = { if (can(Permission.SeeRates)) RateButton(SALE) { rateLabel(saleRate(people), truck(people, 0).kg) } },
                     trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
                 )

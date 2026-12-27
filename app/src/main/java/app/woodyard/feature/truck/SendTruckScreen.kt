@@ -77,7 +77,9 @@ import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
+import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.TopBarDate
+import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.components.WeightInput
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
@@ -215,7 +217,7 @@ private fun FormScope.Buyers(people: TruckPeople, new: Boolean, buyerId: String?
     val started = started(new) { people.trucks.startBuyers(people.buyers, buyerId).forEach { form.addBuyer(it) } }
     val rows = watch<List<String>>(RowField.Rows)
     Column {
-        LabelRow("Who buys it") { AddBuyer(people, rows) { EndIconButton(WyIcons.Plus, "Add buyer", it) } }
+        LabelRow("Who buys it", Modifier.underHeader()) { AddBuyer(people, rows) { EndIconButton(WyIcons.Plus, "Add buyer", it) } }
         RowsCard(rows, empty = {
             if (started) AddBuyer(people, rows) { ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = it) }
         }) { row, last ->
@@ -349,10 +351,15 @@ private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehou
     // Not "drops": a truck filled at the workshops can have a weight before it has a buyer.
     val filled = now.straight || now.drops.isNotEmpty()
     val profit = warehouseId == WORKSHOPS && can(Permission.SeeProfit) && can(Permission.SeeRates)
+    val priced = now.priced
     if (filled) Overlay(trigger = {
-        FooterTotal(now.kg, if (profit) now.profit else now.sale, (if (now.profit < 0) "Loss" else "Your profit").takeIf { profit }, it.show)
+        when {
+            !profit -> FooterTotal(now.kg, now.sale, onClick = it.show)
+            !priced -> FooterTotal(now.kg, now.totalCost, "Total cost", onClick = it.show)
+            else -> FooterTotal(now.kg, now.profit, if (now.profit < 0) "Loss" else if (now.money.partners) "Your profit" else "Profit", profit = true, onClick = it.show)
+        }
     }) { tools ->
-        if (profit && now.money.partners) Sheet("Who gets what", tools.hide) {
+        if (profit && priced && now.money.partners) Sheet("Who gets what", tools.hide) {
             ShareLines(now, people.byId)
             SideLines(now, people.byId)
         } else SaleSheet(now, people, tools.hide)
@@ -366,20 +373,40 @@ private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehou
     PrimaryButton(label, save, button, enabled = filled, loading = loading)
 }
 
-/** How the sale is made up, and what is left of it. */
+/** Every rate is there, so a sale and a profit can be said. */
+private val Truck.priced get() = drops.isNotEmpty() && drops.all { it.ratePerMunn > 0 } && pickups.all { it.ratePerMunn > 0 }
+
+/** The sawdust and everything spent on bringing it to the buyer. */
+private val Truck.totalCost get() = sawdustCost + money.costs
+
+/** What it cost, as on Stock in, then what each buyer pays, and what is left. */
 @Composable
 private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
+    val costs = can(Permission.SeeProfit)
     Sheet("Total sale", onClose) {
         SumLine("Total weight", "${Fmt.kg(t.kg)} = ${Fmt.munnAndKg(t.kg)}")
-        t.drops.forEach { d -> SumLine(people.name(d.buyerId), Fmt.rs(d.amount), "${Fmt.munnAndKg(d.kg)} × ${Fmt.rs(d.ratePerMunn)}" + if (d.less > 0) " − ${Fmt.rs(d.less)}" else "") }
-        SumLine("Sale", Fmt.rs(t.sale))
-        if (can(Permission.SeeProfit)) {
-            PickupLines(t, people.byId)
-            SumLine("Cost of sawdust", "− ${Fmt.rs(t.sawdustCost)}", if (t.straight || t.parts.isNotEmpty()) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
-            if (t.collectCost > 0) SumLine("Labour, rickshaw", "− ${Fmt.rs(t.collectCost)}")
-            if (t.loadingLabour > 0) SumLine("Loading labour", "− ${Fmt.rs(t.loadingLabour)}")
-            rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", "− ${Fmt.rs(it)}") }
-            t.otherCosts.forEach { SumLine(it.label, "− ${Fmt.rs(it.amount)}") }
+        if (costs) {
+            if (t.straight) PickupLines(t, people.byId)
+            else SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost), if (t.parts.isNotEmpty()) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
+            if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
+            if (t.loadingLabour > 0) SumLine("Loading labour", Fmt.rs(t.loadingLabour))
+            rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
+            t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
+            Row(Modifier.lineAbove()) {
+                Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
+                Text(Fmt.rs(t.totalCost), style = WyType.BodyStrong)
+            }
+        }
+        t.drops.forEach { d ->
+            val rated = d.ratePerMunn > 0
+            SumLine(
+                people.name(d.buyerId), if (rated) Fmt.rs(d.amount) else tr("Add rate"),
+                if (!rated) Fmt.munnAndKg(d.kg) else "${Fmt.munnAndKg(d.kg)} × ${Fmt.rs(d.ratePerMunn)}" + if (d.less > 0) " − ${Fmt.rs(d.less)}" else "",
+            )
+        }
+        if (!t.priced) return@Sheet
+        if (!costs || t.drops.size > 1) SumLine("Sale", Fmt.rs(t.sale))
+        if (costs) {
             ProfitTotal(t.money.whole)
             t.money.shares.forEach { s -> SumLine("${people.byId[s.partnerId]?.name ?: tr("Partner")} ${tr("gets")} ${s.percent}%", "− ${Fmt.rs(s.amount)}", "${tr("Shared sawdust")} ${Fmt.munn(s.kg)}") }
             if (t.money.partners) SumLine("You keep", Fmt.rsMinus(t.profit))
