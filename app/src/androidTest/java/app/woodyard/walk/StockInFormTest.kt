@@ -150,6 +150,9 @@ class StockInFormTest {
             see("Only mine"); see("Partnership"); see("Rs 6,500"); fits("Only mine", "Partnership"); shot("list")
             choose("Partnership"); gone("Ali Workshop"); see("Cash purchase"); shot("list-shared")
             choose("Only mine"); see("Ali Workshop"); gone("Cash purchase"); choose("All"); see("Cash purchase")
+            // Home says how much of what is there now is whose.
+            t.runOnIdle { router.reset(Route.Home) }
+            see("Only mine"); see("10 munn"); see("Rs 6,500"); fits("Only mine", "Partnership"); shot("home")
         }
         val now = lastSaved()
         assertEquals(listOf(6_500L, emptyList<String>()), listOf(now.total, now.labourerIds))

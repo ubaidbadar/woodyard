@@ -1,5 +1,11 @@
 package app.woodyard.feature.home
 
+import app.woodyard.data.StockSum
+import app.woodyard.data.Whose
+import app.woodyard.data.owners
+import app.woodyard.app.can
+import app.woodyard.ui.components.SplitBar
+import app.woodyard.ui.components.dotBefore
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
@@ -218,11 +224,18 @@ private fun StockBanner() {
     val repo = useRepo()
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }
-    if (warehouses.data == null && warehouses.error == null) return SkeletonBanner()
+    val lots = useLive { repo.lots() }
+    // Both first, so the card does not grow under the finger.
+    if (warehouses.data == null && warehouses.error == null || lots.loading) return SkeletonBanner()
+    val seesOwners = can(Permission.SeeProfit)
+    val owners = remember(warehouses.data, lots.data, seesOwners) {
+        if (!seesOwners) null else warehouses.data.orEmpty().map { lots.data.orEmpty().owners(it) }
+            .fold(StockSum(0.0, 0) to StockSum(0.0, 0)) { (mine, shared), (m, s) -> mine + m to shared + s }.takeIf { it.second.kg > 0.001 }
+    }
     if (warehouses.data?.size == 1) {
         val today = LocalDate.now()
         val entries = useLive(today) { repo.entries(today) }.data.orEmpty()
-        return WarehouseBanner(warehouses.data, entries) { router.push(Route.Warehouses) }
+        return WarehouseBanner(warehouses.data, entries, owners) { router.push(Route.Warehouses) }
     }
     BannerCard(onClick = { router.push(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
@@ -251,6 +264,22 @@ private fun StockBanner() {
                     }
                     Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = WyType.BannerValue)
                 }
+            }
+        }
+        owners?.let { (mine, shared) -> BannerOwners(mine, shared) }
+    }
+}
+
+/** What is there now: how much is only yours and how much is shared, with what it cost. White and amber, as green would not show on the banner. */
+@Composable
+internal fun BannerOwners(mine: StockSum, shared: StockSum) {
+    SplitBar(listOf(mine.kg to Color.White, shared.kg to Wy.Shared), height = 10.dp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(Triple(Whose.Mine, mine, Color.White), Triple(Whose.Shared, shared, Wy.Shared)).forEach { (whose, sum, color) ->
+            Column(Modifier.weight(1f)) {
+                Text(whose.label, Modifier.dotBefore(color), style = WyType.BannerLabel, maxLines = 1)
+                Text(Fmt.munn(sum.kg), Modifier.padding(top = 2.dp), style = WyType.BannerValue, maxLines = 1)
+                if (can(Permission.SeeMoneyTotals)) Text(Fmt.rs(sum.cost), style = WyType.BannerLabel, maxLines = 1)
             }
         }
     }

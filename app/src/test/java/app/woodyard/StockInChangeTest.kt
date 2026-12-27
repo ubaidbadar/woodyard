@@ -11,6 +11,7 @@ import app.woodyard.data.partOf
 import app.woodyard.data.pickupsOf
 import app.woodyard.data.whose
 import app.woodyard.data.mineAndShared
+import app.woodyard.data.owners
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.PartnerRole
@@ -92,6 +93,10 @@ class StockInChangeTest {
         val left = runBlocking { repo.lots().first() }.take(yard(), 2_000.0)
         assertEquals(listOf(null to 1_200.0, usman to 800.0), left.parts.map { it.partnerId to it.kg })
         assertEquals(12_000L, left.parts.last().cost)
+        // The banner says the same: what is there now, whose it is, and what it cost.
+        val (mine, shared) = runBlocking { repo.lots().first() }.owners(yard())
+        assertEquals(listOf(1_200.0, 800.0), listOf(mine.kg, shared.kg))
+        assertEquals(listOf(Math.round(worth) + 1_000 - 12_000, 12_000L), listOf(mine.cost, shared.cost))
         // What has left cannot be taken out of it, but it can be made smaller down to that.
         val now = inYard().first { r -> r.pickups.all { it.partnerId == null } }.id
         assertThrows(UserError::class.java) { save(draft(cash(9, 400)).copy(changes = now)) }
