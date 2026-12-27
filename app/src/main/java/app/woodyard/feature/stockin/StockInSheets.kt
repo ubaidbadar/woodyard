@@ -16,10 +16,12 @@ import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
+import app.woodyard.data.model.ONLY_MINE
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.priceOf
+import app.woodyard.ui.components.ChipField
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Text
@@ -36,16 +38,17 @@ import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 /** What the rate sheet hands back, for the row's own boxes. */
-internal class RateAndPayment(val rate: String, val pay: Pay, val part: String, val seller: String, val phone: String)
+internal class RateAndPayment(val rate: String, val pay: Pay, val part: String, val seller: String, val phone: String, val chosen: String)
 
 /**
- * The rate and how it is paid, for one row. Both are rarely changed, so they wait here behind the rate's text button.
+ * The rate, how it is paid and whose profit it is, for one row. All are rarely changed, so they wait here behind the rate's text button.
  * Nothing changes on the page until "Done".
  */
 @Composable
-internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone: (RateAndPayment) -> Unit, onClose: () -> Unit) {
+internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, partners: List<Person>, onDone: (RateAndPayment) -> Unit, onClose: () -> Unit) {
     val usual = workshop?.ratePerMunn
     val direct = purchase.isDirect
+    val shown = purchase.partnerId ?: ONLY_MINE
     Sheet("Rate and payment", onClose) {
         Form(
             defaultValues = mapOf(
@@ -54,6 +57,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 "part" to (purchase.paidPart?.takeIf { it > 0 }?.toString() ?: ""),
                 "seller" to purchase.seller.orEmpty(),
                 "phone" to purchase.sellerPhone,
+                "chosen" to shown,
             ),
             schema = schema {
                 positive("rate", "Type the rate")
@@ -70,7 +74,9 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
             onSubmit = {
                 // The usual rate stays blank in the row; any other becomes the usual rate when the stock in is saved.
                 val rate = data.string("rate").takeUnless { it.toLongOrNull() == usual }.orEmpty()
-                onDone(RateAndPayment(rate, data.pay, data.string("part"), data.string("seller"), data.string("phone")))
+                // Left as it was, the workshop's own setting still decides.
+                val chosen = data.string("chosen").let { if (it == shown) purchase.chosen.orEmpty() else it }
+                onDone(RateAndPayment(rate, data.pay, data.string("part"), data.string("seller"), data.string("phone"), chosen))
                 onClose()
             },
         ) {
@@ -78,6 +84,7 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, onDone
                 Text(name, style = WyType.Section)
                 RateInput(usual)
                 PaymentFields(direct, workshop?.advanceLeft ?: 0)
+                if (partners.isNotEmpty() && can(Permission.SeeProfit)) WhoseProfit(purchase, partners)
                 BillAfter(purchase.kg, direct, workshop)
                 SubmitButton("Done", submit)
             }
@@ -104,6 +111,19 @@ private fun FormScope.PaymentFields(direct: Boolean, advance: Long) {
         TextInput(register("seller"), if (later) "Seller name" else "Seller name (optional)", placeholder = "Akram")
         if (later) TextInput(register("phone"), "Phone (optional)", placeholder = "0300 1234567", keyboard = KeyboardType.Phone)
     }
+}
+
+/** Shared with a partner who collects, or only yours. */
+@Composable
+private fun FormScope.WhoseProfit(purchase: Pickup, partners: List<Person>) {
+    val field = register<String>("chosen")
+    val options = partners.map {
+        val percent = if (it.id == purchase.partnerId) purchase.partnerShare else it.sharePercent
+        it.id to "$percent% ${tr("with")} ${it.name}"
+    } + (ONLY_MINE to "Only mine")
+    // Tabs hold two; more partners than one need the room of chips.
+    if (options.size > 2) ChipField(field, "Profit of this purchase", options)
+    else LabeledField("Profit of this purchase") { SegmentedTabs(field, options) }
 }
 
 /** "Bill Rs 40,000 · Advance left Rs 10,000", live with the boxes above it. */

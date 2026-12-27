@@ -136,8 +136,9 @@ private fun PickupRow(p: Pickup, people: Map<String, Person>, last: Boolean) {
         p.onAccount == 0L -> tr("Paid in cash")
         else -> "${tr("Paid in cash")} ${Fmt.rs(p.cashPaid)}"
     }
+    val partner = p.partnerId?.takeIf { can(Permission.SeeProfit) }?.let { "${p.partnerShare}% ${tr("with")} ${people[it]?.name ?: tr("Partner")}" }
     ListRow(
-        name, subtitle = Fmt.munn(p.kg) + if (rates) " \u00d7 ${Fmt.rs(p.ratePerMunn)}" else "", last = last,
+        name, subtitle = listOfNotNull(Fmt.munn(p.kg) + if (rates) " \u00d7 ${Fmt.rs(p.ratePerMunn)}" else "", partner).joinToString(" \u00b7 "), last = last,
         onClick = open?.let { { router.push(it) } },
         leading = { Avatar(Fmt.initials(name), (seller?.type ?: PersonType.Workshop).tone, 40.dp) },
         trailing = { EndFigure(money(Permission.SeeRates, Fmt.rs(p.bill)), paid.takeIf { rates }, Wy.Text) },

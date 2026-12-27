@@ -157,9 +157,11 @@ private fun StockRow(r: StockInRecord, people: Map<String, Person>, last: Boolea
     val router = LocalRouter.current
     val from = remember(r, people) { r.pickups.map { it.sourceName(people) }.distinct() }
     val others = if (from.size > 1) " +${from.size - 1}" else ""
+    val shared = if (can(Permission.SeeProfit)) r.pickups.count { it.partnerId != null } else 0
+    val partnership = when (shared) { 0 -> ""; r.pickups.size -> " \u00b7 ${tr("Partnership")}"; else -> " \u00b7 ${tr("Part partnership")}" }
     ListRow(
         Fmt.munn(r.kg), modifier,
-        subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others",
+        subtitle = "${Fmt.dayMonth(r.date)} \u00b7 ${tr(from.firstOrNull().orEmpty())}$others$partnership",
         subtitleLines = 2,
         last = last,
         onClick = { router.push(Route.StockInDetail(r.id)) },

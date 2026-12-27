@@ -3,9 +3,8 @@ package app.woodyard.feature.truck
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.components.IconButton
 import androidx.compose.foundation.layout.offset
-import app.woodyard.feature.stockin.emptyPickup
+import app.woodyard.feature.stockin.purchase
 import app.woodyard.feature.common.INSIDE
-import app.woodyard.feature.common.whose
 import app.woodyard.feature.common.InsidePriceRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +67,7 @@ internal fun FormScope.StraightRows(people: TruckPeople, new: Boolean, buyerId: 
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last ->
-            PurchaseRow(row, people.byId[row], last, people.shared(emptyPickup(row)).whose().takeIf { people.shares })
+            PurchaseRow(row, people.byId[row], last, (people::shared).takeIf { people.shares })
         }
     }
     SoldTo(people)
@@ -117,7 +116,7 @@ private fun FormScope.PickBuyer(people: TruckPeople, id: String, trigger: @Compo
 
 @Composable
 private fun FormScope.InsidePrice(people: TruckPeople) {
-    if (!can(Permission.SeeRates) || !live { read(T.Supply).string(T.Supply).isNotEmpty() || watch<List<String>>(RowField.Rows).any { people.shared(emptyPickup(it)).partnerId != null } }) return
+    if (!can(Permission.SeeRates) || !live { read(T.Supply).string(T.Supply).isNotEmpty() || watch<List<String>>(RowField.Rows).any { people.shared(purchase(it, people.byId[it])).partnerId != null } }) return
     InsidePriceRow { rateLabel(insideRate(people), truck(people, 0).kg) }
 }
 

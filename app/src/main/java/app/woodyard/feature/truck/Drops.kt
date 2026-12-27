@@ -112,8 +112,9 @@ internal class TruckPeople(val all: List<Person>, seen: List<Person>, val trucks
     val buyers = seen.filter { it.type == PersonType.Buyer && it.ownBusinessId == null }
     val workshops = seen.filter { it.type == PersonType.Workshop }
     val suppliers = all.filter { it.partnerRole == PartnerRole.Supply }
-    /** Someone collects with you, so each workshop says whose its profit is. */
-    val shares = all.any { it.partnerRole == PartnerRole.Collect }
+    val partners = all.filter { it.partnerRole == PartnerRole.Collect }
+    /** Someone collects with you, so each purchase says whose its profit is. */
+    val shares = partners.isNotEmpty()
     val byId = all.associateBy { it.id }
     private val before = changing?.rows().orEmpty()
     /** Newest first, so the first one found is the last rate. */

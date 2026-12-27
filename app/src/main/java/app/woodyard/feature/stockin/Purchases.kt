@@ -4,6 +4,7 @@ import app.woodyard.data.sharedBy
 import app.woodyard.feature.common.weightTexts
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.model.Cost
+import app.woodyard.data.model.ONLY_MINE
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.kgShare
@@ -43,13 +44,15 @@ internal class Cells(private val row: String) {
     val part = "part:$row"
     val seller = "seller:$row"
     val phone = "phone:$row"
-    val all = arrayOf(rate, pay, part, seller, phone)
+    /** Whose profit it is, when chosen for this purchase. */
+    val chosen = "chosen:$row"
+    val all = arrayOf(rate, pay, part, seller, phone, chosen)
 
     /** The boxes of a purchase that was saved before, to be changed. */
     fun filled(p: Pickup): Map<String, Any?> = mapOf(
         WeightCells(row).munn to "", WeightCells(row).kg to weightTexts(p.kg, WeightUnit.Kg).second, rate to p.ratePerMunn.takeIf { it > 0 }?.toString().orEmpty(),
         pay to if (p.paidCash) Pay.Cash else if (p.paidPart != null) Pay.Part else Pay.Account, part to p.paidPart?.toString().orEmpty(),
-        seller to p.seller.orEmpty(), phone to p.sellerPhone,
+        seller to p.seller.orEmpty(), phone to p.sellerPhone, chosen to (p.partnerId ?: ONLY_MINE),
     )
 }
 
@@ -72,7 +75,7 @@ internal fun FormState.addRow(choice: String): String {
     val row = if (choice == NEW_CASH) newCashRow() else choice
     val w = WeightCells(row)
     val c = Cells(row)
-    if (addRow(row, listOf(w.munn, w.kg, c.rate, c.part, c.seller, c.phone))) setValue(c.pay, if (isCashRow(row)) Pay.Cash else Pay.Account)
+    if (addRow(row, listOf(w.munn, w.kg, c.rate, c.part, c.seller, c.phone, c.chosen))) setValue(c.pay, if (isCashRow(row)) Pay.Cash else Pay.Account)
     return row
 }
 
@@ -90,6 +93,7 @@ internal fun FormValues.purchase(row: String, workshop: Person?): Pickup {
         sellerPhone = if (cash && pay != Pay.Cash) string(c.phone) else "",
         paidCash = pay == Pay.Cash,
         paidPart = if (pay == Pay.Part) number(c.part).toLong() else null,
+        chosen = string(c.chosen).ifEmpty { null },
     )
 }
 
@@ -102,9 +106,6 @@ internal fun FormState.purchases(people: RunPeople): List<Pickup> =
 
 internal fun FormValues.purchases(people: RunPeople): List<Pickup> = purchases(people.all).map { it.sharedBy(people.byId) }
 
-/** A row without its weight, to see who shares in it. */
-internal fun emptyPickup(row: String) = Pickup(row, row, 0.0, 0)
-
 internal fun FormValues.purchases(people: List<Person>): List<Pickup> =
     get<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == row }) }.filter { it.kg > 0 }
 
@@ -112,7 +113,7 @@ internal fun FormValues.purchases(people: List<Person>): List<Pickup> =
 internal fun FormState.set(row: String, new: RateAndPayment) {
     val c = Cells(row)
     setValue(c.rate, new.rate); setValue(c.pay, new.pay); setValue(c.part, new.part)
-    setValue(c.seller, new.seller); setValue(c.phone, new.phone)
+    setValue(c.seller, new.seller); setValue(c.phone, new.phone); setValue(c.chosen, new.chosen)
 }
 
 /** The part paid is less than the bill, and someone paid later has a name. */
