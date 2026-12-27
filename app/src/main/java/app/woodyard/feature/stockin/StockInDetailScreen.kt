@@ -49,6 +49,7 @@ import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.EndFigure
+import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
@@ -61,6 +62,7 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.press
+import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
@@ -87,7 +89,14 @@ fun StockInDetailScreen(entryId: String) {
     val byId = remember(people) { people.orEmpty().associateBy { it.id } }
     val pdf = rememberPdfSender()
     Screen(
-        top = { TopBar("Stock in") { if (r != null && people != null) ShareStockIn(r, warehouse, byId) } },
+        top = {
+            TopBar("Stock in") {
+                if (r != null && people != null) {
+                    if (r.mayChange && can(Permission.AddStockIn) && can(Permission.EditOld)) IconButton(WyIcons.Edit, "Edit stock in", { router.push(Route.StockIn(stock = r)) }, iconSize = 20.dp)
+                    ShareStockIn(r, warehouse, byId)
+                }
+            }
+        },
         spacing = 16.dp,
     ) {
         stock.error?.let { Notice("Could not load", it, NoticeKind.Error) }

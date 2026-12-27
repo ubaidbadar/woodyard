@@ -3,7 +3,6 @@ package app.woodyard.feature.stockin
 import app.woodyard.ui.components.underHeader
 import androidx.compose.ui.Modifier
 import app.woodyard.feature.common.whose
-import app.woodyard.data.sharedBy
 import app.woodyard.feature.common.AddRowsSheet
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
@@ -52,13 +51,13 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 
-/** A weight for each workshop, and who collected. Starts like the last stock in. */
+/** A weight for each workshop, and who collected. Starts like the last stock in; one that is changed stays as it was saved. */
 @Composable
 internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (watch<List<String>>(RowField.Rows).isEmpty()) people.runs.startWorkshops(people.workshops, workshopId).forEach { form.addRow(it) }
-        if (watch<List<String>>(F.Labourers).isEmpty()) setValue(F.Labourers, people.runs.lastLabourers(people.labourers))
+        if (people.changing == null && watch<List<String>>(RowField.Rows).isEmpty()) people.runs.startWorkshops(people.workshops, workshopId).forEach { form.addRow(it) }
+        if (people.changing == null && watch<List<String>>(F.Labourers).isEmpty()) setValue(F.Labourers, people.runs.lastLabourers(people.labourers))
         started = true
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -78,7 +77,7 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
         }
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
-        }) { row, last -> PurchaseRow(row, people.byId[row], last, { p: Pickup -> p.sharedBy(people.byId) }.takeIf { people.shares }) }
+        }) { row, last -> PurchaseRow(row, people.workshop(row), last, (people::shared).takeIf { people.shares }) }
     }
 }
 
@@ -120,9 +119,9 @@ internal fun FormScope.PurchaseRow(row: String, workshop: Person?, last: Boolean
 /** Everyone as a chip, the chosen ones first; the plus beside the title opens the whole list. */
 @Composable
 private fun FormScope.LabourerChips(people: RunPeople) {
-    val last = remember(people) { people.runs.lastLabourers(people.labourers) }
+    val last = remember(people) { if (people.changing != null) emptyList() else people.runs.lastLabourers(people.labourers) }
     // Set only here and when the list closes, so a chip never moves away under the finger.
-    var front by remember { mutableStateOf(last) }
+    var front by remember { mutableStateOf(people.changing?.labourerIds ?: last) }
     val inOrder = remember(people, front) {
         people.labourers.sortedBy { p -> front.indexOf(p.id).let { if (it < 0) Int.MAX_VALUE else it } }
     }

@@ -1,6 +1,7 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.data.sharedBy
+import app.woodyard.data.StockInRecord
+import app.woodyard.data.wageIn
 import app.woodyard.feature.common.weightTexts
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.model.Cost
@@ -65,10 +66,29 @@ internal fun isCashRow(row: String) = row.startsWith(CASH)
 
 internal fun newCashRow() = CASH + UUID.randomUUID()
 
+/** A row is the workshop's id; a second purchase from one workshop on an older stock in gets "id#2". */
+internal fun workshopOf(row: String) = row.substringBefore('#')
+
+/** The rent has its own box, and is saved under this name with the other costs. */
+private const val RENT = "Loader rickshaw rent"
+
 internal fun startValues(): Map<String, Any?> = mapOf(
     F.Warehouse to "", F.Date to LocalDate.now(), F.Labourers to emptyList<String>(),
     F.Rent to "", F.Costs to emptyList<Cost>(), F.Photos to emptyList<String>(), F.Note to "",
 ) + rowValues()
+
+/** Everything as it was saved, for a stock in that is being changed. */
+internal fun savedValues(s: StockInRecord): Map<String, Any?> {
+    val rows = s.pickups.mapIndexed { i, p ->
+        val before = s.pickups.take(i).count { !it.isDirect && it.workshopId == p.workshopId }
+        (if (p.isDirect) newCashRow() else if (before == 0) p.workshopId else "${p.workshopId}#${before + 1}") to p
+    }
+    val rent = s.costs.firstOrNull { it.label == RENT }
+    return startValues() + mapOf(
+        F.Warehouse to s.warehouseId, F.Date to s.date, F.Labourers to s.labourerIds, F.Rent to rent?.amount?.toString().orEmpty(),
+        F.Costs to if (rent == null) s.costs else s.costs - rent, F.Photos to s.photos, F.Note to s.note,
+    ) + rowValues(rows.map { it.first }) + rows.flatMap { (row, p) -> Cells(row).filled(p).toList() }
+}
 
 /** Puts a workshop (or a new cash purchase, [NEW_CASH]) on the page and returns its row id. */
 internal fun FormState.addRow(choice: String): String {
@@ -86,7 +106,7 @@ internal fun FormValues.purchase(row: String, workshop: Person?): Pickup {
     val pay = get<Pay>(c.pay)
     return Pickup(
         id = row,
-        workshopId = if (cash) "" else row,
+        workshopId = if (cash) "" else workshopOf(row),
         kg = rowKg(row),
         ratePerMunn = number(c.rate).toLong().takeIf { it > 0 } ?: workshop?.ratePerMunn ?: 0,
         seller = if (cash) string(c.seller) else null,
@@ -102,12 +122,12 @@ internal fun FormState.purchase(row: String, workshop: Person?): Pickup =
 
 /** Every row with a weight, and who shares in it. */
 internal fun FormState.purchases(people: RunPeople): List<Pickup> =
-    watch<List<String>>(RowField.Rows).map { row -> purchase(row, people.byId[row]) }.filter { it.kg > 0 }.map { it.sharedBy(people.byId) }
+    watch<List<String>>(RowField.Rows).map { row -> purchase(row, people.workshop(row)) }.filter { it.kg > 0 }.map(people::shared)
 
-internal fun FormValues.purchases(people: RunPeople): List<Pickup> = purchases(people.all).map { it.sharedBy(people.byId) }
+internal fun FormValues.purchases(people: RunPeople): List<Pickup> = purchases(people.all).map(people::shared)
 
 internal fun FormValues.purchases(people: List<Person>): List<Pickup> =
-    get<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == row }) }.filter { it.kg > 0 }
+    get<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == workshopOf(row) }) }.filter { it.kg > 0 }
 
 /** Writes what the rate sheet handed back into the row's boxes. */
 internal fun FormState.set(row: String, new: RateAndPayment) {
@@ -122,11 +142,11 @@ internal val Pickup.paymentIsClear: Boolean
 
 /** Rent has its own box; the rest are added one by one. */
 internal fun FormValues.costs(): List<Cost> =
-    listOfNotNull(number(F.Rent).toLong().takeIf { it > 0 }?.let { Cost("Loader rickshaw rent", it) }) + otherCosts()
+    listOfNotNull(number(F.Rent).toLong().takeIf { it > 0 }?.let { Cost(RENT, it) }) + otherCosts()
 
 /** Wage of each labourer: their rate on an equal share of what was collected together. */
-internal fun wagesOf(pickups: List<Pickup>, labourerIds: List<String>, people: List<Person>): Map<String, Long> =
-    labourerIds.associateWith { id -> people.firstOrNull { it.id == id }?.wageFor(pickups.kgShare(labourerIds.size)) ?: 0 }
+internal fun wagesOf(pickups: List<Pickup>, labourerIds: List<String>, people: RunPeople): Map<String, Long> =
+    labourerIds.associateWith { id -> people.byId[id]?.wageIn(people.changing, pickups.kgShare(labourerIds.size)) ?: 0 }
 
 /** What the bottom bar and the total sheet show. */
 internal data class RunTotal(val purchases: List<Pickup>, val wages: List<Long>, val costs: List<Cost>) {
@@ -139,5 +159,5 @@ internal data class RunTotal(val purchases: List<Pickup>, val wages: List<Long>,
 
 internal fun FormState.total(people: RunPeople): RunTotal {
     val purchases = purchases(people)
-    return RunTotal(purchases, wagesOf(purchases, watch(F.Labourers), people.all).values.toList(), read(F.Rent, F.Costs).costs())
+    return RunTotal(purchases, wagesOf(purchases, watch(F.Labourers), people).values.toList(), read(F.Rent, F.Costs).costs())
 }

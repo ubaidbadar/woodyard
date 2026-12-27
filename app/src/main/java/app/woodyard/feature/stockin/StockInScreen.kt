@@ -21,6 +21,7 @@ import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
+import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.mostUsedFirst
 import app.woodyard.data.recentStockIns
@@ -44,13 +45,24 @@ import app.woodyard.util.Fmt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** People this person may choose from, the ones used most first, and what the last stock ins were like. */
+/** People this person may choose from, the ones used most first, what the last stock ins were like, and the one being [changing]. */
 @Stable
-internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>) {
+internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>, val changing: StockInRecord? = null) {
     val byId = all.associateBy { it.id }
     val partners = all.filter { it.partnerRole == PartnerRole.Collect }
     /** Someone collects with you, so each purchase says whose its profit is. */
     val shares = partners.isNotEmpty()
+
+    fun workshop(row: String) = byId[workshopOf(row)]
+
+    /** With who shares in it. What was agreed on a saved stock in stays. */
+    fun shared(p: Pickup) = p.sharedBy(byId, changing?.pickups.orEmpty())
+
+    /** The workshop of a row as if the stock in being changed had never been saved, so its bill is not cut from the advance twice. */
+    fun before(row: String): Person? = workshop(row)?.let { w ->
+        val owed = changing?.pickups.orEmpty().filter { it.workshopId == w.id }.sumOf { it.onAccount }
+        w.copy(balance = w.balance + owed, advanceUsed = w.advanceUsed - owed)
+    }
 
     companion object { val None = RunPeople(emptyList(), emptyList(), emptyList(), emptyList()) }
 }
@@ -61,10 +73,10 @@ private const val HISTORY_WAIT = 1_500L
 /**
  * Stock in = sawdust brought to one warehouse, from workshops or bought for cash, with the labourers who
  * collected it. The usual things are already chosen, so most days only the weights are typed:
- * one page, one form, one save.
+ * one page, one form, one save. With [stock] it changes that one.
  */
 @Composable
-fun StockInScreen(workshopId: String? = null) {
+fun StockInScreen(workshopId: String? = null, stock: StockInRecord? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
     val access = LocalAccess.current
@@ -81,13 +93,13 @@ fun StockInScreen(workshopId: String? = null) {
                 all,
                 seen.filter { it.type == PersonType.Labourer }.mostUsedFirst(runs.flatMap { it.labourerIds }),
                 seen.filter { it.type == PersonType.Workshop },
-                runs,
+                runs, stock,
             )
         }
     }
 
     Form(
-        defaultValues = remember { startValues() },
+        defaultValues = remember { if (stock != null) savedValues(stock) else startValues() },
         onSubmit = {
             val pickups = data.purchases(ready!!)
             val draft = StockInDraft(
@@ -98,9 +110,16 @@ fun StockInScreen(workshopId: String? = null) {
                 costs = data.costs(),
                 slipPhotos = data.get(F.Photos),
                 note = data.string(F.Note),
+                changes = stock?.id,
             )
             val entry = repo.saveStockIn(draft)
-            val total = RunTotal(pickups, wagesOf(pickups, draft.labourerIds, people.data.orEmpty()).values.toList(), draft.costs)
+            if (stock != null) {
+                // The page under this one is of the entry that was replaced: the new one takes its place.
+                router.back()
+                router.replace(Route.StockInDetail(entry.id))
+                return@Form
+            }
+            val total = RunTotal(pickups, wagesOf(pickups, draft.labourerIds, ready).values.toList(), draft.costs)
             val city = warehouses.firstOrNull { it.id == draft.warehouseId }?.city.orEmpty()
             router.replace(
                 Route.Saved(
@@ -122,26 +141,26 @@ fun StockInScreen(workshopId: String? = null) {
         },
     ) {
         // The frame shows at once; the lists come when both people and the last stock ins are here.
-        StockInPage(warehouses, Query(ready == null, people.error, ready, people.refetch), workshopId)
+        StockInPage(warehouses, Query(ready == null, people.error, ready, people.refetch), workshopId, stock != null)
         ready?.let { AskedRateSheet(it) }
     }
 }
 
 @Composable
-private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<RunPeople>, workshopId: String?) {
+private fun FormScope.StockInPage(warehouses: List<Warehouse>, people: Query<RunPeople>, workshopId: String?, changing: Boolean) {
     val router = LocalRouter.current
     val all = people.data ?: RunPeople.None
     val needRate = can(Permission.SeeRates)
     val save: () -> Unit = { if (checkRun(all, needRate)) submit() }
     Screen(
         top = {
-            TopBar("Stock in", onBack = { router.back() }) {
+            TopBar(if (changing) "Edit stock in" else "Stock in", onBack = { router.back() }) {
                 TopBarDate(register(F.Date))
                 WarehousePick(warehouses, "To warehouse")
             }
         },
         bottom = {
-            FormSaveBar(above = { UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.byId[row]?.name.orEmpty() } }) { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
+            FormSaveBar(above = { UndoBar { row -> if (isCashRow(row)) tr("Bought with cash") else all.workshop(row)?.name.orEmpty() } }) { TotalAndSave(all, needRate, save, Modifier.weight(1f)) }
         },
     ) {
         // Keyboard Next on the last box saves, after the same checks as the button.
@@ -186,7 +205,7 @@ private fun FormScope.AskedRateSheet(people: RunPeople) {
     val row = watch<String>(RowField.Asking)
     val close = { setValue(RowField.Asking, "") }
     SheetHost(row.ifEmpty { null }, portal = true) { asked ->
-        val workshop = people.byId[asked]
-        RateSheet(workshop?.name ?: "Bought with cash", form.purchase(asked, workshop).sharedBy(people.byId), workshop, people.partners, onDone = { form.set(asked, it) }, onClose = close)
+        val workshop = people.before(asked)
+        RateSheet(workshop?.name ?: "Bought with cash", people.shared(form.purchase(asked, workshop)), workshop, people.partners, onDone = { form.set(asked, it) }, onClose = close)
     }
 }

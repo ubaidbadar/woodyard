@@ -376,6 +376,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "Edit payment" to "ادائیگی بدلیں",
     "Tap an entry to change or cancel it." to "بدلنے یا منسوخ کرنے کے لیے اندراج پر ٹیپ کریں۔",
     "Edit truck" to "ٹرک بدلیں",
+    "Edit stock in" to "مال آمد بدلیں",
     "Edits and cancelled entries show here." to "تبدیلیاں اور منسوخ اندراجات یہاں نظر آتے ہیں۔",
     "Enter your 4 digit PIN" to "اپنا 4 ہندسوں کا پن لکھیں",
     "Entered twice" to "دو بار لکھا گیا",
@@ -1071,6 +1072,7 @@ internal val urduStrings: Map<String, String> = mapOf(
     "cut from his next share" to "اگلے حصے سے کٹے گا",
     "not paid yet" to "ابھی نہیں دیا",
     "Change buyer" to "خریدار بدلیں",
+    "Cancel this entry and save it again." to "یہ اندراج منسوخ کر کے دوبارہ محفوظ کریں۔",
     "This truck was cancelled." to "یہ ٹرک منسوخ ہو چکا ہے۔",
     "Its money and weight are taken back." to "اس کی رقم اور وزن واپس ہو گئے ہیں۔",
 )

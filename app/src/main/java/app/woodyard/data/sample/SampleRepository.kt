@@ -7,6 +7,7 @@ import app.woodyard.data.SaleDraft
 import app.woodyard.data.take
 import app.woodyard.data.Taken
 import app.woodyard.data.Lot
+import app.woodyard.data.LotDelta
 import app.woodyard.data.model.settled
 import app.woodyard.data.withWaiting
 import app.woodyard.data.EMAIL_TAKEN
@@ -434,13 +435,15 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     private fun warehouse(id: String) = _warehouses.value.first { it.id == id }.placed(cityNames(), AppLanguage.urdu)
     private fun findPerson(id: String?) = placedPeople().firstOrNull { it.id == id }
 
-    /** The balances, stock and cash of a posting; [sign] = -1 takes them back. */
-    private fun settle(p: Posting, sign: Int = 1) {
+    /** The balances, stock and cash of a posting; [sign] = -1 takes them back. Returns it with the lots it left, ready to be taken back. */
+    private fun settle(p: Posting, sign: Int = 1): Posting {
         p.lots.forEach { (lid, d) -> _lots.update { all -> all.map { if (it.id == lid) it.copy(kg = it.kg + sign * d.kg, cost = it.cost + sign * d.cost) else it } } }
-        if (sign > 0) _lots.update { all -> all + p.newLots.map { it.copy(id = id(), order = System.nanoTime()) } }
+        val left = if (sign > 0) p.newLots.map { it.copy(id = id(), order = it.order.takeIf { o -> o > 0 } ?: System.nanoTime()) } else emptyList()
+        _lots.update { it + left }
         p.people.forEach { (pid, d) -> applyDelta(pid, if (sign > 0) d else -d) }
         p.stock.forEach { (wid, kg) -> changeStock(wid, sign * kg, if (sign < 0 || kg > 0 || p.exact) sign * (p.cost[wid] ?: 0.0) else 0.0) }
         if (p.cash != 0L) moveCash(p.date, sign * p.cash)
+        return p.copy(lots = p.lots + left.associate { it.id to LotDelta(it.kg, it.cost) }, newLots = emptyList())
     }
 
     private fun keepRates(rates: Map<String, Long>, day: LocalDate, entryId: String) = rates.forEach { (pid, rate) ->
@@ -451,24 +454,42 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     override suspend fun saveStockIn(draft: StockInDraft): Entry {
         delay(latency)
         val into = warehouse(draft.warehouseId)
+        val old = draft.changes?.let { id -> stockList().first().firstOrNull { it.id == id } ?: throw UserError("This entry was cancelled.") }
+        val lotIds = brought[old?.id]?.lots.orEmpty().keys
+        old?.let { Postings.checkChange(it, warehouse(it.warehouseId), if (into.id == it.warehouseId) draft.pickups.sumOf { p -> p.kg } else 0.0, _lots.value, lotIds) }
         val (resolved, sellers) = Postings.resolveSellers(draft, _people.value, into) { id() }
         // Same rules as the real app; the sample applies the parts of the posting its screens show.
-        val posting = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN)
-        val rates = Postings.newRates(resolved, _people.value.associateBy { it.id })
+        val worked = Postings.stockIn(resolved, (_people.value + sellers).associateBy { it.id }, into, Fmt.KG_PER_MUNN, old = old)
+        val first = _lots.value.firstOrNull { it.id in lotIds }?.order ?: 0
+        val posting = worked.copy(newLots = worked.newLots.map { it.copy(order = first) })
+        val rates = Postings.newRates(resolved, _people.value.associateBy { it.id }, old)
         _people.update { it + sellers }
         val e = recordPurchase(resolved, posting)
+        if (old != null) takeBack(old)
         keepRates(rates, draft.date, e.id)
         return e
+    }
+
+    /** What each stock in did, to take it back. */
+    private val brought = HashMap<String, Posting>()
+
+    /** Undoes all that a stock in did, and marks its entry cancelled. */
+    private fun takeBack(r: StockInRecord) {
+        val was = StockInDraft(r.warehouseId, r.date, r.labourerIds, r.pickups, r.costs, r.photos, r.note)
+        settle(brought.remove(r.id) ?: Postings.stockIn(was, _people.value.associateBy { it.id }, warehouse(r.warehouseId), Fmt.KG_PER_MUNN, old = r), sign = -1)
+        _entries.update { list -> list.map { if (it.id == r.id) it.copy(status = EntryStatus.Cancelled) else it } }
+        _ledgers.update { all -> all.mapValues { (_, lines) -> lines.filter { it.entryId != r.id } } }
     }
 
     /** What was bought: for a warehouse, or for a truck that was filled at the workshops. */
     private fun recordPurchase(draft: StockInDraft, posting: Posting): Entry {
         val before = _people.value.associateBy { it.id }
-        settle(posting)
+        val done = settle(posting)
         val e = Entry(
             id(), EntryKind.StockIn, posting.title, posting.detail, posting.amount, posting.weightKg, draft.date, now(), "You",
             posting.warehouseId, photos = posting.photos.size, refId = posting.refId, personIds = posting.personIds, cash = posting.cash,
         )
+        brought[e.id] = done
         _purchaseWeights.update { it + (e.id to draft.pickups.filter { p -> p.workshopId.isNotBlank() }.groupBy { p -> p.workshopId }.mapValues { (_, l) -> l.sumOf { p -> p.kg } }) }
         // Mirror the sellers' ledgers so their screens update in the sample app too.
         posting.ledger.filter { it.measure != Measure.Balance || before[it.personId]?.type == PersonType.Other }.forEach { l ->

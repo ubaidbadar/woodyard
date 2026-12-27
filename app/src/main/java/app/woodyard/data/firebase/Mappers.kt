@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import app.woodyard.data.StockPart
 import app.woodyard.data.LotDelta
@@ -35,6 +36,7 @@ import app.woodyard.data.model.TruckStep
 import app.woodyard.data.model.Warehouse
 import com.google.firebase.firestore.DocumentSnapshot
 import java.time.LocalDate
+import java.util.Date
 
 /*
  * Hand-written document ↔ model mapping: no reflection, safe with R8, and a missing field
@@ -148,6 +150,10 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     soldTo = getString("soldTo"), paidNow = getBoolean("paidNow") ?: false,
 )
 
+/** When a stock in was first saved: one that was changed keeps its place among the lots of its day. */
+internal fun DocumentSnapshot.firstSaved(): Long =
+    getLong("firstSaved") ?: getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0
+
 /** `lots/{entry}_{n}`: one owner's part of a stock in, with what is left of it. */
 internal fun DocumentSnapshot.toLot() = Lot(
     id, str("warehouseId"), day("day"), getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.toDate()?.time ?: 0,
@@ -155,7 +161,8 @@ internal fun DocumentSnapshot.toLot() = Lot(
 )
 
 internal fun Lot.toMap(): Map<String, Any?> = mapOf(
-    "warehouseId" to warehouseId, "day" to date.toString(), "partnerId" to partnerId, "percent" to percent, "kg" to kg, "cost" to cost, "createdAt" to FieldValue.serverTimestamp(),
+    "warehouseId" to warehouseId, "day" to date.toString(), "partnerId" to partnerId, "percent" to percent, "kg" to kg, "cost" to cost,
+    "createdAt" to if (order > 0) Timestamp(Date(order)) else FieldValue.serverTimestamp(),
 )
 
 internal fun LotDelta.asMap(): Map<String, Any> = mapOf("kg" to kg, "cost" to cost)

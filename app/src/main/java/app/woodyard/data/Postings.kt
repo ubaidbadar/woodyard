@@ -165,9 +165,21 @@ object Postings {
         return pickups to added
     }
 
-    /** The workshops whose rate in this stock in is not their usual one: it becomes the usual rate. */
-    fun newRates(d: StockInDraft, people: Map<String, Person>): Map<String, Long> =
+    /** The workshops whose rate in this stock in is not their usual one: it becomes the usual rate. A rate that [old] already had is no new one. */
+    fun newRates(d: StockInDraft, people: Map<String, Person>, old: StockInRecord? = null): Map<String, Long> =
         newRates(d.pickups.filter { !it.isDirect }.map { it.workshopId to it.ratePerMunn }, people)
+            .filterNot { (id, rate) -> old?.pickups.orEmpty().any { it.workshopId == id && it.ratePerMunn == rate } }
+
+    /**
+     * Before [old] is changed: it must be one that can be, and what already left its warehouse [from] cannot be taken out of it. [kg] is
+     * what stays there of it, and [ids] are its own among the [lots]; a stock in from before there were lots has none, and counts as the last to leave.
+     */
+    fun checkChange(old: StockInRecord, from: Warehouse?, kg: Double, lots: List<Lot>, ids: Set<String>) {
+        if (!old.mayChange) throw UserError("Cancel this entry and save it again.")
+        if (from == null || kg >= old.kg) return
+        val gone = (old.kg - if (ids.isEmpty()) from.stockKg else lots.leftOf(from, ids)).coerceIn(0.0, old.kg)
+        if (kg < gone - 0.001) throw UserError("${Fmt.munn(gone)} of this stock already left ${from.name}.")
+    }
 
     /** The same for a truck: its buyers, and the workshops it was filled at. */
     fun newRates(t: Truck, people: Map<String, Person>): Map<String, Long> =
@@ -179,8 +191,8 @@ object Postings {
     /** A partner's line in his ledger: what of, and how it was worked out. */
     private fun shareLine(what: String, s: Share) = LedgerPost(s.partnerId, "$what · ${Fmt.munn(s.kg)}", "${s.percent}% of ${Fmt.rs(s.profit.coerceAtLeast(0))}", s.amount)
 
-    /** Without a [warehouse] the sawdust went straight on truck [onto], and is shared there. */
-    fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse?, kgPerMunn: Double, onto: Truck? = null): Posting {
+    /** Without a [warehouse] the sawdust went straight on truck [onto], and is shared there. [old] is the one it takes the place of. */
+    fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse?, kgPerMunn: Double, onto: Truck? = null, old: StockInRecord? = null): Posting {
         if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
         if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")
         if (d.pickups.any { !it.paidCash && it.workshopId.isBlank() }) throw UserError("Type the seller's name to pay later.")
@@ -207,7 +219,7 @@ object Postings {
         var wages = 0L
         val share = d.pickups.kgShare(d.labourerIds.size)
         d.labourerIds.forEach { lid ->
-            val wage = people[lid]?.wageFor(share, kgPerMunn) ?: 0L
+            val wage = people[lid]?.wageIn(old, share, kgPerMunn) ?: 0L
             wages += wage
             deltas[lid] = (deltas[lid] ?: PersonDelta()) + PersonDelta(balance = wage, wagesEarned = wage)
             lines += LedgerPost(lid, "Wages · stock in", Fmt.munn(share), wage, Measure.Balance)

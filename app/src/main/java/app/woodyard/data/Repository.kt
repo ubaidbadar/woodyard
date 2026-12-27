@@ -96,6 +96,8 @@ data class StockInDraft(
     val costs: List<Cost>,
     val slipPhotos: List<String>,
     val note: String,
+    /** The saved stock in this one takes the place of; null for a new one. */
+    val changes: String? = null,
 )
 
 data class TruckDraft(
@@ -251,7 +253,10 @@ interface BusinessRepository {
     /** One of them; null when it was cancelled. */
     fun stockIn(id: String): Flow<StockInRecord?>
 
-    /** A workshop whose rate was changed here keeps it as its usual rate, and the change goes into [rateHistory]. */
+    /**
+     * Saves a stock in, or changes one: its old entry is cancelled and a new one takes its place. A workshop whose rate was changed here
+     * keeps it as its usual rate, and the change goes into [rateHistory].
+     */
     suspend fun saveStockIn(draft: StockInDraft): Entry
     /** Sends a truck, or changes one: its old entry is cancelled and a new one takes its place. A new rate becomes the buyer's usual rate. */
     suspend fun sendTruck(draft: TruckDraft): Truck
