@@ -74,6 +74,8 @@ object Wy {
     val MoneyOut get() = c(Brand.Red, 0xFFF97066)
     val OnDanger get() = c(0xFFFFFFFF, 0xFF0D110E)
     val Warning get() = c(0xFF92400E, 0xFFFBBF24)
+    /** What is shared with a partner, beside the green of what is yours. For fills, never for words. */
+    val Shared get() = c(0xFFF5B73D, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
     val ToGive get() = c(0xFFA8261B, 0xFFF97066)
 

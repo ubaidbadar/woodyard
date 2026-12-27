@@ -147,7 +147,9 @@ class StockInFormTest {
             tap("More details"); type("Loader rickshaw rent", "1500"); tap("More details"); tap("Save")
             gone("More details"); see("Total cost Rs 6,500"); see("40% with Usman"); shot("changed")
             t.runOnIdle { router.back() }
-            see("Only mine"); see("Partnership"); see("Rs 6,500"); shot("list")
+            see("Only mine"); see("Partnership"); see("Rs 6,500"); fits("Only mine", "Partnership"); shot("list")
+            choose("Partnership"); gone("Ali Workshop"); see("Cash purchase"); shot("list-shared")
+            choose("Only mine"); see("Ali Workshop"); gone("Cash purchase"); choose("All"); see("Cash purchase")
         }
         val now = lastSaved()
         assertEquals(listOf(6_500L, emptyList<String>()), listOf(now.total, now.labourerIds))

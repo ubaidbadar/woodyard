@@ -312,20 +312,24 @@ fun StatCard(
     /** Size of the number, and the small word after it ("munn"). */
     size: Int = 20, unit: String? = null, onClick: (() -> Unit)? = null,
 ) {
-    Card(modifier, onClick, WySize.PagePadding) {
-        Text(label, style = ts(13, 500, Wy.Muted))
-        val number = Modifier.padding(top = if (note == null) 4.dp else 2.dp)
-        val style = ts(size, 800, color, letterSpacing = (-0.01).em)
-        if (unit == null) Text(value, number, style = style)
-        else Text(
-            buildAnnotatedString {
-                append(value)
-                withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) { append(" ${tr(unit)}") }
-            },
-            number, style = style,
-        )
-        if (note != null) Text(note, style = WyType.Muted)
-    }
+    Card(modifier, onClick, WySize.PagePadding) { StatLines(label, value, color, note, size, unit) }
+}
+
+/** The lines of a [StatCard], for a card or column that holds more than one of them. */
+@Composable
+fun StatLines(label: String, value: String, color: Color = Wy.Text, note: String? = null, size: Int = 20, unit: String? = null) {
+    Text(label, style = ts(13, 500, Wy.Muted))
+    val number = Modifier.padding(top = if (note == null) 4.dp else 2.dp)
+    val style = ts(size, 800, color, letterSpacing = (-0.01).em)
+    if (unit == null) Text(value, number, style = style)
+    else Text(
+        buildAnnotatedString {
+            append(value)
+            withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)) { append(" ${tr(unit)}") }
+        },
+        number, style = style,
+    )
+    if (note != null) Text(note, style = WyType.Muted)
 }
 
 /** Cards side by side, all as wide and as tall as each other: pass `it` to each as its modifier. */
@@ -393,6 +397,33 @@ fun ProgressTrack(
         },
     )
 }
+
+/** One bar split between [parts] by their size, with small gaps. The rows under it say what each colour is, see [dotBefore]. */
+@Composable
+fun SplitBar(parts: List<Pair<Double, Color>>, modifier: Modifier = Modifier, height: Dp = 8.dp) {
+    val none = Wy.Line
+    Spacer(
+        modifier.fillMaxWidth().height(height).clip(Pill).drawBehind {
+            val shown = parts.filter { it.first > 0 }
+            if (shown.isEmpty()) return@drawBehind drawRect(none)
+            val gap = 3.dp.toPx()
+            val room = size.width - gap * (shown.size - 1)
+            val all = shown.sumOf { it.first }
+            var at = 0f
+            shown.forEach { (part, color) ->
+                val wide = (room * part / all).toFloat()
+                drawRect(color, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - at - wide else at, 0f), Size(wide, size.height))
+                at += wide + gap
+            }
+        },
+    )
+}
+
+/** A small round dot before the words, in the colour of their part of a [SplitBar]. */
+fun Modifier.dotBefore(color: Color) = drawBehind {
+    val r = 4.dp.toPx()
+    drawCircle(color, r, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - r else r, size.height / 2))
+}.padding(start = 16.dp)
 
 /** Several compact labelled figures inside one card, with dividers instead of separate cards. */
 @Composable
