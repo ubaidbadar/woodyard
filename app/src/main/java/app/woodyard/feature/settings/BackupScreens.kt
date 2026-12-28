@@ -1,12 +1,12 @@
 package app.woodyard.feature.settings
 
+import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.components.ink
 import app.woodyard.ui.components.Figure
 import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.icons.WyIconPath
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -96,7 +95,7 @@ private fun BackupCard() {
 private fun BackUpNow() {
     val repo = useRepo()
     Form(onSubmit = { repo.retrySync() }) {
-        if (loading) Box(Modifier.ink(12.dp, 12.dp).size(44.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), Wy.Primary, 2.5.dp) }
+        if (loading) CircularProgressIndicator(Modifier.ink(12.dp, 12.dp).size(44.dp).wrapContentSize().size(20.dp), Wy.Primary, 2.5.dp)
         else IconButton(WyIcons.Cloud, "Back up now", submit, color = Wy.Text)
     }
 }

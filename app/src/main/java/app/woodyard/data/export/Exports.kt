@@ -8,12 +8,9 @@ import app.woodyard.data.byDate
 import app.woodyard.data.isOpening
 import kotlin.math.abs
 import app.woodyard.data.model.LedgerLine
-import app.woodyard.data.StockShareOptions
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.StockInShare
-import app.woodyard.data.StockReport
 import app.woodyard.data.sourceName
-import app.woodyard.data.NOT_RECORDED
 import app.woodyard.data.inLanguage
 import app.woodyard.data.inWords
 import app.woodyard.data.model.Entry
@@ -189,82 +186,6 @@ object Exports {
             dated = true,
             urdu = w.urdu,
             words = wordsOf(w, "BUSINESS REPORT"),
-        )
-    }
-
-    /**
-     * Stock report: one row per workshop, with the labourers under its name. Columns follow what was ticked,
-     * so a shared PDF never carries hidden money. Labourer totals are a second small table (or bars on the phone page).
-     */
-    fun stockReport(
-        business: String, r: StockReport, period: String, o: StockShareOptions,
-        language: PdfLanguage = PdfLanguage.English,
-    ): Report {
-        val w = PdfWords(language)
-        val advanceTotal = r.workshops.mapNotNull { it.advanceLeftAfter }.sum()
-        val showAdvance = o.advance && r.workshops.any { it.advanceLeftAfter != null }
-        val when_ = if (w.urdu || period.isBlank()) w.period(r.from, r.to) else period
-        val totals = buildList {
-            add(Triple(w.t("Munn collected"), w.munn(r.kg), TileTone.Good))
-            if (o.money) add(Triple(w.t("Charged"), w.rs(r.bill), TileTone.Bad))
-            if (showAdvance) add(Triple(w.t("Advance left"), w.rsSigned(advanceTotal), if (advanceTotal < 0) TileTone.Bad else TileTone.Good))
-        }
-        val header = buildList {
-            add(w.t("Workshop")); add(w.t("Munn"))
-            if (o.money) { add(w.t("Rate per munn")); add(w.t("Charged")) }
-            if (o.advance) add(w.t("Advance left"))
-        }
-        return Report(
-            businessName = business,
-            title = w.t("Stock report"),
-            subtitle = buildList {
-                add(when_)
-                val cash = r.workshops.count { it.direct }
-                if (r.workshops.size > cash || cash == 0) add(w.count(r.workshops.size - cash, "workshop", "workshops"))
-                if (cash > 0) add(w.count(cash, "cash seller", "cash sellers"))
-                // "Not recorded" stands for stock ins without labourers; it is not a person.
-                val named = r.labourers.count { it.name != NOT_RECORDED }
-                if (o.who && named > 0) add(w.count(named, "labourer", "labourers"))
-            }.joinToString(" \u00b7 "),
-            totals = totals.map { it.first to it.second },
-            totalTones = totals.map { it.third },
-            heroes = if (o.money) listOf(0, 1) else listOf(0),
-            chipsTitle = if (o.who) w.t("Collected by labourer") else "",
-            chips = if (o.who) r.labourers.map { (if (it.name == NOT_RECORDED) w.t(it.name) else it.name) to w.munn(it.kg, unit = false) } else emptyList(),
-            chipsList = true,
-            chipsHeader = w.t("Labourer"),
-            textColumns = 1,
-            sectionTitle = w.t("By workshop"),
-            header = header,
-            rows = r.workshops.map { ws ->
-                buildList {
-                    val unnamed = ws.collectors.all { it.name == NOT_RECORDED }
-                    val who = if (unnamed) w.t("Labourer not recorded") else ws.collectors.joinToString(", ") { c ->
-                        (if (c.name == NOT_RECORDED) w.t("Labourer not recorded") else c.name) + " " + w.munn(c.kg, unit = false)
-                    }
-                    add(if (o.who) ws.name + "\n" + who else ws.name)
-                    add(w.munn(ws.kg, unit = false))
-                    if (o.money) { add(w.rs(ws.ratePerMunn)); add(w.rs(ws.bill)) }
-                    if (o.advance) add(ws.advanceLeftAfter?.let { w.rsSigned(it) } ?: "\u2014")
-                }
-            },
-            totalsRow = buildList {
-                add(w.t("Totals")); add(w.munn(r.kg, unit = false))
-                if (o.money) { add(""); add(w.rs(r.bill)) }
-                if (o.advance) add(if (showAdvance) w.rsSigned(advanceTotal) else "")
-            },
-            weights = buildList {
-                add(28); add(13)
-                if (o.money) { add(21); add(19) }
-                if (o.advance) add(19)
-            },
-            tones = buildList {
-                add(CellTone.Plain); add(CellTone.Plain)
-                if (o.money) { add(CellTone.Plain); add(CellTone.Bad) }
-                if (o.advance) add(CellTone.Good)
-            },
-            urdu = w.urdu,
-            words = wordsOf(w, "STOCK REPORT"),
         )
     }
 

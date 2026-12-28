@@ -39,7 +39,6 @@ object WyIcons {
     val Menu = WyIconPath("M4 6h16M4 12h16M4 18h16")
     val Home = WyIconPath("M3 11l9-7 9 7v9H3z")
     val Warehouse = WyIconPath("M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6")
-    val Chart = WyIconPath("M4 20V10M10 20V4M16 20v-7M22 20H2")
     val Slip = WyIconPath("M6 3h9l4 4v14H6zM9 12h7M9 16h5")
     val Bell = WyIconPath("M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0")
     val Message = WyIconPath("M4 5h16v11H9l-5 4z")
@@ -48,7 +47,6 @@ object WyIcons {
     val Pin = WyIconPath("M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM9.5 10a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0")
     val Calendar = WyIconPath("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM3 10h18M8 3v4M16 3v4")
     /** Sliders: opens the filter sheet next to a search bar. */
-    val Filter = WyIconPath("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M8 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M16 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
     val Close = WyIconPath("M6 6l12 12M18 6 6 18")
     val Trash = WyIconPath("M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13")
     val Grip = WyIconPath("M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01")

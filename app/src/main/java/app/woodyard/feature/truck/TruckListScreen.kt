@@ -1,10 +1,14 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.rememberById
+import app.woodyard.feature.common.ofSeveralMonths
+import app.woodyard.feature.common.DayListSkeleton
+import app.woodyard.feature.common.DayListScreen
+import app.woodyard.feature.common.DayCircle
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ScrollRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,15 +23,12 @@ import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
-import app.woodyard.data.Days
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
 import app.woodyard.data.paid
 import app.woodyard.data.useLive
-import app.woodyard.feature.stockin.DayCircle
-import app.woodyard.feature.stockin.ListDays
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
@@ -39,10 +40,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.RecordList
-import app.woodyard.ui.components.Screen
-import app.woodyard.ui.components.SearchTopBar
-import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.StatLines
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.dotBefore
@@ -54,8 +51,6 @@ import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** Which orders the list shows. */
 private enum class Orders(val label: String) { All("All"), Open("Open"), Completed("Completed"), Cancelled("Cancelled") }
@@ -77,29 +72,21 @@ fun TruckListScreen() {
     val search = rememberPageSearch()
     val query = useLive { repo.trucks() }
     val people = useLive { repo.people() }.data.orEmpty()
-    val byId = remember(people) { people.associateBy { it.id } }
+    val byId = rememberById(people)
     val all = remember(query.data) { query.data.orEmpty().sortedByDescending { it.date } }
     val paid = remember(all, people) { all.paid(people) }
-    var chosen by rememberSaveable { mutableStateOf<Days?>(null) }
-    // Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
-    val days = chosen ?: remember(all) { Days.wholeMonth(all.maxOfOrNull { YearMonth.from(it.date) } ?: YearMonth.now(), LocalDate.now()) }
     var orders by rememberSaveable { mutableStateOf(Orders.All) }
-    val words = search.text.trim()
-    val finding = words.isNotEmpty()
-    val found = remember(all, days, byId, words) { if (finding) all.filter { it.about(words, byId) } else all.filter { it.date in days } }
-    val shown = remember(found, paid, orders, finding) {
-        if (finding) found else found.filter { it.isIn(orders, paid[it.id] ?: 0) }
-    }
-    val month = finding || remember(shown) { shown.distinctBy { YearMonth.from(it.date) }.size > 1 }
-    Screen(
-        top = {
-            SearchTopBar("Trucks", search, "Buyer or truck number", tab = true, before = { ListDays(days, all.map { it.date }, "truck", "trucks") { chosen = it } }) {
-                if (can(Permission.SendTrucks)) IconButton(WyIcons.Plus, "Send truck", { router.push(Route.SendTruck()) }, color = Wy.Text)
-            }
-        },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
-    ) {
+    DayListScreen(
+        "Trucks", search, "Buyer or truck number", remember(all) { all.map { it.date } }, "truck", "trucks",
+        add = { if (can(Permission.SendTrucks)) IconButton(WyIcons.Plus, "Send truck", { router.push(Route.SendTruck()) }, color = Wy.Text) },
+    ) { days ->
+        val words = search.text.trim()
+        val finding = words.isNotEmpty()
+        val found = remember(all, days, byId, words) { if (finding) all.filter { it.about(words, byId) } else all.filter { it.date in days } }
+        val shown = remember(found, paid, orders, finding) {
+            if (finding) found else found.filter { it.isIn(orders, paid[it.id] ?: 0) }
+        }
+        val month = finding || remember(shown) { shown.map { it.date }.ofSeveralMonths() }
         RecordList(
             shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
             header = {
@@ -109,9 +96,7 @@ fun TruckListScreen() {
                 }
             },
             empty = {
-                QueryView(query, loading = {
-                    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(); SkeletonList(4) }
-                }) {
+                QueryView(query, loading = { DayListSkeleton() }) {
                     when {
                         finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                         all.isEmpty() -> EmptyState(WyIcons.Truck, "No trucks yet", "Every truck you send shows here.")

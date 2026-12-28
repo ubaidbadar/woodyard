@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.ListScreen
 import app.woodyard.app.tr
 import app.woodyard.ui.components.EndFigure
 import app.woodyard.data.WorkshopCitySummary
@@ -10,9 +11,7 @@ import app.woodyard.ui.overlay.MenuItem
 import app.woodyard.ui.overlay.MenuGroup
 import app.woodyard.ui.overlay.DropDown
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.layout.PaddingValues
 import app.woodyard.ui.components.RecordList
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchTopBar
 import app.woodyard.ui.components.WrapRow
@@ -91,14 +90,12 @@ fun WorkshopsScreen() {
     // ArrayList so the list survives rotation (a plain listOf is not saveable).
     var cities by rememberSaveable { mutableStateOf<List<String>>(ArrayList()) }
     val access = LocalAccess.current
-    Screen(
+    ListScreen(
         top = {
             SearchTopBar("Workshops", search, "Workshop name, phone or city") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add workshop", { router.push(Route.WorkshopForm()) }, color = Wy.Text)
             }
         },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
     ) {
         QueryView(useLive { repo.people() }, Modifier.padding(horizontal = WySize.Gutter), loading = { WorkshopsSkeleton() }) { people ->
             // Staff limited to some cities see only the workshops there.

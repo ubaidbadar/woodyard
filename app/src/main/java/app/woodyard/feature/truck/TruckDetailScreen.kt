@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.rememberById
+import app.woodyard.ui.components.SumTotal
 import app.woodyard.data.paidOn
 import app.woodyard.ui.overlay.DropDown
 import app.woodyard.ui.overlay.MenuGroup
@@ -17,7 +19,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.linesBetween
 import app.woodyard.ui.overlay.Overlay
-import androidx.compose.runtime.remember
 import app.woodyard.feature.common.usePaidTrucks
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.Notice
@@ -26,7 +27,6 @@ import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.common.PhotoTile
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Figure
 import app.woodyard.data.model.Permission
@@ -50,7 +50,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckStep
-import app.woodyard.data.model.rentShare
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
@@ -80,7 +79,7 @@ fun TruckDetailScreen(truckId: String) {
     val router = LocalRouter.current
     val truck = useLive(truckId) { repo.truck(truckId) }
     val people = useLive { repo.people() }.data.orEmpty()
-    val byId = remember(people) { people.associateBy { it.id } }
+    val byId = rememberById(people)
     val paid = usePaidTrucks()?.drops?.get(truckId)
     val t = truck.data
     // Changing a truck takes back its old entry, which not everyone may do.
@@ -258,18 +257,9 @@ private fun Delivered(truckId: String, modifier: Modifier) {
 @Composable
 private fun CostsCard(t: Truck, people: Map<String, Person>) {
     Card(padding = WySize.PagePadding, spacing = 8.dp) {
-        if (!t.allBack) SawdustLines(t, people)
-        if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
-        if (t.loadingLabour > 0) SumLine("Labour, rickshaw", Fmt.rs(t.loadingLabour))
-        rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
-        t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
-        if (t.money.backRent > 0) SumLine("Return rent", Fmt.rs(t.money.backRent))
+        CostLines(t, people)
         // Nothing was sold: all that is left are the costs of the way.
         if (t.allBack) return@Card ProfitTotal(t.money.whole)
-        Row(Modifier.lineAbove(Wy.Line)) {
-            Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
-            Text(Fmt.rs(t.sawdustCost + t.costs), style = WyType.BodyStrong)
-        }
         SumLine("Bill", Fmt.rs(t.bill))
         if (t.letGo > 0) SumLine("Let go", "− ${Fmt.rs(t.letGo)}")
         ProfitTotal(t.money.whole)
@@ -278,12 +268,8 @@ private fun CostsCard(t: Truck, people: Map<String, Person>) {
 
 /** "Profit Rs 12,000" under the figures it comes from, in green; a loss in red. */
 @Composable
-internal fun ProfitTotal(profit: Long) {
-    Row(Modifier.lineAbove(Wy.Line)) {
-        Text(if (profit >= 0) "Profit" else "Loss", Modifier.weight(1f), style = WyType.Button)
-        Text(Fmt.rsMinus(profit), style = ts(16, 700, if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut))
-    }
-}
+internal fun ProfitTotal(profit: Long) =
+    SumTotal(if (profit >= 0) "Profit" else "Loss", Fmt.rsMinus(profit), if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut, WyType.Button, WyType.Button)
 
 /** Slip photo tiles (tap to see large) and a dashed camera tile to add one more. */
 @Composable

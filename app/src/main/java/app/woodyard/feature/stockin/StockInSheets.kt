@@ -1,8 +1,8 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.SumTotal
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.feature.common.RateInput
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
@@ -166,9 +166,6 @@ internal fun TotalSheet(total: RunTotal, people: Map<String, Person>, onClose: (
         if (total.wages.isNotEmpty()) SumLine("${tr("Labour wages, unpaid")} (${total.wages.size})", Fmt.rs(total.wages.sum()))
         if (total.wages.size > 1) Text("Weight is shared equally between them.", style = WyType.Muted)
         total.costs.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
-        Row(Modifier.lineAbove(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
-            Text(Fmt.rs(total.cost), style = ts(18, 700))
-        }
+        SumTotal("Total cost", Fmt.rs(total.cost), labelStyle = WyType.BodyRegular)
     }
 }

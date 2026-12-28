@@ -1,6 +1,5 @@
 package app.woodyard.feature.warehouse
 
-import app.woodyard.ui.components.LocalFieldSize
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.settings.SwitchLine
@@ -14,18 +13,14 @@ import kotlin.math.abs
 import androidx.compose.runtime.key
 import app.woodyard.data.model.priceOf
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import app.woodyard.feature.common.CityField
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -45,7 +40,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.TextInput
@@ -65,7 +59,7 @@ import app.woodyard.util.Fmt
 /** Save bar with a grey note on the left: "Total stock stays same · Move". */
 @Composable
 private fun FormScope.NoteSaveBar(note: String, action: String) {
-    SaveBar {
+    FormSaveBar {
         Text(note, Modifier.weight(1f), style = WyType.Muted)
         PrimaryButton(action, submit, loading = loading)
     }
@@ -105,7 +99,7 @@ fun MoveStockScreen(fromId: String?) {
         Screen(top = { TopBar("Move stock") }, bottom = { NoteSaveBar("Total stock stays same", "Move") }) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 WarehouseField("fromId", "From warehouse", warehouses, fromId)
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { WyIcon(WyIcons.Move, 22.dp, Wy.Primary700) }
+                WyIcon(WyIcons.Move, 22.dp, Wy.Primary700, modifier = Modifier.align(Alignment.CenterHorizontally))
                 WarehouseField("toId", "To warehouse", warehouses, warehouses.firstOrNull { it.id != (fromId ?: warehouses.firstOrNull()?.id) }?.id)
             }
             WeightFields("Weight to move")
@@ -260,7 +254,7 @@ private fun WarehouseForm(existing: Warehouse?) {
             FormCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                     CityField(register("city"), Modifier.weight(1f))
-                    InChargeField(register("inCharge"), Modifier.weight(1f), LocalFieldSize.current.height)
+                    InChargeField(register("inCharge"), Modifier.weight(1f))
                 }
                 TextInput(register("address"), "Address", placeholder = "Area, road, landmark")
             }

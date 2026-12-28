@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.data.sharedBy
+import app.woodyard.data.model.PartnerRole
 import app.woodyard.data.StockInRecord
 import app.woodyard.data.wageIn
 import app.woodyard.feature.common.weightTexts
@@ -119,6 +121,17 @@ internal fun FormValues.purchase(row: String, workshop: Person?): Pickup {
 
 internal fun FormState.purchase(row: String, workshop: Person?): Pickup =
     WeightCells(row).let { read(RowField.Unit, it.munn, it.kg, *Cells(row).all) }.purchase(row, workshop)
+
+/** Who sawdust is bought from in a form, and who shares in it. What was [agreed] on a saved one stays. */
+internal open class Sellers(val all: List<Person>, private val agreed: List<Pickup>) {
+    val byId = all.associateBy { it.id }
+    val partners = all.filter { it.partnerRole == PartnerRole.Collect }
+    /** Someone collects with you, so each purchase says whose its profit is. */
+    val shares = partners.isNotEmpty()
+
+    /** With who shares in it, and how much of the profit is his. */
+    fun shared(p: Pickup) = p.sharedBy(byId, agreed)
+}
 
 /** Every row with a weight, and who shares in it. */
 internal fun FormState.purchases(people: RunPeople): List<Pickup> =

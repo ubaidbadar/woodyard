@@ -8,6 +8,16 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.InputTransformation
 import app.woodyard.app.tr
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.lerp
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.background
@@ -59,14 +69,14 @@ data class FieldSize(val height: Dp, val radius: Int) {
 
 val LocalFieldSize = compositionLocalOf { FieldSize.Normal }
 
-/** Label above a field (`.lbl`). */
+/** Label over a group of chips or tabs. A box has its label inside: [BoxField]. */
 @Composable
-fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false) = Text(
+fun FieldLabel(text: String, modifier: Modifier = Modifier, required: Boolean = false, style: TextStyle = WyType.Label, maxLines: Int = Int.MAX_VALUE) = Text(
     if (!required) AnnotatedString(tr(text)) else buildAnnotatedString {
         append(tr(text))
         withStyle(SpanStyle(color = Wy.MoneyOut, fontWeight = FontWeight.Bold)) { append(" *") }
     },
-    modifier, style = WyType.Label,
+    modifier, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
 )
 
 /** Puts the cursor in a box once the sheet that was open has slid away: a sheet lets go of the keyboard as it leaves. */
@@ -80,7 +90,7 @@ suspend fun FocusRequester.requestAfterSheet() {
 fun FieldError(text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         WyIcon(WyIcons.Info, 16.dp, Wy.MoneyOut)
-        Text(text, style = ts(13, 600, Wy.MoneyOut))
+        Text(text, style = WyType.Error)
     }
 }
 
@@ -103,6 +113,46 @@ fun LabeledField(
         }
     }
 }
+
+/**
+ * A box with its label. While the box is [empty] the label stands in it; once the cursor or something typed is there it
+ * is small on the edge. [start] and [end] are the room an icon takes on either side.
+ */
+@Composable
+fun BoxField(
+    label: String?,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    hint: String? = null,
+    required: Boolean = false,
+    empty: Boolean = false,
+    focused: Boolean = false,
+    start: Dp = 14.dp,
+    end: Dp = 14.dp,
+    box: @Composable () -> Unit,
+) = LabeledField(null, modifier, error, hint) {
+    if (label == null) return@LabeledField box()
+    Box {
+        box()
+        val up by animateFloatAsState(if (empty) 0f else 1f, tween(WyMotion.Toggle), label = "label")
+        val color = when { error != null -> Wy.MoneyOut; focused -> Wy.Primary700; else -> Wy.Label }
+        FieldLabel(
+            label,
+            Modifier.matchParentSize().layout { words, room ->
+                val from = lerp(start, 14.dp, up) - LabelSide
+                val placed = words.measure(Constraints(maxWidth = (room.maxWidth - (from + lerp(end, 14.dp, up) - LabelSide).roundToPx()).coerceAtLeast(0)))
+                layout(room.maxWidth, room.maxHeight) { placed.placeRelative(from.roundToPx(), ((1 - up) * room.maxHeight / 2).roundToInt() - placed.height / 2) }
+            }.drawBehind {
+                // Opens the edge behind the words; in the middle of the box it is white on white.
+                drawRect(Wy.Card, Offset(0f, size.height / 2 - 1.dp.toPx()), Size(size.width, 3.dp.toPx()))
+            }.padding(horizontal = LabelSide),
+            required, if (empty) WyType.BodyMuted else WyType.Label.copy(color = color), maxLines = 1,
+        )
+    }
+}
+
+/** The edge stays open this much beside the label. */
+private val LabelSide = 4.dp
 
 /** A label with something at the end of its line: a small round button, "Same as last time". */
 @Composable
@@ -137,16 +187,24 @@ fun TextInput(
     keyboard: KeyboardType = KeyboardType.Text,
     /** null = ordinary text; for a password, true hides it and false shows it. */
     password: Boolean? = null,
-    textStyle: TextStyle = ts(16),
+    textStyle: TextStyle = WyType.Input,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** Words beside what is typed: "Rs" before it, "munn" after it. Like the example, they wait until the label has moved up. */
+    before: String? = null,
+    after: String? = null,
     input: InputTransformation? = null,
     output: OutputTransformation? = null,
     required: Boolean = false,
 ) {
-    LabeledField(label, modifier, error, hint, required) {
-        val source = remember { MutableInteractionSource() }
-        val focused by source.collectIsFocusedAsState()
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val empty = value.isEmpty() && !focused
+    val ready = label == null || !empty
+    BoxField(
+        label, modifier, error, hint, required, empty, focused,
+        start = if (leading != null) 40.dp else 14.dp, end = if (trailing != null) 48.dp else 14.dp,
+    ) {
         val radius = LocalFieldSize.current.radius
         TextBox(
             value, onChange, textStyle.forText(value),
@@ -170,10 +228,12 @@ fun TextInput(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     leading?.invoke()
+                    if (before != null && ready) Text(before, style = WyType.Unit)
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = textStyle.copy(color = Wy.Icon))
+                        if (value.isEmpty() && placeholder != null && ready) Text(placeholder, style = ts(14, color = Wy.Icon))
                         Box(Modifier.urduLine(textStyle.forText(value))) { inner() }
                     }
+                    if (after != null && ready) Text(after, style = WyType.Unit)
                     trailing?.invoke()
                 }
             },
@@ -191,30 +251,29 @@ fun TextInput(
     hint: String? = null,
     height: Dp = LocalFieldSize.current.height,
     keyboard: KeyboardType = KeyboardType.Text,
-    textStyle: TextStyle = ts(16),
+    textStyle: TextStyle = WyType.Input,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    after: String? = null,
 ) = TextInput(
     field.value, field.onChange, modifier, label, placeholder, field.error, hint, height, keyboard,
-    textStyle = textStyle, leading = leading, trailing = trailing, required = field.required,
+    textStyle = textStyle, leading = leading, trailing = trailing, after = after, required = field.required,
 )
 
 /** Rupees: "Rs" in front, number keyboard, only digits kept. Read it with `data.number(name)`. */
 @Composable
-fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, height: Dp = LocalFieldSize.current.height, placeholder: String? = null) =
+fun MoneyInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, hint: String? = null, placeholder: String? = null) =
     TextInput(
-        field.value, field.onChange, modifier, label, placeholder, field.error, hint, height,
-        KeyboardType.Number, input = Rupees, output = Thousands, required = field.required,
-        leading = { Text("Rs", style = ts(16, 400, Wy.Muted)) },
+        field.value, field.onChange, modifier, label, placeholder, field.error, hint,
+        keyboard = KeyboardType.Number, input = Rupees, output = Thousands, required = field.required, before = "Rs",
     )
 
 /** Weight: decimals allowed ("120.55"), unit shown at the end. */
 @Composable
-fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, unit: String = "munn", hint: String? = null) =
+fun WeightInput(field: Field<String>, label: String?, modifier: Modifier = Modifier, unit: String = "munn") =
     TextInput(
-        field.value, field.onChange, modifier, label, null, field.error, hint,
-        keyboard = KeyboardType.Decimal, input = Decimals, required = field.required,
-        trailing = if (unit.isBlank()) null else ({ Text(unit, Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) }),
+        field.value, field.onChange, modifier, label, error = field.error, keyboard = KeyboardType.Decimal, input = Decimals, required = field.required,
+        after = unit.ifBlank { null },
     )
 
 /**
@@ -246,7 +305,7 @@ private fun RowBox(
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
-    val style = ts(17, 700).forText(value).copy(textAlign = TextAlign.Center)
+    val style = WyType.Heading.forText(value).copy(textAlign = TextAlign.Center)
     TextBox(
         value, onChange, style, modifier.semantics { contentDescription = name },
         source = source, input = input, output = output,

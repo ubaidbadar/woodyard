@@ -379,6 +379,7 @@ fun PayWagesScreen(personId: String) {
             "cash" to (start?.let { it.owedByMe.toString() } ?: ""),
         ),
         schema = schema {
+            required("personId", "Choose a labourer")
             rule("cash") { v -> "Type how much you are paying.".takeIf { v.number("cash") + (if (v.bool("useAdvance")) v.number("fromAdvance") else 0.0) <= 0 } }
         },
         onSubmit = {

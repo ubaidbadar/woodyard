@@ -9,7 +9,6 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,20 +66,21 @@ fun StaffHomeScreen() {
             Tag(LocalAccess.current.role.label, Tones.Off.copy(fg = Wy.Nav))
             IconButton(WyIcons.Bell, "Reminders", { router.push(Route.Reminders) }, color = Wy.Text)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            StaffOverview()
-        }
+        StaffOverview(Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun StaffOverview() {
+private fun StaffOverview(modifier: Modifier) {
     val repo = useRepo()
     val today = LocalDate.now()
     val warehouses = useLive { repo.warehouses() }.data
     val entries = useLive(today) { repo.entries(today) }
-    Box(Modifier.padding(horizontal = WySize.Gutter)) { WarehouseBanner(warehouses, entries.data.orEmpty()) }
-    Column(Modifier.padding(horizontal = WySize.Gutter, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(
+        modifier.verticalScroll(rememberScrollState()).padding(start = WySize.Gutter, end = WySize.Gutter, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        WarehouseBanner(warehouses, entries.data.orEmpty())
         QuickActions(Quick.StockIn, Quick.SendTruck, Quick.Expense, Quick.Move)
         Notice(
             "Some things are hidden for you.",

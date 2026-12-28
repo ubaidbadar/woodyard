@@ -82,6 +82,21 @@ object WyType {
     val Section get() = ts(15, 700)
     val BodyRegular get() = ts(14)
     val BodyStrong get() = ts(14, 700)
+    /** The name of a row, and of one thing to choose. */
+    val RowTitle get() = ts(15, 600)
+    /** What is typed in a box. */
+    val Input get() = ts(16)
+    /** The word beside what is typed: Rs, kg, %. As small as the empty label, so only the number stands out. */
+    val Unit get() = ts(14, 400, Wy.Muted)
+    /** Green words that open something, smaller than [Action]. */
+    val Link get() = ts(13, 600, Wy.Primary700)
+    /** What is wrong, under a box or above a button. */
+    val Error get() = ts(13, 600, Wy.MoneyOut)
+    /** The name at the top of a sheet or of a part of a page. */
+    val Heading get() = ts(17, 700)
+    /** The amount a sum ends with. */
+    val Total get() = ts(18, 800)
+    val Note get() = ts(13, 400, Wy.Label)
     val BodyLabel get() = ts(14, 400, Wy.Label)
     val BodyMuted get() = ts(14, 400, Wy.Muted)
     val BannerLabel get() = ts(13, 400, Wy.OnBanner)

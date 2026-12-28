@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
@@ -20,7 +21,6 @@ import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.CircleShape
@@ -99,7 +99,7 @@ private fun TabStrip(current: MainTab, modifier: Modifier) {
     Layout(
         modifier = modifier.height(WySize.Navigation).raised(Pill).padding(6.dp),
         content = {
-            Box(Modifier.background(Wy.Banner, Pill))
+            Spacer(Modifier.background(Wy.Banner, Pill))
             tabs.forEachIndexed { index, tab ->
                 NavItem(tab, index, tab == current, position) {
                     if (router.current != tab.route) router.reset(tab.route)

@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import app.woodyard.app.tr
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import app.woodyard.data.Names
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
@@ -20,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.icons.WyIcon
@@ -57,44 +59,25 @@ private fun ChoicePicture(choice: Choice<*>) {
     }
 }
 
-/** The field that opens a sheet (`.pick`): picture, name, grey line, chevron. */
+/** The box that opens a sheet: what is chosen, in one line, and a chevron. While nothing is, its label ([BoxField]) stands in it. */
 @Composable
-fun PickButton(
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    height: Dp = 56.dp,
-    error: Boolean = false,
-    placeholder: Boolean = false,
-    centered: Boolean = false,
-    chevron: Boolean = !centered,
-    leading: (@Composable () -> Unit)? = null,
-    /** Shows a lock instead of the arrow (the choice was made on another screen). */
-    locked: Boolean = false,
-) {
+fun PickButton(label: String?, text: String, onClick: () -> Unit, error: Boolean = false) {
+    val size = LocalFieldSize.current
     Row(
-        modifier
+        Modifier
             .fillMaxWidth()
-            .height(height)
-            .clip(rounded(16))
+            .height(size.height)
+            .clip(rounded(size.radius))
             .background(Wy.Card)
-            .fieldBorder(false, error, 16.dp)
+            .fieldBorder(false, error, size.radius.dp)
             .press(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, if (centered) Alignment.CenterHorizontally else Alignment.Start),
+            .then(if (label == null) Modifier else Modifier.semantics { contentDescription = tr(label) })
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        leading?.invoke()
-        Column(if (centered) Modifier else Modifier.weight(1f)) {
-            Text(
-                title, style = ts(15, 600, if (placeholder) Wy.Muted else Wy.Text),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) Text(subtitle, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (locked) WyIcon(WyIcons.Lock, 18.dp, Wy.Muted)
-        else if (chevron) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
+        Text(text, Modifier.weight(1f), style = WyType.Input, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
     }
 }
 
@@ -112,7 +95,7 @@ fun SheetRow(choice: Choice<*>, selected: Boolean?, multiple: Boolean = false, o
     ) {
         ChoicePicture(choice)
         Column(Modifier.weight(1f)) {
-            Text(choice.title, style = ts(15, 600))
+            Text(choice.title, style = WyType.RowTitle)
             if (choice.subtitle != null) Text(choice.subtitle, style = WyType.Muted)
         }
         if (selected != null) { if (multiple) CheckBox(selected) else RadioDot(selected) }
@@ -153,12 +136,8 @@ fun <T> ChoiceSheet(
     searchHint: String = "Search name or phone",
     addLabel: String? = null,
     addForm: (@Composable (onAdded: (T) -> Unit) -> Unit)? = null,
-    footer: String? = null,
 ) {
-    PickSheet(
-        title, onClose, addLabel, addForm, onAdded = { onPick(it); onClose() },
-        bottom = { if (footer != null) Text(footer, style = WyType.Muted) },
-    ) {
+    PickSheet(title, onClose, addLabel, addForm, onAdded = { onPick(it); onClose() }) {
         ChoiceRows(choices, searchHint) { c -> SheetRow(c, c.value == selected) { onPick(c.value); onClose() } }
     }
 }
@@ -177,7 +156,6 @@ private fun <T> PickSheet(
     /** true: show the list again after adding, to tick more. false: [onAdded] closes the sheet. */
     backToList: Boolean = false,
     footer: (@Composable () -> Unit)? = null,
-    bottom: @Composable () -> Unit = {},
     rows: @Composable () -> Unit,
 ) {
     var adding by remember { mutableStateOf(false) }
@@ -190,7 +168,6 @@ private fun <T> PickSheet(
         else {
             rows()
             if (canAdd) SheetAddRow(addLabel.orEmpty()) { adding = true }
-            bottom()
         }
     }
 }
@@ -252,31 +229,18 @@ fun <T> SelectField(
     sheetTitle: String,
     choices: List<Choice<T>>,
     modifier: Modifier = Modifier,
-    placeholder: String = "Choose",
-    height: Dp = 56.dp,
-    showPicture: Boolean = true,
+    /** Stands in the box while nothing is chosen, instead of the label. */
+    none: String = "",
     addLabel: String? = null,
     addForm: (@Composable (onAdded: (T) -> Unit) -> Unit)? = null,
-    searchHint: String = "Search name or phone",
-    footer: String? = null,
-    hint: String? = null,
-    display: (Choice<T>) -> Pair<String, String?> = { it.title to it.subtitle },
-    /** The choice is fixed (made on another screen): no sheet opens, a lock shows. */
-    locked: Boolean = false,
 ) {
     val chosen = choices.firstOrNull { it.value == field.value }
-    LabeledField(label, modifier, field.error, hint, field.required) {
+    val shown = chosen?.let { listOfNotNull(it.title, it.subtitle).joinToString(" · ") } ?: none
+    BoxField(label, modifier, field.error, required = field.required, empty = shown.isEmpty(), end = 40.dp) {
         Overlay(
-            trigger = { tools ->
-                val (title, sub) = chosen?.let(display) ?: (placeholder to null)
-                PickButton(
-                    title, if (locked) ({}) else tools.show, subtitle = sub, height = height, error = field.error != null,
-                    placeholder = chosen == null, locked = locked,
-                    leading = if (showPicture && chosen?.tone != null) ({ ChoicePicture(chosen) }) else null,
-                )
-            },
+            trigger = { tools -> PickButton(label, shown, tools.show, field.error != null) },
         ) { tools ->
-            ChoiceSheet(sheetTitle, choices, field.value, field.onChange, tools.hide, searchHint, addLabel, addForm, footer)
+            ChoiceSheet(sheetTitle, choices, field.value, field.onChange, tools.hide, addLabel = addLabel, addForm = addForm)
         }
     }
 }

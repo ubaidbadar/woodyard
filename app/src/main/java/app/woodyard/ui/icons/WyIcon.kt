@@ -77,8 +77,8 @@ private val googleParts = listOf(
 
 /** Google's four-colour "G", required on a "Continue with Google" button. */
 @Composable
-fun GoogleMark(size: Dp = 20.dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
+fun GoogleMark(modifier: Modifier = Modifier) {
+    Canvas(modifier.size(20.dp)) {
         scale(this.size.minDimension / 48f, pivot = Offset.Zero) { googleParts.forEach { (c, p) -> drawPath(p, c) } }
     }
 }

@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.Days
 import androidx.compose.ui.unit.LayoutDirection
@@ -11,13 +14,10 @@ import app.woodyard.app.tr
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.WySize
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -36,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.overlay.Overlay
@@ -49,9 +48,9 @@ import java.time.YearMonth
 
 /** Date picker field: shows "19 Dec", opens the date sheet. [coming]: for a day ahead, like a reminder. */
 @Composable
-fun DateField(field: Field<LocalDate>, modifier: Modifier = Modifier, label: String? = "Date", height: Dp = 48.dp, coming: Boolean = false) {
-    LabeledField(label, modifier, field.error, required = field.required) {
-        Overlay(trigger = { PickButton(Fmt.shortDate(field.value), it.show, height = height, centered = true) }) { tools ->
+fun DateField(field: Field<LocalDate>, modifier: Modifier = Modifier, label: String? = "Date", coming: Boolean = false) {
+    BoxField(label, modifier, field.error, required = field.required) {
+        Overlay(trigger = { PickButton(label, Fmt.shortDate(field.value), it.show) }) { tools ->
             DateSheet(field.value, field.onChange, tools.hide, coming)
         }
     }
@@ -78,7 +77,7 @@ fun DateSheet(selected: LocalDate, onPick: (LocalDate) -> Unit, onClose: () -> U
     else listOf(today to "Today", today.minusDays(1) to "Yesterday", today.minusDays(2) to "2 days ago")
     Sheet("Choose date", onClose) {
         ChipLine(near, selected, pick)
-        Calendar(month, { month = it }, today, coming) { day, allowed -> DayCell(day, day == selected, today, allowed, onPick = pick) }
+        Calendar(month, { month = it }, today, coming) { day, allowed, place -> DayCell(day, day == selected, today, allowed, place, onPick = pick) }
     }
 }
 
@@ -106,8 +105,8 @@ fun DaysSheet(
     )
     Sheet("Choose dates", onClose) {
         ChipLine(usual, chosen) { chosen = it; month = YearMonth.from(it.to); half = false }
-        Calendar(month, { month = it }, today) { day, allowed ->
-            DayCell(day, day == chosen.from || day == chosen.to, today, allowed, chosen, day in marked) {
+        Calendar(month, { month = it }, today) { day, allowed, place ->
+            DayCell(day, day == chosen.from || day == chosen.to, today, allowed, place, chosen, day in marked) {
                 chosen = if (half) Days.between(chosen.from, it) else Days(it, it)
                 half = !half
             }
@@ -122,7 +121,7 @@ fun DaysSheet(
  * room for six weeks, so the arrows never move. Days that cannot be chosen are grey, and the arrow that would lead to them stops.
  */
 @Composable
-private fun Calendar(month: YearMonth, onMonth: (YearMonth) -> Unit, today: LocalDate, coming: Boolean = false, day: @Composable (LocalDate, allowed: Boolean) -> Unit) {
+private fun Calendar(month: YearMonth, onMonth: (YearMonth) -> Unit, today: LocalDate, coming: Boolean = false, day: @Composable (LocalDate, allowed: Boolean, Modifier) -> Unit) {
     var choosingMonth by remember { mutableStateOf(false) }
     val thisMonth = YearMonth.from(today)
     val atEnd = if (choosingMonth) month.year == today.year else month == thisMonth
@@ -138,20 +137,20 @@ private fun Calendar(month: YearMonth, onMonth: (YearMonth) -> Unit, today: Loca
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(if (choosingMonth) month.year.toString() else tr(Fmt.month(month)) + " " + month.year, style = ts(17, 700))
+            Text(if (choosingMonth) month.year.toString() else tr(Fmt.month(month)) + " " + month.year, style = WyType.Heading)
             if (!choosingMonth) WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted)
         }
     }
     Box(Modifier.fillMaxWidth().heightIn(min = 308.dp)) {
         if (choosingMonth) MonthPicker(month.year, month, { if (coming) it >= thisMonth else it <= thisMonth }) { onMonth(it); choosingMonth = false }
-        else MonthDays(month) { day(it, if (coming) it >= today else it <= today) }
+        else MonthDays(month) { it, place -> day(it, if (coming) it >= today else it <= today, place) }
     }
 }
 
 private const val WEEKS = 6
 
 @Composable
-private fun MonthDays(month: YearMonth, day: @Composable (LocalDate) -> Unit) {
+private fun MonthDays(month: YearMonth, day: @Composable (LocalDate, Modifier) -> Unit) {
     val lead = month.atDay(1).dayOfWeek.value - 1
     Column {
         Row(Modifier.lineBelow(Wy.Line).heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -164,9 +163,8 @@ private fun MonthDays(month: YearMonth, day: @Composable (LocalDate) -> Unit) {
                 Row {
                     repeat(7) { i ->
                         val n = week * 7 + i - lead + 1
-                        Box(Modifier.weight(1f).height(44.dp), contentAlignment = Alignment.Center) {
-                            if (n in 1..month.lengthOfMonth()) day(month.atDay(n))
-                        }
+                        val place = Modifier.weight(1f).height(44.dp)
+                        if (n in 1..month.lengthOfMonth()) day(month.atDay(n), place) else Spacer(place)
                     }
                 }
             }
@@ -176,37 +174,36 @@ private fun MonthDays(month: YearMonth, day: @Composable (LocalDate) -> Unit) {
 
 /**
  * Solid green = chosen, green ring = today, grey = cannot be chosen. Between the first and the last of [range] runs a soft
- * green band, and a [marked] day has a dot. The whole square takes the tap.
+ * green band, and a [marked] day has a dot. The whole square takes the tap. All of it is drawn behind the number, so a day is
+ * one component.
  */
 @Composable
 private fun DayCell(
-    day: LocalDate, on: Boolean, today: LocalDate, allowed: Boolean, range: Days? = null, marked: Boolean = false, onPick: (LocalDate) -> Unit,
+    day: LocalDate, on: Boolean, today: LocalDate, allowed: Boolean, place: Modifier, range: Days? = null, marked: Boolean = false, onPick: (LocalDate) -> Unit,
 ) {
     val band = if (range == null || range.from == range.to || day !in range) null else (day != range.from) to (day != range.to)
     val soft = Wy.Primary100
-    val dot = if (on) Color.White else Wy.Primary
-    Box(
-        Modifier.fillMaxSize().press(enabled = allowed) { onPick(day) }.semantics { this.selected = on }
-            .drawBehind { if (band != null) dayBand(soft, before = band.first, after = band.second) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(40.dp).clip(CircleShape)
-                .then(if (on) Modifier.background(Wy.Banner) else if (day == today) Modifier.border(1.5.dp, Wy.Primary, CircleShape) else Modifier)
-                .drawBehind { if (marked) drawCircle(dot, 2.5.dp.toPx(), Offset(size.width / 2, size.height - 6.dp.toPx())) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                day.dayOfMonth.toString(),
-                style = ts(16, if (allowed) 600 else 500, when { on -> Color.White; !allowed -> Wy.Faint; day == today -> Wy.Primary700; else -> Wy.Text }),
-            )
-        }
-    }
+    val green = Wy.Primary
+    val chosen = Wy.Banner
+    Text(
+        day.dayOfMonth.toString(),
+        place.press(enabled = allowed) { onPick(day) }.semantics { this.selected = on }.drawBehind {
+            if (band != null) dayBand(soft, before = band.first, after = band.second)
+            val ring = 1.5.dp.toPx()
+            if (on) drawCircle(chosen, DayRadius.toPx())
+            else if (day == today) drawCircle(green, DayRadius.toPx() - ring / 2, style = Stroke(ring))
+            if (marked) drawCircle(if (on) Color.White else green, 2.5.dp.toPx(), center.copy(y = center.y + 14.dp.toPx()))
+        }.wrapContentSize(),
+        style = ts(16, if (allowed) 600 else 500, when { on -> Color.White; !allowed -> Wy.Faint; day == today -> Wy.Primary700; else -> Wy.Text }),
+    )
 }
+
+/** Half of the circle around a day. */
+private val DayRadius = 20.dp
 
 /** The band behind a day: over the half that leads to the day [before] it, the half [after] it, or both. */
 private fun DrawScope.dayBand(color: Color, before: Boolean, after: Boolean) {
-    val height = 40.dp.toPx()
+    val height = DayRadius.toPx() * 2
     val rtl = layoutDirection == LayoutDirection.Rtl
     val left = if (if (rtl) after else before) 0f else size.width / 2
     val right = if (if (rtl) before else after) size.width else size.width / 2
@@ -222,15 +219,15 @@ private fun MonthPicker(year: Int, selected: YearMonth, allowed: (YearMonth) -> 
                 row.forEach { m ->
                     val on = m == selected
                     val open = allowed(m)
-                    Box(
+                    Text(
+                        Fmt.monthShort(m),
                         Modifier.weight(1f).height(56.dp).clip(CircleShape)
                             .pick(on, CircleShape, if (open) Wy.Border else Wy.Line)
                             .press(enabled = open) { onPick(m) }
-                            .semantics { this.selected = on },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(Fmt.monthShort(m), style = ts(15, 600, when { on -> Color.White; !open -> Wy.Faint; else -> Wy.Label }))
-                    }
+                            .semantics { this.selected = on }
+                            .wrapContentSize(),
+                        style = ts(15, 600, when { on -> Color.White; !open -> Wy.Faint; else -> Wy.Label }),
+                    )
                 }
             }
         }

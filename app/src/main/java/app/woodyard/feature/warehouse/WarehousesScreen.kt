@@ -1,9 +1,9 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.ListScreen
 import app.woodyard.data.wholeAverage
 import app.woodyard.data.model.stockValue
 import app.woodyard.ui.components.RecordList
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.Figure
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
@@ -143,10 +143,8 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
 fun WarehouseDetailScreen(warehouseId: String) {
     val repo = useRepo()
     val warehouses = useLive { repo.warehouses() }
-    Screen(
+    ListScreen(
         top = { WarehouseTopBar(warehouses.data?.firstOrNull { it.id == warehouseId }) },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
     ) {
         QueryView(warehouses, Modifier.padding(horizontal = WySize.Gutter), loading = { WarehouseSkeleton() }) { list ->
             val w = list.firstOrNull { it.id == warehouseId }

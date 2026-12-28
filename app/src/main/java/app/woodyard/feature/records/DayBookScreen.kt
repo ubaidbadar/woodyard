@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.greyBox
@@ -15,7 +16,6 @@ import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -44,7 +44,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -58,12 +57,10 @@ fun DayBookScreen() {
     val repo = useRepo()
     val search = rememberPageSearch()
     val entries = useLive(day) { repo.entries(day) }
-    Screen(
+    ListScreen(
         top = {
             SearchTopBar("Day book", search, "Name, truck, amount") { DayBookShareButton(day) }
         },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
     ) {
         DayEntries(search, entries) {
             TurnRow("Previous day", "Next day", true, day < LocalDate.now(), { day = day.plusDays(it) }) { Text(Fmt.dayTitle(day), style = ts(16, 600)) }
@@ -153,7 +150,7 @@ internal fun EntryRow(e: Entry, last: Boolean, modifier: Modifier = Modifier, sh
         // The rest is on its own page, a tap away.
         subtitleLines = 2,
         last = last,
-        titleLines = 2, titleStyle = ts(14, 600), cancelled = cancelled,
+        titleLines = 2, titleStyle = WyType.Body, cancelled = cancelled,
         onClick = {
             when {
                 cancelled -> Unit

@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -51,7 +50,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.icons.WyIcon
-import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
@@ -153,24 +151,21 @@ fun Chip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: WyIconPath? = null,
     side: Dp = 14.dp,
 ) {
-    val color = if (selected) Color.White else Wy.Label
-    val style = ts(14, 600, color)
-    val pill = modifier
-        .height(40.dp)
-        .clip(Pill)
-        .pick(selected, Pill)
-        .press(onClick = onClick)
-        .semantics { this.selected = selected }
-        .padding(horizontal = side)
-    // Only words: the text is the chip itself.
-    if (icon == null) return Text(text, pill.wrapContentSize(), style = style, maxLines = 1)
-    Row(pill, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        WyIcon(icon, 16.dp, color)
-        Text(text, style = style, maxLines = 1)
-    }
+    // The text is the chip itself.
+    Text(
+        text,
+        modifier
+            .height(40.dp)
+            .clip(Pill)
+            .pick(selected, Pill)
+            .press(onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = side)
+            .wrapContentSize(),
+        style = ts(14, 600, if (selected) Color.White else Wy.Label), maxLines = 1,
+    )
 }
 
 /** A row of chips where one is chosen. Scrolls sideways when it does not fit. */
@@ -198,26 +193,23 @@ fun ScrollRow(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
 }
 
-/** On/off switch, 46 x 28, green when on. */
+/** On/off switch, 46 x 28, green when on. The white knob is the inside of the same component. */
 @Composable
 fun Switch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val x by animateDpAsState(if (on) 21.dp else 3.dp, tween(WyMotion.Toggle), label = "switch")
-    Box(
+    Spacer(
         modifier
             .size(46.dp, 28.dp)
             .clip(Pill)
             .background(if (on) Wy.Primary else Wy.Border)
             .press { onChange(!on) }
-            .semantics { role = Role.Switch; selected = on },
-    ) {
-        Box(
-            Modifier
-                .offset { IntOffset(x.roundToPx(), 3.dp.roundToPx()) }
-                .size(22.dp)
-                .boxShadow(CircleShape, 1.dp, 2.dp, Wy.ThumbShadow)
-                .background(Color.White, CircleShape),
-        )
-    }
+            .semantics { role = Role.Switch; selected = on }
+            .wrapContentSize(Alignment.TopStart)
+            .offset { IntOffset(x.roundToPx(), 3.dp.roundToPx()) }
+            .size(22.dp)
+            .boxShadow(CircleShape, 1.dp, 2.dp, Wy.ThumbShadow)
+            .background(Color.White, CircleShape),
+    )
 }
 
 /** A white card row with a label and a switch ("This is advance", "Stay logged in"). */
@@ -227,15 +219,14 @@ fun SwitchRow(
     on: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 56.dp,
     subtitle: String? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = height).card().press { onChange(!on) }.padding(horizontal = WySize.Gutter, vertical = 10.dp),
+        modifier.fillMaxWidth().heightIn(min = 56.dp).card().press { onChange(!on) }.padding(horizontal = WySize.Gutter, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(label, style = ts(15, 600))
+            Text(label, style = WyType.RowTitle)
             if (subtitle != null) Text(subtitle, style = WyType.Muted)
         }
         Switch(on, onChange)
@@ -264,7 +255,7 @@ fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modif
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CheckBox(checked, Modifier)
-        Text(label, style = ts(14))
+        Text(label, style = WyType.BodyRegular)
     }
 }
 
@@ -288,13 +279,13 @@ private fun Tick(checked: Boolean, box: Modifier) =
 
 /** Things that go on to the next line when one is full, like CSS `flex-wrap`. Chips always sit in one. */
 @Composable
-fun WrapRow(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) =
-    FlexBox(modifier, config = { wrap(FlexWrap.Wrap); gap(spacing) }) { content() }
+fun WrapRow(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    FlexBox(modifier, config = { wrap(FlexWrap.Wrap); gap(8.dp) }) { content() }
 
 /** Like [WrapRow], but each part goes in the first line that still has room for it: a short one moves up beside others, so there are fewer lines. */
 @Composable
-fun FilledRows(modifier: Modifier = Modifier, spacing: Dp = 8.dp, content: @Composable () -> Unit) = Layout(content, modifier) { parts, constraints ->
-    val gap = spacing.roundToPx()
+fun FilledRows(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { parts, constraints ->
+    val gap = 8.dp.roundToPx()
     val room = constraints.copy(minWidth = 0, minHeight = 0)
     var left = parts.map { it.measure(room) }
     val lines = buildList {

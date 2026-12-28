@@ -4,7 +4,6 @@ import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.settings.SwitchLine
 import app.woodyard.ui.components.FormCard
-import app.woodyard.ui.theme.ts
 import app.woodyard.data.model.HALF
 import app.woodyard.app.tr
 import app.woodyard.ui.components.ChipField
@@ -229,7 +228,7 @@ private fun FormScope.HisShare() {
     val percent = share.value.toDoubleOrNull()?.toLong() ?: 0
     TextInput(
         share, "His share of the profit", keyboard = KeyboardType.Number, hint = if (percent in 1L..100L) "${tr("You keep")} ${100 - percent}%" else null,
-        trailing = { Text("%", Modifier.padding(end = 14.dp), style = ts(16, 400, Wy.Muted)) },
+        after = "%",
     )
 }
 

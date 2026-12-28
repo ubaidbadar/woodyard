@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.BoxField
 import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,6 @@ import app.woodyard.data.model.Permission
 import app.woodyard.data.useLive
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.FieldError
-import app.woodyard.ui.components.LabeledField
-import app.woodyard.ui.components.LocalFieldSize
 import app.woodyard.ui.components.PickButton
 import app.woodyard.ui.components.LinkText
 import app.woodyard.app.AppLanguage
@@ -65,10 +64,8 @@ fun FirstCityField(field: Field<Names>, modifier: Modifier = Modifier) {
 
 @Composable
 private fun CityBox(field: Field<*>, empty: Boolean, name: String, modifier: Modifier, sheet: @Composable (close: () -> Unit) -> Unit) {
-    LabeledField("City", modifier, field.error, null, field.required) {
-        Overlay(trigger = { tools ->
-            PickButton(if (empty) "Choose city" else name, tools.show, error = field.error != null, placeholder = empty, height = LocalFieldSize.current.height)
-        }) { tools -> sheet(tools.hide) }
+    BoxField("City", modifier, field.error, required = field.required, empty = empty, end = 40.dp) {
+        Overlay(trigger = { tools -> PickButton("City", if (empty) "" else name, tools.show, field.error != null) }) { tools -> sheet(tools.hide) }
     }
 }
 

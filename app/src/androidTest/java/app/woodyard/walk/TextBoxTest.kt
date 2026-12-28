@@ -1,5 +1,7 @@
 package app.woodyard.walk
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,7 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextInputSelection
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextRange
-import app.woodyard.ui.components.BigAmountInput
+import app.woodyard.ui.components.BigAmountCard
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PasswordInput
 import app.woodyard.ui.components.TextInput
@@ -69,7 +71,7 @@ class TextBoxTest {
         show("rate", "weight", "amount") {
             MoneyInput(register("rate"), "Rate")
             WeightInput(register("weight"), "Weight")
-            BigAmountInput(register("amount"))
+            BigAmountCard(register("amount"), remember { FocusRequester() }) {}
         }
         t.runOnIdle { form.setValue("rate", "381"); form.setValue("amount", "100000") }
         t.onNode(hasText("381")).assertExists()

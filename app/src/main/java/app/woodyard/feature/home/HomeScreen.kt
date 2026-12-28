@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import androidx.compose.ui.semantics.stateDescription
+import app.woodyard.ui.components.dotAfter
 import app.woodyard.data.StockSum
 import app.woodyard.data.Whose
 import app.woodyard.data.owners
@@ -29,15 +31,12 @@ import app.woodyard.ui.components.SkeletonStats
 import app.woodyard.ui.components.SkeletonBanner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -51,9 +50,7 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SkeletonList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -79,7 +76,6 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
-import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.StatCard
@@ -148,26 +144,26 @@ internal fun HomeHeader(actions: @Composable () -> Unit = { HomeActions() }) {
         Modifier.fillMaxWidth().height(WySize.Header).padding(horizontal = WySize.Gutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f)) { BusinessMenu { DateAndSync() } }
+        BusinessMenu(Modifier.weight(1f)) { DateAndSync() }
         InkRow(before = 14.dp, content = actions)
     }
 }
 
 /** The business, and for an owner the way to the others: a tap on it opens the list, where one more can be added. */
 @Composable
-private fun BusinessMenu(under: @Composable () -> Unit) {
+private fun BusinessMenu(modifier: Modifier, under: @Composable () -> Unit) {
     val auth = useAuth()
     val router = LocalRouter.current
     val scope = rememberCoroutineScope()
     val open = auth.business.collectAsState().value
     val all = useLive(open?.id) { auth.businesses() }.data.orEmpty()
-    if (open?.role != Role.Owner && all.size < 2) return BusinessTitle(under = under)
+    if (open?.role != Role.Owner && all.size < 2) return BusinessTitle(modifier, under = under)
     DropDown("Switch business", {
         listOf(
             choices(null, all.map { it.id to it.name }, open?.id) { id -> if (id != null && id != open?.id) scope.launch { auth.openBusiness(id); router.reset(Route.Home) } },
             MenuGroup(null, listOf(MenuItem("Add business", end = WyIcons.Plus) { router.push(Route.SetUpBusiness) })),
         )
-    }, start = true) { show ->
+    }, start = true, modifier) { show ->
         BusinessTitle(Modifier.press(onClick = show), after = { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }, under = under)
     }
 }
@@ -199,8 +195,7 @@ private fun DateAndSync() {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}", style = WyType.Muted, maxLines = 1)
-        Box(Modifier.size(7.dp).clip(CircleShape).background(dot).semantics { contentDescription = status })
+        Text("${Fmt.weekday(today)}, ${Fmt.dayMonth(today)}", Modifier.dotAfter(dot).semantics { stateDescription = status }, style = WyType.Muted, maxLines = 1)
         if (problem || offline) Text(status, style = ts(13, 600, dot), maxLines = 1)
     }
 }
@@ -254,14 +249,11 @@ private fun StockBanner() {
             }
             GlassPill("= ${Fmt.num(total)} kg")
         }
-        StockBar(list.map { it.stockKg })
+        SplitBar(list.mapIndexed { i, w -> w.stockKg to barShade(i) }, height = 10.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             list.take(3).forEachIndexed { i, w ->
                 Column(Modifier.weight(1f)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(barShade(i)))
-                        Text(w.city, style = WyType.BannerLabel, maxLines = 1)
-                    }
+                    Text(w.city, Modifier.dotBefore(barShade(i)), style = WyType.BannerLabel, maxLines = 1)
                     Text(Fmt.munn(w.stockKg, unit = false), Modifier.padding(top = 2.dp), style = WyType.BannerValue)
                 }
             }
@@ -289,17 +281,6 @@ internal fun barShade(i: Int) = when (i) {
     0 -> Color.White
     1 -> Color.White.copy(alpha = .65f)
     else -> Color.White.copy(alpha = .2f)
-}
-
-/** 10 px bar split by warehouse share, 3 px gaps. */
-@Composable
-private fun StockBar(parts: List<Double>) {
-    val total = parts.sum().takeIf { it > 0 } ?: return
-    Row(Modifier.fillMaxWidth().height(10.dp).clip(Pill), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        parts.forEachIndexed { i, kg ->
-            if (kg > 0) Box(Modifier.weight((kg / total).toFloat()).fillMaxHeight().background(barShade(i)))
-        }
-    }
 }
 
 /** 2 x 2 money cards. Each opens the list behind its number. */

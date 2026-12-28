@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SumTotal
+import app.woodyard.ui.components.FieldError
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.Returned
@@ -38,16 +40,13 @@ import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.WeightInput
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
 import app.woodyard.ui.form.live
 import app.woodyard.ui.overlay.Sheet
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 /*
@@ -82,11 +81,21 @@ internal fun FactoryWeightSheet(t: Truck, people: Map<String, Person>, onClose: 
         }) {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 t.drops.forEachIndexed { i, d -> FactoryWeight(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
-                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                error?.let { FieldError(it) }
                 SubmitButton("Save", submit, loading = loading)
             }
         }
     }
+}
+
+/** The munn and the kg of one buyer, and under them what he was sent and what [now] makes of it. */
+@Composable
+private fun FormScope.SentWeight(label: String, i: Int, d: TruckDrop, now: String) = LabeledField(label) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+        WeightInput(register(munnBox(i)), null, Modifier.weight(1f))
+        WeightInput(register(kgBox(i)), null, Modifier.weight(1f), unit = "kg")
+    }
+    Text("${tr("You sent")} ${Fmt.munnAndKg(d.kg)} · $now", style = WyType.Muted)
 }
 
 @Composable
@@ -95,30 +104,17 @@ private fun FormScope.FactoryWeight(i: Int, d: TruckDrop, name: String?) {
     val now = d.copy(receivedKg = weight.kg, byFactory = weight.byFactory)
     Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
         if (name != null) Text(name, style = WyType.Section)
-        LabeledField("Weight at factory") {
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-                WeightInput(register(munnBox(i)), null, Modifier.weight(1f))
-                WeightInput(register(kgBox(i)), null, Modifier.weight(1f), unit = "kg")
-            }
-            Text("${tr("You sent")} ${Fmt.munnAndKg(d.kg)} · ${weightChange(weight.kg - d.kg)}", style = WyType.Muted)
-        }
+        SentWeight("Weight at factory", i, d, weightChange(weight.kg - d.kg))
         if (can(Permission.SeeRates)) {
             LabeledField("Buyer pays for") { SegmentedTabs(register<Boolean>(byBox(i)), listOf(true to "Factory weight", false to "Sent weight")) }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val change = now.bill - d.sentBill
                 SumLine("Bill when sent", Fmt.rs(d.sentBill))
                 if (change != 0L) SumLine("Difference", (if (change < 0) "− " else "+ ") + Fmt.rs(change))
-                Total("New bill", now.bill)
+                SumTotal("New bill", Fmt.rs(now.bill))
             }
         }
     }
-}
-
-/** The last line of a sum, larger. */
-@Composable
-private fun Total(label: String, amount: Long) = Row(Modifier.lineAbove(Wy.Line)) {
-    Text(label, Modifier.weight(1f), style = WyType.BodyStrong)
-    Text(Fmt.rs(amount), style = ts(18, 800))
 }
 
 /** "Complete order": the net amount that is accepted for the bill. What is still missing of it is taken now, and the rest is let go. */
@@ -134,10 +130,10 @@ internal fun CompleteSheet(t: Truck, people: Map<String, Person>, paid: List<Lon
             Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
                 t.drops.forEachIndexed { i, d -> NetAmount(i, d, paid.getOrElse(i) { 0 }, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
                 val now = live { t.drops.indices.sumOf { i -> (read(Postings.netField(i)).number(Postings.netField(i)).toLong() - paid.getOrElse(i) { 0 }).coerceAtLeast(0) } }
-                Total("Receiving now", now)
+                SumTotal("Receiving now", Fmt.rs(now))
                 if (now > 0) ChipField(register<PayMethod>("method"), "Paid by", PayMethod.entries.map { it to it.label })
                 Text("After this, the weight, rate, bill and payments of this order are locked.", style = WyType.Muted)
-                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                error?.let { FieldError(it) }
                 SubmitButton("Complete order", submit, loading = loading)
             }
         }
@@ -182,7 +178,7 @@ internal fun ReturnSheet(t: Truck, people: Map<String, Person>, onClose: () -> U
                     } else SumLine("Goes into", tr("My stock"))
                     if (can(Permission.SeeRates)) AfterReturn(t)
                 }
-                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                error?.let { FieldError(it) }
                 SubmitButton("Save", submit, loading = loading)
             }
         }
@@ -197,13 +193,7 @@ private fun FormScope.CameBack(i: Int, d: TruckDrop, name: String?) {
     val keeps = live { sent - read(munnBox(i), kgBox(i)).backKg(i) }
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         if (name != null) Text(name, style = WyType.Section)
-        LabeledField("Weight that came back") {
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-                WeightInput(register(munnBox(i)), null, Modifier.weight(1f))
-                WeightInput(register(kgBox(i)), null, Modifier.weight(1f), unit = "kg")
-            }
-            Text("${tr("You sent")} ${Fmt.munnAndKg(d.kg)} · ${if (keeps < 0.005) tr("all of it") else "${tr("he keeps")} ${Fmt.munnAndKg(keeps)}"}", style = WyType.Muted)
-        }
+        SentWeight("Weight that came back", i, d, if (keeps < 0.005) tr("all of it") else "${tr("he keeps")} ${Fmt.munnAndKg(keeps)}")
     }
 }
 
@@ -229,7 +219,7 @@ internal fun ReopenSheet(t: Truck, onClose: () -> Unit) {
         Text("You can change it again. The money you received stays, and what you let go is owed again.", style = WyType.BodyLabel)
         Form(onSubmit = { repo.reopenTruck(t.id); onClose() }) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                error?.let { FieldError(it) }
                 Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Keep it closed", onClose, Modifier.weight(1f), padding = 10.dp)
                     PrimaryButton("Reopen", submit, Modifier.weight(1f), loading = loading, padding = 10.dp)

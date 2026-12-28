@@ -31,9 +31,9 @@ data class Days(val from: LocalDate, val to: LocalDate) : Serializable {
         return when {
             from == FIRST -> tr("All dates")
             whole -> tr(Fmt.month(month)) + if (month.year == today.year) "" else " ${month.year}"
-            from == to -> if (from == today) tr("Today") else Fmt.shortDate(from)
-            month == YearMonth.from(to) -> "${from.dayOfMonth} ${tr("to")} ${Fmt.shortDate(to)}"
-            else -> "${Fmt.dayMonth(from)} ${tr("to")} ${Fmt.shortDate(to)}"
+            from == to -> if (from == today) tr("Today") else tr(Fmt.shortDate(from))
+            month == YearMonth.from(to) -> "${from.dayOfMonth} ${tr("to")} ${tr(Fmt.shortDate(to))}"
+            else -> "${tr(Fmt.dayMonth(from))} ${tr("to")} ${tr(Fmt.shortDate(to))}"
         }
     }
 

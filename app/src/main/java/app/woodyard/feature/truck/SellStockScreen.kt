@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SumTotal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -131,7 +132,7 @@ fun SellStockScreen() {
         SheetHost(watch<String>(RowField.Asking).ifEmpty { null }, portal = true) {
             val v = form.read(S.Business, S.Rate)
             RateSheet(
-                books.business(v)?.name.orEmpty(), form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD), books.rate(v), books.usual(v),
+                books.business(v)?.name.orEmpty(), form.rowKg(SOLD), books.rate(v), books.usual(v),
                 { setValue(S.Rate, it) }, { setValue(RowField.Asking, "") },
             )
         }
@@ -156,7 +157,7 @@ private fun FormScope.SalePage(books: Books) {
         TabsCard(WeightUnit.entries.map { it to it.label }, watch(RowField.Unit), { form.changeUnit(it) }) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                    Text("Weight", style = ts(15, 600))
+                    Text("Weight", style = WyType.RowTitle)
                     books.from(form.read(S.From))?.let { Text("${Fmt.munn(it.stockKg)} ${tr("in stock")}", style = WyType.Muted) }
                 }
                 WeightBoxes(SOLD, tr("Weight"))
@@ -164,7 +165,7 @@ private fun FormScope.SalePage(books: Books) {
         }
         Card(padding = PaddingValues(WySize.Gutter), spacing = 12.dp) {
             SellTo(books)
-            Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(form.read(S.Business, S.Rate)), form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD)) } }
+            Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(form.read(S.Business, S.Rate)), form.rowKg(SOLD)) } }
             val paid = register<Boolean>(S.Paid)
             SwitchLine("Paid now", null, paid.value, Modifier.lineAbove(Wy.Line), paid.onChange)
         }
@@ -186,7 +187,7 @@ private fun FormScope.SellTo(books: Books) {
     }
     when {
         there == null -> {}
-        there.isEmpty() -> Text("Add a warehouse in that business first.", style = ts(13, 600, Wy.MoneyOut))
+        there.isEmpty() -> Text("Add a warehouse in that business first.", style = WyType.Error)
         there.size > 1 -> Line("Its warehouse", Modifier.lineAbove(Wy.Line)) { PickMenu("Its warehouse", there.map { it.id to it.name }, into.value, into.onChange) }
     }
 }
@@ -200,7 +201,7 @@ private fun Line(label: String, modifier: Modifier = Modifier, end: @Composable 
 /** The weight and what it is sold for (a tap shows who gets what), and the one button, which says what is missing. */
 @Composable
 private fun FormScope.TotalAndSave(books: Books, button: Modifier) {
-    val kg = live { form.read(RowField.Unit, "munn:$SOLD", "kg:$SOLD").rowKg(SOLD) }
+    val kg = live { form.rowKg(SOLD) }
     val now = live { books.sale(form.read(*saleFields)) }
     val ready = watch<String>(S.Into).isNotEmpty() && books.others.isNotEmpty()
     val tooMuch = kg > (books.from(form.read(S.From))?.stockKg ?: 0.0) + 0.001
@@ -227,10 +228,7 @@ internal fun StockSides(t: Truck, people: Map<String, Person>, paid: String) {
             Total(if (name != null && s.profit >= 0) "${tr("You keep")} ${100 - s.part.percent}%" else tr("You keep"), s)
         }
     }
-    if (sides.size > 1) Row(Modifier.lineAbove(Wy.Line)) {
-        Text("You keep in total", Modifier.weight(1f), style = WyType.Section)
-        Text(Fmt.rsMinus(t.profit), style = ts(18, 800, if (t.profit < 0) Wy.MoneyOut else Wy.Text))
-    }
+    if (sides.size > 1) SumTotal("You keep in total", Fmt.rsMinus(t.profit), if (t.profit < 0) Wy.MoneyOut else Wy.Text, WyType.Section)
 }
 
 @Composable

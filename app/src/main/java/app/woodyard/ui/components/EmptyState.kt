@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.woodyard.ui.icons.WyIconPath
-import app.woodyard.ui.theme.Tone
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.WyType
 import kotlin.math.roundToInt
@@ -44,7 +43,6 @@ fun EmptyState(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
-    tone: Tone = Tones.Green,
     action: String? = null,
     onAction: () -> Unit = {},
     fill: Boolean = true,
@@ -55,7 +53,7 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        IconCircle(icon, tone, 56.dp, 26.dp)
+        IconCircle(icon, Tones.Green, 56.dp, 26.dp)
         Text(title, style = WyType.BodyStrong, textAlign = TextAlign.Center)
         Text(body, style = WyType.Muted, textAlign = TextAlign.Center)
         if (action != null) PrimaryButton(action, onAction, size = ButtonSize.Bar)

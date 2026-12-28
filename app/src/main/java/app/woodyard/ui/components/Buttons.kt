@@ -2,7 +2,6 @@ package app.woodyard.ui.components
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,12 +73,11 @@ fun PrimaryButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: WyIconPath? = null,
-    shape: Shape = Pill,
     padding: Dp = 24.dp,
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
     val fg = if (enabled) Color.White else Wy.Icon
-    ButtonRow(modifier.height(size.height).clip(shape).background(bg), onClick, padding, enabled && !loading) {
+    ButtonRow(modifier.height(size.height).clip(Pill).background(bg), onClick, padding, enabled && !loading) {
         if (loading) ButtonProgress(fg)
         else if (icon != null) WyIcon(icon, 20.dp, fg, 2.4f)
         Text(text, style = ts(size.font, size.weight, fg), maxLines = 1)
@@ -103,14 +101,12 @@ fun OutlineButton(
     color: Color = Wy.Primary700,
     border: Color = Wy.Primary,
     icon: WyIconPath? = null,
-    height: Dp = 52.dp,
     padding: Dp = 24.dp,
     fontSize: Int = 16,
-    shape: Shape = Pill,
     weight: Int = 700,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    ButtonRow(modifier.height(height).clip(shape).background(Wy.Card).border(1.5.dp, border, shape), onClick, padding) {
+    ButtonRow(modifier.height(52.dp).clip(Pill).background(Wy.Card).border(1.5.dp, border, Pill), onClick, padding) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
         leading?.invoke()
         Text(text, style = ts(fontSize, weight, color), maxLines = 1)
@@ -137,16 +133,10 @@ fun DashedButton(
     height: Dp = 46.dp,
     radius: Dp = 14.dp,
     icon: WyIconPath? = null,
-    color: Color = Wy.Primary700,
-    border: Color = Wy.Primary,
-    fontSize: Int = 14,
-    weight: Int = 700,
-    /** 0 only when the button sits right under its own label. */
-    gap: Dp = WySize.AddGap,
 ) {
-    ButtonRow(modifier.padding(top = gap).fillMaxWidth().height(height).dashedBorder(border, radius).clip(RoundedCornerShape(radius)), onClick, 14.dp) {
-        if (icon != null) WyIcon(icon, 20.dp, color, 2f)
-        Text(text, style = ts(fontSize, weight, color))
+    ButtonRow(modifier.padding(top = WySize.AddGap).fillMaxWidth().height(height).dashedBorder(Wy.Primary, radius).clip(RoundedCornerShape(radius)), onClick, 14.dp) {
+        if (icon != null) WyIcon(icon, 20.dp, Wy.Primary700, 2f)
+        Text(text, style = ts(14, 700, Wy.Primary700))
     }
 }
 
@@ -190,8 +180,8 @@ fun IconButton(
  * edge, lines up with the cards under it. [name] is what a screen reader says.
  */
 @Composable
-fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize: Dp = 20.dp) =
-    InkRow(before = 22.dp) { IconButton(icon, tr(name), onClick, color = Wy.Text, iconSize = iconSize) }
+fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit) =
+    InkRow(before = 22.dp) { IconButton(icon, tr(name), onClick, color = Wy.Text, iconSize = 20.dp) }
 
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */
 @Composable
@@ -234,7 +224,7 @@ fun LinkText(
 
 /** `.chip` sized as a 52 px bar button ("Back", "Cancel", "+ Entry" in save bars). */
 @Composable
-fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, padding: Dp = 20.dp) {
+fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text,
         modifier
@@ -243,7 +233,7 @@ fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .background(Wy.Card)
             .border(1.dp, Wy.Border, Pill)
             .press(onClick = onClick)
-            .padding(horizontal = padding)
+            .padding(horizontal = 20.dp)
             .wrapContentSize(),
         style = ts(14, 600, Wy.Label), maxLines = 1,
     )

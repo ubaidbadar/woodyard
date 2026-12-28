@@ -1,6 +1,5 @@
 package app.woodyard.feature.common
 
-import app.woodyard.ui.theme.ts
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
@@ -40,14 +39,14 @@ internal fun FormScope.NameFields(label: String, first: Modifier = Modifier, kno
             watch<String>(key), { setValue(key, it); errors.remove("name") },
             (if (i == 0) first else Modifier).then(width).then(if (known) Modifier.onFocusChanged { if (!it.hasFocus) complete() } else Modifier),
             label = "$label (${if (key == "name") "English" else "Urdu"})",
-            error = errors["name"].takeIf { i == 0 }, trailing = trailing.takeIf { i == 0 },
+            error = errors["name"].takeIf { i == 0 }, trailing = trailing.takeIf { i == 0 }, required = i == 0,
             // Urdu is written from the right side.
-            textStyle = if (inRow && key == "urdu") ts(16).copy(textAlign = TextAlign.Right) else ts(16),
+            textStyle = if (inRow && key == "urdu") WyType.Input.copy(textAlign = TextAlign.Right) else WyType.Input,
         )
     }
     if (inRow) return Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) { keys.indices.forEach { NameBox(it, Modifier.weight(1f)) } }
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) { keys.indices.forEach { NameBox(it) } }
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) { keys.indices.forEach { NameBox(it) } }
         Text("One name is enough.", style = WyType.Caption)
     }
 }

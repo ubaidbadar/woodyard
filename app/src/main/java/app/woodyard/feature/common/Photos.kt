@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.theme.ts
 import app.woodyard.ui.form.PhotoState
@@ -133,7 +134,7 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
                 Face(id, 56.dp, 24.dp, 26.dp, Wy.Card)
                 Column {
                     Text(beside, style = WyType.Body)
-                    Text(what, style = ts(13, 600, Wy.Primary700))
+                    Text(what, style = WyType.Link)
                 }
             }
         }
@@ -145,10 +146,10 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
 @Composable
 private fun Face(id: String?, size: Dp, camera: Dp, badge: Dp, behind: Color) = Box {
     if (id == null) IconCircle(WyIcons.Camera, Tones.Green, size, camera) else PhotoThumb(id, Modifier.size(size), CircleShape)
-    Box(
-        Modifier.align(Alignment.BottomEnd).size(badge).background(behind, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(if (id == null) WyIcons.Plus else WyIcons.Edit, badge / 2, Color.White, 2.4f) }
+    WyIcon(
+        if (id == null) WyIcons.Plus else WyIcons.Edit, badge / 2, Color.White, 2.4f,
+        Modifier.align(Alignment.BottomEnd).size(badge).background(behind, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape).wrapContentSize(),
+    )
 }
 
 /** A small tappable picture, or a light green square with a camera until there is one. [label] is what a screen reader says. */
@@ -157,7 +158,7 @@ fun PhotoTile(id: String?, label: String, onClick: () -> Unit, modifier: Modifie
     val shape = rounded(radius)
     val tile = modifier.semantics { contentDescription = tr(label) }.press(onClick = onClick)
     if (id != null) PhotoThumb(id, tile, shape, iconSize)
-    else Box(tile.clip(shape).background(Wy.Primary100), contentAlignment = Alignment.Center) { WyIcon(WyIcons.Camera, iconSize, Wy.Primary700) }
+    else WyIcon(WyIcons.Camera, iconSize, Wy.Primary700, modifier = tile.clip(shape).background(Wy.Primary100).wrapContentSize())
 }
 
 /**
@@ -207,7 +208,7 @@ fun PhotoViewer(ids: List<String>, title: String, trigger: @Composable (open: ()
 
 /** The photos of a form (slips, bills, receipts): a camera at the end of the label, and the small photos under it. */
 @Composable
-fun FormScope.PhotosField(label: String, add: String, hint: String? = null) {
+fun FormScope.PhotosField(label: String, add: String) {
     val photos = register<List<String>>("photos")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         LabelRow(label) {
@@ -215,7 +216,6 @@ fun FormScope.PhotosField(label: String, add: String, hint: String? = null) {
         }
         PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
         PhotoError(photos.name)
-        if (hint != null) Text(hint, style = WyType.Muted)
     }
 }
 
@@ -227,11 +227,11 @@ fun PhotoStrip(ids: List<String>, onRemove: (String) -> Unit) {
         ids.forEach { id ->
             Box {
                 PhotoThumb(id, Modifier.size(64.dp), iconSize = 20.dp)
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape)
-                        .background(Wy.PhotoOverlay).press(onClick = { onRemove(id) }),
-                    contentAlignment = Alignment.Center,
-                ) { WyIcon(WyIcons.Close, 14.dp, Color.White) }
+                WyIcon(
+                    WyIcons.Close, 14.dp, Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape)
+                        .background(Wy.PhotoOverlay).press(onClick = { onRemove(id) }).wrapContentSize(),
+                )
             }
         }
     }

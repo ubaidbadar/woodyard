@@ -69,7 +69,6 @@ import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -182,7 +181,7 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
     ) {
         BusinessAvatar(b, 44.dp)
         Column(Modifier.weight(1f)) {
-            Text(b.name, style = ts(15, 700))
+            Text(b.name, style = WyType.Section)
             Text(b.detail.ifBlank { b.role.label }, style = WyType.Muted)
         }
         if (pending) CircularProgressIndicator(Modifier.size(20.dp), color = Wy.Primary, strokeWidth = 2.dp)

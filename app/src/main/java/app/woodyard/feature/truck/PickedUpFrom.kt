@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,9 +45,7 @@ import app.woodyard.ui.form.live
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Tones
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 /** What the truck was filled with, in one list: your own stock, while there is some, and what was bought at the workshops for it. */
@@ -90,7 +89,7 @@ private fun FormScope.StockRow(places: List<Warehouse>, last: Boolean) {
         if (from != null) Overlay(trigger = {
             Text(
                 if (others.size > 1) "${from.city} · ${Fmt.munnAndKg(from.stockKg)}" else available(from),
-                (if (others.size > 1) Modifier.press(onClick = it.show) else Modifier).padding(vertical = 4.dp), style = ts(13, 600, Wy.Primary700),
+                (if (others.size > 1) Modifier.press(onClick = it.show) else Modifier).padding(vertical = 4.dp), style = WyType.Link,
             )
         }) { tools -> ChoiceSheet("Choose a warehouse", others.asChoices(), id, { setValue(T.Warehouse, it) }, tools.hide) }
     }

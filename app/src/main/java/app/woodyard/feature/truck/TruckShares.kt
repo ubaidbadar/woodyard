@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.components.SumTotal
 import androidx.compose.runtime.Composable
 import app.woodyard.app.tr
 import app.woodyard.data.model.PartnerRole
@@ -47,19 +49,34 @@ internal fun SideLines(t: Truck, people: Map<String, Person>) {
     ProfitTotal(m.stockTaking - m.stockCost)
 }
 
-/** What sending it took, and what it was sold for. */
+/** What sending it took. */
 @Composable
-private fun SaleLines(t: Truck) {
+private fun SendLines(t: Truck) {
     if (t.loadingLabour > 0) SumLine("Labour, rickshaw", Fmt.rs(t.loadingLabour))
     rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
     t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
     if (t.money.backRent > 0) SumLine("Return rent", Fmt.rs(t.money.backRent))
+}
+
+/** Everything a truck cost: the sawdust, bringing it together and sending it. Of one that came back with all of it, only the way counts. */
+@Composable
+internal fun CostLines(t: Truck, people: Map<String, Person>) {
+    if (!t.allBack) SawdustLines(t, people)
+    if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
+    SendLines(t)
+    if (!t.allBack) SumTotal("Total cost", Fmt.rs(t.sawdustCost + t.money.costs), labelStyle = WyType.BodyRegular, style = WyType.BodyStrong)
+}
+
+/** What sending it took, and what it was sold for. */
+@Composable
+private fun SaleLines(t: Truck) {
+    SendLines(t)
     t.drops.forEach { d -> SumLine("${tr("Sold")} ${tr("at")} ${Fmt.rs(d.ratePerMunn)}" + if (d.less > 0) " − ${Fmt.rs(d.less)}" else "", Fmt.rs(d.amount)) }
 }
 
 /** What the sawdust cost: your own stock, then each workshop. */
 @Composable
-internal fun SawdustLines(t: Truck, people: Map<String, Person>) {
+private fun SawdustLines(t: Truck, people: Map<String, Person>) {
     if (t.stockKg > 0) SumLine("My stock", Fmt.rs(t.money.stockSent), Fmt.munnAndKg(t.stockKg) + if (t.parts.isEmpty()) " × ${Fmt.rs(t.avgCostPerMunn)}" else "")
     t.pickups.forEach { p -> SumLine(tr(p.sourceName(people)), Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}") }
     if (t.money.back > 0) SumLine("Came back", "− ${Fmt.rs(t.money.back)}", Fmt.munnAndKg(t.backKg))

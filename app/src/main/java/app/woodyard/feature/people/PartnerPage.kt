@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.data.rememberById
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -71,7 +72,7 @@ internal fun PartnerPage(p: Person) {
     var tab by rememberSaveable { mutableStateOf(PartnerTab.Shares) }
     val shares = usePartnerRows(p)
     val people = useLive { repo.people() }.data
-    val byId = remember(people) { people.orEmpty().associateBy { it.id } }
+    val byId = rememberById(people)
     val ledger = useLive(p.id) { repo.ledger(p.id) }
     val payments = remember(ledger.data) { ledger.data?.filterNot { it.isTruck() || it.title.startsWith("Sold to") || it.title.startsWith("Stock in") } }
     val rows: List<Any>? = when (tab) { PartnerTab.Shares -> shares; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }

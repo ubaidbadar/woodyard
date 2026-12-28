@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
@@ -48,7 +49,6 @@ import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.CardTabs
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -64,10 +64,8 @@ import app.woodyard.util.Fmt
 fun LedgerScreen(personId: String) {
     val repo = useRepo()
     val person = useLive(personId) { repo.person(personId) }
-    Screen(
+    ListScreen(
         top = { PersonTopBar(person.data) },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
         QueryView(person, loading = {
