@@ -24,13 +24,13 @@ import app.woodyard.util.Fmt
 @Composable
 internal fun StockShares(shares: List<Share>, people: Map<String, Person>, box: Modifier) = shares.forEach { s ->
     val name = people[s.partnerId]?.name ?: tr("Partner")
-    Column(box.fillMaxWidth().padding(WySize.PagePadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(box.fillMaxWidth().padding(WySize.PagePadding), verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         Text("$name, ${tr("collecting partner")}", style = WyType.Section)
         SumLine("Price to my business", Fmt.rs(s.inside), "${Fmt.munn(s.kg)} × ${Fmt.rs(s.insideRate)}")
         s.pickups.forEach { p -> SumLine(tr("Paid to {name}").replace("{name}", tr(p.sourceName(people))), "− ${Fmt.rs(p.bill)}") }
         if (s.labour > 0) SumLine("Labour, rickshaw", "− ${Fmt.rs(s.labour)}")
         SumLine(if (s.profit < 0) "Loss" else "Profit", Fmt.rs(s.profit))
-        Column(Modifier.lineAbove(Wy.Line, 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.lineAbove(Wy.Line, 10.dp), verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             SumTotal("$name ${tr("gets")} ${s.percent}%", Fmt.rs(s.amount), Wy.Primary700, rule = false)
             // A loss is all yours, whatever he shares.
             if (s.profit < 0) SumTotal("You", Fmt.rsMinus(s.profit), Wy.MoneyOut, rule = false)

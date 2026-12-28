@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.byId
 import app.woodyard.data.numbered
 import app.woodyard.data.missingNumbers
 import app.woodyard.data.nextNumber
@@ -195,7 +196,7 @@ class FirestoreBusinessRepository(
             savedCities(), language,
         ) { people, workshops, cities, language ->
             mine.workshops = workshops.mapTo(HashSet()) { it.id }
-            val names = cities.associate { it.id to it.names }
+            val names = cities.byId()
             (people + workshops).map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name.lowercase() }
         }.withWaiting { trucks }
     }
@@ -241,7 +242,7 @@ class FirestoreBusinessRepository(
         val mine = seen
         val id = bid
         combine(col("warehouses").live().map { s -> converted(s, id).map { it.toWarehouse() } }, savedCities(), language) { warehouses, cities, language ->
-            val names = cities.associate { it.id to it.names }
+            val names = cities.byId()
             warehouses.map { it.placed(names, language == Language.Urdu) }.sortedBy { it.name }.also { mine.stores = it }
         }
     }
@@ -254,7 +255,7 @@ class FirestoreBusinessRepository(
     override fun warehousesOf(businessId: String): Flow<List<Warehouse>> = shared("of/$businessId") {
         val other = Paths.business(businessId)
         combine(other.collection("warehouses").live(), other.collection("cities").live(), language) { warehouses, cities, language ->
-            val names = cities.documents.associate { it.id to it.toCity().names }
+            val names = cities.documents.map { it.toCity() }.byId()
             warehouses.documents.map { it.toWarehouse().placed(names, language == Language.Urdu) }.sortedBy { it.name }
         }
     }
@@ -428,12 +429,13 @@ class FirestoreBusinessRepository(
      * listened to; the picture itself is read once per phone (see [photo]).
      */
     override suspend fun entriesBetween(from: LocalDate, to: LocalDate): List<Entry> =
-        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
-            .get().await().documents.map { it.toEntry() }.let { found -> worded(flowOf(found)).first() }
+        savedBetween(from, to).map { it.toEntry() }.let { found -> worded(flowOf(found)).first() }
 
     override suspend fun stockIns(from: LocalDate, to: LocalDate): List<StockInRecord> =
-        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString())
-            .get().await().documents.mapNotNull { it.toStockInRecord() }
+        savedBetween(from, to).mapNotNull { it.toStockInRecord() }
+
+    private suspend fun savedBetween(from: LocalDate, to: LocalDate) =
+        col("entries").whereGreaterThanOrEqualTo("day", from.toString()).whereLessThanOrEqualTo("day", to.toString()).get().await().documents
 
     override fun stockList(): Flow<List<StockInRecord>> = shared("stockList") {
         col("entries").whereEqualTo("kind", EntryKind.StockIn.name).live().map { s ->
@@ -742,7 +744,7 @@ class FirestoreBusinessRepository(
         // Sent to someone else after all: then it is one of his.
         val serial = old?.takeIf { it.drops.firstOrNull()?.buyerId == buyerId }?.withNumber(sentBefore)?.serial?.takeIf { it > 0 } ?: sentBefore.nextNumber(buyerId, all[buyerId]?.trucks ?: 0)
         val truck = (if (old == null) Postings.newTruck(ref.id, filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)).copy(serial = serial)
-        val sale = Postings.truck(truck, all, from, taken)
+        val sale = Postings.truck(truck, all, from, taken).let { if (from == wh) it else it.copy(exact = true) }
         val bought = if (truck.pickups.isNotEmpty()) Postings.stockIn(Postings.purchaseOf(truck), all, null, auth.business.value?.kgPerMunn ?: Fmt.KG_PER_MUNN, truck) else null
         // Everything in one batch, so stock and balances never count both, and it all arrives together.
         val batch = Fire.db.batch()
@@ -763,7 +765,7 @@ class FirestoreBusinessRepository(
     private fun keepNumbers() {
         val (business, numbers) = missing ?: return
         if (business != bid) return
-        numbers.entries.chunked(400).forEach { some ->
+        numbers.entries.chunked(PER_BATCH).forEach { some ->
             val batch = Fire.db.batch()
             some.forEach { (id, serial) -> batch.update(col("trucks").document(id), "serial", serial) }
             batch.commit()
@@ -892,7 +894,8 @@ class FirestoreBusinessRepository(
     private suspend fun saveAgain(batch: WriteBatch, old: Truck, new: Truck) {
         val sales = entriesOf(old.id).filter { it.getString("kind") == EntryKind.Truck.name }.ifEmpty { throw UserError("This truck was cancelled.") }
         val from = if (old.straight) null else warehouse(old.warehouseId).with(old)
-        val sale = Postings.truck(new, peopleById(), from).copy(lots = sales.fold(emptyMap()) { all, it -> all + it.lotDeltas() })
+        // At what it cost when it left, or each time this is done the average of what stayed would move a little.
+        val sale = Postings.truck(new, peopleById(), from).copy(exact = true, lots = sales.fold(emptyMap()) { all, it -> all + it.lotDeltas() })
         sales.forEach { takeBack(batch, it, "Truck changed", replaced = true) }
         // The photos were sent with the first one.
         write(sale.copy(photos = emptyList(), payload = sale.payload + ("photos" to new.photos)), batch, emptyMap())

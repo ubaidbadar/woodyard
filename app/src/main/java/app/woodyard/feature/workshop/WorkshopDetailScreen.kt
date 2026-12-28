@@ -1,5 +1,7 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.Figure
 import app.woodyard.ui.components.SkeletonHeading
 import app.woodyard.ui.components.SkeletonFigures
 import app.woodyard.ui.components.SkeletonButton
@@ -72,7 +74,7 @@ fun WorkshopDetailScreen(workshopId: String) {
 private fun Actions(w: Person) {
     val router = LocalRouter.current
     if (!can(Permission.AddStockIn) && !can(Permission.AddMoney)) return
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), modifier = Modifier.fillMaxWidth()) {
         if (can(Permission.AddStockIn)) PrimaryButton(
             "Stock in", { router.push(Route.StockIn(workshopId = w.id)) },
             Modifier.weight(1f), icon = WyIcons.StockIn, padding = 10.dp,
@@ -92,11 +94,9 @@ private fun WorkshopStats(w: Person) {
     val kgPerMunn = useAuth().business.collectAsState().value?.kgPerMunn?.takeIf { it.isFinite() && it > 0 } ?: Fmt.KG_PER_MUNN
     fun weight(kg: Double?) = kg?.let { "${Fmt.num(it / kgPerMunn)} ${tr("munn")}" } ?: "—"
     CompactStats(
-        listOf(
-            "Bought" to weight(totals.data?.boughtKg),
-            "This month" to weight(totals.data?.monthKg),
-            "Usual rate" to money(Permission.SeeRates, w.ratePerMunn?.let { Fmt.rs(it) } ?: "Not set"),
-        ),
+        Figure("Bought", weight(totals.data?.boughtKg)),
+        Figure("This month", weight(totals.data?.monthKg)),
+        Figure("Usual rate", money(Permission.SeeRates, w.ratePerMunn?.let { Fmt.rs(it) } ?: "Not set")),
     )
     if (totals.error != null) {
         LinkText("Try again", totals.refetch)
@@ -111,7 +111,7 @@ private fun Recent(workshop: Person) {
     val repo = useRepo()
     val router = LocalRouter.current
     val workshopId = workshop.id
-    SectionHeader("Recent", action = "Full ledger ›") { router.push(Route.Ledger(workshopId)) }
+    SectionHeader("Recent", action = "Full ledger ›", onAction = { router.push(Route.Ledger(workshopId)) })
     QueryView(useLive(workshopId) { repo.ledger(workshopId) }, loading = { SkeletonList(3) }) { lines ->
         val shown = lines.take(3)
         if (shown.isEmpty()) EmptyState(WyIcons.History, "Nothing yet", "Advances and stock in from this workshop show here.", fill = false)

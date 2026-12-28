@@ -1,5 +1,6 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.app.useWarehouses
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.FooterTotal
 import app.woodyard.feature.common.RowField
@@ -71,7 +72,7 @@ fun StockInScreen(workshopId: String? = null, stock: StockInRecord? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
     val access = LocalAccess.current
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val people = useLive { repo.people() }
     val history = useQuery { withTimeoutOrNull(HISTORY_WAIT) { repo.recentStockIns(repo.entries().first().map { it.id }) }.orEmpty() }
     // Not being able to read old entries is no reason to stop a new one.

@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.useWarehouses
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.SumTotal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -79,9 +81,9 @@ private object S {
     const val Paid = "paidNow"
 }
 
-/** What the form counts with: the stock, whose it is, and the other businesses with the price each paid last. */
-private class Books(val warehouses: List<Warehouse>, val lots: List<Lot>, val others: List<Business>, val people: Map<String, Person>) {
-    fun business(v: FormValues) = others.firstOrNull { it.id == v.string(S.Business) } ?: others.firstOrNull()
+/** What the form counts with: the stock, whose it is, and the other businesses (null while they load) with the price each paid last. */
+private class Books(val warehouses: List<Warehouse>, val lots: List<Lot>, val others: List<Business>?, val people: Map<String, Person>) {
+    fun business(v: FormValues) = others?.let { all -> all.firstOrNull { it.id == v.string(S.Business) } ?: all.firstOrNull() }
     fun usual(v: FormValues): Long = business(v)?.let { people[ownBusinessPerson(it.id)]?.ratePerMunn } ?: 0
     fun rate(v: FormValues): Long = v.number(S.Rate).toLong().takeIf { it > 0 } ?: usual(v)
     fun from(v: FormValues) = warehouses.firstOrNull { it.id == v.string(S.From) }
@@ -106,10 +108,10 @@ fun SellStockScreen() {
     val router = LocalRouter.current
     val open = auth.business.collectAsState().value
     val owned = useLive(open?.id) { auth.businesses() }.data
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val lots = useLive { repo.lots() }.data.orEmpty()
-    val people = useLive { repo.people() }.data.orEmpty()
-    val books = remember(warehouses, lots, people, owned, open) { Books(warehouses, lots, owned.orEmpty().othersOwned(open), people.associateBy { it.id }) }
+    val people = usePeople().orEmpty()
+    val books = remember(warehouses, lots, people, owned, open) { Books(warehouses, lots, owned?.othersOwned(open), people.associateBy { it.id }) }
     Form(
         defaultValues = rowValues(listOf(SOLD)) + mapOf(
             "munn:$SOLD" to "", "kg:$SOLD" to "", S.From to "", S.Date to LocalDate.now(), S.Business to "", S.Into to "", S.Rate to "", S.Paid to true,
@@ -159,7 +161,7 @@ private fun FormScope.SalePage(books: Books) {
                 WeightBoxes(SOLD, tr("Weight"))
             }
         }
-        Card(padding = WySize.PagePadding, spacing = 12.dp) {
+        Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
             SellTo(books)
             Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(form.read(S.Business, S.Rate)), form.rowKg(SOLD)) } }
             val paid = register<Boolean>(S.Paid)
@@ -173,13 +175,13 @@ private fun FormScope.SalePage(books: Books) {
 private fun FormScope.SellTo(books: Books) {
     val repo = useRepo()
     val v = form.read(S.Business)
-    val to = books.business(v) ?: return Line("Sell to") { Text("No other business yet", style = WyType.BodyStrong) }
+    val to = books.business(v) ?: return Line("Sell to") { if (books.others != null) Text("No other business yet", style = WyType.BodyStrong) }
     val into = register<String>(S.Into)
     val there = useLive(to.id) { repo.warehousesOf(to.id) }.data
-    LaunchedEffect(to.id, there) { if (there != null && there.none { it.id == into.value }) into.value = there.firstOrNull()?.id.orEmpty() }
+    SideEffect(to.id, there) { if (there != null && there.none { it.id == into.value }) into.value = there.firstOrNull()?.id.orEmpty() }
     Line("Sell to") {
-        if (books.others.size < 2) Text(to.name, style = WyType.BodyStrong)
-        else PickMenu("Sell to", books.others.map { it.id to it.name }, to.id, { setValue(S.Business, it) })
+        if (books.others.orEmpty().size < 2) Text(to.name, style = WyType.BodyStrong)
+        else PickMenu("Sell to", books.others.orEmpty().map { it.id to it.name }, to.id, { setValue(S.Business, it) })
     }
     when {
         there == null -> {}
@@ -199,7 +201,7 @@ private fun Line(label: String, modifier: Modifier = Modifier, end: @Composable 
 private fun FormScope.TotalAndSave(books: Books, button: Modifier) {
     val kg = live { form.rowKg(SOLD) }
     val now = live { books.sale(form.read(*saleFields)) }
-    val ready = watch<String>(S.Into).isNotEmpty() && books.others.isNotEmpty()
+    val ready = watch<String>(S.Into).isNotEmpty() && books.others.orEmpty().isNotEmpty()
     val tooMuch = kg > (books.from(form.read(S.From))?.stockKg ?: 0.0) + 0.001
     if (kg > 0) Overlay(trigger = { FooterTotal(kg, now?.sale ?: 0, onClick = it.show) }) { tools ->
         if (now != null) Sheet("Who gets what", tools.hide) { StockSides(now, books.people, "${now.number} ${tr("pays")}") }
@@ -216,7 +218,7 @@ internal fun StockSides(t: Truck, people: Map<String, Person>, paid: String) {
     val sides = t.money.stockSides
     sides.forEachIndexed { i, s ->
         val name = s.part.partnerId?.let { people[it]?.name ?: tr("Partner") }
-        Column(if (i > 0) Modifier.lineAbove(Wy.Line) else Modifier, Arrangement.spacedBy(8.dp)) {
+        Column(if (i > 0) Modifier.lineAbove(Wy.Line) else Modifier, Arrangement.spacedBy(WySize.LabelGap)) {
             if (sides.size > 1 || name != null) Text(if (name != null) "${tr("With")} $name, ${Fmt.munn(s.part.kg)}" else "${tr("Mine")}, ${Fmt.munn(s.part.kg)}", style = WyType.Section)
             SumLine(paid, Fmt.rs(s.taking))
             SumLine("Workshop and labour", "− ${Fmt.rs(s.part.cost)}")

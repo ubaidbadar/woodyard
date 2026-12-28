@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.IconCircle
 import androidx.compose.foundation.layout.Spacer
@@ -74,13 +75,13 @@ fun SavedScreen(route: Route.Saved) {
         Column(
             Modifier.weight(1f).fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(WySize.CardGap, Alignment.CenterVertically),
         ) {
             IconCircle(WyIcons.Check, Tones.Success.copy(fg = Wy.MoneyIn), 96.dp, 52.dp, 3f)
             Text("Saved", style = ts(28, 800))
             Text(route.body, Modifier.widthIn(max = 280.dp), style = ts(15, 400, Wy.Muted), textAlign = TextAlign.Center)
             if (route.rows.isNotEmpty()) {
-                Card(padding = WySize.PagePadding, spacing = 8.dp) {
+                Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) {
                     route.rows.forEach { (k, v) -> InfoRow(k, v) }
                 }
             }
@@ -93,7 +94,7 @@ fun SavedScreen(route: Route.Saved) {
                 Text("Saved on this phone", style = ts(13, 600, Tones.Success.fg))
             }
         }
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
             PrimaryButton("Done", router::leave, Modifier.fillMaxWidth())
             route.again?.let { (label, next) -> OutlineButton(label, { router.replace(next) }, Modifier.fillMaxWidth()) }
@@ -126,7 +127,7 @@ private fun ShareEntry(entryId: String, pdf: PdfSender) {
     val repo = useRepo()
     val access = LocalAccess.current
     val entry = useLive(entryId) { repo.entry(entryId) }.data
-    val people = useLive { repo.people() }.data
+    val people = usePeople()
     val about = remember(entry, people, access) {
         if (!access.can(Permission.Export)) emptyList()
         else people.orEmpty().filter { it.id in entry?.personIds.orEmpty() && access.can(it.balancePermission) }.sortedBy { it.type != PersonType.Workshop }

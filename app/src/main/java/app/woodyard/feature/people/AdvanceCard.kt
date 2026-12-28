@@ -1,10 +1,7 @@
 package app.woodyard.feature.people
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import app.woodyard.ui.components.FigureRow
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.data.model.Permission
@@ -26,9 +23,6 @@ internal fun AdvanceCard(w: Person) {
     ) {
         if (!visible) return@SummaryCard
         ProgressTrack(if (w.advanceGiven > 0) w.balance.toFloat() / w.advanceGiven else 0f)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Advance given", Fmt.rs(w.advanceGiven), Modifier.weight(1f))
-            Figure("Used in bills", Fmt.rs(w.advanceUsed), Modifier.weight(1f))
-        }
+        FigureRow(Figure("Advance given", Fmt.rs(w.advanceGiven)), Figure("Used in bills", Fmt.rs(w.advanceUsed)))
     }
 }

@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SkeletonTabs
@@ -108,7 +110,7 @@ fun EditPaymentScreen(entryId: String) {
     val entry = useLive(entryId) { repo.entry(entryId) }.data ?: return PaymentSkeleton("Edit payment")
     // Changed or cancelled: this entry is closed, so the page is too.
     val open = entry.status != EntryStatus.Cancelled
-    LaunchedEffect(open) { if (!open) router.back() }
+    SideEffect(open) { if (!open) router.back() }
     val old = remember { entry.asPayment() }
     PaymentPage(old.personId, old.moneyIn, old.isAdvance, old.amount, old)
 }
@@ -119,7 +121,7 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, a
     val router = LocalRouter.current
     val access = LocalAccess.current
     val title = if (old == null) "Payment" else "Edit payment"
-    val saved = useLive { repo.people() }.data ?: return PaymentSkeleton(title)
+    val saved = usePeople() ?: return PaymentSkeleton(title)
     // The balances without the payment that is being changed, so the one after it is right.
     val all = remember(saved, old) { if (old == null) saved else saved.map { if (it.id == old.personId) Postings.without(old, it) else it } }
     // Staff limited to some cities choose from those; a person opened from their page always shows.
@@ -201,23 +203,21 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
     }
     val pick: (String) -> Unit = { field.value = it; picked++ }
     val chosen = people.firstOrNull { it.id == field.value }
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }, end = {
-            Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
-        })
-        TabsCard(PayKind.entries.map { it to it.label }, kind, onKind) {
-            when {
-                chosen != null -> Everyone(people, kind, field.value, pick) { open ->
-                    PersonLine(chosen, kind, last = true, onClick = open) { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }
-                }
-                // Just added: on the way into the list.
-                field.value.isNotEmpty() -> SkeletonList(1, Modifier.padding(WySize.RowPadding), inCard = false)
-                else -> {
-                    val likely = remember(people, kind) { people.likely(kind) }
-                    if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
-                        ListRow("Nobody added yet", subtitle = "Tap to add a person", last = true, onClick = open)
-                    } else Rows(likely, { it.id }) { p, last -> PersonLine(p, kind, last, onClick = { pick(p.id) }) }
-                }
+    SectionHeader(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }, end = {
+        Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
+    })
+    TabsCard(PayKind.entries.map { it to it.label }, kind, onKind) {
+        when {
+            chosen != null -> Everyone(people, kind, field.value, pick) { open ->
+                PersonLine(chosen, kind, last = true, onClick = open) { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }
+            }
+            // Just added: on the way into the list.
+            field.value.isNotEmpty() -> SkeletonList(1, Modifier.padding(WySize.RowPadding), inCard = false)
+            else -> {
+                val likely = remember(people, kind) { people.likely(kind) }
+                if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
+                    ListRow("Nobody added yet", subtitle = "Tap to add a person", last = true, onClick = open)
+                } else Rows(likely, { it.id }) { p, last -> PersonLine(p, kind, last, onClick = { pick(p.id) }) }
             }
         }
     }
@@ -357,7 +357,7 @@ private fun FormScope.AfterAndSave(people: List<Person>, button: Modifier) {
 fun PayWagesScreen(personId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages", save = true) { SkeletonFormCards(1, 2) }
+    val labourers = usePeople()?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages", save = true) { SkeletonFormCards(1, 2) }
     val start = labourers.firstOrNull { it.id == personId }
     Form(
         defaultValues = mapOf(
@@ -396,14 +396,14 @@ fun PayWagesScreen(personId: String) {
             ) }
             // Someone else: what he is owed takes the place of the last one's.
             var filled by remember { mutableStateOf(personId) }
-            LaunchedEffect(p?.id) {
-                if (p == null || p.id == filled) return@LaunchedEffect
+            SideEffect(p?.id) {
+                if (p == null || p.id == filled) return@SideEffect
                 filled = p.id
                 setValue("fromAdvance", minOf(p.wagesDue, p.advanceLeft).coerceAtLeast(0).toString())
                 setValue("cash", p.owedByMe.toString())
             }
             if (p != null) {
-                Card(padding = WySize.PagePadding, spacing = 10.dp) {
+                Card(padding = WySize.PagePadding, spacing = WySize.FieldGap) {
                     InfoRow("Wages not settled", Fmt.rs(p.wagesDue))
                     InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = Wy.Primary700)
                     SumTotal("You owe him", Fmt.rs(p.owedByMe), rule = false)
@@ -447,7 +447,7 @@ private fun FormScope.AfterWages(p: Person) {
     val v = form.read("useAdvance", "fromAdvance", "cash")
     val cut = if (v.bool("useAdvance")) v.number("fromAdvance").toLong() else 0
     val cash = v.number("cash").toLong()
-    Card(padding = WySize.PagePadding, spacing = 8.dp) {
+    Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) {
         SumTotal("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), rule = false)
         SumTotal("Advance left after this", Fmt.rs(p.advanceLeft - cut), Wy.Primary700, rule = false)
     }

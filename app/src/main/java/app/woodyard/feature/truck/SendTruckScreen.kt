@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.app.useWarehouses
 import app.woodyard.ui.components.SumTotal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,7 +84,7 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
     val repo = useRepo()
     val router = LocalRouter.current
     val access = LocalAccess.current
-    val warehouses = useLive { repo.warehouses() }.data
+    val warehouses = useWarehouses()
     val lots = useLive { repo.lots() }.data.orEmpty()
     val people = useLive { repo.people() }
     val trucks = useLive { repo.trucks() }
@@ -148,11 +149,9 @@ private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, pe
         // Keyboard Next on the last box sends, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {
             QueryView(people) {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                    PickedUpFrom(it, places, truck == null)
-                    SoldTo(it)
-                    TripCosts(it)
-                }
+                PickedUpFrom(it, places, truck == null)
+                SoldTo(it)
+                TripCosts(it)
             }
             TruckMore(ready, truck == null)
         }
@@ -205,12 +204,10 @@ internal fun RateSheet(name: String, kg: Double, rate: Long, usual: Long, onDone
             schema = schema { positive("rate", "Type the rate") },
             onSubmit = { onDone(data.string("rate")); onClose() },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                Text(name, style = WyType.Section)
-                RateInput(usual.takeIf { it > 0 })
-                Bill(kg)
-                SubmitButton("Done", submit)
-            }
+            Text(name, style = WyType.Section)
+            RateInput(usual.takeIf { it > 0 })
+            Bill(kg)
+            SubmitButton("Done", submit)
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.FigureRow
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonTabs
 import app.woodyard.ui.components.SkeletonSummary
@@ -60,20 +61,18 @@ fun BalancesScreen(start: BalanceTab) {
         top = { TopBar("Balances") },
     ) {
         QueryView(useLive { repo.people() }, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { SkeletonSummary(figures = 0); SkeletonTabs(4) }
+            SkeletonSummary(figures = 0); SkeletonTabs(4)
         }) { people ->
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+            when (tab) {
+                BalanceTab.ToTake -> ToTakeTotal(people)
+                BalanceTab.Advance -> AdvanceTotal(people)
+                BalanceTab.ToGive -> ToGiveTotal(people)
+            }
+            TabsCard(tabs, tab, { tab = it }) {
                 when (tab) {
-                    BalanceTab.ToTake -> ToTakeTotal(people)
-                    BalanceTab.Advance -> AdvanceTotal(people)
-                    BalanceTab.ToGive -> ToGiveTotal(people)
-                }
-                TabsCard(tabs, tab, { tab = it }) {
-                    when (tab) {
-                        BalanceTab.ToTake -> ToTakeList(people)
-                        BalanceTab.Advance -> AdvanceList(people)
-                        BalanceTab.ToGive -> ToGiveList(people)
-                    }
+                    BalanceTab.ToTake -> ToTakeList(people)
+                    BalanceTab.Advance -> AdvanceList(people)
+                    BalanceTab.ToGive -> ToGiveList(people)
                 }
             }
         }
@@ -181,9 +180,9 @@ private fun ProgressRow(
     val router = LocalRouter.current
     Column(
         Modifier.fillMaxWidth().lineBelow(Wy.LineSoft, shown = !last).press { router.push(Route.Ledger(p.id)) }.padding(WySize.PagePadding),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.FieldGap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(p.name), p.type.tone)
             Column(Modifier.weight(1f)) {
                 Text(p.name, style = WyType.RowTitle)
@@ -195,9 +194,7 @@ private fun ProgressRow(
             }
         }
         ProgressTrack(part, trackColor = if (owed) Tones.Danger.bg else Wy.Primary100)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Rows(figures, { it.first }) { (name, value), end -> Figure(name, Fmt.rs(value), Modifier.weight(1f), color = if (end) color else Wy.Text) }
-        }
+        FigureRow(*figures.mapIndexed { i, (name, value) -> Figure(name, Fmt.rs(value), color.takeIf { i == figures.lastIndex }) }.toTypedArray())
     }
 }
 

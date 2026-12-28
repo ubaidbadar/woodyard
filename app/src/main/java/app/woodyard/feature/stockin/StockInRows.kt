@@ -1,6 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.feature.common.whose
 import app.woodyard.feature.common.AddRowsSheet
@@ -13,7 +12,6 @@ import app.woodyard.feature.common.rateLabel
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.LabelRow
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,10 +57,8 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
         if (people.changing == null && watch<List<String>>(F.Labourers).isEmpty()) setValue(F.Labourers, people.runs.lastLabourers(people.labourers))
         started = true
     }
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        Workshops(people, started)
-        LabourerChips(people)
-    }
+    Workshops(people, started)
+    LabourerChips(people)
 }
 
 // ---------- What was picked up ----------
@@ -70,14 +66,12 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
 @Composable
 private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     val rows = watch<List<String>>(RowField.Rows)
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader("Picked up from", end = {
-            AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
-        })
-        RowsCard(rows, empty = {
-            if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
-        }) { row, last -> PurchaseRow(row, people.workshop(row), last, (people::shared).takeIf { people.shares }) }
-    }
+    SectionHeader("Picked up from", end = {
+        AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
+    })
+    RowsCard(rows, empty = {
+        if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
+    }) { row, last -> PurchaseRow(row, people.workshop(row), last, (people::shared).takeIf { people.shares }) }
 }
 
 /** Opens the other workshops, a cash purchase, or a new workshop; a truck can take [stock] too, which [onAdd] then puts on the page. */

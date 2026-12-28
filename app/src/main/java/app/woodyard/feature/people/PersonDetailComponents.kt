@@ -126,7 +126,7 @@ internal fun RateHistory(person: Person) {
     val rates = useLive("rates", person.id) { repo.rateHistory(person.id) }.data.orEmpty()
     if (rates.isEmpty()) return
     Overlay(trigger = { tools ->
-        SectionHeader("Rate history", action = if (rates.size > RATES_SHOWN) "See all ›" else null) { tools.show() }
+        SectionHeader("Rate history", action = if (rates.size > RATES_SHOWN) "See all ›" else null, onAction = tools.show)
     }) { tools -> Sheet("Rate history", tools.hide) { RateRows(rates, person.type) } }
     Card { RateRows(rates.take(RATES_SHOWN), person.type) }
 }

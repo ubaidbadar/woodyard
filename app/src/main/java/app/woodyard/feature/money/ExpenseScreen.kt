@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.app.useWarehouses
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.TopBarDate
 import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.data.rememberById
@@ -100,9 +102,9 @@ private fun FormScope.TypeChips() {
 @Composable
 private fun FormScope.WhereFields() {
     val repo = useRepo()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val trucks = useLive { repo.trucks() }.data.orEmpty()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = usePeople().orEmpty()
     val byId = rememberById(people)
     Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         SelectField(
@@ -120,8 +122,7 @@ private fun FormScope.WhereFields() {
 
 @Composable
 private fun FormScope.PaidTo() {
-    val repo = useRepo()
-    val people = LocalAccess.current.visible(useLive { repo.people() }.data.orEmpty())
+    val people = LocalAccess.current.visible(usePeople().orEmpty())
     val later = !watch<Boolean>("paidNow")
     SelectField(
         register<String>("paidToId"), if (later) "Pay to" else "Paid to (optional)", "Paid to",

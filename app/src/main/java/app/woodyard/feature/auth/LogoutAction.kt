@@ -26,7 +26,7 @@ internal fun LogoutAction(modifier: Modifier = Modifier) {
     Overlay(trigger = { LinkText("Log out", it.show, modifier.ink(8.dp, 8.dp).padding(horizontal = 8.dp), color = Wy.MoneyOut) }) { tools ->
         Sheet("Log out?", tools.hide) {
             Text("You will need to log in again to open your businesses.", style = WyType.BodyLabel)
-            Form(onSubmit = { auth.logout() }) {
+            Form(onSubmit = { auth.logout() }, spacing = 0.dp) {
                 FormErrorNotice(Modifier.padding(bottom = WySize.FieldGap))
                 LinkText("Cancel", tools.hide, Modifier.fillMaxWidth(), size = 16, enabled = !loading)
                 DangerButton("Log out", submit, SubmitTop.fillMaxWidth(), filled = true, loading = loading)

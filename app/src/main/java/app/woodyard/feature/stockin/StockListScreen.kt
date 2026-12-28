@@ -1,5 +1,9 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.FigureRow
+import app.woodyard.ui.components.Figure
+import app.woodyard.app.usePeople
+import app.woodyard.feature.common.DayTotal
 import app.woodyard.data.rememberById
 import app.woodyard.feature.common.ofSeveralMonths
 import app.woodyard.feature.common.DayListSkeleton
@@ -10,7 +14,6 @@ import app.woodyard.data.Query
 import app.woodyard.data.Days
 import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.SplitBar
-import app.woodyard.ui.components.StatLines
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.dotBefore
 import app.woodyard.ui.components.lineAbove
@@ -24,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
@@ -81,8 +83,7 @@ fun StockListScreen() {
 /** What came on these days and what it cost, then each stock. While something is typed, what was found on all days. */
 @Composable
 private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: PageSearch) {
-    val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = usePeople().orEmpty()
     val byId = rememberById(people)
     val all = stock.data.orEmpty()
     val name = search.text.trim()
@@ -127,10 +128,8 @@ private fun StockTotals(list: List<StockInRecord>, owners: Boolean) {
     val (mine, shared) = remember(list) { list.mineAndShared() }
     Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
         Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-            Column(Modifier.weight(1f)) { StatLines("Collected", Fmt.munn(kg, unit = false), Wy.Primary700, "${Fmt.num(kg)} ${tr("kg")}", 22, "munn") }
-            Column(Modifier.weight(1f)) {
-                StatLines("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(total)), note = if (seesMoney) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null, size = 22)
-            }
+            DayTotal("Collected", Fmt.munn(kg, unit = false), Wy.Primary700, "${Fmt.num(kg)} ${tr("kg")}", unit = "munn")
+            DayTotal("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(total)), note = if (seesMoney) "${Fmt.rs(costPerMunn(total, kg))} ${tr("per munn")}" else null)
         }
         if (owners) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SplitBar(listOf(mine.kg to Wy.Primary, shared.kg to Wy.Shared), Modifier.padding(bottom = 6.dp))
@@ -144,7 +143,7 @@ private fun StockTotals(list: List<StockInRecord>, owners: Boolean) {
 
 /** "● Partnership   111.05 munn   Rs 50,311": whose it is, how much, and what it cost, each under the other. */
 @Composable
-private fun OwnerRow(whose: Whose, sum: StockSum, color: Color) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun OwnerRow(whose: Whose, sum: StockSum, color: Color) = Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
     Text(whose.label, Modifier.weight(1f).dotBefore(color), style = WyType.BodyRegular, maxLines = 1)
     Text(Fmt.munn(sum.kg), Modifier.weight(1f), style = WyType.BodyMuted, textAlign = TextAlign.End, maxLines = 1)
     Text(money(Permission.SeeMoneyTotals, Fmt.rs(sum.cost)), Modifier.weight(1f), style = WyType.BodyStrong, textAlign = TextAlign.End, maxLines = 1)
@@ -154,14 +153,7 @@ private fun OwnerRow(whose: Whose, sum: StockSum, color: Color) = Row(horizontal
 @Composable
 private fun CostLine(list: List<StockInRecord>, modifier: Modifier) {
     val parts = listOf("Sawdust" to list.sumOf { it.sawdust }, "Wages" to list.sumOf { it.wagesTotal }, "Expenses" to list.sumOf { it.otherCosts }).filter { it.second > 0 }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        parts.forEach { (label, amount) ->
-            Column(Modifier.weight(1f)) {
-                Text(label, style = WyType.Muted, maxLines = 1)
-                Text(Fmt.rs(amount), style = WyType.BodyStrong, maxLines = 1)
-            }
-        }
-    }
+    FigureRow(*parts.map { (label, amount) -> Figure(label, Fmt.rs(amount)) }.toTypedArray(), modifier = modifier)
 }
 
 /**

@@ -46,9 +46,5 @@ internal suspend fun convertCosts(bid: String) {
         val average = stock.getValue(w.id).average.takeIf { it > 0 } ?: w.getDouble("avgCostPerMunn") ?: 0.0
         updates += w.reference to mapOf("avgCostPerMunn" to average, "fullCost" to true)
     }
-    updates.chunked(PER_BATCH).forEach { some ->
-        val batch = Fire.db.batch()
-        some.forEach { (ref, data) -> batch.update(ref, data) }
-        batch.commit().await()
-    }
+    updates.inBatches { (ref, data) -> update(ref, data) }
 }

@@ -1,5 +1,7 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.CardShape
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.pullUp
 import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.theme.WyType
@@ -52,7 +54,6 @@ import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.icons.WyLogo
@@ -97,7 +98,7 @@ fun AuthFrame(
                 .background(Wy.Card, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(WySize.CardGap),
         ) {
             TitleLine(title, hint, onBack)
             CompositionLocalProvider(LocalFieldSize provides FieldSize.Large) { content() }
@@ -107,9 +108,9 @@ fun AuthFrame(
 
 @Composable
 private fun TitleLine(title: String, hint: String?, onBack: (() -> Unit)?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         if (onBack != null) BackCircle(onBack)
-        Column(Modifier.weight(1f).padding(top = if (onBack != null) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).padding(top = if (onBack != null) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             Text(title, style = ts(26, 800, letterSpacing = (-0.02).em, lineHeight = 1.25.em))
             if (hint != null) Text(hint, style = ts(15, 400, Wy.Muted, lineHeight = 1.5.em))
         }
@@ -142,7 +143,7 @@ private fun GreenTop(promise: String?, mark: @Composable RowScope.() -> Unit) {
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp + Overlap),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), verticalAlignment = Alignment.CenterVertically) {
             mark()
             LanguageTabs(Modifier.width(150.dp))
         }
@@ -156,7 +157,7 @@ private fun GreenTop(promise: String?, mark: @Composable RowScope.() -> Unit) {
 /** The WoodYard mark and name on green. */
 @Composable
 internal fun Brand(modifier: Modifier = Modifier) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
         WyLogo(40.dp)
         Text("WoodYard", style = ts(20, 800, Color.White), maxLines = 1)
     }
@@ -165,14 +166,14 @@ internal fun Brand(modifier: Modifier = Modifier) {
 /** What Home looks like with a few records in it. */
 @Composable
 private fun StockSample() {
-    val shape = rounded(20)
+    val shape = CardShape
     Row(
         Modifier
             .fillMaxWidth()
             .boxShadow(shape, 12.dp, 32.dp, Wy.PanelShadow)
             .background(Wy.Card, shape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconCircle(WyIcons.Warehouse, size = 40.dp)

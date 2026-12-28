@@ -48,7 +48,7 @@ private val ButtonHeight = 52.dp
 @Composable
 private fun ButtonRow(look: Modifier, onClick: () -> Unit, padding: Dp, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) = Row(
     look.press(enabled, onClick).semantics { role = Role.Button }.padding(horizontal = padding),
-    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+    horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap, Alignment.CenterHorizontally),
     verticalAlignment = Alignment.CenterVertically,
     content = content,
 )

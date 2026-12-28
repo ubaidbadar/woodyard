@@ -1,13 +1,10 @@
 package app.woodyard.feature.settings
 
 import app.woodyard.ui.form.FormSubmit
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -24,7 +21,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.zIndex
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.ExpenseType
@@ -48,7 +44,6 @@ import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -65,7 +60,7 @@ fun ExpenseTypesScreen() {
     ) {
         Text(
             "Drag to change the order. Turn off a type to hide it. Past entries are never lost.",
-            style = ts(13, 400, Wy.Muted, lineHeight = 1.5.em),
+            style = WyType.Explain,
         )
         QueryView(useLive { repo.expenseTypes() }, loading = { SkeletonList(5, circle = null) }) { DragList(it) }
     }
@@ -142,11 +137,9 @@ private fun NewTypeSheet(onClose: () -> Unit) {
             schema = schema { required("name", "Type a name") },
             onSubmit = { repo.addExpenseType(data.string("name"), data.string("urdu")); onClose() },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                TextInput(register("name"), "Name", placeholder = "Diesel")
-                TextInput(register("urdu"), "Name in Urdu (optional)", placeholder = "ڈیزل")
-                FormSubmit("Add type")
-            }
+            TextInput(register("name"), "Name", placeholder = "Diesel")
+            TextInput(register("urdu"), "Name in Urdu (optional)", placeholder = "ڈیزل")
+            FormSubmit("Add type")
         }
     }
 }

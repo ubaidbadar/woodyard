@@ -132,7 +132,7 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier) {
             (0 until count).chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                     row.forEach { _ ->
-                        Card(Modifier.weight(1f), padding = WySize.PagePadding, spacing = 10.dp) {
+                        Card(Modifier.weight(1f), padding = WySize.PagePadding, spacing = WySize.FieldGap) {
                             Bone(Modifier.fillMaxWidth(0.7f).height(10.dp), soft = true)
                             Bone(Modifier.fillMaxWidth(0.5f).height(18.dp))
                         }
@@ -177,7 +177,7 @@ private fun BarBone() = Bone(Modifier.fillMaxWidth().height(8.dp), soft = true, 
 @Composable
 private fun FigureBones(count: Int) = Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
     repeat(count) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             Bone(Modifier.fillMaxWidth(0.6f).height(10.dp), soft = true)
             Bone(Modifier.fillMaxWidth(0.8f).height(14.dp))
         }
@@ -207,15 +207,15 @@ fun SkeletonButton(count: Int = 1) = SkeletonBlock {
 /** The chips of a filter. */
 @Composable
 fun SkeletonChips() = SkeletonBlock {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(52, 84, 104).forEach { Bone(Modifier.width(it.dp).height(40.dp), shape = Pill) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) { listOf(52, 84, 104).forEach { Bone(Modifier.width(it.dp).height(40.dp), shape = Pill) } }
 }
 
 /** The four white tiles of Home. */
 @Composable
 fun SkeletonActions() = SkeletonBlock {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         repeat(4) {
-            Column(Modifier.weight(1f).aspectRatio(1f).card(), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).aspectRatio(1f).card(), Arrangement.spacedBy(WySize.LabelGap, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                 Bone(Modifier.size(22.dp))
                 Bone(Modifier.width(44.dp).height(10.dp), soft = true)
             }
@@ -236,7 +236,7 @@ fun SkeletonTabs(rows: Int) = SkeletonBlock {
 private fun SummaryBones(figures: Int, height: Dp) {
     Bone(Modifier.fillMaxWidth(0.4f).height(12.dp), soft = true)
     Bone(Modifier.fillMaxWidth(0.55f).height(28.dp), shape = rounded(8))
-    if (figures > 0) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (figures > 0) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         repeat(figures) { Bone(Modifier.weight(1f).height(height), soft = true, shape = rounded(10)) }
     }
 }
@@ -245,9 +245,9 @@ private fun SummaryBones(figures: Int, height: Dp) {
 @Composable
 fun SkeletonTiles(count: Int, modifier: Modifier = Modifier) {
     SkeletonBlock(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             (0 until count).chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                     repeat(3) { Bone(Modifier.weight(1f).aspectRatio(1f), shape = rounded(14)) }
                 }
             }
@@ -271,7 +271,7 @@ fun SkeletonForm(fields: Int, modifier: Modifier = Modifier) {
 
 /** The same for a form in cards, with so many [boxes] in each. */
 @Composable
-fun SkeletonFormCards(vararg boxes: Int = intArrayOf(2, 1, 2)) = Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+fun SkeletonFormCards(vararg boxes: Int = intArrayOf(2, 1, 2)) {
     boxes.forEach { FormCard { SkeletonForm(it) } }
 }
 

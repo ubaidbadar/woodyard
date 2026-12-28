@@ -1,9 +1,9 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.BoxField
 import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,10 +79,10 @@ internal val citySchema = schema {
 /** Search in either language, then one tap: on a city of the business, on a well-known one, or on "Add" when it is in neither. */
 @Composable
 private fun CitySheet(cities: List<City>, chosen: String, onClose: () -> Unit, onPick: (String) -> Unit, onAdd: (suspend (Names) -> Unit)?) =
-    Sheet("Choose city", onClose, maxHeight = 640.dp) {
+    Sheet("Choose city", onClose, maxHeight = WySize.TallSheet) {
         // A small form of its own, so the screen's form is not submitted.
-        Form(defaultValues = nameValues(), schema = citySchema, onSubmit = { onAdd?.invoke(completeCity(data.names()).tidy()) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { CityRows(cities, chosen, onPick, mayAdd = onAdd != null) }
+        Form(defaultValues = nameValues(), schema = citySchema, onSubmit = { onAdd?.invoke(completeCity(data.names()).tidy()) }, spacing = WySize.LabelGap) {
+            CityRows(cities, chosen, onPick, mayAdd = onAdd != null)
         }
     }
 

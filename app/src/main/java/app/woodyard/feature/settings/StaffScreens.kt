@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.useWarehouses
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonHeading
 import app.woodyard.ui.components.SkeletonFormCards
@@ -12,12 +14,9 @@ import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.WrapRow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ScrollRow
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -119,11 +118,11 @@ fun StaffPermissionsScreen(staffId: String) {
     val repo = useRepo()
     Screen(top = { TopBar("Permissions") }) {
         QueryView(useLive { repo.staff() }, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { SkeletonList(1); SkeletonFormCards(1); SkeletonHeading(); SkeletonList(5) }
+            SkeletonList(1); SkeletonFormCards(1); SkeletonHeading(); SkeletonList(5)
         }) { staff ->
             val m = staff.firstOrNull { it.id == staffId }
             if (m == null) Notice("This person is no longer on your staff.")
-            else Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+            else {
                 Card { ListRow(m.name, subtitle = "${m.role.label} · ${m.login}", last = true, leading = { Avatar(Fmt.initials(m.name), Tones.Labour) }) }
                 FormCard { PresetTabs(m) }
                 PermissionGroup.entries.forEach { g -> PermissionCard(m, g) }
@@ -171,10 +170,10 @@ private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
 private fun WhereCard(m: StaffMember) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val cities = useLive { repo.cities() }.data.orEmpty().filter { !it.hidden }
     SectionHeader("Where they can work")
-    Card(padding = WySize.PagePadding, spacing = 10.dp) {
+    Card(padding = WySize.PagePadding, spacing = WySize.FieldGap) {
         if (warehouses.size > 1) FieldLabel("Warehouses")
         if (warehouses.size > 1) WrapRow {
             warehouses.forEach { w ->
@@ -257,10 +256,9 @@ private fun RoleTabs(field: Field<Role>) {
 
 @Composable
 private fun WarehouseChips(field: Field<List<String>>) {
-    val repo = useRepo()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     // The only warehouse is ticked by itself.
-    LaunchedEffect(warehouses) { if (warehouses.size == 1 && field.value.isEmpty()) field.onChange(listOf(warehouses.first().id)) }
+    SideEffect(warehouses) { if (warehouses.size == 1 && field.value.isEmpty()) field.onChange(listOf(warehouses.first().id)) }
     if (warehouses.size == 1) return
     LabeledField("Warehouses they can use", error = field.error, required = true) {
         ScrollRow {

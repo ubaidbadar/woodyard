@@ -73,7 +73,7 @@ fun PickButton(label: String?, text: String, onClick: () -> Unit, error: Boolean
             .press(onClick = onClick)
             .then(if (label == null) Modifier else Modifier.semantics { contentDescription = tr(label) })
             .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, Modifier.weight(1f), style = WyType.Input, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -90,7 +90,7 @@ fun SheetRow(choice: Choice<*>, selected: Boolean?, multiple: Boolean = false, o
             .heightIn(min = 56.dp)
             .press(onClick = onClick)
             .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChoicePicture(choice)
@@ -114,7 +114,7 @@ fun SheetAddRow(text: String, onClick: () -> Unit) {
             .clip(rounded(14))
             .press(onClick = onClick)
             .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WyIcon(WyIcons.Plus, 20.dp, Wy.Primary700, 2.4f)

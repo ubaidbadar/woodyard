@@ -1,5 +1,7 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.components.CardShape
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.components.PickText
 import androidx.compose.animation.core.Animatable
@@ -57,7 +59,6 @@ import app.woodyard.ui.components.Pill
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -131,7 +132,7 @@ private fun Modifier.under(anchor: () -> Rect, right: Boolean) = layout { measur
 
 @Composable
 private fun Menu(name: String, groups: List<MenuGroup>, close: () -> Unit, modifier: Modifier) {
-    val shape = rounded(20)
+    val shape = CardShape
     val spoken = tr(name)
     Column(
         modifier
@@ -167,7 +168,7 @@ private fun MenuLine(item: MenuItem, onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(44.dp).clip(Pill).press(onClick = onClick)
             .semantics { role = Role.Button; if (item.on != null) selected = on }
             .padding(horizontal = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (item.icon != null) WyIcon(item.icon, 18.dp, Wy.Label)

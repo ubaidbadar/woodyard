@@ -1,5 +1,8 @@
 package app.woodyard.feature.stockin
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.useWarehouses
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.SkeletonLines
 import app.woodyard.ui.components.SkeletonHeading
 import app.woodyard.feature.common.PhotosCard
@@ -13,10 +16,7 @@ import androidx.compose.runtime.getValue
 import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -57,6 +57,7 @@ import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SumLine
+import app.woodyard.ui.components.CouldNotLoad
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
@@ -72,15 +73,15 @@ fun StockInDetailScreen(entryId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
     val stock = useLive(entryId) { repo.stockIn(entryId) }
-    val people = useLive { repo.people() }.data
-    val warehouse = useLive { repo.warehouses() }.data?.firstOrNull { it.id == stock.data?.warehouseId }
+    val people = usePeople()
+    val warehouse = useWarehouses()?.firstOrNull { it.id == stock.data?.warehouseId }
     // Cancelled, here or on another phone: there is nothing left to show.
     val gone = !stock.loading && stock.error == null && stock.data == null
-    LaunchedEffect(gone) { if (gone) router.back() }
+    SideEffect(gone) { if (gone) router.back() }
     val r = stock.data
     // Bought for a truck: all of it is on the truck's page.
     val truckId = r?.truckId
-    LaunchedEffect(truckId) { if (truckId != null) router.replace(Route.TruckDetail(truckId)) }
+    SideEffect(truckId) { if (truckId != null) router.replace(Route.TruckDetail(truckId)) }
     if (truckId != null) return SkeletonScreen("Truck")
     val byId = rememberById(people)
     val pdf = rememberPdfSender()
@@ -94,9 +95,9 @@ fun StockInDetailScreen(entryId: String) {
             }
         },
     ) {
-        stock.error?.let { Notice("Could not load", it, NoticeKind.Error) }
+        if (stock.error != null) CouldNotLoad(stock)
         if (r == null || people == null) {
-            if (stock.error == null) Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+            if (stock.error == null) {
                 SkeletonSummary(figures = 0)
                 SkeletonHeading(); SkeletonList(2)
                 SkeletonHeading(); SkeletonLines(4)
@@ -169,7 +170,7 @@ private fun LabourerRow(p: Person?, kg: Double, wage: Long?, last: Boolean) {
 }
 
 @Composable
-private fun CostsCard(r: StockInRecord) = Card(padding = WySize.PagePadding, spacing = 8.dp) {
+private fun CostsCard(r: StockInRecord) = Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) {
     @Composable fun line(label: String, amount: Long) = SumLine(label, money(Permission.SeeMoneyTotals, Fmt.rs(amount)))
     line("Sawdust", r.sawdust)
     if (r.wagesTotal > 0) line("Wages", r.wagesTotal)

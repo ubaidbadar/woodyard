@@ -3,8 +3,6 @@ package app.woodyard.feature.settings
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -46,24 +44,22 @@ fun SyncProblemScreen() {
     val waiting = useLive { repo.waiting() }
     Screen(top = { TopBar("Sending entries") }, bottom = { SyncActions(waiting.data.orEmpty()) }) {
         QueryView(waiting) { list ->
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                if (list.isEmpty()) Notice("Everything is sent.", "All your entries are saved online.", NoticeKind.Success)
-                else {
-                    Notice(
-                        "${list.size} ${if (list.size == 1) "entry is" else "entries are"} not sent yet.",
-                        "They are safe on this phone. Nothing is lost. They will send when the problem is fixed.",
-                        NoticeKind.Offline,
-                    )
-                    SectionHeader("Waiting entries", note = "Last sent 8:10 PM")
-                    CardRows(list, { it.id }) { w, last -> WaitingRow(w, last) }
-                }
-                SectionHeader("What you can do")
-                Card(padding = WySize.PagePadding) {
-                    Text(
-                        "1. Turn on Wi-Fi or mobile data.\n2. Keep the app open for a minute.\n3. If it says \"Log in again\", log in with your password. Your entries stay.",
-                        style = ts(14, 400, Wy.Label, lineHeight = 1.5.em),
-                    )
-                }
+            if (list.isEmpty()) Notice("Everything is sent.", "All your entries are saved online.", NoticeKind.Success)
+            else {
+                Notice(
+                    "${list.size} ${if (list.size == 1) "entry is" else "entries are"} not sent yet.",
+                    "They are safe on this phone. Nothing is lost. They will send when the problem is fixed.",
+                    NoticeKind.Offline,
+                )
+                SectionHeader("Waiting entries", note = "Last sent 8:10 PM")
+                CardRows(list, { it.id }) { w, last -> WaitingRow(w, last) }
+            }
+            SectionHeader("What you can do")
+            Card(padding = WySize.PagePadding) {
+                Text(
+                    "1. Turn on Wi-Fi or mobile data.\n2. Keep the app open for a minute.\n3. If it says \"Log in again\", log in with your password. Your entries stay.",
+                    style = ts(14, 400, Wy.Label, lineHeight = 1.5.em),
+                )
             }
         }
     }

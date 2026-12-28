@@ -109,7 +109,7 @@ fun WorkshopsScreen() {
             RecordList(
                 shown, { it.id },
                 header = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), verticalAlignment = Alignment.CenterVertically) {
                         BalanceChips(balance, Modifier.weight(1f)) { balance = it }
                         SortMenu(sort, { sort = it }, towns, cities) { cities = ArrayList(it) }
                     }

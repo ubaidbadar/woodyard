@@ -1,5 +1,8 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.border
@@ -37,6 +40,8 @@ import app.woodyard.ui.theme.Wy
 
 val Pill = RoundedCornerShape(999.dp)
 fun rounded(r: Int) = RoundedCornerShape(r.dp)
+/** The corners of every white card. */
+val CardShape = RoundedCornerShape(WySize.CardRadius)
 
 /**
  * CSS `0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08)`: the soft card shadow. A shadow does not show on a dark
@@ -53,7 +58,7 @@ fun Modifier.boxShadow(shape: Shape, y: Dp, blur: Dp, color: Color) =
     dropShadow(shape, Shadow(radius = blur, color = color, offset = DpOffset(0.dp, y)))
 
 /** The design's `.card`: white, radius 20, soft shadow. */
-fun Modifier.card(shape: Shape = RoundedCornerShape(WySize.CardRadius), color: Color = Wy.Card) =
+fun Modifier.card(shape: Shape = CardShape, color: Color = Wy.Card) =
     softShadow(shape).clip(shape).background(color, shape)
 
 /** The box of something to pick: white with a thin edge, and the dark green of the bottom bar once it is chosen. */
@@ -140,3 +145,10 @@ private class PressNode(private val source: InteractionSource) : Modifier.Node()
 
     override fun ContentDrawScope.draw() = scale(zoom.value) { this@draw.drawContent() }
 }
+
+/** The keyboard's Next and Previous go round in here (a form, a sheet) and never to what is outside. A tap may still leave. */
+internal fun Modifier.keepsFocus() = focusProperties {
+    onExit = {
+        if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) cancelFocusChange()
+    }
+}.focusGroup()

@@ -4,7 +4,6 @@ import app.woodyard.ui.components.FormCard
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -65,13 +64,11 @@ internal fun FormScope.PickedUpFrom(people: TruckPeople, places: List<Warehouse>
     val add: @Composable (@Composable (() -> Unit) -> Unit) -> Unit = { trigger ->
         AddRow(people.workshops, rows, stock, { if (it == STOCK) form.addStock() else form.addRow(it) }, trigger)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader("Picked up from", end = { add { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } })
-        RowsCard(rows, empty = {
-            if (started) add { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
-        }) { row, last ->
-            if (row == STOCK) StockRow(places, last) else PurchaseRow(row, people.byId[row], last, (people::shared).takeIf { people.shares })
-        }
+    SectionHeader("Picked up from", end = { add { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } })
+    RowsCard(rows, empty = {
+        if (started) add { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
+    }) { row, last ->
+        if (row == STOCK) StockRow(places, last) else PurchaseRow(row, people.byId[row], last, (people::shared).takeIf { people.shares })
     }
 }
 

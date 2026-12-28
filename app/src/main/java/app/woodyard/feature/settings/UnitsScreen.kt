@@ -5,7 +5,6 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.MeasureUnit
 import app.woodyard.data.useLive
@@ -67,7 +65,7 @@ fun UnitsScreen() {
         }
         Text(
             "The app saves every weight in kg inside, so changing a unit later never breaks old records.",
-            style = ts(13, 400, Wy.Muted, lineHeight = 1.5.em),
+            style = WyType.Explain,
         )
     }
 }
@@ -100,11 +98,9 @@ private fun UnitSheet(unit: MeasureUnit?, onClose: () -> Unit) {
             },
             onSubmit = { repo.saveUnit(unit?.id, data.string("name"), data.number("kg")); onClose() },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                TextInput(register("name"), "Name", placeholder = "Sack")
-                TextInput(register("kg"), "How many kg in one", placeholder = "20", keyboard = KeyboardType.Decimal)
-                FormSubmit(if (unit == null) "Add unit" else "Save")
-            }
+            TextInput(register("name"), "Name", placeholder = "Sack")
+            TextInput(register("kg"), "How many kg in one", placeholder = "20", keyboard = KeyboardType.Decimal)
+            FormSubmit(if (unit == null) "Add unit" else "Save")
         }
     }
 }
@@ -117,7 +113,7 @@ private fun TryIt(units: List<MeasureUnit>) {
     var amount by rememberSaveable { mutableStateOf("120.75") }
     val kg = (amount.replace(",", "").toDoubleOrNull() ?: 0.0) * main.kg
     Card(padding = WySize.PagePadding) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.CenterVertically) {
             TextInput(amount, { amount = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal)
             Text(main.name.lowercase(), style = WyType.Section)
         }

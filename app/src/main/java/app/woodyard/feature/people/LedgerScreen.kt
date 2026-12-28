@@ -133,7 +133,7 @@ private fun LabourBalanceCard(
     label: String, amount: Long, color: Color, progressLabel: String,
     part: Long, total: Long, visible: Boolean, modifier: Modifier,
 ) {
-    Card(modifier, padding = WySize.PagePadding, spacing = 8.dp) {
+    Card(modifier, padding = WySize.PagePadding, spacing = WySize.LabelGap) {
         Text(label, style = WyType.Label)
         Text(money(Permission.SeeAdvance, Fmt.rsMinus(amount)), style = ts(20, 800, if (visible) color else Wy.Muted))
         if (visible) {
@@ -166,7 +166,7 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
 
 @Composable
 internal fun Details(p: Person) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         InfoRow("Phone", p.phone.ifBlank { "—" })
         if (p.phone2.isNotBlank()) InfoRow("Second phone", p.phone2)
         InfoRow("City", p.place)

@@ -1,5 +1,8 @@
 package app.woodyard.app
 
+import app.woodyard.data.useLive
+import app.woodyard.data.model.Warehouse
+import app.woodyard.data.model.Person
 import app.woodyard.data.MemoryRecentSearches
 import app.woodyard.data.RecentSearches
 import androidx.compose.runtime.Composable
@@ -36,3 +39,11 @@ fun useSearches(): RecentSearches = LocalServices.current.searches
 @Composable
 @ReadOnlyComposable
 fun useAuth(): AuthRepository = LocalServices.current.auth
+
+/** Everyone this business deals with, live; null while they load. */
+@Composable
+fun usePeople(): List<Person>? = useRepo().let { repo -> useLive { repo.people() } }.data
+
+/** Its warehouses, live; null while they load. */
+@Composable
+fun useWarehouses(): List<Warehouse>? = useRepo().let { repo -> useLive { repo.warehouses() } }.data

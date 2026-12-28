@@ -1,13 +1,13 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.useWarehouses
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.components.SumTotal
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.Returned
 import app.woodyard.data.paidOn
-import app.woodyard.data.useLive
 import app.woodyard.ui.overlay.PickMenu
 import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
@@ -74,15 +74,13 @@ internal fun FactoryWeightSheet(t: Truck, people: Map<String, Person>, onClose: 
             listOf(munnBox(i) to munn, kgBox(i) to kg, byBox(i) to (d.receivedKg == null || d.byFactory))
         }.toMap()
     }
-    Sheet("Reached factory", onClose, gap = 14.dp, maxHeight = 640.dp) {
+    Sheet("Reached factory", onClose, gap = WySize.FormGap, maxHeight = WySize.TallSheet) {
         Form(defaultValues = start, onSubmit = {
             repo.saveFactoryWeight(t.id, t.drops.mapIndexed { i, d -> data.weightOf(i, d) })
             onClose()
         }) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                t.drops.forEachIndexed { i, d -> FactoryWeight(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
-                FormSubmit("Save")
-            }
+            t.drops.forEachIndexed { i, d -> FactoryWeight(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
+            FormSubmit("Save")
         }
     }
 }
@@ -106,7 +104,7 @@ private fun FormScope.FactoryWeight(i: Int, d: TruckDrop, name: String?) {
         SentWeight("Weight at factory", i, d, weightChange(weight.kg - d.kg))
         if (can(Permission.SeeRates)) {
             LabeledField("Buyer pays for") { SegmentedTabs(register<Boolean>(byBox(i)), listOf(true to "Factory weight", false to "Sent weight")) }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
                 val change = now.bill - d.sentBill
                 SumLine("Bill when sent", Fmt.rs(d.sentBill))
                 if (change != 0L) SumLine("Difference", (if (change < 0) "− " else "+ ") + Fmt.rs(change))
@@ -121,19 +119,17 @@ private fun FormScope.FactoryWeight(i: Int, d: TruckDrop, name: String?) {
 internal fun CompleteSheet(t: Truck, people: Map<String, Person>, paid: List<Long>, onClose: () -> Unit) {
     val repo = useRepo()
     val start = remember(t.id) { t.drops.mapIndexed { i, d -> Postings.netField(i) to d.amount.toString() }.toMap() + ("method" to PayMethod.Cash) }
-    Sheet("Complete order", onClose, gap = 14.dp, maxHeight = 640.dp) {
+    Sheet("Complete order", onClose, gap = WySize.FormGap, maxHeight = WySize.TallSheet) {
         Form(defaultValues = start, onSubmit = {
             repo.completeTruck(t.id, t.drops.indices.map { data.number(Postings.netField(it)).toLong() }, data.get("method"))
             onClose()
         }) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                t.drops.forEachIndexed { i, d -> NetAmount(i, d, paid.getOrElse(i) { 0 }, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
-                val now = live { t.drops.indices.sumOf { i -> (read(Postings.netField(i)).number(Postings.netField(i)).toLong() - paid.getOrElse(i) { 0 }).coerceAtLeast(0) } }
-                SumTotal("Receiving now", Fmt.rs(now))
-                if (now > 0) ChipField(register<PayMethod>("method"), "Paid by", PayMethod.entries.map { it to it.label })
-                Text("After this, the weight, rate, bill and payments of this order are locked.", style = WyType.Muted)
-                FormSubmit("Complete order")
-            }
+            t.drops.forEachIndexed { i, d -> NetAmount(i, d, paid.getOrElse(i) { 0 }, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
+            val now = live { t.drops.indices.sumOf { i -> (read(Postings.netField(i)).number(Postings.netField(i)).toLong() - paid.getOrElse(i) { 0 }).coerceAtLeast(0) } }
+            SumTotal("Receiving now", Fmt.rs(now))
+            if (now > 0) ChipField(register<PayMethod>("method"), "Paid by", PayMethod.entries.map { it to it.label })
+            Text("After this, the weight, rate, bill and payments of this order are locked.", style = WyType.Muted)
+            FormSubmit("Complete order")
         }
     }
 }
@@ -142,7 +138,7 @@ internal fun CompleteSheet(t: Truck, people: Map<String, Person>, paid: List<Lon
 private fun FormScope.NetAmount(i: Int, d: TruckDrop, paid: Long, name: String?) {
     val field = Postings.netField(i)
     val letGo = live { d.bill - read(field).number(field).toLong() }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         if (name != null) Text(name, style = WyType.Section)
         SumLine("Bill", Fmt.rs(d.bill))
         SumLine("Received before", Fmt.rs(paid))
@@ -155,29 +151,27 @@ private fun FormScope.NetAmount(i: Int, d: TruckDrop, paid: Long, name: String?)
 @Composable
 internal fun ReturnSheet(t: Truck, people: Map<String, Person>, onClose: () -> Unit) {
     val repo = useRepo()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val start = remember(t.id) {
         t.drops.flatMapIndexed { i, d -> weightTexts(d.receivedKg ?: d.kg, WeightUnit.Mixed).let { (munn, kg) -> listOf(munnBox(i) to munn, kgBox(i) to kg) } }.toMap() + mapOf("rent" to "", "into" to t.warehouseId)
     }
-    Sheet("Truck returned", onClose, gap = 14.dp, maxHeight = 640.dp) {
+    Sheet("Truck returned", onClose, gap = WySize.FormGap, maxHeight = WySize.TallSheet) {
         Form(defaultValues = start, onSubmit = {
             repo.returnTruck(t.id, t.drops.indices.map(data::backKg), data.number("rent").toLong(), data.string("into"))
             onClose()
         }) {
             // A truck filled at the workshops was in none of them: it goes into the first.
-            LaunchedEffect(warehouses) { if (warehouses.none { it.id == watch<String>("into") }) warehouses.firstOrNull()?.let { setValue("into", it.id) } }
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                t.drops.forEachIndexed { i, d -> CameBack(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
-                MoneyInput(register("rent"), "Return rent")
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (warehouses.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Goes into", Modifier.weight(1f), style = WyType.BodyRegular)
-                        PickMenu("Goes into", warehouses.map { it.id to it.name }, watch<String>("into"), { setValue("into", it) })
-                    } else SumLine("Goes into", tr("My stock"))
-                    if (can(Permission.SeeRates)) AfterReturn(t)
-                }
-                FormSubmit("Save")
+            SideEffect(warehouses) { if (warehouses.none { it.id == watch<String>("into") }) warehouses.firstOrNull()?.let { setValue("into", it.id) } }
+            t.drops.forEachIndexed { i, d -> CameBack(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
+            MoneyInput(register("rent"), "Return rent")
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+                if (warehouses.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Goes into", Modifier.weight(1f), style = WyType.BodyRegular)
+                    PickMenu("Goes into", warehouses.map { it.id to it.name }, watch<String>("into"), { setValue("into", it) })
+                } else SumLine("Goes into", tr("My stock"))
+                if (can(Permission.SeeRates)) AfterReturn(t)
             }
+            FormSubmit("Save")
         }
     }
 }
@@ -212,15 +206,13 @@ private fun FormScope.AfterReturn(t: Truck) {
 @Composable
 internal fun ReopenSheet(t: Truck, onClose: () -> Unit) {
     val repo = useRepo()
-    Sheet("Reopen this order?", onClose, closeButton = false, gap = 14.dp) {
+    Sheet("Reopen this order?", onClose, closeButton = false, gap = WySize.FormGap) {
         Text("You can change it again. The money you received stays, and what you let go is owed again.", style = WyType.BodyLabel)
         Form(onSubmit = { repo.reopenTruck(t.id); onClose() }) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                FormErrorNotice()
-                Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlineButton("Keep it closed", onClose, Modifier.weight(1f), padding = 10.dp)
-                    PrimaryButton("Reopen", submit, Modifier.weight(1f), loading = loading, padding = 10.dp)
-                }
+            FormErrorNotice()
+            Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                OutlineButton("Keep it closed", onClose, Modifier.weight(1f), padding = 10.dp)
+                PrimaryButton("Reopen", submit, Modifier.weight(1f), loading = loading, padding = 10.dp)
             }
         }
     }

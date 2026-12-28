@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.CardShape
+import androidx.compose.ui.text.font.FontWeight
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.SkeletonHeading
 import app.woodyard.ui.components.SkeletonActions
@@ -82,7 +84,6 @@ import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.StatCard
 import app.woodyard.ui.components.TabScreen
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
@@ -122,7 +123,7 @@ fun HomeScreen(summary: State<Query<HomeSummary>>?) {
         StockBanner()
         MoneyCards(summary)
         QuickActions(Quick.StockIn, Quick.SendTruck, Quick.Payment, Quick.Expense)
-        SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book")) { router.push(Route.DayBook) }
+        SectionHeader(tr("Today"), Modifier.padding(top = 2.dp), action = tr("Day book"), onAction = { router.push(Route.DayBook) })
         TodayList()
     }
 }
@@ -237,22 +238,9 @@ private fun StockBanner() {
     BannerCard(onClick = { router.push(Route.Warehouses) }) {
         val list = warehouses.data.orEmpty()
         val total = list.sumOf { it.stockKg }
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text(tr("Total sawdust in stock"), style = ts(13, 500, Wy.OnBanner))
-                Text(
-                    buildAnnotatedString {
-                        append(Fmt.munn(total, unit = false) + " ")
-                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, color = Wy.OnBanner, letterSpacing = 0.em)) { append(tr("munn")) }
-                    },
-                    Modifier.padding(top = 2.dp),
-                    style = ts(36, 800, Color.White, letterSpacing = (-0.02).em),
-                )
-            }
-            GlassPill("= ${Fmt.num(total)} kg")
-        }
+        BannerStock("Total sawdust in stock", total)
         SplitBar(list.mapIndexed { i, w -> w.stockKg to barShade(i) }, height = 10.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             list.take(3).forEachIndexed { i, w ->
                 Column(Modifier.weight(1f)) {
                     Text(w.city, Modifier.dotBefore(barShade(i)), style = WyType.BannerLabel, maxLines = 1)
@@ -264,11 +252,28 @@ private fun StockBanner() {
     }
 }
 
+/** The weight on a banner: its [label], the big number in munn, and the same in kg in the corner. */
+@Composable
+internal fun BannerStock(label: String, kg: Double) = Row {
+    Column(Modifier.weight(1f)) {
+        Text(label, style = ts(13, 500, Wy.OnBanner))
+        Text(
+            buildAnnotatedString {
+                append(Fmt.munn(kg, unit = false) + " ")
+                withStyle(SpanStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Wy.OnBanner, letterSpacing = 0.em)) { append(tr("munn")) }
+            },
+            Modifier.padding(top = 2.dp),
+            style = ts(36, 800, Color.White, letterSpacing = (-0.02).em),
+        )
+    }
+    GlassPill("= ${Fmt.num(kg)} kg")
+}
+
 /** What is there now: how much is only yours and how much is shared, with what it cost. White and amber, as green would not show on the banner. */
 @Composable
 internal fun BannerOwners(mine: StockSum, shared: StockSum) {
     SplitBar(listOf(mine.kg to Color.White, shared.kg to Wy.Shared), height = 10.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         listOf(Triple(Whose.Mine, mine, Color.White), Triple(Whose.Shared, shared, Wy.Shared)).forEach { (whose, sum, color) ->
             Column(Modifier.weight(1f)) {
                 Text(whose.label, Modifier.dotBefore(color), style = WyType.BannerLabel, maxLines = 1)
@@ -319,18 +324,18 @@ internal fun QuickActions(vararg actions: Quick) {
     val access = LocalAccess.current
     val allowed = actions.filter { access.can(it.needs) }
     if (allowed.isEmpty()) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         allowed.forEach { a ->
             Column(
                 Modifier
                     .weight(1f)
                     .aspectRatio(1f) // always square, so every tile is the same size on any phone
-                    .softShadow(rounded(20))
-                    .background(Wy.Card, rounded(20))
+                    .softShadow(CardShape)
+                    .background(Wy.Card, CardShape)
                     .press { router.push(a.route) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                verticalArrangement = Arrangement.spacedBy(WySize.LabelGap, Alignment.CenterVertically),
             ) {
                 WyIcon(a.icon, 22.dp, Wy.Primary700)
                 Text(tr(a.label), style = ts(13, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)

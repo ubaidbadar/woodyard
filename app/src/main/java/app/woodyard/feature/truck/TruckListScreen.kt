@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.app.usePeople
+import app.woodyard.feature.common.DayTotal
 import app.woodyard.data.rememberById
 import app.woodyard.feature.common.ofSeveralMonths
 import app.woodyard.feature.common.DayListSkeleton
@@ -40,7 +42,6 @@ import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.ProgressTrack
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.RecordList
-import app.woodyard.ui.components.StatLines
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.dotBefore
 import app.woodyard.ui.components.rememberPageSearch
@@ -71,7 +72,7 @@ fun TruckListScreen() {
     val router = LocalRouter.current
     val search = rememberPageSearch()
     val query = useLive { repo.trucks() }
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = usePeople().orEmpty()
     val byId = rememberById(people)
     val all = remember(query.data) { query.data.orEmpty().sortedByDescending { it.date } }
     val paid = remember(all, people) { all.paid(people) }
@@ -123,12 +124,8 @@ private fun TruckTotals(list: List<Truck>, paid: Map<String, Long>) {
     val letGo = list.sumOf { it.letGo }
     Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
         Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-            Column(Modifier.weight(1f)) {
-                StatLines("Sent", "${list.size}", Wy.Primary700, Fmt.munnAndKg(list.sumOf { it.kg }), 22, if (list.size == 1) "truck" else "trucks")
-            }
-            Column(Modifier.weight(1f)) {
-                StatLines("Total sale", money(Permission.SeeRates, Fmt.rs(bill)), note = if (list.any { it.weighed }) weightChange(list.sumOf { it.factoryKg - it.kg }, "at factory") else null, size = 22)
-            }
+            DayTotal("Sent", "${list.size}", Wy.Primary700, Fmt.munnAndKg(list.sumOf { it.kg }), unit = if (list.size == 1) "truck" else "trucks")
+            DayTotal("Total sale", money(Permission.SeeRates, Fmt.rs(bill)), note = if (list.any { it.weighed }) weightChange(list.sumOf { it.factoryKg - it.kg }, "at factory") else null)
         }
         if (can(Permission.SeeRates) && can(Permission.SeeBuyerBalances)) Received(bill, received, letGo)
     }

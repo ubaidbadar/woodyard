@@ -16,15 +16,19 @@ object WySize {
     val HeaderPhoto = 40.dp
     val Navigation = 64.dp
     val SheetRadius = 28.dp
+    /** The most a sheet with a long list or form takes. */
+    val TallSheet = 640.dp
     /** How far a bottom bar covers the page, so the page shows in its round corners. */
     val BarOverlap = 24.dp
     /** Between the cards of a page. */
     val CardGap = 14.dp
     /** Around what is in a list row. */
     val RowPadding = PaddingValues(horizontal = Gutter, vertical = 12.dp)
+    /** Between a picture and the words beside it, and between the parts of a card. */
     val SectionGap = 12.dp
+    /** Between boxes, buttons and small cards beside each other. */
     val FieldGap = 10.dp
-    /** Between a label and its chips or tabs. */
+    /** Between small things that belong together: a label and its chips, the lines of a sum. */
     val LabelGap = 8.dp
     /** Between the boxes of a form, and above its button: room for the small label on the edge of each box. */
     val FormGap = 14.dp

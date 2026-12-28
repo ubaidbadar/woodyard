@@ -105,6 +105,8 @@ object WyType {
     val Body get() = ts(14, 600)
     val Label get() = ts(13, 600, Wy.Label)
     val Muted get() = ts(13, 400, Wy.Muted)
+    /** A longer explanation, with more room between its lines. */
+    val Explain get() = ts(13, 400, Wy.Muted, lineHeight = 1.5.em)
     val Caption get() = ts(12, 400, Wy.Muted)
     val Button get() = ts(16, 700)
 

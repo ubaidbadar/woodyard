@@ -1,12 +1,13 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.form.SchemaBuilder
 import app.woodyard.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.WeightInput
@@ -53,6 +54,10 @@ private fun typedNumber(v: Double): String =
 /** Error goes under the box the person types in. */
 fun FormValues.weightField() = if (get<WeightUnit>("unit") == WeightUnit.Kg) "kg" else "munn"
 
+/** A weight must be there; [message] goes under the box that is typed in. */
+fun SchemaBuilder.weight(message: String) =
+    listOf("munn", "kg").forEach { box -> rule(box) { v -> message.takeIf { v.weightKg() <= 0 && v.weightField() == box } } }
+
 /**
  * Kg | Munn | Munn + Kg tabs, then the boxes for that unit. Under them, the total in munn when both boxes are used.
  */
@@ -62,7 +67,7 @@ fun FormScope.WeightFields(label: String) {
     LabeledField(label, required = register<String>("munn").required || register<String>("kg").required) {
         SegmentedTabs(WeightUnit.entries.map { it to it.label }, unit.value, unit.onChange)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         if (unit.value != WeightUnit.Kg) WeightInput(register("munn"), "Munn", Modifier.weight(1f), unit = "")
         if (unit.value != WeightUnit.Munn) WeightInput(register("kg"), "Kg", Modifier.weight(1f), unit = "")
     }

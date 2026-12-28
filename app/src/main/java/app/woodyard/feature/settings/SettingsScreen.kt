@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.app.usePeople
 import app.woodyard.ui.form.FormSubmit
 import app.woodyard.BuildConfig
 import app.woodyard.ui.theme.WySize
@@ -188,8 +189,8 @@ private fun UsualRatesRow(last: Boolean) {
 @Composable
 private fun UsualRatesSheet(onClose: () -> Unit) {
     val repo = useRepo()
-    val people = useLive { repo.people() }.data
-    Sheet("Usual rates", onClose, maxHeight = 640.dp) {
+    val people = usePeople()
+    Sheet("Usual rates", onClose, maxHeight = WySize.TallSheet) {
         if (people == null) return@Sheet SkeletonForm(3)
         val groups = listOf(
             "Workshops: what they charge per munn" to people.filter { it.type == PersonType.Workshop },
@@ -208,23 +209,21 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                Text("Stock in and Send truck fill these in for you. You can still change the rate in each entry.", style = WyType.Muted)
-                groups.forEach { (title, list) ->
-                    Text(title, style = WyType.Section)
-                    if (list.isEmpty()) Text("None added yet.", style = WyType.Muted)
-                    list.forEach { p ->
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(p.name, style = WyType.RowTitle, maxLines = 1)
-                                if (p.place.isNotBlank()) Text(p.place, style = WyType.Muted, maxLines = 1)
-                            }
-                            MoneyInput(register("rate:${p.id}"), null, Modifier.width(132.dp))
+            Text("Stock in and Send truck fill these in for you. You can still change the rate in each entry.", style = WyType.Muted)
+            groups.forEach { (title, list) ->
+                Text(title, style = WyType.Section)
+                if (list.isEmpty()) Text("None added yet.", style = WyType.Muted)
+                list.forEach { p ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(p.name, style = WyType.RowTitle, maxLines = 1)
+                            if (p.place.isNotBlank()) Text(p.place, style = WyType.Muted, maxLines = 1)
                         }
+                        MoneyInput(register("rate:${p.id}"), null, Modifier.width(132.dp))
                     }
                 }
-                FormSubmit("Save rates")
             }
+            FormSubmit("Save rates")
         }
     }
 }
@@ -240,11 +239,9 @@ private fun PinRow(last: Boolean) {
         Sheet("PIN and fingerprint", tools.hide) {
             if (on) {
                 // Its own small Form for the button's loading state.
-                Form(onSubmit = { lock.setPin(null); repo.saveSettings(settings.copy(pinOn = false)); tools.hide() }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
-                        DangerButton("Turn off PIN", submit, SubmitTop.fillMaxWidth())
-                    }
+                Form(onSubmit = { lock.setPin(null); repo.saveSettings(settings.copy(pinOn = false)); tools.hide() }, spacing = WySize.SectionGap) {
+                    Text("The app asks for your PIN or fingerprint each time it opens on this phone.", style = WyType.BodyLabel)
+                    DangerButton("Turn off PIN", submit, SubmitTop.fillMaxWidth())
                 }
             } else {
                 NewPinForm { pin ->
@@ -266,12 +263,10 @@ private val pinSchema = schema {
 @Composable
 private fun NewPinForm(onSave: suspend (String) -> Unit) {
     Form(defaultValues = mapOf("pin" to "", "pin2" to ""), schema = pinSchema, onSubmit = { onSave(data.string("pin")) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-            Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
-            PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
-            PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
-            SubmitButton("Turn on PIN", submit, loading = loading)
-        }
+        Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
+        PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
+        PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)
+        SubmitButton("Turn on PIN", submit, loading = loading)
     }
 }
 
@@ -307,7 +302,7 @@ internal fun SettingSwitch(
 internal fun SwitchLine(label: String, subtitle: String?, on: Boolean, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     Row(
         modifier.fillMaxWidth().press { onChange(!on) },
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

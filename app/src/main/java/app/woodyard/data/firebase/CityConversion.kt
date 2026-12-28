@@ -7,8 +7,6 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
 
-/** Firestore takes 500 writes at once. */
-internal const val PER_BATCH = 400
 private const val BY_CITY = "byCity."
 private const val OTHER = "Other"
 
@@ -87,14 +85,6 @@ internal suspend fun convertCities(bid: String, uid: String) {
     }
 
     // New cities go first: nothing may point at a city that is not there yet.
-    created.chunked(PER_BATCH).forEach { part ->
-        val batch = Fire.db.batch()
-        part.forEach { (ref, data) -> batch.set(ref, data) }
-        batch.commit().await()
-    }
-    updates.chunked(PER_BATCH).forEach { part ->
-        val batch = Fire.db.batch()
-        part.forEach { (ref, data) -> batch.update(ref, data) }
-        batch.commit().await()
-    }
+    created.inBatches { (ref, data) -> set(ref, data) }
+    updates.inBatches { (ref, data) -> update(ref, data) }
 }

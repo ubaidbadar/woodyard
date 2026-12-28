@@ -1,5 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.FigureRow
+import app.woodyard.app.useWarehouses
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.SkeletonLines
 import app.woodyard.ui.components.SkeletonFigures
 import app.woodyard.ui.components.SkeletonHeading
@@ -22,7 +25,6 @@ import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.NoticeKind
-import app.woodyard.ui.components.linesBetween
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.feature.common.usePaidTrucks
 import app.woodyard.ui.components.OutlineButton
@@ -35,9 +37,6 @@ import app.woodyard.ui.components.Figure
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import app.woodyard.ui.components.Text
@@ -75,7 +74,7 @@ fun TruckDetailScreen(truckId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
     val truck = useLive(truckId) { repo.truck(truckId) }
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = usePeople().orEmpty()
     val byId = rememberById(people)
     val paid = usePaidTrucks()?.drops?.get(truckId)
     val t = truck.data
@@ -89,28 +88,24 @@ fun TruckDetailScreen(truckId: String) {
         bottom = { if (t != null && !t.cancelled) OrderActions(t, byId, paid, canEdit) },
     ) {
         QueryView(truck, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                SkeletonSummary(figures = 0, bar = true, lines = 2)
-                SkeletonHeading(); SkeletonFigures(3)
-                SkeletonHeading(); SkeletonLines(5)
-            }
+            SkeletonSummary(figures = 0, bar = true, lines = 2)
+            SkeletonHeading(); SkeletonFigures(3)
+            SkeletonHeading(); SkeletonLines(5)
         }) { found ->
             if (found == null) return@QueryView Text("This truck was removed.", style = WyType.Muted)
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                if (found.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
-                found.completed?.let { Notice("Order completed", "${Fmt.shortDate(it.date)} · ${tr("Locked until the owner reopens it")}", NoticeKind.Success) }
-                found.returned?.let { back ->
-                    Notice("Truck returned", "${Fmt.shortDate(back.date)} · ${Fmt.munnAndKg(found.backKg)} ${tr("went into My stock")}", NoticeKind.Warning)
-                }
-                BillCard(found, paid)
-                if (found.drops.size > 1) Buyers(found, byId, paid)
-                if (found.soldTo == null) {
-                    Weights(found, byId, canEdit && found.step == TruckStep.Delivered)
-                    About(found, byId)
-                }
-                if (can(Permission.SeeProfit) && can(Permission.SeeRates)) Profit(found, byId)
-                if (found.soldTo == null) SlipPhotos(found.id, found.photos)
+            if (found.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
+            found.completed?.let { Notice("Order completed", "${Fmt.shortDate(it.date)} · ${tr("Locked until the owner reopens it")}", NoticeKind.Success) }
+            found.returned?.let { back ->
+                Notice("Truck returned", "${Fmt.shortDate(back.date)} · ${Fmt.munnAndKg(found.backKg)} ${tr("went into My stock")}", NoticeKind.Warning)
             }
+            BillCard(found, paid)
+            if (found.drops.size > 1) Buyers(found, byId, paid)
+            if (found.soldTo == null) {
+                Weights(found, byId, canEdit && found.step == TruckStep.Delivered)
+                About(found, byId)
+            }
+            if (can(Permission.SeeProfit) && can(Permission.SeeRates)) Profit(found, byId)
+            if (found.soldTo == null) SlipPhotos(found.id, found.photos)
         }
     }
 }
@@ -144,24 +139,22 @@ private fun BillCard(t: Truck, paid: List<Long>?) {
 @Composable
 private fun Buyers(t: Truck, people: Map<String, Person>, paid: List<Long>?) {
     val router = LocalRouter.current
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader("Buyers on this truck")
-        Card {
-            t.drops.forEachIndexed { i, d ->
-                val left = d.amount - (paid?.getOrNull(i) ?: d.amount)
-                val seen = can(Permission.SeeBuyerBalances) && paid != null && !t.cancelled
-                ListRow(
-                    people[d.buyerId]?.name ?: tr("Buyer"), last = i == t.drops.lastIndex,
-                    subtitle = Fmt.munnAndKg(d.billKg) + if (can(Permission.SeeRates)) " × ${Fmt.rs(d.ratePerMunn)}" else "",
-                    onClick = { router.push(Route.Ledger(d.buyerId)) },
-                    trailing = {
-                        EndFigure(
-                            money(Permission.SeeRates, Fmt.rs(d.amount)), if (!seen) null else if (left > 0) "${tr("Left")} ${Fmt.rs(left)}" else tr("Paid"),
-                            Wy.Text, noteColor = if (left > 0) Wy.MoneyOut else Wy.Primary700,
-                        )
-                    },
-                )
-            }
+    SectionHeader("Buyers on this truck")
+    Card {
+        t.drops.forEachIndexed { i, d ->
+            val left = d.amount - (paid?.getOrNull(i) ?: d.amount)
+            val seen = can(Permission.SeeBuyerBalances) && paid != null && !t.cancelled
+            ListRow(
+                people[d.buyerId]?.name ?: tr("Buyer"), last = i == t.drops.lastIndex,
+                subtitle = Fmt.munnAndKg(d.billKg) + if (can(Permission.SeeRates)) " × ${Fmt.rs(d.ratePerMunn)}" else "",
+                onClick = { router.push(Route.Ledger(d.buyerId)) },
+                trailing = {
+                    EndFigure(
+                        money(Permission.SeeRates, Fmt.rs(d.amount)), if (!seen) null else if (left > 0) "${tr("Left")} ${Fmt.rs(left)}" else tr("Paid"),
+                        Wy.Text, noteColor = if (left > 0) Wy.MoneyOut else Wy.Primary700,
+                    )
+                },
+            )
         }
     }
 }
@@ -170,46 +163,44 @@ private fun Buyers(t: Truck, people: Map<String, Person>, paid: List<Long>?) {
 @Composable
 private fun Weights(t: Truck, people: Map<String, Person>, change: Boolean) {
     val more = t.factoryKg - t.kg
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        Overlay(trigger = { SectionHeader("Weight", action = if (change) "Change" else null, onAction = it.show) }) { FactoryWeightSheet(t, people, it.hide) }
-        Card(padding = WySize.PagePadding) {
-            Row(Modifier.linesBetween(if (t.returned != null) 2 else 3, 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Figure("Sent", Fmt.munnAndKg(t.kg), Modifier.weight(1f), ts(13, 700))
-                if (t.returned != null) return@Row Figure("Came back", Fmt.munnAndKg(t.backKg), Modifier.weight(1f), ts(13, 700))
-                Figure("At factory", if (t.weighed) Fmt.munnAndKg(t.factoryKg) else if (t.step == TruckStep.Delivered) "—" else tr("On road"), Modifier.weight(1f), ts(13, 700))
-                Figure("Difference", if (t.weighed) weightChange(more) else "—", Modifier.weight(1f), ts(13, 700), if (t.weighed && more < -0.005) Wy.MoneyOut else Wy.Text)
-            }
-        }
+    Overlay(trigger = { SectionHeader("Weight", action = if (change) "Change" else null, onAction = it.show) }) { FactoryWeightSheet(t, people, it.hide) }
+    Card(padding = WySize.PagePadding) {
+        val sent = Figure("Sent", Fmt.munnAndKg(t.kg))
+        val small = ts(13, 700)
+        if (t.returned != null) FigureRow(sent, Figure("Came back", Fmt.munnAndKg(t.backKg)), style = small, gap = WySize.Gutter, lines = true)
+        else FigureRow(
+            sent,
+            Figure("At factory", if (t.weighed) Fmt.munnAndKg(t.factoryKg) else if (t.step == TruckStep.Delivered) "—" else tr("On road")),
+            Figure("Difference", if (t.weighed) weightChange(more) else "—", if (t.weighed && more < -0.005) Wy.MoneyOut else null),
+            style = small, gap = WySize.Gutter, lines = true,
+        )
     }
 }
 
 /** The truck itself, as far as it was typed. */
 @Composable
 private fun About(t: Truck, people: Map<String, Person>) {
-    val repo = useRepo()
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     val rows = listOf(
         "From" to if (t.straight) "" else warehouses.firstOrNull { it.id == t.warehouseId }?.name.orEmpty(),
         "Truck number" to t.number, "Driver" to t.driver, "Truck owner" to people[t.ownerId]?.name.orEmpty(),
     ).filter { it.second.isNotBlank() }
     if (rows.isEmpty()) return
-    Card(padding = WySize.PagePadding, spacing = 8.dp) { rows.forEach { (label, value) -> InfoRow(label, value) } }
+    Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) { rows.forEach { (label, value) -> InfoRow(label, value) } }
 }
 
 @Composable
 private fun Profit(t: Truck, people: Map<String, Person>) {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader(if (t.money.partners || t.soldTo != null) "Who gets what" else if (t.money.whole < 0) "Loss" else "Profit")
-        when {
-            t.soldTo != null -> Card(padding = WySize.PagePadding, spacing = 10.dp) { StockSides(t, people, "${t.number} ${tr("pays")}") }
-            t.money.sides -> {
-                Card(padding = WySize.PagePadding, spacing = 8.dp) { ShareLines(t, people); ProfitTotal(t.money.whole) }
-                Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, people) }
-            }
-            else -> {
-                CostsCard(t, people)
-                if (t.money.partners) Card(padding = WySize.PagePadding, spacing = 10.dp) { StockSides(t, people, "Sale, less truck costs") }
-            }
+    SectionHeader(if (t.money.partners || t.soldTo != null) "Who gets what" else if (t.money.whole < 0) "Loss" else "Profit")
+    when {
+        t.soldTo != null -> Card(padding = WySize.PagePadding, spacing = WySize.FieldGap) { StockSides(t, people, "${t.number} ${tr("pays")}") }
+        t.money.sides -> {
+            Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) { ShareLines(t, people); ProfitTotal(t.money.whole) }
+            Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) { SideLines(t, people) }
+        }
+        else -> {
+            CostsCard(t, people)
+            if (t.money.partners) Card(padding = WySize.PagePadding, spacing = WySize.FieldGap) { StockSides(t, people, "Sale, less truck costs") }
         }
     }
 }
@@ -256,7 +247,7 @@ private fun Delivered(truckId: String, modifier: Modifier) {
 /** What it cost, as on Stock in, then what each buyer pays, and what is left. */
 @Composable
 private fun CostsCard(t: Truck, people: Map<String, Person>) {
-    Card(padding = WySize.PagePadding, spacing = 8.dp) {
+    Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) {
         CostLines(t, people)
         // Nothing was sold: all that is left are the costs of the way.
         if (t.allBack) return@Card ProfitTotal(t.money.whole)

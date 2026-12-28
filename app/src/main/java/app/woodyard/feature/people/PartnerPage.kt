@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.app.usePeople
 import app.woodyard.data.rememberById
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.RowScope
@@ -70,7 +71,7 @@ internal fun PartnerPage(p: Person) {
     val repo = useRepo()
     var tab by rememberSaveable { mutableStateOf(PartnerTab.Shares) }
     val shares = usePartnerRows(p)
-    val people = useLive { repo.people() }.data
+    val people = usePeople()
     val byId = rememberById(people)
     val ledger = useLive(p.id) { repo.ledger(p.id) }
     val payments = remember(ledger.data) { ledger.data?.filterNot { it.isTruck() || it.title.startsWith("Sold to") || it.title.startsWith("Stock in") } }
@@ -174,11 +175,10 @@ internal fun RowScope.PartnerActions(p: Person) {
 /** His share of each truck and stock in as a PDF. Only his own side is in it: never what the sawdust was bought or sold for on the other. */
 @Composable
 internal fun PartnerShareSheet(p: Person, onClose: () -> Unit) {
-    val repo = useRepo()
     val pdf = rememberPdfChoice(PdfLook.Statement)
     var details by remember { mutableStateOf(true) }
     val rows = usePartnerRows(p)
-    val people = useLive { repo.people() }.data
+    val people = usePeople()
     Sheet("Partner statement", onClose) {
         PdfChoices(pdf)
         Text("Include", style = WyType.BodyStrong)

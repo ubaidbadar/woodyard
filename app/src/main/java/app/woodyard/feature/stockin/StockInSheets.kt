@@ -6,13 +6,11 @@ import app.woodyard.feature.common.RateInput
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -80,14 +78,12 @@ internal fun RateSheet(name: String, purchase: Pickup, workshop: Person?, partne
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                Text(name, style = WyType.Section)
-                RateInput(usual)
-                PaymentFields(direct, workshop?.advanceLeft ?: 0)
-                if (partners.isNotEmpty() && can(Permission.SeeProfit)) WhoseProfit(purchase, partners)
-                BillAfter(purchase.kg, direct, workshop)
-                SubmitButton("Done", submit)
-            }
+            Text(name, style = WyType.Section)
+            RateInput(usual)
+            PaymentFields(direct, workshop?.advanceLeft ?: 0)
+            if (partners.isNotEmpty() && can(Permission.SeeProfit)) WhoseProfit(purchase, partners)
+            BillAfter(purchase.kg, direct, workshop)
+            SubmitButton("Done", submit)
         }
     }
 }
@@ -144,7 +140,7 @@ private fun FormScope.BillAfter(kg: Double, direct: Boolean, workshop: Person?) 
         left >= 0 -> "${tr("Advance left")} ${money(Permission.SeeAdvance, Fmt.rs(left))}" to false
         else -> "${tr("You owe")} ${money(Permission.SeeAdvance, Fmt.rs(-left))}" to true
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), verticalAlignment = Alignment.CenterVertically) {
         Text("${tr("Bill")} ${Fmt.rs(bill)}", Modifier.weight(1f), style = WyType.BodyStrong)
         Text(text, style = ts(13, 600, if (owing) Wy.MoneyOut else Wy.Muted))
     }

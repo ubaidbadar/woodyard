@@ -1,16 +1,17 @@
 package app.woodyard.ui.form
 
+import app.woodyard.ui.components.keepsFocus
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CancellationException
 import app.woodyard.data.UserError
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.Dp
+import app.woodyard.ui.theme.WySize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -136,6 +137,8 @@ fun Form(
     modifier: Modifier = Modifier,
     /** false for a small form inside a bigger one (a pick-up on Stock in): the keyboard keeps going through the big one. */
     imeSubmits: Boolean = true,
+    /** Between the boxes. A form is a column already, so its content needs none around it. */
+    spacing: Dp = WySize.FormGap,
     onSubmit: suspend SubmitScope.() -> Unit,
     content: @Composable FormScope.() -> Unit,
 ) {
@@ -185,17 +188,11 @@ fun Form(
         }
     }
     val formScope = remember(form) { FormScope(form, submit) }
-    if (!imeSubmits) return Column(modifier) { formScope.content() }
+    if (!imeSubmits) return Column(modifier, Arrangement.spacedBy(spacing)) { formScope.content() }
     // Keep keyboard traversal inside this form; direct taps and explicit focus clearing must
     // still be able to leave it, especially when a portal opens a sheet over the form.
     CompositionLocalProvider(LocalImeDone provides submit) {
-        Column(modifier.focusProperties {
-            onExit = {
-                if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) {
-                    cancelFocusChange()
-                }
-            }
-        }.focusGroup()) { formScope.content() }
+        Column(modifier.keepsFocus(), Arrangement.spacedBy(spacing)) { formScope.content() }
     }
 }
 

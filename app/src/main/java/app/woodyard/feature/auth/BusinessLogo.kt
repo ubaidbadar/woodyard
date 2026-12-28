@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,7 @@ internal fun BusinessAvatar(business: Business, size: Dp = 40.dp) {
 @Composable
 internal fun BusinessTitle(modifier: Modifier = Modifier, color: Color = Wy.Text, /** After the name, such as the arrow of a menu. */ after: @Composable () -> Unit = {}, under: @Composable () -> Unit = {}) {
     val business = useAuth().business.collectAsState().value
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), verticalAlignment = Alignment.CenterVertically) {
         if (business != null) {
             BusinessAvatar(business, 36.dp)
             Column {

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.CardShape
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.truck.maySellStock
 import app.woodyard.ui.theme.WyType
@@ -27,7 +28,6 @@ import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.boxShadow
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Sheet
@@ -62,11 +62,11 @@ fun NewEntrySheet() {
         val sells = maySellStock()
         tiles.filter { access.can(it.needs) && (sells || it.route != Route.SellStock) }.chunked(2).forEach { row ->
             // Both tiles of a row are as tall as the taller one.
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                 row.forEach { t -> Tile(t, Modifier.weight(1f).fillMaxHeight()) { router.replace(t.route) } }
             }
         }
-        if (access.can(Permission.EditPeople)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (access.can(Permission.EditPeople)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             OutlineButton(
                 "Add a person", { router.replace(Route.PersonForm()) }, Modifier.weight(1f),
                 icon = WyIcons.PersonAdd, padding = 10.dp,
@@ -81,7 +81,7 @@ fun NewEntrySheet() {
 
 @Composable
 private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
-    val shape = rounded(20)
+    val shape = CardShape
     Column(
         modifier
             .heightIn(min = 112.dp)
@@ -90,7 +90,7 @@ private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
             .border(1.dp, Wy.BarBorder, shape)
             .press(onClick = onClick)
             .padding(WySize.PagePadding),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.LabelGap),
     ) {
         IconCircle(t.icon, t.tone)
         Text(t.title, style = WyType.Section)

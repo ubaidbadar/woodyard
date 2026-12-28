@@ -1,15 +1,14 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.ChipField
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
@@ -32,7 +31,7 @@ fun CancelEntrySheet(entryId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
     val entry = useLive(entryId) { repo.entry(entryId) }.data
-    Sheet("Cancel this entry?", router::back, closeButton = false, gap = 14.dp) {
+    Sheet("Cancel this entry?", router::back, closeButton = false, gap = WySize.FormGap) {
         val what = entry?.let { "${it.title}${if (it.amount != 0L) " · " + Fmt.rs(it.amount) else ""}. " }.orEmpty()
         Text(what + "The entry stays in the book as Cancelled. Stock and balances go back as before.", style = WyType.BodyLabel)
         Form(
@@ -43,16 +42,14 @@ fun CancelEntrySheet(entryId: String) {
                 router.back()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
-                TextInput(register("note"), "Note (optional)")
-                FormErrorNotice()
-                Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlineButton("Keep entry", router::back, Modifier.weight(1f))
-                    DangerButton(if (loading) "Cancelling…" else "Cancel entry", submit, Modifier.weight(1f), filled = true)
-                }
-                Text("Owners and managers can cancel. Assistants can only ask.", style = WyType.Muted)
+            ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
+            TextInput(register("note"), "Note (optional)")
+            FormErrorNotice()
+            Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                OutlineButton("Keep entry", router::back, Modifier.weight(1f))
+                DangerButton(if (loading) "Cancelling…" else "Cancel entry", submit, Modifier.weight(1f), filled = true)
             }
+            Text("Owners and managers can cancel. Assistants can only ask.", style = WyType.Muted)
         }
     }
 }
