@@ -1,6 +1,5 @@
 package app.woodyard.feature.common
 
-import app.woodyard.app.tr
 import app.woodyard.data.readyNow
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.ExpenseType
@@ -32,13 +31,14 @@ fun EntryKind.visual(): Pair<WyIconPath, Tone> = when (this) {
 val Person.balancePermission get() = if (type == PersonType.Buyer) Permission.SeeBuyerBalances else Permission.SeeAdvance
 
 /** "Words say who owes whom." Text and colour for a person's balance. A partner's share is only owed once the buyer has paid. */
-fun Person.balanceLabel(): Pair<String, Color>? {
+fun Person.standing(): Triple<String?, String, Color> {
     val b = readyNow
-    if (b == 0L) return if (waiting > 0) "${tr("Waiting for buyer")} ${Fmt.rs(waiting)}" to Wy.Muted else null
-    return when (type) {
-        PersonType.Workshop -> if (b > 0) "Advance ${Fmt.rs(b)}" to Wy.Primary700 else "You owe ${Fmt.rs(b)}" to Wy.MoneyOut
-        PersonType.Buyer -> if (b > 0) "Owes you ${Fmt.rs(b)}" to Wy.MoneyIn else "You owe ${Fmt.rs(b)}" to Wy.MoneyOut
-        else -> if (b > 0) "You owe ${Fmt.rs(b)}" to Wy.MoneyOut else "Owes you ${Fmt.rs(b)}" to Wy.MoneyIn
+    val owes = if (type == PersonType.Workshop || type == PersonType.Buyer) b > 0 else b < 0
+    return when {
+        b == 0L -> if (waiting > 0) Triple(Fmt.rs(waiting), "Waiting for buyer", Wy.Text) else Triple(null, "Settled", Wy.Muted)
+        type == PersonType.Workshop && b > 0 -> Triple(Fmt.rs(b), "Advance left", Wy.Primary700)
+        owes -> Triple(Fmt.rs(b), "Owes you", Wy.MoneyIn)
+        else -> Triple(Fmt.rs(b), "You owe", Wy.MoneyOut)
     }
 }
 

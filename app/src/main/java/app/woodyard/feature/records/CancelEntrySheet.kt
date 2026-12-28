@@ -1,6 +1,6 @@
 package app.woodyard.feature.records
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.ChipField
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +46,7 @@ fun CancelEntrySheet(entryId: String) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
                 TextInput(register("note"), "Note (optional)")
-                error?.let { FieldError(it) }
+                FormErrorNotice()
                 Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Keep entry", router::back, Modifier.weight(1f))
                     DangerButton(if (loading) "Cancelling…" else "Cancel entry", submit, Modifier.weight(1f), filled = true)

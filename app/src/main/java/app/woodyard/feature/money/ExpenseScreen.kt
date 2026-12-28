@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.components.TopBarDate
+import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.data.rememberById
 import app.woodyard.util.Fmt
 import app.woodyard.feature.common.PhotosField
@@ -27,7 +29,6 @@ import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcons
@@ -43,13 +44,13 @@ fun ExpenseScreen() {
     Form(
         defaultValues = mapOf(
             "typeId" to "", "amount" to "", "warehouseId" to "", "truckId" to "", "paidToId" to "",
-            "paidNow" to true, "photos" to emptyList<String>(),
+            "paidNow" to true, "date" to LocalDate.now(), "photos" to emptyList<String>(),
         ),
         schema = schema {
-            required("typeId", "Choose what it was for.")
-            positive("amount", "Type how much it was.")
+            required("typeId", "Choose what it was for")
+            positive("amount", "Type the amount")
             // Pay later must say who is owed, or the bill would not show in "To give".
-            rule("paidToId", required = false) { v -> "Choose who you will pay later.".takeIf { !v.bool("paidNow") && v.string("paidToId").isBlank() } }
+            rule("paidToId", required = false) { v -> "Choose who you will pay".takeIf { !v.bool("paidNow") && v.string("paidToId").isBlank() } }
         },
         onSubmit = {
             repo.saveExpense(
@@ -57,18 +58,16 @@ fun ExpenseScreen() {
                     typeId = data.string("typeId"), amount = data.number("amount").toLong(),
                     warehouseId = data.string("warehouseId").ifBlank { null }, truckId = data.string("truckId").ifBlank { null },
                     paidToId = data.string("paidToId").ifBlank { null }, paidNow = data.bool("paidNow"),
-                    photos = data.get("photos"), date = LocalDate.now(),
+                    photos = data.get("photos"), date = data.get("date"),
                 ),
             )
             router.back()
         },
     ) {
-        val onTruck = watch<String>("truckId").isNotBlank()
         Screen(
-            top = { TopBar("Expense") },
-            bottom = { MoneySaveBar(if (onTruck) "Counts in truck profit" else "Saved with date and time") },
+            top = { TopBar("Expense") { TopBarDate(register("date")) } },
+            bottom = { SaveButtonBar() },
         ) {
-            FormErrorNotice()
             FormCard {
                 TypeChips()
                 MoneyInput(register("amount"), "Amount")

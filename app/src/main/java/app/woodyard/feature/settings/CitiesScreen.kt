@@ -1,7 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +26,6 @@ import app.woodyard.feature.common.citySchema
 import app.woodyard.feature.common.nameValues
 import app.woodyard.feature.common.names
 import app.woodyard.feature.common.uses
-import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -55,7 +54,7 @@ fun CitiesScreen() {
         TopBar("Cities") {
             if (can(Permission.AddCities)) Overlay(trigger = { IconButton(WyIcons.Plus, "Add city", it.show, color = Wy.Text) }) { tools -> CityNamesSheet(null, tools.hide) }
         }
-    }, spacing = 14.dp) {
+    }) {
         QueryView(useLive { repo.cities() }, loading = { SkeletonList(5) }) { cities ->
             if (cities.isEmpty()) Notice("No cities yet", "Add the cities where your workshops, people and warehouses are.")
             else CardRows(cities, { it.id }) { c, last -> CityRow(c, last) }
@@ -79,7 +78,7 @@ private fun CityRow(c: City, last: Boolean) {
             c.name, subtitle = listOf(c.names.alsoCalled(), if (c.hidden) tr("Inactive") else "", counts).filter { it.isNotBlank() }.joinToString(" · "), last = last,
             onClick = if (mayEdit) tools.show else null,
             titleStyle = ts(15, 600, if (c.hidden) Wy.Muted else Wy.Text),
-            leading = { IconCircle(WyIcons.Pin, if (c.hidden) Tones.Off else Tones.Green, 40.dp, 20.dp) },
+            leading = { IconCircle(WyIcons.Pin, if (c.hidden) Tones.Off else Tones.Green) },
             trailing = if (mayEdit) ({
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(WyIcons.Edit, "Edit ${c.name}", tools.show, iconSize = 18.dp)
@@ -110,8 +109,7 @@ private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 NameFields("City name", known = city == null)
                 if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
-                error?.let { FieldError(it) }
-                SubmitButton(if (city == null) "Add city" else "Save city", submit, loading = loading)
+                FormSubmit(if (city == null) "Add city" else "Save city")
             }
         }
     }

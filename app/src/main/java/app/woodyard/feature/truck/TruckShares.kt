@@ -1,5 +1,9 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.ui.Modifier
+import app.woodyard.ui.theme.Wy
+import app.woodyard.ui.components.lineAbove
+import app.woodyard.ui.components.Text
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.components.SumTotal
 import androidx.compose.runtime.Composable
@@ -9,7 +13,6 @@ import app.woodyard.data.model.Person
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.rentShare
 import app.woodyard.data.sourceName
-import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.SumLine
 import app.woodyard.util.Fmt
 
@@ -20,9 +23,9 @@ import app.woodyard.util.Fmt
 /** You, then each partner with his share. */
 @Composable
 internal fun ShareLines(t: Truck, people: Map<String, Person>) {
-    SumLine("You", Fmt.rsMinus(t.profit))
+    SumTotal("You", Fmt.rsMinus(t.profit), if (t.profit < 0) Wy.MoneyOut else Wy.MoneyIn, rule = false)
     t.money.shares.forEach { s ->
-        SumLine("${people[s.partnerId]?.name ?: tr("Partner")}, ${tr(if (s.role == PartnerRole.Collect) "collecting" else "supply")}", Fmt.rs(s.amount))
+        SumTotal("${people[s.partnerId]?.name ?: tr("Partner")}, ${tr(if (s.role == PartnerRole.Collect) "collecting" else "supply")}", Fmt.rs(s.amount), rule = false)
     }
 }
 
@@ -31,19 +34,19 @@ internal fun ShareLines(t: Truck, people: Map<String, Person>) {
 internal fun SideLines(t: Truck, people: Map<String, Person>) {
     val m = t.money
     val at = "${tr("at")} ${Fmt.rs(t.insideRate)}"
-    SectionHeader("Collecting")
+    Text("Collecting", style = WyType.Section)
     t.pickups.forEach { p -> SumLine(tr(p.sourceName(people)), Fmt.rs(p.bill), "${Fmt.munn(p.kg)} ${tr("at")} ${Fmt.rs(p.ratePerMunn)}") }
     (t.pickups.sumOf { it.bill } - m.collected.sumOf { it.bill }).let { if (it > 0) SumLine("Came back", "− ${Fmt.rs(it)}") }
     if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
     SumLine("${tr("Given")} $at", Fmt.rs(m.inside))
     ProfitTotal(m.collectProfit)
-    SectionHeader("Supply")
+    Text("Supply", style = WyType.Section)
     SumLine("${tr("Taken")} $at", Fmt.rs(m.inside))
     if (t.stockKg > 0) SumLine("Sale, less truck costs", Fmt.rsMinus(m.pickedTaking), Fmt.munnAndKg(t.pickedKg))
     else SaleLines(t)
     if (t.drops.isNotEmpty()) ProfitTotal(m.supply)
     if (t.stockKg <= 0) return
-    SectionHeader("My stock")
+    Text("My stock", style = WyType.Section)
     SumLine("Sale, less truck costs", Fmt.rsMinus(m.stockTaking), Fmt.munnAndKg(t.stockKg))
     SumLine("Cost of sawdust", Fmt.rs(m.stockCost))
     ProfitTotal(m.stockTaking - m.stockCost)
@@ -64,7 +67,7 @@ internal fun CostLines(t: Truck, people: Map<String, Person>) {
     if (!t.allBack) SawdustLines(t, people)
     if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
     SendLines(t)
-    if (!t.allBack) SumTotal("Total cost", Fmt.rs(t.sawdustCost + t.money.costs), labelStyle = WyType.BodyRegular, style = WyType.BodyStrong)
+    if (!t.allBack) SumLine("Total cost", Fmt.rs(t.sawdustCost + t.money.costs), modifier = Modifier.lineAbove(Wy.Line))
 }
 
 /** What sending it took, and what it was sold for. */

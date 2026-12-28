@@ -24,7 +24,7 @@ import app.woodyard.ui.icons.WyIcons
 // Both boxes are always needed here, so they carry no red star.
 private val loginSchema = schema {
     rule("login", required = false) { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
-    rule("password", required = false) { v -> "Type your password.".takeIf { v.string("password").isEmpty() } }
+    rule("password", required = false) { v -> "Type your password".takeIf { v.string("password").isEmpty() } }
 }
 
 @Composable

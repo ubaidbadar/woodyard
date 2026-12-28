@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.components.ink
 import app.woodyard.ui.components.Figure
@@ -8,7 +9,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.icons.WyIconPath
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,14 +47,14 @@ import app.woodyard.util.Fmt
 /** Firestore keeps everything online and on the phone; this screen shows that and the export options. */
 @Composable
 fun BackupScreen() {
-    Screen(top = { TopBar("Backup and sync") { BackUpNow() } }, spacing = 16.dp) {
+    Screen(top = { TopBar("Backup and sync") { BackUpNow() } }) {
         BackupCard()
-        Card(padding = PaddingValues(16.dp), spacing = 14.dp) {
+        Card(padding = WySize.PagePadding, spacing = WySize.FormGap) {
             SettingSwitch("Back up automatically", "Every night, when online", { it.autoBackup }) { copy(autoBackup = it) }
             SettingSwitch("Photos on Wi-Fi only", "Saves your mobile data", { it.photosOnWifiOnly }) { copy(photosOnWifiOnly = it) }
         }
         SectionHeader("Works without internet")
-        Card(padding = PaddingValues(16.dp)) {
+        Card(padding = WySize.PagePadding) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 WyIcon(WyIcons.Wifi, 20.dp, Wy.Primary700)
                 Text(
@@ -79,13 +79,13 @@ private fun BackupCard() {
     Card {
         ListRow(
             if ((info?.waiting ?: 0) > 0) "Some entries are waiting" else "Everything is saved online",
-            subtitle = "Last backup ${info?.lastBackup ?: "…"}", titleStyle = WyType.Button, titleLines = 2,
-            leading = { IconCircle(WyIcons.Cloud, Tones.Green, 48.dp, 26.dp) },
+            subtitle = "Last backup ${info?.lastBackup ?: "…"}", titleStyle = WyType.Section, titleLines = 2,
+            leading = { IconCircle(WyIcons.Cloud, Tones.Green) },
         )
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Entries", number(info?.entries), Modifier.weight(1f), WyType.Button)
-            Figure("Photos", number(info?.photos), Modifier.weight(1f), WyType.Button)
-            Figure("Waiting", number(info?.waiting), Modifier.weight(1f), WyType.Button)
+        Row(Modifier.padding(WySize.RowPadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure("Entries", number(info?.entries), Modifier.weight(1f), WyType.Section)
+            Figure("Photos", number(info?.photos), Modifier.weight(1f), WyType.Section)
+            Figure("Waiting", number(info?.waiting), Modifier.weight(1f), WyType.Section)
         }
     }
 }
@@ -103,7 +103,7 @@ private fun BackUpNow() {
 @Composable
 private fun DataRow(
     icon: WyIconPath, title: String, subtitle: String, last: Boolean = false, onClick: (() -> Unit)? = null,
-) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, titleStyle = WyType.Body, leading = { IconCircle(icon, Tones.Green, 40.dp) })
+) = ListRow(title, subtitle = subtitle, last = last, onClick = onClick, leading = { IconCircle(icon, Tones.Green) })
 
 /** Makes one Excel file of everything and opens the share menu. Its own Form gives the row a loading state. */
 @Composable

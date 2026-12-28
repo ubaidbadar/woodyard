@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.settings.SwitchLine
@@ -9,7 +10,6 @@ import app.woodyard.app.tr
 import app.woodyard.ui.components.ChipField
 import app.woodyard.data.model.PartnerRole
 import app.woodyard.ui.components.SubmitButton
-import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotoError
 import app.woodyard.feature.common.AddFormPhoto
 import app.woodyard.feature.common.PhotoTile
@@ -46,7 +46,6 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.TextInput
@@ -132,6 +131,7 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
             else -> emptyMap()
         },
         schema = schema {
+            rule("openingAmount", required = false) { v -> "Type the amount".takeIf { v.get<Opening>("opening") != Opening.None && v.number("openingAmount") <= 0 } }
             rule("name") { v -> "Type a name".takeIf { v.names().isBlank } }
             rule("types") { v -> "Choose at least one".takeIf { v.get<Set<PersonType>>("types").isEmpty() } }
             rule("sharePercent") { v -> "Type 1 to 100".takeIf { PersonType.Partner in v.get<Set<PersonType>>("types") && v.number("sharePercent").toLong() !in 1L..100L } }
@@ -157,12 +157,8 @@ fun PersonFormScreen(personId: String?, workshop: Boolean = false, preset: Perso
     ) {
         Screen(
             top = { TopBar(if (personId == null) "Add $noun" else "Edit $noun") },
-            spacing = WySize.SectionGap,
             bottom = {
-                FormSaveBar {
-                    Text("You can edit later", Modifier.weight(1f), style = WyType.Muted)
-                    PrimaryButton("Save", submit, loading = loading)
-                }
+                SaveButtonBar()
             },
         ) {
             FormCard {
@@ -248,12 +244,11 @@ private fun FormScope.WhoseProfit() {
 @Composable
 private fun FormScope.MoreRow(onClick: () -> Unit) {
     Row(
-        // Same 16 dp inside on every side (rehan: equal spacing vertically and horizontally).
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).card().press(onClick = onClick).padding(16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).card().press(onClick = onClick).padding(WySize.PagePadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text("More details (optional)", style = WyType.Body)
+            Text("More details (optional)", style = WyType.RowTitle)
             Text(if (PersonType.Workshop in watch<Set<PersonType>>("types")) "Owner name, address, photos, note" else if (watch<Set<PersonType>>("types").buysOnly) "CNIC, address, balance" else "CNIC, address, rate, balance", style = WyType.Muted)
         }
         WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Muted)

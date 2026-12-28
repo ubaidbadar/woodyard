@@ -1,21 +1,25 @@
 package app.woodyard.feature.money
 
-import app.woodyard.ui.components.underHeader
+import app.woodyard.ui.components.SkeletonFormCards
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SkeletonTabs
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.SumTotal
+import app.woodyard.ui.components.SectionHeader
+import app.woodyard.ui.components.FormCard
+import app.woodyard.ui.form.BarTotal
 import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.requestAfterSheet
 import app.woodyard.ui.components.Rows
-import app.woodyard.ui.components.LabelRow
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,7 +66,6 @@ import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SelectField
@@ -74,7 +77,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcon
@@ -82,19 +84,9 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
-
-/** Bottom bar used by every money form: grey note on the left, Save on the right. */
-@Composable
-internal fun FormScope.MoneySaveBar(note: String) {
-    SaveBar {
-        Text(if (error != null) "Fill the red fields" else note, Modifier.weight(1f), style = WyType.Muted)
-        PrimaryButton("Save", submit, loading = loading)
-    }
-}
 
 /** The three tabs. A plain payment never turns into an advance by itself. */
 private enum class PayKind(val label: String) { In("Money in"), Out("Money out"), Advance("Advance") }
@@ -113,7 +105,7 @@ fun PaymentScreen(personId: String?, moneyIn: Boolean, advance: Boolean = false,
 fun EditPaymentScreen(entryId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val entry = useLive(entryId) { repo.entry(entryId) }.data ?: return SkeletonScreen("Edit payment")
+    val entry = useLive(entryId) { repo.entry(entryId) }.data ?: return PaymentSkeleton("Edit payment")
     // Changed or cancelled: this entry is closed, so the page is too.
     val open = entry.status != EntryStatus.Cancelled
     LaunchedEffect(open) { if (!open) router.back() }
@@ -127,7 +119,7 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, a
     val router = LocalRouter.current
     val access = LocalAccess.current
     val title = if (old == null) "Payment" else "Edit payment"
-    val saved = useLive { repo.people() }.data ?: return SkeletonScreen(title)
+    val saved = useLive { repo.people() }.data ?: return PaymentSkeleton(title)
     // The balances without the payment that is being changed, so the one after it is right.
     val all = remember(saved, old) { if (old == null) saved else saved.map { if (it.id == old.personId) Postings.without(old, it) else it } }
     // Staff limited to some cities choose from those; a person opened from their page always shows.
@@ -191,7 +183,7 @@ private fun PaymentPage(personId: String?, moneyIn: Boolean, advance: Boolean, a
                 Spacer(Modifier.weight(1f))
                 AllOfIt(people)
             }
-            PhotosField("Receipt photo", "Add receipt photo")
+            FormCard { PhotosField("Receipt photo", "Add receipt photo") }
             old?.changes?.let { id -> LinkText("Cancel this entry", { router.push(Route.CancelEntry(id)) }, color = Wy.MoneyOut) }
         }
     }
@@ -209,17 +201,17 @@ private fun FormScope.Who(people: List<Person>, kind: PayKind, amountFocus: Focu
     }
     val pick: (String) -> Unit = { field.value = it; picked++ }
     val chosen = people.firstOrNull { it.id == field.value }
-    Column {
-        LabelRow(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }, Modifier.underHeader()) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SectionHeader(when (kind) { PayKind.In -> "Who gave you money?"; PayKind.Out -> "Who are you paying?"; PayKind.Advance -> "Who gets the advance?" }, end = {
             Everyone(people, kind, field.value, pick) { EndIconButton(WyIcons.Plus, "Choose a person", it) }
-        }
+        })
         TabsCard(PayKind.entries.map { it to it.label }, kind, onKind) {
             when {
                 chosen != null -> Everyone(people, kind, field.value, pick) { open ->
                     PersonLine(chosen, kind, last = true, onClick = open) { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted) }
                 }
                 // Just added: on the way into the list.
-                field.value.isNotEmpty() -> SkeletonList(1, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false)
+                field.value.isNotEmpty() -> SkeletonList(1, Modifier.padding(WySize.RowPadding), inCard = false)
                 else -> {
                     val likely = remember(people, kind) { people.likely(kind) }
                     if (likely.isEmpty()) Everyone(people, kind, field.value, pick) { open ->
@@ -236,7 +228,7 @@ private fun PersonLine(p: Person, kind: PayKind, last: Boolean, onClick: (() -> 
     val due = p.dueLine(kind, LocalAccess.current)
     ListRow(
         p.name, last = last, onClick = onClick, trailing = trailing,
-        leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
+        leading = { Avatar(Fmt.initials(p.name), p.type.tone) },
         subtitleContent = {
             Text(due?.first ?: "${tr(p.type.label)} · ${p.place}", style = ts(13, 600, due?.second ?: Wy.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         },
@@ -352,10 +344,7 @@ private fun FormScope.AfterAndSave(people: List<Person>, button: Modifier) {
     val amount = v.number("amount").toLong()
     if (person != null && can(person.balancePermission)) {
         val after = watch<After?>("shown") ?: person.after(v.get("kind"), amount)
-        Column(Modifier.widthIn(max = 180.dp)) {
-            Text(after.label, style = WyType.Muted)
-            Text(if (after.amount == 0L) "Nothing due" else Fmt.rs(after.amount), style = ts(18, 700))
-        }
+        BarTotal(after.label, if (after.amount == 0L) "Nothing due" else Fmt.rs(after.amount))
     }
     val label = if (v.string("personId").isEmpty()) "Choose a person" else if (amount <= 0) "Type the amount" else "Save"
     PrimaryButton(label, submit, button, enabled = label == "Save", loading = loading)
@@ -368,7 +357,7 @@ private fun FormScope.AfterAndSave(people: List<Person>, button: Modifier) {
 fun PayWagesScreen(personId: String) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages")
+    val labourers = useLive { repo.people() }.data?.filter { it.type == PersonType.Labourer } ?: return SkeletonScreen("Pay wages", save = true) { SkeletonFormCards(1, 2) }
     val start = labourers.firstOrNull { it.id == personId }
     Form(
         defaultValues = mapOf(
@@ -380,7 +369,7 @@ fun PayWagesScreen(personId: String) {
         ),
         schema = schema {
             required("personId", "Choose a labourer")
-            rule("cash") { v -> "Type how much you are paying.".takeIf { v.number("cash") + (if (v.bool("useAdvance")) v.number("fromAdvance") else 0.0) <= 0 } }
+            rule("cash") { v -> "Type the amount".takeIf { v.number("cash") + (if (v.bool("useAdvance")) v.number("fromAdvance") else 0.0) <= 0 } }
         },
         onSubmit = {
             val fromAdvance = if (data.bool("useAdvance")) data.number("fromAdvance").toLong() else 0
@@ -400,28 +389,56 @@ fun PayWagesScreen(personId: String) {
         },
     ) {
         val p = labourers.firstOrNull { it.id == watch<String>("personId") }
-        Screen(top = { TopBar("Pay wages") }, bottom = { MoneySaveBar("Saved in his ledger") }, spacing = 12.dp) {
-            FormErrorNotice()
-            SelectField(
+        Screen(top = { TopBar("Pay wages") }, bottom = { FormSaveBar { WagesAndSave(p, Modifier.weight(1f)) } }) {
+            FormCard { SelectField(
                 register<String>("personId"), "Labourer", "Labourer",
                 labourers.asChoices { "You owe ${Fmt.rs(it.owedByMe)} · Advance left ${Fmt.rs(it.advanceLeft)}" },
-            )
+            ) }
+            // Someone else: what he is owed takes the place of the last one's.
+            var filled by remember { mutableStateOf(personId) }
+            LaunchedEffect(p?.id) {
+                if (p == null || p.id == filled) return@LaunchedEffect
+                filled = p.id
+                setValue("fromAdvance", minOf(p.wagesDue, p.advanceLeft).coerceAtLeast(0).toString())
+                setValue("cash", p.owedByMe.toString())
+            }
             if (p != null) {
-                Card(padding = PaddingValues(14.dp), spacing = 10.dp) {
+                Card(padding = WySize.PagePadding, spacing = 10.dp) {
                     InfoRow("Wages not settled", Fmt.rs(p.wagesDue))
                     InfoRow("Advance he has", Fmt.rs(p.advanceLeft), valueColor = Wy.Primary700)
-                    InfoRow("You owe him", Fmt.rs(p.owedByMe), bold = true)
+                    SumTotal("You owe him", Fmt.rs(p.owedByMe), rule = false)
                 }
                 val use = register<Boolean>("useAdvance")
-                SwitchRow("Cut from advance", use.value, use.onChange, subtitle = "Use his advance to pay the wages")
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (use.value) MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
-                    MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
+                val cuts = use.value && p.advanceLeft > 0
+                if (p.advanceLeft > 0) SwitchRow("Cut from advance", use.value, use.onChange, subtitle = "Use his advance to pay the wages")
+                FormCard {
+                    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                        if (cuts) MoneyInput(register("fromAdvance"), "Cut from advance", Modifier.weight(1f))
+                        MoneyInput(register("cash"), "Pay in cash", Modifier.weight(1f))
+                    }
                 }
                 AfterWages(p)
             }
         }
     }
+}
+
+/** What he gets now, and the one button, which says what is missing. */
+@Composable
+private fun FormScope.WagesAndSave(p: Person?, button: Modifier) {
+    val v = form.read("useAdvance", "fromAdvance", "cash")
+    val paying = (v.number("cash") + if (v.bool("useAdvance")) v.number("fromAdvance") else 0.0).toLong()
+    if (p != null) BarTotal("Paying", Fmt.rs(paying))
+    val label = if (p == null) "Choose a labourer" else if (paying <= 0) "Type the amount" else "Save"
+    PrimaryButton(label, submit, button, enabled = label == "Save", loading = loading)
+}
+
+/** The tabs with who it is, the amount, and the button. */
+@Composable
+private fun PaymentSkeleton(title: String) = SkeletonScreen(title, save = true) {
+    SkeletonHeading()
+    SkeletonTabs(3)
+    SkeletonSummary(figures = 0)
 }
 
 /** What is left after paying, live while typing. On its own, so typing redraws only this card. */
@@ -430,8 +447,8 @@ private fun FormScope.AfterWages(p: Person) {
     val v = form.read("useAdvance", "fromAdvance", "cash")
     val cut = if (v.bool("useAdvance")) v.number("fromAdvance").toLong() else 0
     val cash = v.number("cash").toLong()
-    Card(padding = PaddingValues(14.dp), spacing = 8.dp) {
-        InfoRow("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), bold = true)
-        InfoRow("Advance left after this", Fmt.rs(p.advanceLeft - cut), valueColor = Wy.Primary700, bold = true)
+    Card(padding = WySize.PagePadding, spacing = 8.dp) {
+        SumTotal("You will owe him", Fmt.rs((p.owedByMe - cash).coerceAtLeast(0)), rule = false)
+        SumTotal("Advance left after this", Fmt.rs(p.advanceLeft - cut), Wy.Primary700, rule = false)
     }
 }

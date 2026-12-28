@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.FormCard
 import app.woodyard.data.Landing
 import app.woodyard.ui.form.FormSaveBar
 import kotlinx.coroutines.withTimeoutOrNull
@@ -51,7 +52,6 @@ import app.woodyard.data.model.Business
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.DashedButton
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
@@ -138,18 +138,17 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
             if (canGoBack) TopBar("Choose business")
             else TabHeader("Choose business") { if (!opening) LogoutAction() }
         },
-        spacing = 12.dp,
     ) {
-        Text("Choose the business to open.", style = WyType.BodyMuted)
+        Text("Choose the business to open", style = WyType.BodyMuted)
         openError?.let { Notice(it, kind = NoticeKind.Error) }
-        QueryView(businesses, loading = { SkeletonList(3, circle = 44.dp) }) { items ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        QueryView(businesses, loading = { SkeletonList(3) }) { items ->
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 items.forEach { b ->
                     BusinessCard(b, b.id == (chosen ?: active), opening, b.id == chosen && opening) {
                         if (!opening) { chosen = b.id; open(b.id) }
                     }
                 }
-                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = 16.dp, icon = WyIcons.Plus)
+                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = WySize.CardRadius, icon = WyIcons.Plus)
             }
         }
     }
@@ -175,11 +174,11 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
             .background(Wy.Card, shape)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Wy.Primary else Wy.Line, shape)
             .press(enabled = !busy, onClick = onClick)
-            .padding(16.dp),
+            .padding(WySize.PagePadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BusinessAvatar(b, 44.dp)
+        BusinessAvatar(b)
         Column(Modifier.weight(1f)) {
             Text(b.name, style = WyType.Section)
             Text(b.detail.ifBlank { b.role.label }, style = WyType.Muted)
@@ -190,7 +189,7 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
 }
 
 private val setupSchema = schema {
-    required("name", "Type the business name.")
+    required("name", "Type a name")
     rule("city") { v -> "Choose the city".takeIf { v.get<Names>("city").isBlank } }
 }
 
@@ -226,13 +225,16 @@ fun SetUpBusinessScreen(canGoBack: Boolean, home: State<Query<HomeSummary>>?) {
                 StepHeader(1, SETUP_STEPS, "Business details")
             },
             contentPadding = PaddingValues(16.dp),
-            spacing = WySize.FormGap,
-            bottom = { SetupBar { PrimaryButton("Next", submit, it, ButtonSize.Hero, loading = loading) } },
+            bottom = { SetupBar { PrimaryButton("Next", submit, it, loading = loading) } },
         ) {
-            PhotoField("logo", PhotoKind.Logo)
-            TextInput(register("name"), "Business name")
-            FirstCityField(register("city"))
-            TextInput(register("address"), "Office address", placeholder = "Street, area, city")
+            FormCard {
+                PhotoField("logo", PhotoKind.Logo, beside = "Logo")
+                TextInput(register("name"), "Business name", placeholder = "WoodYard")
+            }
+            FormCard {
+                FirstCityField(register("city"))
+                TextInput(register("address"), "Office address", placeholder = "Street, area, city")
+            }
         }
     }
 }

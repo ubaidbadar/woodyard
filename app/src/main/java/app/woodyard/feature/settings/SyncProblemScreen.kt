@@ -22,7 +22,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.platform.useShareText
 import app.woodyard.ui.components.ActionBar
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.ListRow
@@ -47,7 +46,7 @@ fun SyncProblemScreen() {
     val waiting = useLive { repo.waiting() }
     Screen(top = { TopBar("Sending entries") }, bottom = { SyncActions(waiting.data.orEmpty()) }) {
         QueryView(waiting) { list ->
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 if (list.isEmpty()) Notice("Everything is sent.", "All your entries are saved online.", NoticeKind.Success)
                 else {
                     Notice(
@@ -58,8 +57,8 @@ fun SyncProblemScreen() {
                     SectionHeader("Waiting entries", note = "Last sent 8:10 PM")
                     CardRows(list, { it.id }) { w, last -> WaitingRow(w, last) }
                 }
-                Card(padding = WySize.PagePadding, spacing = 6.dp) {
-                    Text("What you can do", style = WyType.Section)
+                SectionHeader("What you can do")
+                Card(padding = WySize.PagePadding) {
                     Text(
                         "1. Turn on Wi-Fi or mobile data.\n2. Keep the app open for a minute.\n3. If it says \"Log in again\", log in with your password. Your entries stay.",
                         style = ts(14, 400, Wy.Label, lineHeight = 1.5.em),
@@ -82,10 +81,10 @@ private fun WaitingRow(w: WaitingEntry, last: Boolean) {
     val (icon, _) = w.kind.visual()
     val (text, tone) = w.reasonTag()
     ListRow(
-        w.title, last = last, titleStyle = WyType.Body,
+        w.title, last = last,
         // "Log in again" rows open Login; the entry stays on the phone meanwhile.
         onClick = if (w.reason == WaitReason.LoginAgain) ({ router.push(Route.Login) }) else null,
-        leading = { IconCircle(icon, Tones.Green, 40.dp) },
+        leading = { IconCircle(icon, Tones.Green) },
         subtitleContent = {
             Text(w.detail, style = WyType.Muted)
             Tag(text, tone, Modifier.padding(top = 6.dp))
@@ -100,7 +99,7 @@ private fun SyncActions(list: List<WaitingEntry>) {
     val share = useShareText()
     ActionBar {
         Form(onSubmit = { repo.retrySync() }) {
-            PrimaryButton("Try again now", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading)
+            PrimaryButton("Try again now", submit, Modifier.fillMaxWidth(), loading = loading)
         }
         OutlineButton(
             "Share details with support",

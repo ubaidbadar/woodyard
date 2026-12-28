@@ -1,6 +1,6 @@
 package app.woodyard.feature.records
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.underHeader
@@ -8,7 +8,6 @@ import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.SearchField
 import app.woodyard.ui.components.SearchTopBar
-import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.size
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoTile
@@ -128,7 +127,7 @@ fun SlipsScreen() {
             }.chunked(3)
         }
         // Hundreds of photos: only the ones on screen are loaded.
-        LazyPage(WySize.ScreenPadding, WySize.SectionGap, header = {
+        LazyPage(header = {
             ScrollRow {
                 slipFilters.forEach { (k, label) -> Chip(label, kind == k, { kind = k }) }
             }
@@ -180,7 +179,6 @@ fun SearchScreen() {
         top = {
             SearchField(text, { text = it }, "Name, truck, amount", router::back)
         },
-        spacing = 16.dp,
     ) {
         if (text.isBlank()) RecentList(recent, { text = it }, { save(emptyList()) })
         else SearchResults(text.trim()) { found = it }
@@ -227,8 +225,8 @@ private fun SearchResults(text: String, onFound: (String) -> Unit) {
     if (slips.isNotEmpty()) CardGroup("Photos") {
         Rows(slips, { it.id }) { s, last ->
             ListRow(
-                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = last, titleStyle = WyType.Body,
-                leading = { IconCircle(WyIcons.Slip, Tones.Off.copy(fg = Wy.Label), 40.dp) },
+                "${s.kind.label} · ${s.title}", subtitle = s.date?.let(Fmt::dayMonth), last = last,
+                leading = { IconCircle(WyIcons.Slip, Tones.Off.copy(fg = Wy.Label)) },
             )
         }
     }
@@ -260,7 +258,7 @@ fun RemindersScreen() {
                 "Later" to list.filter { !it.done && ChronoUnit.DAYS.between(today, it.date) > 7 },
                 "Done" to list.filter { it.done },
             ).filter { it.second.isNotEmpty() }
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 if (groups.isEmpty()) EmptyState(WyIcons.Bell, "No reminders", "Add one for a payment you have to take or give.")
                 groups.forEach { (title, items) ->
                     SectionHeader(title)
@@ -270,12 +268,12 @@ fun RemindersScreen() {
                                 r.title,
                                 subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.shortDate(r.date)}" else r.detail,
                                 last = last,
-                                titleStyle = if (r.done) ts(14, 600, Wy.Icon).copy(textDecoration = TextDecoration.LineThrough) else WyType.Body,
+                                titleStyle = if (r.done) WyType.RowTitle.copy(color = Wy.Icon, textDecoration = TextDecoration.LineThrough) else WyType.RowTitle,
                                 onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
                                 leading = { ReminderTick(r.id, r.done) },
                                 trailing = {
                                     if (r.photos.isNotEmpty()) PhotoViewer(r.photos, r.title) { open -> PhotoTile(r.photos.first(), "See photo", open, Modifier.size(44.dp), radius = 10) }
-                                    Text(Fmt.rs(r.amount), style = ts(13, 700))
+                                    Text(Fmt.rs(r.amount), style = WyType.BodyStrong.copy(color = if (r.done) Wy.Muted else if (r.kind == ReminderKind.ToTake) Wy.MoneyIn else Wy.MoneyOut))
                                 },
                             )
                         }
@@ -316,8 +314,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
                 PhotosField("Photo (optional)", "Add photo")
-                error?.let { FieldError(it) }
-                SubmitButton("Add reminder", submit, loading = loading)
+                FormSubmit("Add reminder")
             }
         }
     }

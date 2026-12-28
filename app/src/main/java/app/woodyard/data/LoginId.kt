@@ -60,7 +60,7 @@ sealed interface LoginId {
         fun phone(text: String) = parse(text) as? Phone
         fun email(text: String) = parse(text) as? Email
 
-        const val INVALID = "Type a phone number like 0300 1234567, or an email."
+        const val INVALID = "Type a phone number like 0300 1234567, or an email"
     }
 }
 

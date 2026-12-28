@@ -18,6 +18,10 @@ object WySize {
     val SheetRadius = 28.dp
     /** How far a bottom bar covers the page, so the page shows in its round corners. */
     val BarOverlap = 24.dp
+    /** Between the cards of a page. */
+    val CardGap = 14.dp
+    /** Around what is in a list row. */
+    val RowPadding = PaddingValues(horizontal = Gutter, vertical = 12.dp)
     val SectionGap = 12.dp
     val FieldGap = 10.dp
     /** Between a label and its chips or tabs. */

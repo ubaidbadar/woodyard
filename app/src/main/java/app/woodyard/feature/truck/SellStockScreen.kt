@@ -3,7 +3,6 @@ package app.woodyard.feature.truck
 import app.woodyard.ui.components.SumTotal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,7 +20,6 @@ import app.woodyard.app.useRepo
 import app.woodyard.data.Lot
 import app.woodyard.data.Postings
 import app.woodyard.data.SaleDraft
-import app.woodyard.data.StockSide
 import app.woodyard.data.model.Business
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
@@ -65,7 +63,6 @@ import app.woodyard.ui.overlay.SheetHost
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import app.woodyard.data.model.WeightUnit
 import java.time.LocalDate
@@ -151,11 +148,10 @@ private fun FormScope.SalePage(books: Books) {
                 WarehousePick(books.warehouses, "From")
             }
         },
-        spacing = WySize.SectionGap,
         bottom = { FormSaveBar { TotalAndSave(books, Modifier.weight(1f)) } },
     ) {
         TabsCard(WeightUnit.entries.map { it to it.label }, watch(RowField.Unit), { form.changeUnit(it) }) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = WySize.Gutter, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).padding(end = 10.dp)) {
                     Text("Weight", style = WyType.RowTitle)
                     books.from(form.read(S.From))?.let { Text("${Fmt.munn(it.stockKg)} ${tr("in stock")}", style = WyType.Muted) }
@@ -163,7 +159,7 @@ private fun FormScope.SalePage(books: Books) {
                 WeightBoxes(SOLD, tr("Weight"))
             }
         }
-        Card(padding = PaddingValues(WySize.Gutter), spacing = 12.dp) {
+        Card(padding = WySize.PagePadding, spacing = 12.dp) {
             SellTo(books)
             Line("Price", Modifier.lineAbove(Wy.Line)) { RateButton(SOLD) { rateLabel(books.rate(form.read(S.Business, S.Rate)), form.rowKg(SOLD)) } }
             val paid = register<Boolean>(S.Paid)
@@ -177,7 +173,7 @@ private fun FormScope.SalePage(books: Books) {
 private fun FormScope.SellTo(books: Books) {
     val repo = useRepo()
     val v = form.read(S.Business)
-    val to = books.business(v) ?: return
+    val to = books.business(v) ?: return Line("Sell to") { Text("No other business yet", style = WyType.BodyStrong) }
     val into = register<String>(S.Into)
     val there = useLive(to.id) { repo.warehousesOf(to.id) }.data
     LaunchedEffect(to.id, there) { if (there != null && there.none { it.id == into.value }) into.value = there.firstOrNull()?.id.orEmpty() }
@@ -187,7 +183,7 @@ private fun FormScope.SellTo(books: Books) {
     }
     when {
         there == null -> {}
-        there.isEmpty() -> Text("Add a warehouse in that business first.", style = WyType.Error)
+        there.isEmpty() -> Text("Add a warehouse in that business first", style = WyType.Error)
         there.size > 1 -> Line("Its warehouse", Modifier.lineAbove(Wy.Line)) { PickMenu("Its warehouse", there.map { it.id to it.name }, into.value, into.onChange) }
     }
 }
@@ -225,16 +221,10 @@ internal fun StockSides(t: Truck, people: Map<String, Person>, paid: String) {
             SumLine(paid, Fmt.rs(s.taking))
             SumLine("Workshop and labour", "− ${Fmt.rs(s.part.cost)}")
             if (name != null) SumLine("$name ${tr("gets")} ${s.part.percent}%", Fmt.rs(s.share))
-            Total(if (name != null && s.profit >= 0) "${tr("You keep")} ${100 - s.part.percent}%" else tr("You keep"), s)
+            SumTotal(if (name != null && s.profit >= 0) "${tr("You keep")} ${100 - s.part.percent}%" else tr("You keep"), Fmt.rsMinus(s.kept), if (s.kept < 0) Wy.MoneyOut else Wy.Text, rule = false)
         }
     }
-    if (sides.size > 1) SumTotal("You keep in total", Fmt.rsMinus(t.profit), if (t.profit < 0) Wy.MoneyOut else Wy.Text, WyType.Section)
-}
-
-@Composable
-private fun Total(label: String, s: StockSide) = Row {
-    Text(label, Modifier.weight(1f), style = WyType.BodyStrong)
-    Text(Fmt.rsMinus(s.kept), style = ts(15, 700, if (s.kept < 0) Wy.MoneyOut else Wy.Text))
+    if (sides.size > 1) SumTotal("You keep in total", Fmt.rsMinus(t.profit), if (t.profit < 0) Wy.MoneyOut else Wy.Text)
 }
 
 /** Shown only to the owner of two businesses. */

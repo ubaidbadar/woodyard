@@ -314,7 +314,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
     }
 
     override suspend fun sendResetLink(email: String) = authCall {
-        val id = parse(email) as? LoginId.Email ?: throw UserError("Type the email you signed up with.", "email")
+        val id = parse(email) as? LoginId.Email ?: throw UserError("Type your email", "email")
         auth.sendPasswordResetEmail(id.address).await()
         Unit
     }
@@ -350,7 +350,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
         val u = auth.currentUser ?: throw UserError("Log in again first.")
         val phone = LoginId.parse(session.value?.login.orEmpty()) as? LoginId.Phone
             ?: throw UserError("You already log in with an email.")
-        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com.", "email")
+        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com", "email")
         u.verifyBeforeUpdateEmail(id.address).await()
         val batch = Fire.db.batch()
         batch.set(Paths.user(u.uid), mapOf("pendingEmail" to id.address), SetOptions.merge())
@@ -507,7 +507,7 @@ internal suspend fun <T> authCall(block: suspend () -> T): T = try {
 } catch (e: FirebaseAuthUserCollisionException) {
     throw UserError("An account with this phone or email already exists. Log in instead.", "login")
 } catch (e: FirebaseAuthWeakPasswordException) {
-    throw UserError("At least 6 letters or numbers.", "password")
+    throw UserError("At least 6 letters or numbers", "password")
 } catch (e: FirebaseAuthInvalidUserException) {
     throw UserError("No account with this phone or email.", "login")
 } catch (e: FirebaseAuthInvalidCredentialsException) {

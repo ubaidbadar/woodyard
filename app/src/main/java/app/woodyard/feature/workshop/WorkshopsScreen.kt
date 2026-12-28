@@ -1,5 +1,6 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.SkeletonChips
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.app.tr
 import app.woodyard.ui.components.EndFigure
@@ -106,7 +107,7 @@ fun WorkshopsScreen() {
             // Its city says something only when there is another one.
             val towns = remember(all) { workshopCitySummaries(all).filter { it.name.isNotBlank() } }
             RecordList(
-                shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+                shown, { it.id },
                 header = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         BalanceChips(balance, Modifier.weight(1f)) { balance = it }
@@ -164,10 +165,10 @@ private fun MoneyCards(list: List<Person>, balance: BalanceFilter) {
     val month = useQuery(YearMonth.now()) { repo.monthReport(YearMonth.now()) }.data
     EqualCards { half ->
         if (balance == BalanceFilter.YouOwe)
-            StatCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), half, Wy.MoneyOut, note = "to ${Fmt.count(list.count { it.balance < 0 }, "workshop")}", size = 24)
+            StatCard("You owe", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { (-it.balance).coerceAtLeast(0) })), half, Wy.MoneyOut, note = "to ${Fmt.count(list.count { it.balance < 0 }, "workshop")}")
         else
-            StatCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), half, Wy.Primary700, note = "with ${Fmt.count(list.count { it.balance > 0 }, "workshop")}", size = 24)
-        StatCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), half, Wy.Text, note = "sawdust bought", size = 24)
+            StatCard("Advance left", money(Permission.SeeAdvance, Fmt.rs(list.sumOf { it.balance.coerceAtLeast(0) })), half, Wy.Primary700, note = "with ${Fmt.count(list.count { it.balance > 0 }, "workshop")}")
+        StatCard("Bills this month", money(Permission.SeeMoneyTotals, month?.let { Fmt.rs(it.bought) } ?: "…"), half, Wy.Text, note = "sawdust bought")
     }
 }
 
@@ -179,7 +180,7 @@ private fun WorkshopRow(w: Person, last: Boolean, showCity: Boolean, modifier: M
         subtitle = w.city.takeIf { showCity },
         last = last,
         onClick = onClick,
-        leading = { Avatar(Fmt.initials(w.name), Tones.Workshop, 42.dp) },
+        leading = { Avatar(Fmt.initials(w.name), Tones.Workshop) },
         trailing = { Standing(w.balance) },
     )
 }
@@ -194,8 +195,9 @@ private fun Standing(balance: Long) {
 /** Money cards, then rows, while the list loads. */
 @Composable
 private fun WorkshopsSkeleton() {
-    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SkeletonChips()
         SkeletonStats(2)
-        SkeletonList(4, circle = 42.dp)
+        SkeletonList(4)
     }
 }

@@ -1,5 +1,7 @@
 package app.woodyard.feature.money
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.SkeletonTabs
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.ui.components.Figure
@@ -8,7 +10,6 @@ import app.woodyard.ui.theme.Tones
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.tr
-import app.woodyard.ui.components.SkeletonList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,7 +47,6 @@ import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 private val tabs = listOf(BalanceTab.ToTake to "To take", BalanceTab.Advance to "Advance", BalanceTab.ToGive to "To give")
@@ -58,12 +58,11 @@ fun BalancesScreen(start: BalanceTab) {
     var tab by rememberSaveable { mutableStateOf(start) }
     Screen(
         top = { TopBar("Balances") },
-        spacing = 12.dp,
     ) {
         QueryView(useLive { repo.people() }, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SkeletonSummary(figures = 0); SkeletonList(4) }
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { SkeletonSummary(figures = 0); SkeletonTabs(4) }
         }) { people ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 when (tab) {
                     BalanceTab.ToTake -> ToTakeTotal(people)
                     BalanceTab.Advance -> AdvanceTotal(people)
@@ -121,7 +120,7 @@ private fun ToGiveTotal(people: List<Person>) {
 
 @Composable
 private fun Heading(title: String, note: String) =
-    SectionHeader(title, Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 2.dp), note = note)
+    SectionHeader(title, Modifier.padding(start = WySize.Gutter, end = WySize.Gutter, top = 14.dp, bottom = 8.dp), note = note)
 
 @Composable
 private fun Nobody(title: String, body: String) = EmptyState(WyIcons.Check, title, body, fill = false)
@@ -135,7 +134,7 @@ private fun ToTakeList(people: List<Person>) {
         ProgressRow(
             last,
             p, "${p.city} · ${p.lastActivity.ifBlank { "no payment yet" }}", "To take", p.balance, Wy.MoneyIn,
-            part = if (p.sold > 0) p.received.toFloat() / p.sold else 0f, barColor = Wy.MoneyIn,
+            part = if (p.sold > 0) p.received.toFloat() / p.sold else 0f, owed = true,
             figures = listOfNotNull(
                 "Sold" to p.sold, "Received" to p.received,
                 ("Earlier balance" to p.earlierBalance).takeIf { p.earlierBalance != 0L },
@@ -160,7 +159,7 @@ private fun AdvanceList(people: List<Person>) {
             ProgressRow(
                 last,
                 p, p.city, "Advance left", p.advanceLeft, Wy.Primary700,
-                part = if (p.advanceGiven > 0) p.advanceLeft.toFloat() / p.advanceGiven else 0f, barColor = Wy.Primary,
+                part = if (p.advanceGiven > 0) p.advanceLeft.toFloat() / p.advanceGiven else 0f,
                 figures = listOf(
                     "Given" to p.advanceGiven,
                     (if (type == PersonType.Workshop) "Used in bills" else "Cut from wages") to p.advanceUsed,
@@ -175,25 +174,27 @@ private fun AdvanceList(people: List<Person>) {
 @Composable
 private fun ProgressRow(
     last: Boolean, p: Person, line: String, label: String, amount: Long, color: Color,
-    part: Float, barColor: Color, figures: List<Pair<String, Long>>,
+    part: Float, figures: List<Pair<String, Long>>,
+    /** What is not in the bar is still to be paid. */
+    owed: Boolean = false,
 ) {
     val router = LocalRouter.current
     Column(
-        Modifier.fillMaxWidth().lineBelow(Wy.LineSoft, shown = !last).press { router.push(Route.Ledger(p.id)) }.padding(14.dp),
+        Modifier.fillMaxWidth().lineBelow(Wy.LineSoft, shown = !last).press { router.push(Route.Ledger(p.id)) }.padding(WySize.PagePadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Avatar(Fmt.initials(p.name), p.type.tone, 40.dp)
+            Avatar(Fmt.initials(p.name), p.type.tone)
             Column(Modifier.weight(1f)) {
-                Text(p.name, style = WyType.Section)
+                Text(p.name, style = WyType.RowTitle)
                 Text(line, style = WyType.Muted)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(label, style = WyType.Muted)
-                Text(Fmt.rs(amount), style = ts(17, 700, color))
+                Text(Fmt.rs(amount), style = WyType.BodyStrong.copy(color = color))
             }
         }
-        ProgressTrack(part, fillColor = barColor)
+        ProgressTrack(part, trackColor = if (owed) Tones.Danger.bg else Wy.Primary100)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Rows(figures, { it.first }) { (name, value), end -> Figure(name, Fmt.rs(value), Modifier.weight(1f), color = if (end) color else Wy.Text) }
         }
@@ -215,8 +216,8 @@ private fun ToGiveList(people: List<Person>) {
             subtitle = "${p.type.label} · ${p.lastActivity.ifBlank { p.city }}",
             last = last && rents.isEmpty(),
             onClick = if (mayPay) ({ router.push(if (p.type == PersonType.Labourer) Route.PayWages(p.id) else Route.Payment(p.id)) }) else null,
-            leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
-            trailing = { Text(Fmt.rs(p.owedByMe), style = ts(15, 700, Wy.MoneyOut)) },
+            leading = { Avatar(Fmt.initials(p.name), p.type.tone) },
+            trailing = { Text(Fmt.rs(p.owedByMe), style = WyType.BodyStrong.copy(color = Wy.MoneyOut)) },
         )
     }
     Rows(rents, { it.id }) { w, last ->
@@ -225,8 +226,8 @@ private fun ToGiveList(people: List<Person>) {
             subtitle = "Monthly rent · reminder, not in total",
             last = last,
             onClick = if (mayExpense) ({ router.push(Route.Expense) }) else null,
-            leading = { Avatar(Fmt.initials(w.name), Tones.Green, 40.dp) },
-            trailing = { Text(Fmt.rs(w.rent), style = ts(15, 700, Wy.MoneyOut)) },
+            leading = { Avatar(Fmt.initials(w.name), Tones.Green) },
+            trailing = { Text(Fmt.rs(w.rent), style = WyType.BodyStrong.copy(color = Wy.MoneyOut)) },
         )
     }
 }

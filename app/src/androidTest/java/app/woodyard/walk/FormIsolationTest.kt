@@ -1,6 +1,5 @@
 package app.woodyard.walk
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -73,7 +72,7 @@ class FormIsolationTest {
         val rows = (1..300).toList()
         val composed = mutableSetOf<Int>()
         rule.setContent {
-            RecordList(rows, { it.toString() }, PaddingValues(0.dp), 8.dp, header = {}, empty = {}) { value, _, part ->
+            RecordList(rows, { it.toString() }, header = {}, empty = {}) { value, _, part ->
                 SideEffect { composed.add(value) }
                 Spacer(part.height(56.dp))
             }

@@ -19,7 +19,6 @@ import app.woodyard.app.useAuth
 import app.woodyard.data.LoginId
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.PasswordInput
@@ -33,7 +32,7 @@ import app.woodyard.ui.theme.Wy
 import kotlinx.coroutines.CancellationException
 
 private val forgotSchema = schema {
-    rule("email", required = false) { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type the email you signed up with." else null }
+    rule("email", required = false) { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type your email" else null }
 }
 
 /**
@@ -71,7 +70,7 @@ fun ForgotPasswordScreen() {
 
 /** New password + type it again. Also used by Change password in Account. */
 internal val newPasswordSchema = schema {
-    minLength("password", 6, "At least 6 letters or numbers.")
+    minLength("password", 6, "At least 6 letters or numbers")
     matches("password2", "password", "The two passwords are not the same.")
 }
 
@@ -114,7 +113,7 @@ private fun NewPassword(code: String, onDone: () -> Unit) {
     ) {
         AuthFrame("New password", onBack = { router.reset(Route.Login) }) {
             Notice("Link is correct.", "Now choose a new password.", icon = WyIcons.Check)
-            PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.", leading = { BoxIcon(WyIcons.Lock) })
+            PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers", leading = { BoxIcon(WyIcons.Lock) })
             PasswordInput(register("password2"), "Type it again", leading = { BoxIcon(WyIcons.Lock) })
             AuthError(this@Form)
             SubmitButton("Save password", submit, loading = loading)
@@ -131,6 +130,6 @@ private fun ResetMessage(title: String, text: String, kind: NoticeKind, button: 
         PrimaryButton(button, {
             router.reset(Route.Login)
             if (next != Route.Login) router.push(next)
-        }, Modifier.fillMaxWidth(), ButtonSize.Block)
+        }, Modifier.fillMaxWidth())
     }
 }

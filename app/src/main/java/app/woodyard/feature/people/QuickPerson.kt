@@ -1,6 +1,6 @@
 package app.woodyard.feature.people
 
-import app.woodyard.ui.components.SubmitButton
+import app.woodyard.ui.form.FormSubmit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,7 +27,6 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.FormValues
 import app.woodyard.ui.form.schema
@@ -91,8 +90,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             QuickPersonFields(type)
-            FormErrorNotice()
-            SubmitButton(addLabel(type), submit, loading = loading)
+            FormSubmit(addLabel(type))
         }
     }
 }

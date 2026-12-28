@@ -1,5 +1,7 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.SkeletonChips
+import app.woodyard.ui.components.SkeletonFigures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
@@ -74,10 +76,13 @@ private fun PickDays(days: Days, dates: List<LocalDate>, one: String, many: Stri
 /** Whether each row says its month: the day alone says enough while all are of the month on top. */
 internal fun List<LocalDate>.ofSeveralMonths() = distinctBy(YearMonth::from).size > 1
 
-/** What such a page shows while it loads. */
+/** What such a page shows while it loads: its total, or [figures] beside each other with their [parts] or [lines] below, the [chips] of its filter, and the rows. */
 @Composable
-internal fun DayListSkeleton(figures: Int = 2) =
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(figures = figures); SkeletonList(4) }
+internal fun DayListSkeleton(figures: Int = 0, parts: Int = 0, lines: Int = 0, chips: Boolean = false) = Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+    if (figures > 0) SkeletonFigures(figures, parts, lines) else SkeletonSummary(figures = 0)
+    if (chips) SkeletonChips()
+    SkeletonList(4)
+}
 
 /**
  * The day at the start of a row, in the colour of whose it is: green yours, amber shared, half and half when some of it is each.

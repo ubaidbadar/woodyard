@@ -78,7 +78,7 @@ private fun StaffOverview(modifier: Modifier) {
     val entries = useLive(today) { repo.entries(today) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(start = WySize.Gutter, end = WySize.Gutter, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.CardGap),
     ) {
         WarehouseBanner(warehouses, entries.data.orEmpty())
         QuickActions(Quick.StockIn, Quick.SendTruck, Quick.Expense, Quick.Move)
@@ -104,7 +104,7 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
         }
         incoming to outgoing
     }
-    BannerCard(onClick = onClick, spacing = 12.dp) {
+    BannerCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text("Sawdust in ${warehouse.name}", style = WyType.BannerLabel)
@@ -152,9 +152,8 @@ private fun StaffRow(e: Entry, last: Boolean) {
         e.title,
         subtitle = listOf(e.time, e.detail.substringAfter(" · ", e.detail)).filter { it.isNotBlank() }.joinToString(" · "),
         last = last,
-        titleStyle = WyType.Body,
         titleLines = 2,
-        leading = { IconCircle(icon, tone, 40.dp) },
+        leading = { IconCircle(icon, tone) },
         trailing = { Text(right, style = WyType.BodyStrong) },
     )
 }

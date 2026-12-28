@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.feature.common.balancePermission
 import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.TopBar
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -69,17 +69,20 @@ internal fun LedgerLine.onTap(): (() -> Unit)? {
     return { router.push(if (isPayment) Route.EditPayment(entryId) else Route.CancelEntry(entryId)) }
 }
 
-/** Transaction row shared by workshop recent activity and the labourer's ledger. */
+/** A line of any ledger: what it was and when, how it moved the balance and what the balance was after it. */
 @Composable
 fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean, modifier: Modifier = Modifier) {
-    val visible = can(Permission.SeeAdvance)
+    val seen = person.balancePermission
+    val visible = can(seen)
     val stock = line.title.startsWith("Stock in", ignoreCase = true)
     val earned = line.isWagesEarned()
     val advance = line.title.startsWith("Advance given", ignoreCase = true)
-    val icon = if (stock || earned) WyIcons.StockIn else WyIcons.Cash
+    val truck = line.isTruck()
+    val icon = if (stock || earned) WyIcons.StockIn else if (truck) WyIcons.Truck else WyIcons.Cash
     val tone = when {
         line.cancelled -> Tones.Off
         stock || earned -> Tones.Green
+        truck -> Tones.Buyer
         advance -> Tones.Workshop
         line.change < 0 || line.title.startsWith("Wages paid") -> Tones.Danger
         else -> Tones.Green
@@ -90,19 +93,18 @@ fun LedgerActivityRow(line: LedgerLine, person: Person, last: Boolean, modifier:
         line.balanceLabel == "Wages due" -> tr("Due")
         else -> tr(line.balanceLabel)
     }
-    val detail = listOfNotNull(Fmt.dayMonth(line.date), line.detail.takeIf { it.isNotBlank() }, line.partPaid?.let { money(Permission.SeeAdvance, it) },
+    val detail = listOfNotNull(Fmt.dayMonth(line.date), line.detail.takeIf { it.isNotBlank() }, line.partPaid?.let { money(seen, it) },
         tr("Cancelled").takeIf { line.cancelled }).joinToString(" · ")
     val title = if (earned && line.title.startsWith("Wages ·")) line.title.replaceFirst("Wages ·", "Wages earned ·") else line.title
     ListRow(
-        title, modifier, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(),
-        titleStyle = WyType.Body, cancelled = line.cancelled,
-        leading = { IconCircle(icon, tone, 40.dp, 18.dp) },
+        title, modifier, subtitle = detail, last = last, titleLines = 2, onClick = line.onTap(), cancelled = line.cancelled,
+        leading = { IconCircle(icon, tone) },
         trailing = {
             // Paid on the spot: the balance did not move, so show what was handed over.
             val onlyCash = line.paid > 0 && line.change == 0L
             val balance = if (person.type == PersonType.Labourer && line.balanceLabel == "Wages due") Fmt.int(line.balanceAfter) else Fmt.rs(line.balanceAfter)
             EndFigure(
-                if (onlyCash) "${tr("Paid")} ${money(Permission.SeeAdvance, Fmt.rs(line.paid))}" else money(Permission.SeeAdvance, Fmt.signedRs(line.change)),
+                if (onlyCash) "${tr("Paid")} ${money(seen, Fmt.rs(line.paid))}" else money(seen, Fmt.signedRs(line.change)),
                 "$label $balance".takeIf { visible && !line.cancelled },
                 when {
                     !visible || line.cancelled || onlyCash -> Wy.Muted

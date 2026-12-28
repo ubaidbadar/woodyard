@@ -27,7 +27,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.util.Fmt
 import kotlin.math.abs
@@ -50,10 +49,10 @@ fun ExpenseListScreen() {
         }
         val month = words.isNotEmpty() || remember(shown) { shown.map { it.date }.ofSeveralMonths() }
         RecordList(
-            shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+            shown, { it.id },
             header = { if (shown.isNotEmpty()) SummaryCard("Total expenses", money(Permission.SeeMoneyTotals, Fmt.rs(shown.sumOf { abs(it.amount) }))) },
             empty = {
-                QueryView(entries, loading = { DayListSkeleton(figures = 0) }) {
+                QueryView(entries, loading = { DayListSkeleton() }) {
                     when {
                         words.isNotEmpty() -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                         all.isEmpty() -> EmptyState(WyIcons.Receipt, "No expenses yet", "Every expense you save shows here.")

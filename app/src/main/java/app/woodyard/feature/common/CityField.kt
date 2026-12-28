@@ -73,7 +73,7 @@ private const val IDEAS = 8
 
 /** Checks a city's names in a form. */
 internal val citySchema = schema {
-    rule("name") { v -> "Type the city name.".takeIf { v.names().let { maxOf(it.en.length, it.ur.length) < 2 } } }
+    rule("name") { v -> "Type a name".takeIf { v.names().let { maxOf(it.en.length, it.ur.length) < 2 } } }
 }
 
 /** Search in either language, then one tap: on a city of the business, on a well-known one, or on "Add" when it is in neither. */

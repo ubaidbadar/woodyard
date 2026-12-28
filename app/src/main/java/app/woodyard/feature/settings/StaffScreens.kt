@@ -1,5 +1,11 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.SkeletonFormCards
+import app.woodyard.ui.form.SaveButtonBar
+import app.woodyard.ui.components.SectionHeader
+import app.woodyard.ui.components.FormCard
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.CardRows
 import app.woodyard.ui.components.Rows
@@ -8,8 +14,6 @@ import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ScrollRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -28,15 +32,12 @@ import app.woodyard.data.model.StaffMember
 import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.PasswordInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.Tag
@@ -44,20 +45,17 @@ import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.form.Form
-import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import androidx.compose.ui.Alignment
 import app.woodyard.data.model.PermissionGroup
 import app.woodyard.ui.components.Avatar
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.Switch
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -69,7 +67,7 @@ fun StaffScreen() {
     val router = LocalRouter.current
     Screen(top = {
         TopBar("Staff") { IconButton(WyIcons.Plus, "Add staff", { router.push(Route.AddStaff) }, color = Wy.Text) }
-    }, spacing = 16.dp) {
+    }) {
         val rows = useLive {
             combine(repo.staff(), repo.warehouses(), repo.cities()) { staff, warehouses, cities ->
                 staff.map { m -> Triple(m, warehouses.filter { it.id in m.warehouseIds }.map { it.name }, cities.filter { it.id in m.cities }.map { it.name }) }
@@ -99,9 +97,9 @@ private fun StaffRow(m: StaffMember, where: String, last: Boolean, onPick: () ->
     val seesMoney = m.role == Role.Owner || m.permissions.any { it.group == PermissionGroup.Money }
     ListRow(
         if (m.isYou) "You (${m.role.label.lowercase()})" else "${m.name} (${m.role.label.lowercase()})",
-        subtitle = where, last = last, titleStyle = WyType.RowTitle, titleLines = 2,
+        subtitle = where, last = last, titleLines = 2,
         onClick = if (m.role == Role.Owner) null else onPick,
-        leading = { Avatar(Fmt.initials(m.name), if (m.role == Role.Owner) Tones.Green else Tones.Labour, 40.dp) },
+        leading = { Avatar(Fmt.initials(m.name), if (m.role == Role.Owner) Tones.Green else Tones.Labour) },
         trailing = {
             when {
                 m.role == Role.Owner -> Tag("Owner", Tones.Green.copy(fg = Wy.Primary900), size = 13)
@@ -119,19 +117,15 @@ private fun StaffRow(m: StaffMember, where: String, last: Boolean, onPick: () ->
 @Composable
 fun StaffPermissionsScreen(staffId: String) {
     val repo = useRepo()
-    Screen(top = { TopBar("Permissions") }, spacing = 14.dp) {
-        QueryView(useLive { repo.staff() }, loading = { SkeletonList(6) }) { staff ->
+    Screen(top = { TopBar("Permissions") }) {
+        QueryView(useLive { repo.staff() }, loading = {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { SkeletonList(1); SkeletonFormCards(1); SkeletonHeading(); SkeletonList(5) }
+        }) { staff ->
             val m = staff.firstOrNull { it.id == staffId }
             if (m == null) Notice("This person is no longer on your staff.")
-            else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Avatar(Fmt.initials(m.name), Tones.Labour, 44.dp)
-                    Column {
-                        Text(m.name, style = WyType.Heading)
-                        Text("${m.role.label} · ${m.login}", style = WyType.Muted)
-                    }
-                }
-                PresetTabs(m)
+            else Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+                Card { ListRow(m.name, subtitle = "${m.role.label} · ${m.login}", last = true, leading = { Avatar(Fmt.initials(m.name), Tones.Labour) }) }
+                FormCard { PresetTabs(m) }
                 PermissionGroup.entries.forEach { g -> PermissionCard(m, g) }
                 WhereCard(m)
             }
@@ -158,17 +152,13 @@ private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
     val items = Permission.entries.filter { it.group == g }
-    Card(padding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (g == PermissionGroup.Money) WyIcon(WyIcons.Lock, 16.dp, Wy.Text)
-            Text(g.title, style = WyType.Button)
-        }
-        g.note?.let { Text(it, style = WyType.Muted) }
+    SectionHeader(g.title)
+    Card {
+        g.note?.let { Text(it, Modifier.padding(start = WySize.Gutter, end = WySize.Gutter, top = 12.dp), style = WyType.Muted) }
         Rows(items, { it }) { p, last ->
             val on = p in m.permissions
             ListRow(
-                p.label, subtitle = p.detail, last = last, titleStyle = WyType.RowTitle, titleLines = 2,
-                padding = PaddingValues(vertical = 12.dp),
+                p.label, subtitle = p.detail, last = last, titleLines = 2,
                 onClick = { scope.launch { repo.setPermission(m.id, p, !on) } },
                 trailing = { Switch(on, { v -> scope.launch { repo.setPermission(m.id, p, v) } }) },
             )
@@ -183,8 +173,8 @@ private fun WhereCard(m: StaffMember) {
     val scope = rememberCoroutineScope()
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     val cities = useLive { repo.cities() }.data.orEmpty().filter { !it.hidden }
-    Card(padding = PaddingValues(16.dp), spacing = 10.dp) {
-        Text("Where they can work", style = WyType.Button)
+    SectionHeader("Where they can work")
+    Card(padding = WySize.PagePadding, spacing = 10.dp) {
         if (warehouses.size > 1) FieldLabel("Warehouses")
         if (warehouses.size > 1) WrapRow {
             warehouses.forEach { w ->
@@ -216,10 +206,10 @@ private fun WhereCard(m: StaffMember) {
 }
 
 private val staffSchema = schema {
-    required("name", "Type their name.")
+    required("name", "Type a name")
     rule("login") { v -> if (LoginId.parse(v.string("login")) == null) LoginId.INVALID else null }
-    minLength("password", 6, "At least 6 letters or numbers.")
-    rule("warehouses") { v -> if (v.get<List<String>>("warehouses").isEmpty()) "Choose at least one warehouse." else null }
+    minLength("password", 6, "At least 6 letters or numbers")
+    rule("warehouses") { v -> if (v.get<List<String>>("warehouses").isEmpty()) "Choose at least one" else null }
 }
 
 /** One Form: name, phone or email, password, role, warehouses and the profit switch. */
@@ -241,21 +231,18 @@ fun AddStaffScreen() {
     ) {
         Screen(
             top = { TopBar("Add staff") },
-            bottom = {
-                SaveBar {
-                    Text("You can make a new password for them later", Modifier.weight(1f), style = WyType.Muted)
-                    PrimaryButton("Save", submit, size = ButtonSize.Block, loading = loading)
-                }
-            },
-            spacing = 12.dp,
+            bottom = { SaveButtonBar() },
         ) {
-            FormErrorNotice()
-            TextInput(register("name"), "Name", placeholder = "Imran")
-            TextInput(register("login"), "Phone or email", placeholder = "0301 7654321", keyboard = KeyboardType.Email, hint = "They log in with this and the password below.")
-            PasswordInput(register("password"), "Password for them", hint = "Tell it to them. They can change it later.", startVisible = true)
-            RoleTabs(register("role"))
-            WarehouseChips(register("warehouses"))
-            PresetNote()
+            FormCard {
+                TextInput(register("name"), "Name", placeholder = "Full name")
+                TextInput(register("login"), "Phone or email", placeholder = "0300 1234567", keyboard = KeyboardType.Email, hint = "They log in with this and the password below.")
+                PasswordInput(register("password"), "Password for them", hint = "Tell it to them. They can change it later.", startVisible = true)
+            }
+            FormCard {
+                RoleTabs(register("role"))
+                WarehouseChips(register("warehouses"))
+                PresetNote()
+            }
         }
     }
 }
@@ -289,12 +276,10 @@ private fun WarehouseChips(field: Field<List<String>>) {
 @Composable
 private fun FormScope.PresetNote() {
     val role = watch<Role>("role")
-    Card(padding = PaddingValues(16.dp), spacing = 2.dp) {
-        Text("Permissions", style = WyType.Section)
-        Text(
-            if (role == Role.Manager) "Manager preset: sees money, adds and edits. Change after saving."
-            else "Assistant preset: money hidden. Change after saving.",
-            style = WyType.Muted,
-        )
-    }
+    Notice(
+        "Permissions",
+        if (role == Role.Manager) "Manager preset: sees money, adds and edits. Change after saving."
+        else "Assistant preset: money hidden. Change after saving.",
+        icon = WyIcons.Lock,
+    )
 }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.form.FormErrorNotice
 import androidx.compose.foundation.layout.Spacer
 import app.woodyard.ui.form.Field
 import androidx.compose.runtime.remember
@@ -29,7 +30,6 @@ import app.woodyard.app.useAuth
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.platform.useGoogleIdToken
-import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.form.Form
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -159,8 +159,8 @@ fun GoogleButton(modifier: Modifier = Modifier, text: String = "Continue with Go
     }) {
         OutlineButton(
             if (loading || busy) "Opening Google…" else text, submit, Modifier.fillMaxWidth(),
-            color = Wy.Text, border = Wy.Border, leading = { GoogleMark() },
+            color = Wy.Text, leading = { GoogleMark() },
         )
-        error?.let { FieldError(it) }
+        FormErrorNotice()
     }
 }

@@ -1,7 +1,9 @@
 package app.woodyard.ui.components
 
 import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,7 +35,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -76,11 +77,11 @@ fun Card(
 
 /** The boxes of a form that belong together: name and photo, how to reach them, money. */
 @Composable
-fun FormCard(content: @Composable ColumnScope.() -> Unit) = Card(padding = PaddingValues(WySize.Gutter), spacing = 14.dp, content = content)
+fun FormCard(content: @Composable ColumnScope.() -> Unit) = Card(padding = WySize.PagePadding, spacing = WySize.FormGap, content = content)
 
 /** Round avatar with initials (`.av`), coloured by person type. */
 @Composable
-fun Avatar(initials: String, tone: Tone, size: Dp = 42.dp, fontSize: Int = 14) {
+fun Avatar(initials: String, tone: Tone, size: Dp = 40.dp, fontSize: Int = 14) {
     Text(initials, Modifier.size(size).clip(CircleShape).background(tone.bg).wrapContentSize(), style = ts(fontSize, 700, tone.fg))
 }
 
@@ -89,8 +90,8 @@ fun Avatar(initials: String, tone: Tone, size: Dp = 42.dp, fontSize: Int = 14) {
 fun IconCircle(
     icon: WyIconPath,
     tone: Tone = Tones.Green,
-    size: Dp = 36.dp,
-    iconSize: Dp = 18.dp,
+    size: Dp = 40.dp,
+    iconSize: Dp = 20.dp,
     stroke: Float = 2f,
 ) {
     WyIcon(icon, iconSize, tone.fg, stroke, Modifier.size(size).clip(CircleShape).background(tone.bg).wrapContentSize())
@@ -151,7 +152,7 @@ fun Notice(
 @Composable
 fun InfoBox(icon: WyIconPath, text: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().card(rounded(16)).padding(14.dp),
+        modifier.fillMaxWidth().card().padding(WySize.PagePadding),
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
     ) {
         WyIcon(icon, 20.dp, Wy.Primary700)
@@ -159,13 +160,28 @@ fun InfoBox(icon: WyIconPath, text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Heading above a list, with an optional link on the right ("Today" · "Day book"). */
+/** A heading is closer to its own card than to the one before it. */
+internal fun Modifier.closeToCard() = layout { measurable, constraints ->
+    val words = measurable.measure(constraints)
+    layout(words.width, words.height - (WySize.CardGap - WySize.LabelGap).roundToPx()) { words.place(0, 0) }
+}
+
+/**
+ * Heading above a card, with an optional grey [note], a link ("Today" · "Day book") or a round button ([end], the "+" of a list) on the right.
+ * A button may be taller than the words without pushing the card away.
+ */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, onAction: () -> Unit = {}) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+fun SectionHeader(
+    title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, onAction: () -> Unit = {}, end: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().closeToCard().then(if (end == null) Modifier else Modifier.height(24.dp).wrapContentHeight(unbounded = true)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(title, Modifier.weight(1f), style = WyType.Section)
         if (note != null) Text(note, style = WyType.Muted)
         if (action != null) Text(action, Modifier.press(onClick = onAction), style = WyType.Link)
+        end?.invoke()
     }
 }
 
@@ -183,7 +199,7 @@ fun ListRow(
     subtitle: String? = null,
     last: Boolean = false,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    padding: PaddingValues = WySize.RowPadding,
     titleStyle: TextStyle = WyType.RowTitle,
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
@@ -239,11 +255,11 @@ fun <T> Rows(items: List<T>, id: (T) -> Any, row: @Composable (item: T, last: Bo
 fun <T> CardRows(items: List<T>, id: (T) -> Any, modifier: Modifier = Modifier, row: @Composable (item: T, last: Boolean) -> Unit) =
     Card(modifier) { Rows(items, id, row) }
 
-/** A small label over a white card: a part of a settings page, one kind of search result. */
+/** A heading over a white card: a part of a settings page, one kind of search result. */
 @Composable
 fun CardGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        FieldLabel(title, Modifier.padding(start = 4.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SectionHeader(title)
         Card { content() }
     }
 }
@@ -266,11 +282,6 @@ fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: T
         Text(value, style = style.copy(color = color), maxLines = 1)
     }
 }
-
-/** Amount on the right of a row, coloured by direction, never colour alone (the words say it too). */
-@Composable
-fun BalanceText(text: String, color: Color, modifier: Modifier = Modifier) =
-    Text(text, modifier.widthIn(max = 120.dp), style = ts(13, 700, color), textAlign = TextAlign.End)
 
 /**
  * White card at the top of a page: a grey [label], the big [value] and a grey [note], with [end] at its right and [more]
@@ -306,10 +317,10 @@ fun BannerCard(
 @Composable
 fun StatCard(
     label: String, value: String, modifier: Modifier = Modifier, color: Color = Wy.Text, note: String? = null,
-    /** Size of the number, and the small word after it ("munn"). */
-    size: Int = 20, unit: String? = null, onClick: (() -> Unit)? = null,
+    /** The small word after the number ("munn"). */
+    unit: String? = null, onClick: (() -> Unit)? = null,
 ) {
-    Card(modifier, onClick, WySize.PagePadding) { StatLines(label, value, color, note, size, unit) }
+    Card(modifier, onClick, WySize.PagePadding) { StatLines(label, value, color, note, unit = unit) }
 }
 
 /** The lines of a [StatCard], for a card or column that holds more than one of them. */
@@ -363,14 +374,13 @@ fun MenuRow(
     last: Boolean = false,
     tone: Tone = Tones.Green,
     titleColor: Color = Wy.Text,
-    titleSize: Int = 15,
-    padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    padding: PaddingValues = WySize.RowPadding,
     trailing: (@Composable RowScope.() -> Unit)? = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
 ) {
     ListRow(
         title, subtitle = subtitle, last = last, onClick = onClick, padding = padding,
-        titleStyle = ts(titleSize, 600, titleColor),
-        leading = { IconCircle(icon, tone, 38.dp, 18.dp) },
+        titleStyle = WyType.RowTitle.copy(color = titleColor),
+        leading = { IconCircle(icon, tone) },
         trailing = trailing,
     )
 }
@@ -380,7 +390,7 @@ fun MenuRow(
 fun ProgressTrack(
     fraction: Float,
     modifier: Modifier = Modifier,
-    trackColor: Color = Wy.BarBorder,
+    trackColor: Color = Wy.Primary100,
     fillColor: Color = Wy.Primary,
 ) {
     val share = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
@@ -430,13 +440,13 @@ fun Modifier.dotAfter(color: Color) = drawBehind {
 /** Several compact labelled figures inside one card, with dividers instead of separate cards. */
 @Composable
 fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
-    Card(modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+    Card(modifier, padding = WySize.PagePadding) {
         val gap = WySize.SectionGap * 2
         Row(Modifier.fillMaxWidth().linesBetween(items.size, gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items.forEachIndexed { index, (label, value) ->
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(label, style = WyType.Muted)
-                    Text(value, style = ts(15, 800, colors.getOrElse(index) { Wy.Text }))
+                    Text(value, style = WyType.BodyStrong.copy(color = colors.getOrElse(index) { Wy.Text }))
                 }
             }
         }

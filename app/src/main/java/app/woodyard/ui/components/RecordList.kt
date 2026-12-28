@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -31,13 +32,13 @@ internal fun ListScreen(top: @Composable () -> Unit, bottom: (@Composable () -> 
  */
 @Composable
 internal fun LazyPage(
-    padding: PaddingValues,
-    gap: Dp,
     header: @Composable ColumnScope.() -> Unit,
     footer: (@Composable () -> Unit)? = null,
     rows: LazyListScope.() -> Unit,
 ) {
     val room = remember { PageRoom() }
+    val padding = WySize.ScreenPadding
+    val gap = WySize.CardGap
     val outside = padding.calculateTopPadding() + padding.calculateBottomPadding() + LocalPageEnd.current
     CompositionLocalProvider(LocalPageRoom provides room) { LazyColumn(Modifier.fillMaxSize().pageRoom(room, outside), contentPadding = padding) {
         item(key = "header", contentType = "header") {
@@ -58,15 +59,13 @@ internal fun LazyPage(
 internal fun <T> RecordList(
     rows: List<T>,
     id: (T) -> String,
-    padding: PaddingValues,
-    gap: Dp,
     header: @Composable ColumnScope.() -> Unit,
     empty: @Composable () -> Unit,
     footer: (@Composable () -> Unit)? = null,
     tabs: (@Composable () -> Unit)? = null,
     /** Gets the item, whether it is the last one, and the piece of the card it has to be. */
     row: @Composable (T, Boolean, Modifier) -> Unit,
-) = LazyPage(padding, gap, header, footer.takeIf { rows.isNotEmpty() || tabs != null }) {
+) = LazyPage(header, footer.takeIf { rows.isNotEmpty() || tabs != null }) {
     if (tabs != null) item(key = "tabs", contentType = "tabs") { CardPart(first = true, last = false, tabs) }
     if (rows.isEmpty()) item(key = "empty", contentType = "empty") { if (tabs == null) empty() else CardPart(first = false, last = true, empty) }
     itemsIndexed(rows, key = { _, value -> "row/" + id(value) }, contentType = { _, _ -> "record" }) { index, value ->

@@ -1,12 +1,12 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SumTotal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
@@ -43,7 +43,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.ChipField
-import app.woodyard.ui.components.InfoRow
 import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
@@ -149,7 +148,7 @@ private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, pe
         // Keyboard Next on the last box sends, after the same checks as the button.
         CompositionLocalProvider(LocalImeDone provides save) {
             QueryView(people) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                     PickedUpFrom(it, places, truck == null)
                     SoldTo(it)
                     TripCosts(it)
@@ -220,7 +219,7 @@ internal fun RateSheet(name: String, kg: Double, rate: Long, usual: Long, onDone
 @Composable
 private fun FormScope.Bill(kg: Double) {
     val bill = priceOf(kg, form.read("rate").number("rate").toLong())
-    if (bill > 0) InfoRow("Bill", Fmt.rs(bill), bold = true)
+    if (bill > 0) SumTotal("Bill", Fmt.rs(bill), rule = false)
 }
 
 // ---------- Driver, rent and the rest ----------

@@ -1,12 +1,15 @@
 package app.woodyard.feature.people
 
+import app.woodyard.feature.common.standing
+import app.woodyard.ui.theme.WyType
+import app.woodyard.ui.components.Text
+import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.components.ListScreen
 import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
 import app.woodyard.ui.components.SearchTopBar
 import app.woodyard.ui.components.ScrollRow
-import app.woodyard.ui.theme.WySize
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.data.model.Permission
@@ -19,16 +22,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.useLive
-import app.woodyard.feature.common.balanceLabel
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.BalanceText
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.EmptyState
@@ -71,7 +71,7 @@ private fun PeopleList(search: PageSearch) {
         val text = search.text
         val shown = remember(filtered, text) { filtered.matchingPeople(text) }
         RecordList(
-            shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+            shown, { it.id },
             header = {
                 PeopleFilters(people, type) { type = it }
                 if (!access.can(Permission.SeeBuyerBalances) || !access.can(Permission.SeeAdvance)) {
@@ -94,8 +94,8 @@ internal fun PersonRow(p: Person, last: Boolean, modifier: Modifier = Modifier) 
         subtitle = "${p.type.label} · ${p.city}",
         last = last,
         onClick = { router.push(Route.Ledger(p.id)) },
-        leading = { Avatar(Fmt.initials(p.name), p.type.tone, 42.dp) },
-        trailing = { if (can(p.balancePermission)) p.balanceLabel()?.let { (text, color) -> BalanceText(text, color) } },
+        leading = { Avatar(Fmt.initials(p.name), p.type.tone) },
+        trailing = { if (can(p.balancePermission)) p.standing().let { (amount, words, color) -> if (amount == null) Text(words, style = WyType.Muted) else EndFigure(amount, words, color) } },
     )
 }
 

@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.truck.maySellStock
 import app.woodyard.ui.theme.WyType
 import app.woodyard.app.LocalAccess
@@ -68,11 +69,11 @@ fun NewEntrySheet() {
         if (access.can(Permission.EditPeople)) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlineButton(
                 "Add a person", { router.replace(Route.PersonForm()) }, Modifier.weight(1f),
-                color = Wy.Primary700, icon = WyIcons.PersonAdd, fontSize = 15, weight = 600, padding = 12.dp,
+                icon = WyIcons.PersonAdd, padding = 10.dp,
             )
             OutlineButton(
                 "Add a workshop", { router.replace(Route.WorkshopForm()) }, Modifier.weight(1f),
-                color = Wy.Primary700, icon = WyIcons.Plus, fontSize = 15, weight = 600, padding = 12.dp,
+                icon = WyIcons.Plus, padding = 10.dp,
             )
         }
     }
@@ -88,10 +89,10 @@ private fun Tile(t: EntryTile, modifier: Modifier, onClick: () -> Unit) {
             .background(Wy.Card, shape)
             .border(1.dp, Wy.BarBorder, shape)
             .press(onClick = onClick)
-            .padding(16.dp),
+            .padding(WySize.PagePadding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        IconCircle(t.icon, t.tone, 42.dp, 22.dp)
+        IconCircle(t.icon, t.tone)
         Text(t.title, style = WyType.Section)
         Text(t.hint, style = ts(13, 400, Wy.Muted, lineHeight = 1.4.em))
     }

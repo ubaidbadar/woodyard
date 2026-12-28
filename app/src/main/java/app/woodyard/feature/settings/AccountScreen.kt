@@ -1,12 +1,11 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
-import app.woodyard.ui.components.SubmitButton
 import app.woodyard.app.useSearches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -70,7 +69,7 @@ private fun ProfileCard() {
     val session by useAuth().session.collectAsState()
     val business by useAuth().business.collectAsState()
     val name = session?.name.orEmpty()
-    Card(padding = PaddingValues(16.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(name).take(1), Tones.Green, 56.dp, 20)
             Column {
@@ -117,15 +116,14 @@ private fun EmailRow() {
         Sheet("Add email", tools.hide) {
             Form(
                 defaultValues = mapOf("email" to s.pendingEmail),
-                schema = schema { rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type an email like name@gmail.com." else null } },
+                schema = schema { rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type an email like name@gmail.com" else null } },
                 onSubmit = { auth.addEmail(data.string("email").trim()); onSuccess("Sent. Open the link in your email, then log in again.") },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                     Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = WyType.BodyLabel)
                     message?.let { Notice(it, kind = NoticeKind.Success) }
-                    FormErrorNotice()
                     TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
-                    SubmitButton("Send link", submit, loading = loading)
+                    FormSubmit("Send link")
                 }
             }
         }
@@ -143,10 +141,9 @@ private fun ChangePasswordRow() {
                 onSubmit = { auth.changePassword(data.string("password")); tools.hide() },
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                    FormErrorNotice()
-                    PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.")
+                    PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers")
                     PasswordInput(register("password2"), "Type it again")
-                    SubmitButton("Save password", submit, loading = loading)
+                    FormSubmit("Save password")
                 }
             }
         }
@@ -192,7 +189,7 @@ private fun DeleteAccount() {
             val searches = useSearches()
             Form(
                 defaultValues = mapOf("password" to ""),
-                schema = schema { if (hasPassword) required("password", "Type your password.") },
+                schema = schema { if (hasPassword) required("password", "Type your password") },
                 onSubmit = {
                     auth.deleteAccount(data.string("password"))
                     session?.let { searches.forget(it.userId) }
@@ -202,7 +199,8 @@ private fun DeleteAccount() {
                 Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
                     if (hasPassword) PasswordInput(register("password"), "Your password")
-                    DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true)
+                    FormErrorNotice()
+                    DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true, loading = loading)
                 }
             }
         }

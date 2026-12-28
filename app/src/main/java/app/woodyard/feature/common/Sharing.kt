@@ -143,7 +143,7 @@ internal class PdfSender(private val auth: AuthRepository, private val scope: Co
         error = null
         scope.launch {
             try {
-                val business = auth.business.value ?: throw UserError("Choose a business first.")
+                val business = auth.business.value ?: throw UserError("Choose a business first")
                 val bytes = renderBusinessPdf(auth, business, report(business), look)
                 share(safeFileName(fileName(business)) + ".pdf", Exports.PDF, bytes, whatsapp)
                 onShared()
