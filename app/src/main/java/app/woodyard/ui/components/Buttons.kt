@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.ui.geometry.Size
@@ -40,15 +41,8 @@ import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 
-/** Button sizes used in the design. */
-enum class ButtonSize(val height: Dp, val font: Int, val weight: Int) {
-    /** Save bar button: 48 px, white 19 px text. */
-    Bar(48.dp, 19, 600),
-    /** Full-width block button (sign-in screens, sheets): 52 px, 16 px bold. */
-    Block(52.dp, 16, 700),
-    /** Big 52 px button with 19 px heavy text (Start, Open, Done). */
-    Hero(52.dp, 19, 800),
-}
+/** Every button with words is this high. */
+private val ButtonHeight = 52.dp
 
 /** What every button with words is inside: pressed as a whole, its icon and words in the middle. [look] is its height, shape and colour. */
 @Composable
@@ -69,7 +63,6 @@ fun PrimaryButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: ButtonSize = ButtonSize.Bar,
     enabled: Boolean = true,
     loading: Boolean = false,
     icon: WyIconPath? = null,
@@ -77,50 +70,47 @@ fun PrimaryButton(
 ) {
     val bg = if (enabled) Wy.Primary else Wy.BarBorder
     val fg = if (enabled) Color.White else Wy.Icon
-    ButtonRow(modifier.height(size.height).clip(Pill).background(bg), onClick, padding, enabled && !loading) {
+    ButtonRow(modifier.height(ButtonHeight).clip(Pill).background(bg), onClick, padding, enabled && !loading) {
         if (loading) ButtonProgress(fg)
         else if (icon != null) WyIcon(icon, 20.dp, fg, 2.4f)
-        Text(text, style = ts(size.font, size.weight, fg), maxLines = 1)
+        Text(text, style = WyType.Button.copy(color = fg), maxLines = 1)
     }
 }
 
 /** The one button that ends a form or a sheet: as wide as it, with clear room above. A page with a bar at its bottom has its button there instead. */
 @Composable
 fun SubmitButton(text: String, onClick: () -> Unit, enabled: Boolean = true, loading: Boolean = false) =
-    PrimaryButton(text, onClick, SubmitTop.fillMaxWidth(), ButtonSize.Block, enabled = enabled, loading = loading)
+    PrimaryButton(text, onClick, SubmitTop.fillMaxWidth(), enabled = enabled, loading = loading)
 
 /** The room above the buttons that end a form, on top of the usual gap. */
 val SubmitTop = Modifier.padding(top = WySize.SubmitGap)
 
-/** White button with a green border (Use fingerprint, Back). */
+/** The white button beside the main one, or for what is done less often: a grey edge and green words. */
 @Composable
 fun OutlineButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = Wy.Primary700,
-    border: Color = Wy.Primary,
     icon: WyIconPath? = null,
     padding: Dp = 24.dp,
-    fontSize: Int = 16,
-    weight: Int = 700,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    ButtonRow(modifier.height(52.dp).clip(Pill).background(Wy.Card).border(1.5.dp, border, Pill), onClick, padding) {
+    ButtonRow(modifier.height(ButtonHeight).clip(Pill).background(Wy.Card).border(1.dp, Wy.Border, Pill), onClick, padding) {
         if (icon != null) WyIcon(icon, 20.dp, color, 2f)
         leading?.invoke()
-        Text(text, style = ts(fontSize, weight, color), maxLines = 1)
+        Text(text, style = WyType.Button.copy(color = color), maxLines = 1)
     }
 }
 
-/** Red outlined button for "Cancel entry" and other undo-able destructive actions. */
+/** White button with red words for "Cancel entry" and other undo-able destructive actions. */
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, filled: Boolean = false, loading: Boolean = false) {
-    if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut, border = Wy.MoneyOut)
+    if (!filled) return OutlineButton(text, onClick, modifier, color = Wy.MoneyOut)
     val foreground = Wy.OnDanger
-    ButtonRow(modifier.height(52.dp).clip(Pill).background(Wy.MoneyOut), onClick, 20.dp, !loading) {
+    ButtonRow(modifier.height(ButtonHeight).clip(Pill).background(Wy.MoneyOut), onClick, 20.dp, !loading) {
         if (loading) ButtonProgress(foreground)
-        else Text(text, style = ts(16, 700, foreground), maxLines = 1)
+        else Text(text, style = WyType.Button.copy(color = foreground), maxLines = 1)
     }
 }
 
@@ -221,20 +211,3 @@ fun LinkText(
     )
 }
 
-
-/** `.chip` sized as a 52 px bar button ("Back", "Cancel", "+ Entry" in save bars). */
-@Composable
-fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        modifier
-            .height(52.dp)
-            .clip(Pill)
-            .background(Wy.Card)
-            .border(1.dp, Wy.Border, Pill)
-            .press(onClick = onClick)
-            .padding(horizontal = 20.dp)
-            .wrapContentSize(),
-        style = ts(14, 600, Wy.Label), maxLines = 1,
-    )
-}

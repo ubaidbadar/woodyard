@@ -375,7 +375,7 @@ class FirestoreBusinessRepository(
 
     override suspend fun saveBusiness(details: BusinessDetails) {
         val name = details.name.trim()
-        if (name.isEmpty()) throw UserError("Type the business name.", "name")
+        if (name.isEmpty()) throw UserError("Type a name", "name")
         val uid = me?.userId ?: throw UserError("Log in again first.")
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(details.logoPhotoId))
@@ -564,7 +564,7 @@ class FirestoreBusinessRepository(
     }
 
     private suspend fun peopleById() = people().first().associateBy { it.id }
-    private suspend fun warehouse(id: String) = warehouses().first().firstOrNull { it.id == id } ?: throw UserError("Choose a warehouse.", "warehouseId")
+    private suspend fun warehouse(id: String) = warehouses().first().firstOrNull { it.id == id } ?: throw UserError("Choose a warehouse", "warehouseId")
     private suspend fun findPerson(id: String?) = id?.let { peopleById()[it] }
 
     /** Saves one [Posting] by itself, with whatever [extra] adds to its batch. */
@@ -784,7 +784,7 @@ class FirestoreBusinessRepository(
         val from = warehouse(draft.warehouseId)
         val known = peopleById()
         val there = ownSpace(draft.toBusinessId)
-        val into = there.stores().firstOrNull { it.id == draft.toWarehouseId } ?: throw UserError("Choose a warehouse.", "toWarehouseId")
+        val into = there.stores().firstOrNull { it.id == draft.toWarehouseId } ?: throw UserError("Choose a warehouse", "toWarehouseId")
         val taken = lots().first().take(from, draft.kg)
         val ref = col("trucks").document()
         val sale = Postings.sale(ref.id, draft, from, taken, now())
@@ -849,7 +849,7 @@ class FirestoreBusinessRepository(
         val batch = Fire.db.batch()
         // What he gives now is money of today, so it is an entry of its own and not a part of the sale.
         val payments = old.drops.zip(now).filter { it.second > 0 }.map { (d, amount) ->
-            val buyer = known[d.buyerId] ?: throw UserError("Choose a person.")
+            val buyer = known[d.buyerId] ?: throw UserError("Choose a person")
             val draft = PaymentDraft(d.buyerId, true, amount, method, false, null, emptyList(), LocalDate.now())
             payInto(batch, Postings.payment(draft, buyer), draft, buyer).id
         }
@@ -900,7 +900,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {
-        val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a person", "personId")
         return if (draft.changes != null) changePayment(draft, draft.changes, p) else pay(Postings.payment(draft, p), draft, p, Fire.db.batch())
     }
 
@@ -934,7 +934,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun payWages(draft: WagesDraft): Entry {
-        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer", "personId")
         return post(Postings.wages(draft, p))
     }
 
@@ -944,7 +944,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
-        if (person.names.isBlank) throw UserError("Type a name.", "name")
+        if (person.names.isBlank) throw UserError("Type a name", "name")
         val saved = person.copy(type = types.firstOrNull() ?: person.type, extraTypes = types.drop(1).toSet())
         val known = peopleById()
         Postings.checkDuplicate(saved, known.values)
@@ -991,7 +991,7 @@ class FirestoreBusinessRepository(
     }
 
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
-        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
+        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse", "name")
         val ref = if (warehouse.id.isBlank()) col("warehouses").document() else col("warehouses").document(warehouse.id)
         val batch = Fire.db.batch()
         batch.putPhotos(listOfNotNull(warehouse.photo))
@@ -1019,7 +1019,7 @@ class FirestoreBusinessRepository(
     /** Entries are never deleted: the effects stored on the entry are taken back and the entry is marked Cancelled. */
     @Suppress("UNCHECKED_CAST")
     override suspend fun cancelEntry(entryId: String, reason: String) {
-        if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
+        if (reason.isBlank()) throw UserError("Choose or type a reason", "reason")
         val ref = col("entries").document(entryId)
         val doc = ref.get().await()
         if (doc.getString("status") == EntryStatus.Cancelled.name) return

@@ -83,9 +83,6 @@ fun Modifier.cardPart(first: Boolean, last: Boolean): Modifier {
 fun Modifier.glass(shape: Shape) =
     clip(shape).background(Color.White.copy(alpha = .2f)).border(1.dp, Color.White.copy(alpha = .35f), shape)
 
-/** The page-grey box around a small figure inside a white card. */
-fun Modifier.greyBox() = background(Wy.Page, rounded(10)).padding(horizontal = 10.dp, vertical = 7.dp)
-
 /**
  * A thin line under this part, like a CSS `border-bottom`: drawn, so a row needs no extra box for it.
  * It takes one dp of height, as the line in the design does.

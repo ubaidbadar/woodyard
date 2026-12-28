@@ -1,28 +1,24 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.SkeletonSummary
+import app.woodyard.ui.components.SkeletonTabs
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SummaryCard
 import app.woodyard.feature.records.TapToChange
 import app.woodyard.ui.components.RecordList
 import app.woodyard.ui.components.EqualCards
-import app.woodyard.ui.components.EndFigure
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Box
-import kotlin.math.abs
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,13 +36,10 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ProgressTrack
-import app.woodyard.ui.components.ChipButton
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.InfoRow
-import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.OutlineButton
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.CardTabs
@@ -69,7 +62,7 @@ fun LedgerScreen(personId: String) {
         bottom = { person.data?.let { LedgerActions(it) } },
     ) {
         QueryView(person, loading = {
-            Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonStats(2); SkeletonList(4) }
+            Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { SkeletonSummary(figures = 0); SkeletonTabs(4) }
         }) { p ->
             if (p == null) Box(Modifier.padding(WySize.ScreenPadding)) { EmptyState(WyIcons.Person, "Person not found", "They may have been removed.") }
             else if (p.type == PersonType.Partner) PartnerPage(p)
@@ -87,7 +80,7 @@ private fun LedgerPage(p: Person) {
     val ledger = useLive(p.id) { repo.ledger(p.id) }
     val lines = remember(ledger.data, tab, p.type) { ledger.data.orEmpty().filter { tab.shows(it, p.type) } }
     RecordList(
-        lines, { it.id }, WySize.ScreenPadding, 16.dp,
+        lines, { it.id },
         header = {
             when (p.type) {
                 PersonType.Workshop -> AdvanceCard(p)
@@ -98,17 +91,15 @@ private fun LedgerPage(p: Person) {
         tabs = { CardTabs(LedgerTab.entries.map { it to it.label(p.type) }, tab, { tab = it }) },
         empty = {
             if (tab == LedgerTab.Details) Details(p)
-            else QueryView(ledger, loading = { SkeletonList(3, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false) }) {
+            else QueryView(ledger, loading = { SkeletonList(3, Modifier.padding(WySize.RowPadding), inCard = false) }) {
                 EmptyState(WyIcons.History, "Nothing here yet", "Entries with ${p.name} show here.", fill = false)
             }
         },
         footer = {
             if (tab == LedgerTab.Ledger && lines.isNotEmpty()) TapToChange()
-            if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { RateHistory(p) }
+            if (tab == LedgerTab.Details && can(Permission.SeeRates)) Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) { RateHistory(p) }
         },
-    ) { line, last, part ->
-        if (p.type == PersonType.Labourer || p.type == PersonType.Workshop) LedgerActivityRow(line, p, last, part) else LineRow(line, p.type, last, part)
-    }
+    ) { line, last, part -> LedgerActivityRow(line, p, last, part) }
 }
 
 /** Buyers and others: "They owe you Rs 303,600" or "You owe them". */
@@ -117,7 +108,7 @@ private fun OwesCard(p: Person) {
     val theyOwe = if (p.type == PersonType.Buyer) p.balance >= 0 else p.balance < 0
     SummaryCard(
         if (theyOwe) "They owe you" else "You owe them", Fmt.rs(p.balance), p.lastActivity.replaceFirstChar(Char::uppercase).ifBlank { null },
-        color = if (theyOwe) Wy.Primary700 else Wy.MoneyOut,
+        color = if (p.balance == 0L) Wy.Text else if (theyOwe) Wy.MoneyIn else Wy.MoneyOut,
     )
 }
 
@@ -142,9 +133,9 @@ private fun LabourBalanceCard(
     label: String, amount: Long, color: Color, progressLabel: String,
     part: Long, total: Long, visible: Boolean, modifier: Modifier,
 ) {
-    Card(modifier, padding = PaddingValues(14.dp), spacing = 8.dp) {
+    Card(modifier, padding = WySize.PagePadding, spacing = 8.dp) {
         Text(label, style = WyType.Label)
-        Text(money(Permission.SeeAdvance, Fmt.rsMinus(amount)), style = ts(24, 800, if (visible) color else Wy.Muted))
+        Text(money(Permission.SeeAdvance, Fmt.rsMinus(amount)), style = ts(20, 800, if (visible) color else Wy.Muted))
         if (visible) {
             ProgressTrack(if (total > 0) part.toFloat() / total else 0f)
             Text("${tr(progressLabel)} ${Fmt.rs(part)} ${tr("of")} ${Fmt.rs(total)}", style = WyType.Muted)
@@ -171,31 +162,6 @@ private fun LedgerTab.shows(line: LedgerLine, type: PersonType) = when (this) {
     }
     LedgerTab.Photos -> line.hasSlip
     LedgerTab.Details -> false
-}
-
-@Composable
-internal fun LineRow(l: LedgerLine, type: PersonType, last: Boolean, modifier: Modifier) {
-    val withRs = type != PersonType.Buyer
-    val color = when {
-        l.cancelled -> Wy.Muted
-        l.change == 0L -> Wy.Label
-        l.balanceLabel == "Wages due" -> Wy.Text
-        l.change > 0 -> if (type == PersonType.Buyer) Wy.MoneyIn else Wy.Primary700
-        else -> Wy.MoneyOut
-    }
-    val amount = if (l.change == 0L) "" else Fmt.sign(l.change > 0) + (if (withRs) Fmt.rs(l.change) else Fmt.int(abs(l.change)))
-    ListRow(
-        l.title, modifier,
-        subtitle = listOfNotNull(l.detail.ifBlank { null }, l.partPaid).joinToString(" · ").ifBlank { null },
-        last = last,
-        onClick = l.onTap(),
-        titleLines = 2,
-        titleStyle = WyType.Body, cancelled = l.cancelled,
-        leading = { Text(Fmt.dayMonth(l.date), Modifier.width(48.dp), style = ts(13, 600, Wy.Muted)) },
-        trailing = {
-            EndFigure(amount, "${l.balanceLabel} ${Fmt.int(abs(l.balanceAfter))}", color)
-        },
-    )
 }
 
 @Composable
@@ -230,21 +196,19 @@ private fun LedgerActions(p: Person) {
             PersonType.Partner -> PartnerActions(p)
             PersonType.Labourer -> {
                 OutlineButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), padding = 10.dp)
-                PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp)
+                PrimaryButton("Pay wages", { router.push(Route.PayWages(p.id)) }, Modifier.weight(1f), padding = 10.dp)
             }
             PersonType.Workshop -> {
-                if (can(Permission.AddStockIn)) ChipButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }) // this workshop is already chosen on the pick-ups
-                if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f), size = ButtonSize.Hero)
+                if (can(Permission.AddStockIn)) OutlineButton("+ Stock in", { router.push(Route.StockIn(workshopId = p.id)) }, padding = 20.dp) // this workshop is already chosen on the pick-ups
+                if (money) PrimaryButton("Give advance", { router.push(Route.GiveAdvance(p.id)) }, Modifier.weight(1f))
             }
             PersonType.Buyer -> {
-                if (can(Permission.SendTrucks)) ChipButton("+ Truck", { router.push(Route.SendTruck(buyerId = p.id)) })
-                Spacer(Modifier.weight(1f))
-                if (money) PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) })
+                if (can(Permission.SendTrucks)) OutlineButton("+ Truck", { router.push(Route.SendTruck(buyerId = p.id)) }, padding = 20.dp)
+                if (money) PrimaryButton("Take payment", { router.push(Route.Payment(p.id, moneyIn = true)) }, Modifier.weight(1f))
             }
             else -> {
-                if (can(Permission.AddExpenses)) ChipButton("+ Expense", { router.push(Route.Expense) })
-                Spacer(Modifier.weight(1f))
-                if (money) PrimaryButton("Pay", { router.push(Route.Payment(p.id)) })
+                if (can(Permission.AddExpenses)) OutlineButton("+ Expense", { router.push(Route.Expense) }, padding = 20.dp)
+                if (money) PrimaryButton("Pay", { router.push(Route.Payment(p.id)) }, Modifier.weight(1f))
             }
         }
     }

@@ -1,6 +1,6 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.BuildConfig
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
@@ -34,7 +34,6 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.FieldLabel
 import app.woodyard.ui.components.MenuRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.Screen
@@ -68,7 +67,7 @@ import app.woodyard.data.model.Permission
 @Composable
 fun SettingsScreen() {
     val router = LocalRouter.current
-    Screen(top = { TopBar("Settings") }, spacing = 16.dp) {
+    Screen(top = { TopBar("Settings") }) {
         Card {
             BusinessDetailsRow()
             AccountRow()
@@ -101,10 +100,10 @@ fun SettingsScreen() {
     }
 }
 
-/** Settings rows are 14 px titles with a plain grey icon. */
+/** Settings rows have a plain grey icon. */
 @Composable
 private fun Row(icon: WyIconPath, title: String, subtitle: String?, last: Boolean = false, onClick: () -> Unit) =
-    MenuRow(icon, title, subtitle, onClick, last, Tones.Plain, titleSize = 14)
+    MenuRow(icon, title, subtitle, onClick, last, Tones.Plain)
 
 /** Only the owner changes what the business is called and shows on PDFs. */
 @Composable
@@ -115,7 +114,7 @@ private fun BusinessDetailsRow() {
     ListRow(
         business.name, subtitle = "Name, phone, address and logo",
         onClick = { router.push(Route.BusinessDetails) },
-        leading = { BusinessAvatar(business, 38.dp) },
+        leading = { BusinessAvatar(business) },
         trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
     )
 }
@@ -129,13 +128,13 @@ private fun AccountRow() {
 
 /** English | اردو on a white track. Switching flips the whole app right to left. */
 @Composable
-private fun LanguageRow() = MenuRow(WyIcons.Globe, "Language", tone = Tones.Plain, titleSize = 14, trailing = {
+private fun LanguageRow() = MenuRow(WyIcons.Globe, "Language", tone = Tones.Plain, trailing = {
     LanguageTabs(Modifier.width(186.dp))
 })
 
 /** Auto | Light | Dark. Auto follows the phone's own dark mode setting. */
 @Composable
-private fun ThemeRow() = MenuRow(WyIcons.Moon, "Dark mode", last = true, tone = Tones.Plain, titleSize = 14, trailing = {
+private fun ThemeRow() = MenuRow(WyIcons.Moon, "Dark mode", last = true, tone = Tones.Plain, trailing = {
     SegmentedTabs(
         listOf(ThemeMode.System to "Auto", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark"),
         AppTheme.mode, { AppTheme.mode = it },
@@ -167,7 +166,7 @@ private fun PeopleTypesRow() {
         Sheet("People types", tools.hide) {
             Column {
                 PersonType.entries.forEachIndexed { i, t ->
-                    MenuRow(WyIcons.Person, t.label, null, last = i == PersonType.entries.lastIndex, titleSize = 14, trailing = null, padding = WySize.SheetRow)
+                    MenuRow(WyIcons.Person, t.label, null, last = i == PersonType.entries.lastIndex, trailing = null, padding = WySize.SheetRow)
                 }
             }
             Text("One person can have more than one type, like a workshop that also buys. Choose it in Add person.", style = WyType.Muted)
@@ -209,10 +208,10 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 Text("Stock in and Send truck fill these in for you. You can still change the rate in each entry.", style = WyType.Muted)
                 groups.forEach { (title, list) ->
-                    FieldLabel(title)
+                    Text(title, style = WyType.Section)
                     if (list.isEmpty()) Text("None added yet.", style = WyType.Muted)
                     list.forEach { p ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -224,8 +223,7 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                         }
                     }
                 }
-                error?.let { FieldError(it) }
-                SubmitButton("Save rates", submit, loading = loading)
+                FormSubmit("Save rates")
             }
         }
     }
@@ -260,7 +258,7 @@ private fun PinRow(last: Boolean) {
 }
 
 private val pinSchema = schema {
-    rule("pin") { v -> if (!Regex("\\d{4}").matches(v.string("pin"))) "Type 4 numbers." else null }
+    rule("pin") { v -> if (!Regex("\\d{4}").matches(v.string("pin"))) "Type 4 numbers" else null }
     matches("pin2", "pin", "The two PINs are not the same.")
 }
 

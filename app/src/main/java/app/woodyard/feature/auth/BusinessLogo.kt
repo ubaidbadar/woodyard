@@ -25,7 +25,7 @@ import app.woodyard.util.Fmt
 
 /** A business's round logo, or WoodYard's until one is uploaded. Works for businesses other than the open one. */
 @Composable
-internal fun BusinessAvatar(business: Business, size: Dp = 48.dp) {
+internal fun BusinessAvatar(business: Business, size: Dp = 40.dp) {
     val id = business.logoPhotoId
     if (id == null) {
         WyLogo(size, Modifier.clip(CircleShape))

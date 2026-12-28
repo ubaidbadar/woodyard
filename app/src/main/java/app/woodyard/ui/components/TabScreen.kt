@@ -242,5 +242,5 @@ fun TabScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Clear of the bar, if there is one.
-    Screen(modifier, header, spacing = WySize.SectionGap, content = content)
+    Screen(modifier, header, content = content)
 }

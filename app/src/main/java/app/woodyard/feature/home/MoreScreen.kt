@@ -60,7 +60,7 @@ private fun BusinessLink() {
             subtitle = if (several) "Switch business" else current.detail.ifBlank { current.role.label },
             last = true,
             onClick = open,
-            leading = { BusinessAvatar(current, 38.dp) },
+            leading = { BusinessAvatar(current) },
             trailing = if (open != null) ({ WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) }) else null,
         )
     }

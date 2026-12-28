@@ -41,23 +41,23 @@ import app.woodyard.ui.theme.WyType
 
 private fun SchemaBuilder.phoneRule() = rule("phone", required = false) { v ->
     when {
-        v.string("phone").isEmpty() -> "Type your phone number."
+        v.string("phone").isEmpty() -> "Type your phone number"
         LoginId.phone(v.string("phone")) == null -> "Check the number. It looks like 0300 1234567."
         else -> null
     }
 }
 
 private val accountSchema = schema {
-    rule("name", required = false) { v -> "Type your name.".takeIf { v.string("name").isEmpty() } }
+    rule("name", required = false) { v -> "Type a name".takeIf { v.string("name").isEmpty() } }
     phoneRule()
     rule("email", required = false) { v ->
         when {
-            v.string("email").isEmpty() -> "Type your email."
+            v.string("email").isEmpty() -> "Type your email"
             LoginId.email(v.string("email")) == null -> EMAIL_WRONG
             else -> null
         }
     }
-    rule("password", required = false) { v -> "At least 6 letters or numbers.".takeIf { v.string("password").length < 6 } }
+    rule("password", required = false) { v -> "At least 6 letters or numbers".takeIf { v.string("password").length < 6 } }
 }
 
 /** Google, or a name with a phone number and an email, both needed. Nothing to confirm; goes straight to the business. */
@@ -78,7 +78,7 @@ fun CreateAccountScreen() {
             TextInput(register("name"), "Your name", placeholder = "Full name", leading = { BoxIcon(WyIcons.Person) })
             PhoneInput(register("phone"))
             EmailInput(register("email"))
-            PasswordInput(register("password"), "Password", hint = "At least 6 letters or numbers.", leading = { BoxIcon(WyIcons.Lock) })
+            PasswordInput(register("password"), "Password", hint = "At least 6 letters or numbers", leading = { BoxIcon(WyIcons.Lock) })
             AuthError(this@Form)
             SubmitButton("Create account", submit, loading = loading)
             Text("Log in later with your phone or your email.", Modifier.fillMaxWidth(), style = WyType.Muted, textAlign = TextAlign.Center)

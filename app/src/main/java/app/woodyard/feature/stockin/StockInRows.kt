@@ -1,7 +1,7 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.ui.components.underHeader
-import androidx.compose.ui.Modifier
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.SectionHeader
 import app.woodyard.feature.common.whose
 import app.woodyard.feature.common.AddRowsSheet
 import app.woodyard.feature.common.MoreDetails
@@ -22,7 +22,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -60,7 +59,7 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
         if (people.changing == null && watch<List<String>>(F.Labourers).isEmpty()) setValue(F.Labourers, people.runs.lastLabourers(people.labourers))
         started = true
     }
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         Workshops(people, started)
         LabourerChips(people)
     }
@@ -71,10 +70,10 @@ internal fun FormScope.StockInRows(people: RunPeople, workshopId: String?) {
 @Composable
 private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     val rows = watch<List<String>>(RowField.Rows)
-    Column {
-        LabelRow("Picked up from", Modifier.underHeader()) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SectionHeader("Picked up from", end = {
             AddRow(people.workshops, rows) { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) }
-        }
+        })
         RowsCard(rows, empty = {
             if (started) AddRow(people.workshops, rows) { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last -> PurchaseRow(row, people.workshop(row), last, (people::shared).takeIf { people.shares }) }

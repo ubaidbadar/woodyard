@@ -123,7 +123,7 @@ class FormScope internal constructor(val form: FormState, val submit: () -> Unit
  * ```
  * Form(
  *   defaultValues = mapOf("login" to "", "password" to ""),
- *   schema = schema { required("login", "Type your phone or email") },
+ *   schema = schema { required("login", "Type a phone number like 0300 1234567, or an email") },
  *   onSubmit = { auth.login(data.string("login"), data.string("password")); onSuccess() },
  * ) { TextInput(register("login"), "Phone or email"); PrimaryButton("Log in", loading = loading, onClick = submit) }
  * ```

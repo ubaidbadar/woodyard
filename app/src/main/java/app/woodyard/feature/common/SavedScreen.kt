@@ -53,7 +53,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.OutlineButton
@@ -96,7 +95,7 @@ fun SavedScreen(route: Route.Saved) {
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
-            PrimaryButton("Done", router::leave, Modifier.fillMaxWidth(), size = ButtonSize.Hero)
+            PrimaryButton("Done", router::leave, Modifier.fillMaxWidth())
             route.again?.let { (label, next) -> OutlineButton(label, { router.replace(next) }, Modifier.fillMaxWidth()) }
             route.entryId?.let { EntryActions(it, pdf, Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) }
         }
@@ -152,7 +151,7 @@ private fun ShareEntry(entryId: String, pdf: PdfSender) {
                         ListRow(
                             p.name, subtitle = if (p.whatsappNumber == null) tr("No phone number") else p.phone, last = last, padding = WySize.SheetRow,
                             onClick = { tools.hide(); send(p) },
-                            leading = { Avatar(Fmt.initials(p.name), p.type.tone, 40.dp) },
+                            leading = { Avatar(Fmt.initials(p.name), p.type.tone) },
                             trailing = { WyIcon(if (p.whatsappNumber == null) WyIcons.Share else WyIcons.Message, 20.dp, Wy.Primary700) },
                         )
                     }

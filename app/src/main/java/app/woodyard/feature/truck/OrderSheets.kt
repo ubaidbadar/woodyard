@@ -1,7 +1,8 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.form.FormErrorNotice
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.components.SumTotal
-import app.woodyard.ui.components.FieldError
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.Returned
@@ -35,7 +36,6 @@ import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.SegmentedTabs
-import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
@@ -79,10 +79,9 @@ internal fun FactoryWeightSheet(t: Truck, people: Map<String, Person>, onClose: 
             repo.saveFactoryWeight(t.id, t.drops.mapIndexed { i, d -> data.weightOf(i, d) })
             onClose()
         }) {
-            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 t.drops.forEachIndexed { i, d -> FactoryWeight(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
-                error?.let { FieldError(it) }
-                SubmitButton("Save", submit, loading = loading)
+                FormSubmit("Save")
             }
         }
     }
@@ -102,7 +101,7 @@ private fun FormScope.SentWeight(label: String, i: Int, d: TruckDrop, now: Strin
 private fun FormScope.FactoryWeight(i: Int, d: TruckDrop, name: String?) {
     val weight = live { read(munnBox(i), kgBox(i), byBox(i)).weightOf(i, d) }
     val now = d.copy(receivedKg = weight.kg, byFactory = weight.byFactory)
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
         if (name != null) Text(name, style = WyType.Section)
         SentWeight("Weight at factory", i, d, weightChange(weight.kg - d.kg))
         if (can(Permission.SeeRates)) {
@@ -127,14 +126,13 @@ internal fun CompleteSheet(t: Truck, people: Map<String, Person>, paid: List<Lon
             repo.completeTruck(t.id, t.drops.indices.map { data.number(Postings.netField(it)).toLong() }, data.get("method"))
             onClose()
         }) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 t.drops.forEachIndexed { i, d -> NetAmount(i, d, paid.getOrElse(i) { 0 }, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
                 val now = live { t.drops.indices.sumOf { i -> (read(Postings.netField(i)).number(Postings.netField(i)).toLong() - paid.getOrElse(i) { 0 }).coerceAtLeast(0) } }
                 SumTotal("Receiving now", Fmt.rs(now))
                 if (now > 0) ChipField(register<PayMethod>("method"), "Paid by", PayMethod.entries.map { it to it.label })
                 Text("After this, the weight, rate, bill and payments of this order are locked.", style = WyType.Muted)
-                error?.let { FieldError(it) }
-                SubmitButton("Complete order", submit, loading = loading)
+                FormSubmit("Complete order")
             }
         }
     }
@@ -168,7 +166,7 @@ internal fun ReturnSheet(t: Truck, people: Map<String, Person>, onClose: () -> U
         }) {
             // A truck filled at the workshops was in none of them: it goes into the first.
             LaunchedEffect(warehouses) { if (warehouses.none { it.id == watch<String>("into") }) warehouses.firstOrNull()?.let { setValue("into", it.id) } }
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 t.drops.forEachIndexed { i, d -> CameBack(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
                 MoneyInput(register("rent"), "Return rent")
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,8 +176,7 @@ internal fun ReturnSheet(t: Truck, people: Map<String, Person>, onClose: () -> U
                     } else SumLine("Goes into", tr("My stock"))
                     if (can(Permission.SeeRates)) AfterReturn(t)
                 }
-                error?.let { FieldError(it) }
-                SubmitButton("Save", submit, loading = loading)
+                FormSubmit("Save")
             }
         }
     }
@@ -218,8 +215,8 @@ internal fun ReopenSheet(t: Truck, onClose: () -> Unit) {
     Sheet("Reopen this order?", onClose, closeButton = false, gap = 14.dp) {
         Text("You can change it again. The money you received stays, and what you let go is owed again.", style = WyType.BodyLabel)
         Form(onSubmit = { repo.reopenTruck(t.id); onClose() }) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                error?.let { FieldError(it) }
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
+                FormErrorNotice()
                 Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Keep it closed", onClose, Modifier.weight(1f), padding = 10.dp)
                     PrimaryButton("Reopen", submit, Modifier.weight(1f), loading = loading, padding = 10.dp)

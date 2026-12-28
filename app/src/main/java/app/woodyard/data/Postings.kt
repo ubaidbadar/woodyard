@@ -149,7 +149,7 @@ object Postings {
         val pickups = list.map { p ->
             if (!p.isDirect || p.paidCash) return@map p
             val name = p.seller.orEmpty().trim()
-            if (name.isEmpty()) throw UserError("Type the seller's name to pay later.")
+            if (name.isEmpty()) throw UserError("Type the seller's name to pay later")
             val phone = digits(p.sellerPhone)
             val all = people + added
             val known = all.firstOrNull {
@@ -200,9 +200,9 @@ object Postings {
 
     /** Without a [warehouse] the sawdust went straight on truck [onto], and is shared there. [old] is the one it takes the place of. */
     fun stockIn(d: StockInDraft, people: Map<String, Person>, warehouse: Warehouse?, kgPerMunn: Double, onto: Truck? = null, old: StockInRecord? = null): Posting {
-        if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up.")
+        if (d.pickups.isEmpty()) throw UserError("Add at least one pick-up")
         if (d.pickups.any { !it.isDirect && it.workshopId.isBlank() }) throw UserError("Choose the workshop")
-        if (d.pickups.any { !it.paidCash && it.workshopId.isBlank() }) throw UserError("Type the seller's name to pay later.")
+        if (d.pickups.any { !it.paidCash && it.workshopId.isBlank() }) throw UserError("Type the seller's name to pay later")
         if (d.pickups.any { p -> p.paidPart?.let { it <= 0 || it >= p.bill } == true }) throw UserError("The part paid now must be less than the bill.")
         notFuture(d.date)
         val kg = d.pickups.sumOf { it.kg }
@@ -266,9 +266,9 @@ object Postings {
     fun truck(t: Truck, people: Map<String, Person>, warehouse: Warehouse?, taken: Taken = Taken.None): Posting {
         notFuture(t.date)
         val money = t.money
-        if (money.sides && t.insideRate <= 0) throw UserError("Type the price to your own business.", "insideRate")
+        if (money.sides && t.insideRate <= 0) throw UserError("Type the price to your own business", "insideRate")
         if (t.pickups.any { it.ratePerMunn <= 0 }) throw UserError("Type the rate")
-        if (warehouse != null && t.stockKg > warehouse.stockKg + 0.001) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}.", "kg")
+        if (warehouse != null && t.stockKg > warehouse.stockKg + 0.001) throw UserError("Only ${Fmt.munn(warehouse.stockKg)} in ${warehouse.name}", "kg")
         // Two drops for one buyer count together.
         val sold = t.drops.groupBy { it.buyerId }.mapValues { (_, d) ->
             val paid = d.sumOf(t::paidOn)
@@ -324,7 +324,7 @@ object Postings {
     }
 
     fun payment(d: PaymentDraft, p: Person): Posting {
-        if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        if (d.amount <= 0) throw UserError("Type the amount", "amount")
         sane(d.amount, "amount"); notFuture(d.date)
         val advance = d.isAdvance && !d.moneyIn
         // Paying someone (or giving advance) means we owe them less; taking money means we owe them more.
@@ -357,9 +357,9 @@ object Postings {
     }
 
     fun wages(d: WagesDraft, p: Person): Posting {
-        if (d.fromAdvance > p.advanceLeft) throw UserError("Only ${Fmt.rs(p.advanceLeft)} advance is left.", "fromAdvance")
+        if (d.fromAdvance > p.advanceLeft) throw UserError("Only ${Fmt.rs(p.advanceLeft)} advance is left", "fromAdvance")
         val total = d.fromAdvance + d.cash
-        if (total <= 0) throw UserError("Type the amount.", "cash")
+        if (total <= 0) throw UserError("Type the amount", "cash")
         sane(total, "cash")
         // The advance already lowered his balance when it was given, so only the cash moves it now.
         return Posting(
@@ -372,10 +372,10 @@ object Postings {
     }
 
     fun expense(d: ExpenseDraft, typeName: String, paidTo: Person?): Posting {
-        if (d.amount <= 0) throw UserError("Type the amount.", "amount")
+        if (d.amount <= 0) throw UserError("Type the amount", "amount")
         sane(d.amount, "amount"); notFuture(d.date)
         // Pay later with nobody named would save an unpaid bill that no one is owed: the money would vanish.
-        if (!d.paidNow && paidTo == null) throw UserError("Choose who you will pay later.", "paidToId")
+        if (!d.paidNow && paidTo == null) throw UserError("Choose who you will pay", "paidToId")
         val owe = paidTo?.weOweMore(d.amount) ?: 0
         return Posting(
             EntryKind.Expense, listOfNotNull(typeName, paidTo?.name?.substringBefore(' ')).joinToString(" · "),
@@ -391,9 +391,9 @@ object Postings {
     }
 
     fun move(from: Warehouse, to: Warehouse, kg: Double, truck: String?, cost: Long, taken: Taken = Taken.None): Posting {
-        if (from.id == to.id) throw UserError("Choose two different warehouses.", "toId")
-        if (kg <= 0) throw UserError("Type the weight.", "munn")
-        if (kg > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.name}.", "munn")
+        if (from.id == to.id) throw UserError("Choose two different warehouses", "toId")
+        if (kg <= 0) throw UserError("Type the weight", "munn")
+        if (kg > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.name}", "munn")
         // The sawdust keeps its cost, and the move cost is added to it at the new warehouse. Stock whose cost is not known counts as the stock it joins.
         val worth = if (taken.parts.isNotEmpty()) taken.parts.sumOf { it.cost }.toDouble() else kg / Fmt.KG_PER_MUNN * (from.avgCostPerMunn.takeIf { it > 0 } ?: to.avgCostPerMunn)
         return Posting(
@@ -437,7 +437,7 @@ object Postings {
     /** [t] reached the factory: [weights] has what each buyer weighed and which weight he pays for. */
     fun reached(t: Truck, weights: List<DropWeight>): Truck {
         checkOpen(t); checkOut(t)
-        if (weights.size != t.drops.size || weights.any { it.kg <= 0 }) throw UserError("Type the weight.", "kg")
+        if (weights.size != t.drops.size || weights.any { it.kg <= 0 }) throw UserError("Type the weight", "kg")
         return t.copy(step = TruckStep.Delivered, drops = t.drops.zip(weights) { d, w ->
             d.copy(receivedKg = w.kg, byFactory = w.byFactory).also { sane(it.bill, "kg") }
         })
@@ -453,7 +453,7 @@ object Postings {
         if (t.allBack) throw UserError("All of it came back.")
         if (t.drops.isEmpty() || t.drops.any { it.ratePerMunn <= 0 }) throw UserError("Type the rate")
         t.drops.forEachIndexed { i, d ->
-            if (nets[i] <= 0) throw UserError("Type the amount.", netField(i))
+            if (nets[i] <= 0) throw UserError("Type the amount", netField(i))
             if (nets[i] > d.bill) throw UserError("It cannot be more than the bill.", netField(i))
             if (nets[i] < paid[i]) throw UserError("${Fmt.rs(paid[i])} is already received.", netField(i))
         }
@@ -481,7 +481,7 @@ object Postings {
     fun returned(t: Truck, backs: List<Double>, rent: Long, into: String, date: LocalDate = LocalDate.now()): Truck {
         checkOpen(t); checkOut(t)
         if (t.cancelled || t.soldTo != null) throw UserError("This truck was cancelled.")
-        if (backs.size != t.drops.size || backs.all { it <= 0 }) throw UserError("Type the weight.", "kg")
+        if (backs.size != t.drops.size || backs.all { it <= 0 }) throw UserError("Type the weight", "kg")
         t.drops.zip(backs) { d, back -> if (back > maxOf(d.kg, d.receivedKg ?: 0.0) + 0.001) throw UserError("It is more than you sent.", "kg") }
         sane(rent, "rent")
         return t.copy(step = TruckStep.Delivered, drops = t.drops.zip(backs) { d, back -> d.copy(backKg = back) }, returned = Returned(date, rent, into))
@@ -543,7 +543,7 @@ data class SaleDraft(
 
 /** The sale in this business: like a truck that arrived at once, with no truck. */
 fun Postings.sale(id: String, d: SaleDraft, warehouse: Warehouse, taken: Taken, time: String): Truck {
-    if (d.kg <= 0) throw UserError("Type the weight.", "kg")
+    if (d.kg <= 0) throw UserError("Type the weight", "kg")
     if (d.ratePerMunn <= 0) throw UserError("Type the rate")
     return Truck(
         id, d.toBusinessName, warehouse.id, null, "", d.kg, listOf(TruckDrop(ownBusinessPerson(d.toBusinessId), d.kg, d.ratePerMunn)), 0, 0, RentBy.Me, emptyList(),

@@ -88,7 +88,7 @@ fun TruckListScreen() {
         }
         val month = finding || remember(shown) { shown.map { it.date }.ofSeveralMonths() }
         RecordList(
-            shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+            shown, { it.id },
             header = {
                 if (!finding && found.isNotEmpty()) {
                     TruckTotals(found.filterNot { it.cancelled }, paid)
@@ -96,7 +96,7 @@ fun TruckListScreen() {
                 }
             },
             empty = {
-                QueryView(query, loading = { DayListSkeleton() }) {
+                QueryView(query, loading = { DayListSkeleton(2, lines = 2, chips = true) }) {
                     when {
                         finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                         all.isEmpty() -> EmptyState(WyIcons.Truck, "No trucks yet", "Every truck you send shows here.")

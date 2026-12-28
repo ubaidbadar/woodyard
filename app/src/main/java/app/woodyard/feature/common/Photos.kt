@@ -1,8 +1,10 @@
 package app.woodyard.feature.common
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import app.woodyard.ui.components.Card
 import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.components.IconCircle
-import app.woodyard.ui.theme.ts
 import app.woodyard.ui.form.PhotoState
 import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.form.FormScope
@@ -111,14 +113,12 @@ private val logoWords = PhotoWords("Business logo (optional)", "Add logo", "Chan
 private val PhotoKind.words get() = if (this == PhotoKind.Logo) logoWords else photoWords
 
 /**
- * The one picture of a form (person, workshop, warehouse, business logo): round and in the middle, with a small + or
- * pencil on it and the words under it. All of it is one button. Everything about it lives here: the words,
- * "Preparing…", a picture that cannot be read, and taking it away.
- *
- * On a card it is small, at the start of the line, with [beside] ("Workshop photo") and the words next to it.
+ * The one picture of a form (person, workshop, warehouse, business logo): round, at the start of its card, with a small + or
+ * pencil on it and [beside] ("Workshop photo") and the words next to it. All of it is one button. Everything about it lives
+ * here: the words, "Preparing…", a picture that cannot be read, and taking it away.
  */
 @Composable
-fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Portrait, beside: String? = null) {
+fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Portrait, beside: String) {
     val photo = register<String?>(name)
     val id = photo.value
     val words = kind.words
@@ -127,13 +127,10 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
         AddFormPhoto(name, photo.onChange, kind, onRemove = if (id == null) null else ({ photo.value = null; form.photos.remove(name) })) { show ->
             val button = Modifier.testTag("photo-field").press(enabled = !loading && !preparing, onClick = show)
             val what = if (preparing) words.preparing else if (id == null) words.add else words.change
-            if (beside == null) Column(button, Arrangement.spacedBy(WySize.LabelGap), Alignment.CenterHorizontally) {
-                Face(id, 96.dp, 30.dp, 34.dp, Wy.Page)
-                Text(what, style = ts(14, 600, Wy.Primary700))
-            } else Row(button.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Face(id, 56.dp, 24.dp, 26.dp, Wy.Card)
+            Row(button.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Face(id)
                 Column {
-                    Text(beside, style = WyType.Body)
+                    Text(beside, style = WyType.RowTitle)
                     Text(what, style = WyType.Link)
                 }
             }
@@ -142,13 +139,13 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
     }
 }
 
-/** The round picture, or a camera, with a small plus or pencil in its corner. A ring in the colour [behind] it sets that apart. */
+/** The round picture, or a camera, with a small plus or pencil in its corner. A white ring sets that apart. */
 @Composable
-private fun Face(id: String?, size: Dp, camera: Dp, badge: Dp, behind: Color) = Box {
-    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, size, camera) else PhotoThumb(id, Modifier.size(size), CircleShape)
+private fun Face(id: String?) = Box {
+    if (id == null) IconCircle(WyIcons.Camera, Tones.Green, 56.dp, 24.dp) else PhotoThumb(id, Modifier.size(56.dp), CircleShape)
     WyIcon(
-        if (id == null) WyIcons.Plus else WyIcons.Edit, badge / 2, Color.White, 2.4f,
-        Modifier.align(Alignment.BottomEnd).size(badge).background(behind, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape).wrapContentSize(),
+        if (id == null) WyIcons.Plus else WyIcons.Edit, 13.dp, Color.White, 2.4f,
+        Modifier.align(Alignment.BottomEnd).size(26.dp).background(Wy.Card, CircleShape).padding(3.dp).background(Wy.Primary, CircleShape).wrapContentSize(),
     )
 }
 
@@ -202,6 +199,20 @@ fun PhotoViewer(ids: List<String>, title: String, trigger: @Composable (open: ()
     Overlay(trigger = { trigger(it.show) }) { tools ->
         Sheet(title, tools.hide, maxHeight = 720.dp) {
             ids.forEach { PhotoThumb(it, Modifier.fillMaxWidth().heightIn(min = 320.dp, max = 600.dp), rounded(16), 40.dp) }
+        }
+    }
+}
+
+/** How many photos stand beside each other. */
+private const val PHOTOS = 4
+
+/** The slips of an entry in one card; a tap shows one large. */
+@Composable
+fun PhotosCard(ids: List<String>, title: String) = Card(padding = WySize.PagePadding, spacing = 8.dp) {
+    ids.chunked(PHOTOS).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { id -> PhotoViewer(listOf(id), title) { open -> PhotoThumb(id, Modifier.weight(1f).aspectRatio(1f).press(onClick = open)) } }
+            repeat(PHOTOS - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }

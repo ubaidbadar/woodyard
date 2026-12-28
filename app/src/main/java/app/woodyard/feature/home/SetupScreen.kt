@@ -1,5 +1,6 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.FormCard
 import app.woodyard.ui.components.BackArrow
 import androidx.compose.foundation.layout.wrapContentHeight
 import app.woodyard.ui.components.EndIconButton
@@ -11,7 +12,6 @@ import app.woodyard.feature.auth.SETUP_STEPS
 import androidx.compose.ui.Alignment
 import app.woodyard.ui.form.live
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,8 +47,6 @@ import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.platform.SystemBackHandler
 import app.woodyard.ui.components.Avatar
-import app.woodyard.ui.components.ButtonSize
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconCircle
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.ListRow
@@ -132,7 +130,7 @@ fun SetupScreen(summary: HomeSummary, onDone: () -> Unit) {
                     PrimaryButton(
                         if (step == SetupStep.entries.last()) "Finish" else "Next",
                         { if (typed) { leaving = true; submit() } else move(::next) },
-                        it, ButtonSize.Hero, enabled = typed || !items.isNullOrEmpty(), loading = loading,
+                        it, enabled = typed || !items.isNullOrEmpty(), loading = loading,
                     )
                 }
             },
@@ -156,11 +154,11 @@ private suspend fun BusinessRepository.add(step: SetupStep, data: FormValues) {
 
 @Composable
 private fun FormScope.QuickAdd(step: SetupStep, nameModifier: Modifier, onAdd: () -> Unit) {
-    Card(padding = PaddingValues(WySize.Gutter), spacing = WySize.SectionGap) {
+    FormCard {
         // The keyboard's last Next adds too, and the button at the bottom saves what is still typed here.
         // As high as its words: the round button may be taller without pushing the card apart.
         Row(Modifier.height(24.dp).wrapContentHeight(unbounded = true), verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(step.one, Modifier.weight(1f))
+            Text(step.one, Modifier.weight(1f), style = WyType.Section)
             EndIconButton(WyIcons.Plus, step.add, onAdd)
         }
         when (step) {
@@ -203,8 +201,8 @@ private fun AddedItems(step: SetupStep, items: List<SetupItem>) {
             item.name, subtitle = item.detail, last = last, onClick = { router.push(item.edit) },
             leading = {
                 when (step) {
-                    SetupStep.Warehouses -> IconCircle(WyIcons.Warehouse, Tones.Green, 40.dp)
-                    SetupStep.Workshops -> Avatar(Fmt.initials(item.name), Tones.Workshop, 40.dp)
+                    SetupStep.Warehouses -> IconCircle(WyIcons.Warehouse, Tones.Green)
+                    SetupStep.Workshops -> Avatar(Fmt.initials(item.name), Tones.Workshop)
                 }
             },
             trailing = { Text("Edit", style = WyType.Action) },

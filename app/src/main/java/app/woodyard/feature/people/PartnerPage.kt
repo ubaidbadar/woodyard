@@ -38,7 +38,6 @@ import app.woodyard.feature.common.rememberPdfChoice
 import app.woodyard.feature.common.usePaidTrucks
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.CardTabs
 import app.woodyard.ui.components.EmptyState
@@ -77,7 +76,7 @@ internal fun PartnerPage(p: Person) {
     val payments = remember(ledger.data) { ledger.data?.filterNot { it.isTruck() || it.title.startsWith("Sold to") || it.title.startsWith("Stock in") } }
     val rows: List<Any>? = when (tab) { PartnerTab.Shares -> shares; PartnerTab.Payments -> payments; PartnerTab.Details -> emptyList() }
     RecordList(
-        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role + it.share.percent else (it as LedgerLine).id }, WySize.ScreenPadding, 16.dp,
+        rows.orEmpty(), { if (it is PartnerRow) it.id + it.share.role + it.share.percent else (it as LedgerLine).id },
         header = {
             ReadyCards(p)
             if (p.partnerRole == PartnerRole.Collect && can(Permission.EditPeople)) SharedWorkshops(p, people.orEmpty())
@@ -85,11 +84,11 @@ internal fun PartnerPage(p: Person) {
         tabs = { CardTabs(PartnerTab.entries.map { it to it.name }, tab, { tab = it }) },
         empty = {
             if (tab == PartnerTab.Details) Details(p)
-            else if (rows == null) SkeletonList(3, Modifier.padding(horizontal = 14.dp, vertical = 12.dp), inCard = false)
+            else if (rows == null) SkeletonList(3, Modifier.padding(WySize.RowPadding), inCard = false)
             else if (tab == PartnerTab.Shares) EmptyState(WyIcons.Truck, "No shares yet", "His share of every truck and stock in shows here.", fill = false)
             else EmptyState(WyIcons.Cash, "Nothing here yet", "What you pay ${p.name} shows here.", fill = false)
         },
-    ) { row, last, part -> if (row is PartnerRow) ShareRow(row, byId, last, part) else LineRow(row as LedgerLine, p.type, last, part) }
+    ) { row, last, part -> if (row is PartnerRow) ShareRow(row, byId, last, part) else LedgerActivityRow(row as LedgerLine, p, last, part) }
 }
 
 /** His share of every truck and stock in, newest first; null while it loads. */
@@ -124,7 +123,7 @@ private fun SharedWorkshops(p: Person, people: List<Person>) {
         Card(onClick = it.show) {
             ListRow(
                 "Workshops you share", subtitle = if (saved.isEmpty()) "Tap to choose them" else "${saved.size} ${tr(if (saved.size == 1) "workshop" else "workshops")}", last = true,
-                leading = { IconCircle(WyIcons.Warehouse, Tones.Workshop, 40.dp) },
+                leading = { IconCircle(WyIcons.Warehouse, Tones.Workshop) },
                 trailing = { WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon) },
             )
         }
@@ -155,8 +154,8 @@ private fun ShareRow(row: PartnerRow, people: Map<String, Person>, last: Boolean
     ListRow(
         Fmt.munn(row.share.kg), modifier,
         subtitle = "${Fmt.dayMonth(row.date)} · ${if (row.truck == null) "${tr("Stock in")}, " else ""}${tr(names.firstOrNull().orEmpty())}" + if (names.size > 1) " +${names.size - 1}" else "",
-        last = last, titleStyle = WyType.Body, onClick = { router.push(if (row.truck == null) Route.StockInDetail(row.id) else Route.TruckDetail(row.id)) },
-        leading = { IconCircle(if (row.truck == null) WyIcons.StockIn else WyIcons.Truck, Tones.Green, 40.dp, 18.dp) },
+        last = last, onClick = { router.push(if (row.truck == null) Route.StockInDetail(row.id) else Route.TruckDetail(row.id)) },
+        leading = { IconCircle(if (row.truck == null) WyIcons.StockIn else WyIcons.Truck, Tones.Green) },
         trailing = { EndFigure(money(Permission.SeeAdvance, Fmt.rs(row.share.amount)), state.takeIf { seen }, if (row.share.amount > 0) Wy.Primary700 else Wy.Text) },
     )
 }
@@ -168,7 +167,7 @@ internal fun RowScope.PartnerActions(p: Person) {
     if (can(Permission.Export) && can(Permission.SeeAdvance)) Overlay(trigger = { OutlineButton("Share PDF", it.show, Modifier.weight(1f), padding = 10.dp) }) { PartnerShareSheet(p, it.hide) }
     PrimaryButton(
         if (ready > 0) "${tr("Pay")} ${money(Permission.SeeAdvance, Fmt.rs(ready))}" else "Pay",
-        { router.push(Route.Payment(p.id, amount = ready)) }, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp,
+        { router.push(Route.Payment(p.id, amount = ready)) }, Modifier.weight(1f), padding = 10.dp,
     )
 }
 

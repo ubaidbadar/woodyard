@@ -1,5 +1,8 @@
 package app.woodyard.feature.workshop
 
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.SkeletonFigures
+import app.woodyard.ui.components.SkeletonButton
 import app.woodyard.feature.people.AdvanceCard
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.CardRows
@@ -24,7 +27,6 @@ import app.woodyard.data.useLive
 import app.woodyard.feature.people.LedgerActivityRow
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.ui.components.CompactStats
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.LinkText
@@ -50,7 +52,10 @@ fun WorkshopDetailScreen(workshopId: String) {
         if (!workshop.loading && workshop.data == null && workshop.error == null) {
             EmptyState(WyIcons.Factory, "Workshop not found", "It may have been removed.")
         } else QueryView(workshop, loading = {
-            SkeletonSummary()
+            SkeletonSummary(bar = true)
+            SkeletonButton(2)
+            SkeletonFigures(3)
+            SkeletonHeading()
             SkeletonList(3)
         }) { w ->
             if (w == null) return@QueryView
@@ -70,7 +75,7 @@ private fun Actions(w: Person) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
         if (can(Permission.AddStockIn)) PrimaryButton(
             "Stock in", { router.push(Route.StockIn(workshopId = w.id)) },
-            Modifier.weight(1f), ButtonSize.Block, icon = WyIcons.StockIn, padding = 10.dp,
+            Modifier.weight(1f), icon = WyIcons.StockIn, padding = 10.dp,
         )
         if (can(Permission.AddMoney)) OutlineButton(
             "Give advance", { router.push(Route.GiveAdvance(w.id)) },

@@ -15,7 +15,7 @@ class FormErrorMessageTest {
     }
 
     @Test fun formPreservesDomainErrorsAndHidesTechnicalDetails() {
-        assertEquals("Choose a warehouse.", formErrorMessage(UserError("Choose a warehouse.")))
+        assertEquals("Choose a warehouse", formErrorMessage(UserError("Choose a warehouse")))
         assertEquals("Something went wrong. Try again.",
             formErrorMessage(IllegalStateException("projects/example/documents/users/sample")))
     }

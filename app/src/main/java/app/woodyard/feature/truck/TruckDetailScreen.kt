@@ -1,5 +1,10 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.SkeletonLines
+import app.woodyard.ui.components.SkeletonFigures
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.EndIconButton
+import app.woodyard.feature.common.PhotosCard
 import app.woodyard.data.rememberById
 import app.woodyard.ui.components.SumTotal
 import app.woodyard.data.paidOn
@@ -22,22 +27,17 @@ import app.woodyard.ui.overlay.Overlay
 import app.woodyard.feature.common.usePaidTrucks
 import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.Notice
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.app.tr
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
-import app.woodyard.feature.common.PhotoTile
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Figure
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.SkeletonList
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import app.woodyard.ui.components.Text
@@ -54,8 +54,6 @@ import app.woodyard.data.useLive
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.feature.common.AddPhoto
-import app.woodyard.feature.common.PhotoThumb
-import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.PrimaryButton
@@ -64,7 +62,6 @@ import app.woodyard.ui.components.SaveBar
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.press
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
@@ -89,14 +86,17 @@ fun TruckDetailScreen(truckId: String) {
         top = {
             TopBar(t?.name(byId).orEmpty(), subtitle = t?.let { Fmt.shortDate(it.date) }) { if (canEdit) TruckActions(t, byId) }
         },
-        spacing = 16.dp,
         bottom = { if (t != null && !t.cancelled) OrderActions(t, byId, paid, canEdit) },
     ) {
         QueryView(truck, loading = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonSummary(figures = 3); SkeletonList(2) }
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+                SkeletonSummary(figures = 0, bar = true, lines = 2)
+                SkeletonHeading(); SkeletonFigures(3)
+                SkeletonHeading(); SkeletonLines(5)
+            }
         }) { found ->
             if (found == null) return@QueryView Text("This truck was removed.", style = WyType.Muted)
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 if (found.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
                 found.completed?.let { Notice("Order completed", "${Fmt.shortDate(it.date)} · ${tr("Locked until the owner reopens it")}", NoticeKind.Success) }
                 found.returned?.let { back ->
@@ -144,7 +144,7 @@ private fun BillCard(t: Truck, paid: List<Long>?) {
 @Composable
 private fun Buyers(t: Truck, people: Map<String, Person>, paid: List<Long>?) {
     val router = LocalRouter.current
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         SectionHeader("Buyers on this truck")
         Card {
             t.drops.forEachIndexed { i, d ->
@@ -170,7 +170,7 @@ private fun Buyers(t: Truck, people: Map<String, Person>, paid: List<Long>?) {
 @Composable
 private fun Weights(t: Truck, people: Map<String, Person>, change: Boolean) {
     val more = t.factoryKg - t.kg
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         Overlay(trigger = { SectionHeader("Weight", action = if (change) "Change" else null, onAction = it.show) }) { FactoryWeightSheet(t, people, it.hide) }
         Card(padding = WySize.PagePadding) {
             Row(Modifier.linesBetween(if (t.returned != null) 2 else 3, 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -198,7 +198,7 @@ private fun About(t: Truck, people: Map<String, Person>) {
 
 @Composable
 private fun Profit(t: Truck, people: Map<String, Person>) {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         SectionHeader(if (t.money.partners || t.soldTo != null) "Who gets what" else if (t.money.whole < 0) "Loss" else "Profit")
         when {
             t.soldTo != null -> Card(padding = WySize.PagePadding, spacing = 10.dp) { StockSides(t, people, "${t.number} ${tr("pays")}") }
@@ -229,11 +229,11 @@ private fun OrderActions(t: Truck, people: Map<String, Person>, paid: List<Long>
         })
         t.soldTo != null || t.allBack -> null
         t.step != TruckStep.Delivered && canEdit -> ({
-            Overlay(trigger = { PrimaryButton("Reached factory", it.show, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp) }) { FactoryWeightSheet(t, people, it.hide) }
+            Overlay(trigger = { PrimaryButton("Reached factory", it.show, Modifier.weight(1f), padding = 10.dp) }) { FactoryWeightSheet(t, people, it.hide) }
         })
         t.step != TruckStep.Delivered -> ({ Delivered(t.id, Modifier.weight(1f)) })
         mayClose && pays && can(Permission.SeeRates) && paid != null -> ({
-            Overlay(trigger = { PrimaryButton("Complete order", it.show, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp) }) { CompleteSheet(t, people, paid, it.hide) }
+            Overlay(trigger = { PrimaryButton("Complete order", it.show, Modifier.weight(1f), padding = 10.dp) }) { CompleteSheet(t, people, paid, it.hide) }
         })
         else -> null
     }
@@ -249,7 +249,7 @@ private fun OrderActions(t: Truck, people: Map<String, Person>, paid: List<Long>
 private fun Delivered(truckId: String, modifier: Modifier) {
     val repo = useRepo()
     Form(modifier = modifier, onSubmit = { repo.markDelivered(truckId) }) {
-        PrimaryButton("Mark delivered", submit, Modifier.fillMaxWidth(), ButtonSize.Block, loading = loading, padding = 10.dp)
+        PrimaryButton("Mark delivered", submit, Modifier.fillMaxWidth(), loading = loading, padding = 10.dp)
     }
 }
 
@@ -269,21 +269,15 @@ private fun CostsCard(t: Truck, people: Map<String, Person>) {
 /** "Profit Rs 12,000" under the figures it comes from, in green; a loss in red. */
 @Composable
 internal fun ProfitTotal(profit: Long) =
-    SumTotal(if (profit >= 0) "Profit" else "Loss", Fmt.rsMinus(profit), if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut, WyType.Button, WyType.Button)
+    SumTotal(if (profit >= 0) "Profit" else "Loss", Fmt.rsMinus(profit), if (profit >= 0) Wy.MoneyIn else Wy.MoneyOut)
 
-/** Slip photo tiles (tap to see large) and a dashed camera tile to add one more. */
+/** The slips, and the camera beside the heading to add one more. */
 @Composable
 private fun SlipPhotos(truckId: String, photos: List<String>) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    SectionHeader("Weighbridge slips and photos", note = Fmt.count(photos.size, "photo"))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        photos.takeLast(3).forEach { id ->
-            PhotoViewer(listOf(id), "Weighbridge slip") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) }
-        }
-        AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open ->
-            PhotoTile(null, "Add photo", open, Modifier.weight(1f).height(76.dp), 26.dp)
-        }
-        repeat((3 - photos.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
-    }
+    SectionHeader("${tr("Weighbridge slips and photos")} · ${photos.size}", end = {
+        AddPhoto({ id -> scope.launch { repo.addTruckPhotos(truckId, listOf(id)) } }) { open -> EndIconButton(WyIcons.Camera, "Add photo", open) }
+    })
+    if (photos.isNotEmpty()) PhotosCard(photos, "Weighbridge slip")
 }

@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.SkeletonFigures
+import app.woodyard.ui.components.SkeletonButton
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.data.wholeAverage
 import app.woodyard.data.model.stockValue
@@ -17,7 +20,6 @@ import androidx.compose.ui.platform.UriHandler
 import android.content.ActivityNotFoundException
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.CompactStats
-import app.woodyard.ui.components.ButtonSize
 import app.woodyard.app.tr
 import app.woodyard.ui.theme.WySize
 import app.woodyard.data.model.Permission
@@ -27,7 +29,6 @@ import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonStats
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -91,7 +92,7 @@ fun WarehousesScreen() {
     TabScreen(header = { WarehousesHeader() }) {
         QueryView(useLive { repo.warehouses() }, loading = { WarehousesSkeleton() }) { list ->
             val total = list.sumOf { it.stockKg }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
                 TotalCards(list)
                 if (list.isEmpty()) EmptyState(WyIcons.Warehouse, "No warehouse yet", "Add the place where you keep sawdust.")
                 list.forEach { w -> WarehouseCard(w, total) { router.push(Route.WarehouseDetail(w.id)) } }
@@ -104,19 +105,19 @@ fun WarehousesScreen() {
 @Composable
 private fun TotalCards(list: List<Warehouse>) {
     EqualCards { half ->
-        StatCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), half, note = Fmt.count(list.size, "warehouse"), size = 22, unit = "munn")
-        StatCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.stockValue })), half, note = "all warehouses", size = 22)
+        StatCard("All warehouses", Fmt.munn(list.sumOf { it.stockKg }, unit = false), half, note = Fmt.count(list.size, "warehouse"), unit = "munn")
+        StatCard("Stock value", money(Permission.SeeMoneyTotals, Fmt.rs(list.sumOf { it.stockValue })), half, note = "all warehouses")
     }
 }
 
 @Composable
 private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
     val share = if (total > 0) w.stockKg / total else 0.0
-    Card(onClick = onClick, padding = PaddingValues(16.dp), spacing = 12.dp) {
+    Card(onClick = onClick, padding = WySize.PagePadding, spacing = 12.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            WarehousePhoto(w, 44.dp)
+            WarehousePhoto(w, 40.dp)
             Column(Modifier.weight(1f)) {
-                Text(w.name, style = ts(16, 600))
+                Text(w.name, style = WyType.RowTitle)
                 Text("${w.city} · In charge ${w.inCharge ?: "owner"}", style = WyType.Muted)
             }
             WyIcon(WyIcons.ChevronRight, 18.dp, Wy.Icon)
@@ -128,11 +129,11 @@ private fun WarehouseCard(w: Warehouse, total: Double, onClick: () -> Unit) {
                     withStyle(SpanStyle(fontSize = 14.sp, color = Wy.Muted, fontWeight = WyType.Body.fontWeight)) { append("munn") }
                 },
                 Modifier.weight(1f),
-                style = ts(24, 800),
+                style = ts(28, 800),
             )
             Text("${Math.round(share * 100)}% of all stock", style = WyType.Muted)
         }
-        ProgressTrack(share.toFloat(), trackColor = Wy.Line)
+        ProgressTrack(share.toFloat())
     }
 }
 
@@ -159,7 +160,7 @@ private fun WarehousePage(w: Warehouse) {
     val repo = useRepo()
     val movements = useLive(w.id) { repo.movements(w.id) }
     RecordList(
-        movements.data.orEmpty(), { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+        movements.data.orEmpty(), { it.id },
         header = {
             StockCard(w)
             if (can(Permission.MoveStock)) MoveStockButton(w)
@@ -236,7 +237,7 @@ private fun MoveStockButton(w: Warehouse) {
     if (useLive { repo.warehouses() }.data.orEmpty().size < 2) return
     PrimaryButton(
         "Move stock", { router.push(Route.MoveStock(w.id)) },
-        Modifier.fillMaxWidth(), ButtonSize.Block, icon = WyIcons.Move, padding = 10.dp,
+        Modifier.fillMaxWidth(), icon = WyIcons.Move, padding = 10.dp,
     )
 }
 
@@ -245,7 +246,7 @@ private fun MoveStockButton(w: Warehouse) {
 private fun MonthStats(warehouseId: String) {
     val repo = useRepo()
     val month = YearMonth.now()
-    val m = useLive(warehouseId, month) { repo.warehouseMonth(warehouseId, month) }.data ?: return SkeletonStats(3, columns = 3)
+    val m = useLive(warehouseId, month) { repo.warehouseMonth(warehouseId, month) }.data ?: return SkeletonFigures(3)
     fun signed(kg: Double, sign: String) = (if (kg > 0) sign else "") + Fmt.munn(kg, unit = false)
     CompactStats(
         listOf(
@@ -279,9 +280,8 @@ private fun MovementRow(e: Entry, last: Boolean, modifier: Modifier) {
         e.title, modifier,
         subtitle = "$day · ${e.detail.substringAfterLast(" · ")}",
         last = last,
-        titleStyle = WyType.Body,
         onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) },
-        leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, tone, 40.dp, 18.dp) },
+        leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, tone) },
         trailing = {
             EndFigure(Fmt.sign(plus) + Fmt.munn(abs(e.movedKg), unit = false), "munn", if (plus) Wy.MoneyIn else Wy.MoneyOut)
         },
@@ -291,16 +291,19 @@ private fun MovementRow(e: Entry, last: Boolean, modifier: Modifier) {
 /** Stat cards, then warehouse cards, while the list loads. */
 @Composable
 private fun WarehousesSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         SkeletonStats(2)
-        SkeletonList(2, circle = 44.dp)
+        repeat(3) { SkeletonSummary(figures = 0, bar = true) }
     }
 }
 
 @Composable
 private fun WarehouseSkeleton() {
-    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+    Column(Modifier.padding(WySize.ScreenPadding), verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
         SkeletonSummary()
+        SkeletonButton()
+        SkeletonFigures(3)
+        SkeletonHeading()
         SkeletonList(3)
     }
 }

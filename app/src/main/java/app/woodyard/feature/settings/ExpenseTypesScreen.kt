@@ -1,8 +1,8 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.SubmitButton
+import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.rounded
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -62,13 +62,12 @@ fun ExpenseTypesScreen() {
                 Overlay(trigger = { IconButton(WyIcons.Plus, "New type", it.show, color = Wy.Text) }) { tools -> NewTypeSheet(tools.hide) }
             }
         },
-        spacing = 16.dp,
     ) {
         Text(
             "Drag to change the order. Turn off a type to hide it. Past entries are never lost.",
             style = ts(13, 400, Wy.Muted, lineHeight = 1.5.em),
         )
-        QueryView(useLive { repo.expenseTypes() }) { DragList(it) }
+        QueryView(useLive { repo.expenseTypes() }, loading = { SkeletonList(5, circle = null) }) { DragList(it) }
     }
 }
 
@@ -124,7 +123,7 @@ private fun TypeRow(t: ExpenseType, last: Boolean, modifier: Modifier, grip: Mod
     val repo = useRepo()
     val scope = rememberCoroutineScope()
     ListRow(
-        t.name, modifier, last = last, titleStyle = WyType.Body,
+        t.name, modifier, last = last,
         leading = {
             WyIcon(WyIcons.Grip, 20.dp, Wy.Icon, modifier = grip.padding(vertical = 8.dp))
             IconCircle(t.iconPath(), Tones.Off.copy(fg = Wy.Label), 38.dp)
@@ -140,14 +139,13 @@ private fun NewTypeSheet(onClose: () -> Unit) {
     Sheet("New expense type", onClose) {
         Form(
             defaultValues = mapOf("name" to "", "urdu" to ""),
-            schema = schema { required("name", "Type a name, like Diesel.") },
+            schema = schema { required("name", "Type a name") },
             onSubmit = { repo.addExpenseType(data.string("name"), data.string("urdu")); onClose() },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("name"), "Name", placeholder = "Diesel")
                 TextInput(register("urdu"), "Name in Urdu (optional)", placeholder = "ڈیزل")
-                error?.let { FieldError(it) }
-                SubmitButton("Add type", submit, loading = loading)
+                FormSubmit("Add type")
             }
         }
     }

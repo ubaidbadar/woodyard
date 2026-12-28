@@ -97,10 +97,10 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     // The day alone says enough while all are of the month on top. Not when they are of several, or found by a name on any day.
     val month = finding || remember(shown) { shown.map { it.date }.ofSeveralMonths() }
     RecordList(
-        shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+        shown, { it.id },
         header = { if (!finding && all.isNotEmpty()) StockTotals(found, owners) },
         empty = {
-            QueryView(stock, loading = { DayListSkeleton() }) {
+            QueryView(stock, loading = { DayListSkeleton(2, parts = 3) }) {
                 when {
                     tabs -> EmptyState(WyIcons.StockIn, "Nothing here", "Tap the date at the top to choose other days.")
                     finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")

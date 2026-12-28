@@ -171,7 +171,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun sendResetLink(email: String) {
         delay(latency)
-        if (idOf(email, "email") !is LoginId.Email) throw UserError("Type the email you signed up with.", "email")
+        if (idOf(email, "email") !is LoginId.Email) throw UserError("Type your email", "email")
     }
 
     override suspend fun checkReset(code: String) {
@@ -188,7 +188,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun addEmail(email: String) {
         delay(latency)
-        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com.", "email")
+        val id = LoginId.parse(email) as? LoginId.Email ?: throw UserError("Type an email like name@gmail.com", "email")
         _session.update { it?.copy(pendingEmail = id.address) }
     }
 
@@ -266,7 +266,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun saveBusiness(details: BusinessDetails) {
         val name = details.name.trim()
-        if (name.isEmpty()) throw UserError("Type the business name.", "name")
+        if (name.isEmpty()) throw UserError("Type a name", "name")
         val id = business.value?.id ?: throw UserError("Open a business first.")
         contact.value = details.phone.trim() to details.officeAddress.trim()
         fun changed(b: Business) = if (b.id == id) b.copy(name = name, logoPhotoId = details.logoPhotoId) else b
@@ -634,8 +634,8 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {
         delay(latency)
-        if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
-        val p = findPerson(draft.personId) ?: throw UserError("Choose a person.", "personId")
+        if (draft.amount <= 0) throw UserError("Type the amount", "amount")
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a person", "personId")
         val posting = Postings.payment(draft, p)
         _entries.value.firstOrNull { it.id == draft.changes }?.let { old ->
             Postings.checkPayment(old.id, old.personIds, old.date, _trucks.value)
@@ -663,14 +663,14 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun payWages(draft: WagesDraft): Entry {
         delay(latency)
-        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer.", "personId")
+        val p = findPerson(draft.personId) ?: throw UserError("Choose a labourer", "personId")
         if (draft.fromAdvance > p.advanceLeft) throw UserError("He has only ${Fmt.rs(p.advanceLeft)} advance.", "fromAdvance")
         return recordPayment(Postings.wages(draft, p), p)
     }
 
     override suspend fun saveExpense(draft: ExpenseDraft) {
         delay(latency)
-        if (draft.amount <= 0) throw UserError("Type the amount.", "amount")
+        if (draft.amount <= 0) throw UserError("Type the amount", "amount")
         val type = _types.value.firstOrNull { it.id == draft.typeId }?.name ?: "Expense"
         val to = findPerson(draft.paidToId)?.name?.substringBefore(' ')
         if (draft.paidNow) moveCash(draft.date, -draft.amount)
@@ -682,7 +682,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun savePerson(person: Person, types: Set<PersonType>, openingBalance: Long, initialAdvance: Long): Person {
         delay(latency)
-        if (person.names.isBlank) throw UserError("Type a name.", "name")
+        if (person.names.isBlank) throw UserError("Type a name", "name")
         Postings.checkDuplicate(person, placedPeople())
         val saved = person.copy(
             id = person.id.ifBlank { id() }, type = types.firstOrNull() ?: person.type,
@@ -706,7 +706,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun saveWarehouse(warehouse: Warehouse, openingKg: Double): Warehouse {
         delay(latency)
-        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse.", "name")
+        if (warehouse.name.isBlank()) throw UserError("Type a name for the warehouse", "name")
         if (warehouse.id.isBlank()) {
             val saved = warehouse.copy(id = id(), stockKg = openingKg)
             _warehouses.update { it + saved }
@@ -724,8 +724,8 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun moveStock(fromId: String, toId: String, kg: Double, truck: String?, cost: Long, photos: List<String>) {
         delay(latency)
-        if (fromId == toId) throw UserError("Choose two different warehouses.", "toId")
-        if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}.", "munn")
+        if (fromId == toId) throw UserError("Choose two different warehouses", "toId")
+        if (kg > warehouse(fromId).stockKg) throw UserError("Only ${Fmt.munn(warehouse(fromId).stockKg)} in ${warehouse(fromId).name}", "munn")
         settle(Postings.move(warehouse(fromId), warehouse(toId), kg, truck, cost, _lots.value.take(warehouse(fromId), kg)))
         addEntry(Entry(id(), EntryKind.Move, "Moved to ${warehouse(toId).city}", listOfNotNull(truck?.let { "truck $it" }).joinToString(),
             -cost, -kg, LocalDate.now(), now(), "You", fromId, toWarehouseId = toId, cash = -cost))
@@ -740,7 +740,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun cancelEntry(entryId: String, reason: String) {
         delay(latency)
-        if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
+        if (reason.isBlank()) throw UserError("Choose or type a reason", "reason")
         val e = _entries.value.firstOrNull { it.id == entryId }
         val truck = _trucks.value.firstOrNull { it.id == e?.refId }?.takeIf { e?.kind != EntryKind.Expense }
         val back = truck?.returned?.let { warehouse(it.warehouseId) }
@@ -766,7 +766,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
 
     override suspend fun addExpenseType(name: String, urdu: String) {
         delay(latency)
-        if (name.isBlank()) throw UserError("Type a name.", "name")
+        if (name.isBlank()) throw UserError("Type a name", "name")
         if (_types.value.any { it.name.equals(name.trim(), true) }) throw UserError("There is already a type with this name.", "name")
         _types.update { it + ExpenseType(id(), name.trim(), urdu.trim()) }
     }

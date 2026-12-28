@@ -77,7 +77,6 @@ object Wy {
     /** What is shared with a partner, beside the green of what is yours. For fills, never for words. */
     val Shared get() = c(0xFFF5B73D, 0xFFFBBF24)
     val Online get() = c(0xFF1E6B45, 0xFF4ADE80)
-    val ToGive get() = c(0xFFA8261B, 0xFFF97066)
 
     /** Soft text on the green banners. Same in light and dark. */
     val OnBanner get() = Color(0xFFF3F9EC)

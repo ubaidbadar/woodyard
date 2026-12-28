@@ -1,5 +1,10 @@
 package app.woodyard.feature.home
 
+import app.woodyard.ui.components.EmptyState
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.ui.components.SkeletonActions
+import app.woodyard.feature.records.EntryRow
+import app.woodyard.ui.components.Rows
 import androidx.compose.ui.semantics.stateDescription
 import app.woodyard.ui.components.dotAfter
 import app.woodyard.data.StockSum
@@ -61,19 +66,15 @@ import androidx.compose.ui.unit.sp
 import app.woodyard.app.tr
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.EntryKind
-import app.woodyard.data.model.EntryStatus
 import app.woodyard.data.model.Role
 import app.woodyard.data.useLive
 import app.woodyard.feature.auth.BusinessTitle
-import app.woodyard.feature.common.visual
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.navigation.BalanceTab
 import app.woodyard.ui.components.BannerCard
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.IconCircle
-import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.Notice
 import app.woodyard.ui.components.NoticeKind
 import app.woodyard.ui.components.QueryView
@@ -86,7 +87,6 @@ import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
@@ -133,6 +133,8 @@ private fun LoadingHome(summary: Query<HomeSummary> = Query()) {
         QueryView(summary, loading = {
             SkeletonBanner()
             SkeletonStats(4)
+            SkeletonActions()
+            SkeletonHeading()
             SkeletonList(3)
         }) {}
     }
@@ -294,8 +296,8 @@ private fun MoneyCards(summary: State<Query<HomeSummary>>) {
                 StatCard(tr("Advance given"), money(Permission.SeeAdvance, Fmt.rs(s.advanceGiven)), half, Wy.Primary700) { router.push(Route.Balances(BalanceTab.Advance)) }
             }
             EqualCards { half ->
-                StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), half, Wy.Online) { router.push(Route.Balances(BalanceTab.ToTake)) }
-                StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), half, Wy.ToGive) { router.push(Route.Balances(BalanceTab.ToGive)) }
+                StatCard(tr("To take (buyers)"), money(Permission.SeeBuyerBalances, Fmt.rs(s.toTake)), half, Wy.MoneyIn) { router.push(Route.Balances(BalanceTab.ToTake)) }
+                StatCard(tr("To give (wages, rent)"), money(Permission.SeeAdvance, Fmt.rs(s.toGive)), half, Wy.MoneyOut) { router.push(Route.Balances(BalanceTab.ToGive)) }
             }
         }
     }
@@ -345,32 +347,11 @@ private fun TodayList() {
     val today = LocalDate.now()
     QueryView(useLive(today) { repo.entries(today) }) { entries ->
         val shown = entries.filter { it.kind == EntryKind.StockIn || it.kind == EntryKind.Truck }.ifEmpty { entries }.take(3)
-        Card {
-            shown.forEachIndexed { i, e ->
-                val (icon, tone) = when (e.kind) {
-                    EntryKind.StockIn -> WyIcons.ArrowDown to Tones.Green
-                    EntryKind.Truck -> WyIcons.TruckBody to Tones.Buyer
-                    else -> e.kind.visual()
-                }
-                ListRow(
-                    e.title,
-                    subtitle = e.detail,
-                    last = i == shown.lastIndex,
-                    titleStyle = WyType.Body,
-                    divider = Wy.Line,
-                    cancelled = e.status == EntryStatus.Cancelled,
-                    onClick = {
-                        router.push(
-                            when {
-                                e.kind == EntryKind.Truck && e.refId != null -> Route.TruckDetail(e.refId)
-                                e.kind == EntryKind.StockIn && e.status != EntryStatus.Cancelled -> Route.StockInDetail(e.id)
-                                else -> Route.DayBook
-                            },
-                        )
-                    },
-                    leading = { IconCircle(icon, tone) },
-                    trailing = { Text(Fmt.rs(e.amount), style = WyType.Body) },
-                )
+        if (shown.isEmpty()) EmptyState(WyIcons.Slip, "Nothing added yet today", "Stock in, trucks and payments of today show here.", fill = false)
+        else Card {
+            Rows(shown, { it.id }) { e, last ->
+                val truck = e.refId.takeIf { e.kind == EntryKind.Truck }
+                EntryRow(e, last, onClick = if (truck == null) null else ({ router.push(Route.TruckDetail(truck)) }))
             }
         }
     }

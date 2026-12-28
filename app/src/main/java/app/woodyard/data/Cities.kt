@@ -17,7 +17,7 @@ fun cityList(saved: List<City>, people: List<Person>, warehouses: List<Warehouse
 
 /** Throws when [names] has no name yet, or is another city of the list than [except]. Gives a hidden one with this name: it comes back. */
 fun checkCity(names: Names, cities: List<City>, except: String? = null): City? {
-    if (maxOf(names.en.trim().length, names.ur.trim().length) < 2) throw UserError("Type the city name.", "name")
+    if (maxOf(names.en.trim().length, names.ur.trim().length) < 2) throw UserError("Type a name", "name")
     val same = cities.firstOrNull { it.id != except && it.names.sameAs(names) }
     if (same != null && (!same.hidden || except != null)) throw UserError("You already have this city.", "name")
     return same

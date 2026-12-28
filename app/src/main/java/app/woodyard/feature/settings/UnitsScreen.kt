@@ -1,12 +1,11 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.SubmitButton
+import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,13 +55,13 @@ fun UnitsScreen() {
         TopBar("Units") {
             Overlay(trigger = { IconButton(WyIcons.Plus, "Add unit", it.show, color = Wy.Text) }) { tools -> UnitSheet(null, tools.hide) }
         }
-    }, spacing = 16.dp) {
-        QueryView(units) { list ->
+    }) {
+        QueryView(units, loading = { SkeletonList(3, circle = null) }) { list ->
             CardRows(list, { it.id }) { u, last -> UnitRow(u, last) }
         }
         SectionHeader("Try it")
         units.data?.let { TryIt(it) }
-        Card(padding = PaddingValues(16.dp), spacing = 14.dp) {
+        Card(padding = WySize.PagePadding, spacing = WySize.FormGap) {
             SettingSwitch("Allow decimals", "like 120.55 munn", { it.allowDecimals }) { copy(allowDecimals = it) }
             SettingSwitch("Allow mixed units", "like 120 munn + 30 kg", { it.allowMixedUnits }) { copy(allowMixedUnits = it) }
         }
@@ -79,9 +78,9 @@ private fun MeasureUnit.rule() = "1 ${name.lowercase()} = ${Fmt.num(kg)} kg"
 @Composable
 private fun UnitRow(u: MeasureUnit, last: Boolean) {
     ListRow(
-        u.name, subtitle = u.rule(), last = last, titleStyle = WyType.Body,
+        u.name, subtitle = u.rule(), last = last,
         badge = if (u.main) ({ Tag("Default", Tones.DefaultBadge, size = 13) }) else null,
-        leading = { IconCircle(WyIcons.Trend, Tones.Green, 40.dp) },
+        leading = { IconCircle(WyIcons.Trend, Tones.Green) },
         trailing = {
             Overlay(trigger = { IconButton(WyIcons.Edit, "Edit ${u.name}", it.show, iconSize = 18.dp) }) { tools -> UnitSheet(u, tools.hide) }
         },
@@ -96,16 +95,15 @@ private fun UnitSheet(unit: MeasureUnit?, onClose: () -> Unit) {
         Form(
             defaultValues = mapOf("name" to unit?.name.orEmpty(), "kg" to unit?.kg?.let(Fmt::num).orEmpty()),
             schema = schema {
-                required("name", "Type a name, like Sack.")
-                positive("kg", "Type how many kg are in one.")
+                required("name", "Type a name")
+                positive("kg", "Type how many kg are in one")
             },
             onSubmit = { repo.saveUnit(unit?.id, data.string("name"), data.number("kg")); onClose() },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("name"), "Name", placeholder = "Sack")
                 TextInput(register("kg"), "How many kg in one", placeholder = "20", keyboard = KeyboardType.Decimal)
-                error?.let { FieldError(it) }
-                SubmitButton(if (unit == null) "Add unit" else "Save", submit, loading = loading)
+                FormSubmit(if (unit == null) "Add unit" else "Save")
             }
         }
     }
@@ -118,7 +116,7 @@ private fun TryIt(units: List<MeasureUnit>) {
     val other = units.firstOrNull { !it.main && it.kg != 1.0 }
     var amount by rememberSaveable { mutableStateOf("120.75") }
     val kg = (amount.replace(",", "").toDoubleOrNull() ?: 0.0) * main.kg
-    Card(padding = PaddingValues(16.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             TextInput(amount, { amount = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal)
             Text(main.name.lowercase(), style = WyType.Section)

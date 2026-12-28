@@ -195,7 +195,7 @@ internal fun FormScope.WeightRow(row: String, name: String, last: Boolean, onRem
 @Composable
 internal fun FormScope.WeightLine(row: String, name: String, last: Boolean, onRemove: () -> Unit = { form.removeRow(row) }, under: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().lineBelow(shown = !last).padding(start = 14.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().lineBelow(shown = !last).padding(start = WySize.Gutter, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
@@ -319,7 +319,7 @@ internal fun FormScope.FooterTotal(kg: Double, amount: Long, what: String? = nul
         }
         Text(if (what != null) "$weight · ${tr(what)}" else weight, style = WyType.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (rates) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Fmt.rsMinus(amount), style = ts(18, 700, if (amount < 0) Wy.MoneyOut else if (profit) Wy.MoneyIn else Wy.Text))
+            Text(Fmt.rsMinus(amount), style = WyType.Total.copy(color = if (amount < 0) Wy.MoneyOut else if (profit) Wy.MoneyIn else Wy.Text))
             WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Primary700, modifier = Modifier.rotate(180f))
         }
     }
@@ -334,7 +334,7 @@ internal fun MoreDetails(filled: List<String>, empty: String, content: @Composab
             "More details", subtitle = filled.joinToString(" · ").ifEmpty { empty }, last = true, onClick = { open = !open },
             trailing = { WyIcon(WyIcons.ChevronDown, 18.dp, Wy.Muted, modifier = Modifier.rotate(if (open) 180f else 0f)) },
         )
-        if (open) Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) { content() }
+        if (open) Column(Modifier.padding(start = WySize.Gutter, end = WySize.Gutter, top = 4.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) { content() }
     }
 }
 

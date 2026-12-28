@@ -56,7 +56,7 @@ fun EmptyState(
         IconCircle(icon, Tones.Green, 56.dp, 26.dp)
         Text(title, style = WyType.BodyStrong, textAlign = TextAlign.Center)
         Text(body, style = WyType.Muted, textAlign = TextAlign.Center)
-        if (action != null) PrimaryButton(action, onAction, size = ButtonSize.Bar)
+        if (action != null) PrimaryButton(action, onAction)
     }
 }
 

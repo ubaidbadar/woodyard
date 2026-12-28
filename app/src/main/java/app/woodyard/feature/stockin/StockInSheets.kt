@@ -166,6 +166,6 @@ internal fun TotalSheet(total: RunTotal, people: Map<String, Person>, onClose: (
         if (total.wages.isNotEmpty()) SumLine("${tr("Labour wages, unpaid")} (${total.wages.size})", Fmt.rs(total.wages.sum()))
         if (total.wages.size > 1) Text("Weight is shared equally between them.", style = WyType.Muted)
         total.costs.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
-        SumTotal("Total cost", Fmt.rs(total.cost), labelStyle = WyType.BodyRegular)
+        SumTotal("Total cost", Fmt.rs(total.cost))
     }
 }

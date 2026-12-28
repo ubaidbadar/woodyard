@@ -1,5 +1,8 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.ui.components.SkeletonLines
+import app.woodyard.ui.components.SkeletonHeading
+import app.woodyard.feature.common.PhotosCard
 import app.woodyard.data.rememberById
 import app.woodyard.ui.components.SumTotal
 import app.woodyard.ui.components.card
@@ -12,9 +15,6 @@ import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -39,8 +39,6 @@ import app.woodyard.data.export.PdfLook
 import app.woodyard.data.sourceName
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.EntryActions
-import app.woodyard.feature.common.PhotoThumb
-import app.woodyard.feature.common.PhotoViewer
 import app.woodyard.feature.common.ShareOption
 import app.woodyard.feature.common.SharePdfButton
 import app.woodyard.feature.common.rememberPdfChoice
@@ -61,7 +59,6 @@ import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.press
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
@@ -96,11 +93,14 @@ fun StockInDetailScreen(entryId: String) {
                 }
             }
         },
-        spacing = 16.dp,
     ) {
         stock.error?.let { Notice("Could not load", it, NoticeKind.Error) }
         if (r == null || people == null) {
-            if (stock.error == null) Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { SkeletonSummary(figures = 0); SkeletonList(2); SkeletonList(3) }
+            if (stock.error == null) Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+                SkeletonSummary(figures = 0)
+                SkeletonHeading(); SkeletonList(2)
+                SkeletonHeading(); SkeletonLines(4)
+            }
             return@Screen
         }
         SummaryCard(
@@ -117,11 +117,14 @@ fun StockInDetailScreen(entryId: String) {
         SectionHeader("What it cost")
         CostsCard(r)
         if (can(Permission.SeeRates) && can(Permission.SeeProfit)) StockShares(r.shares, byId, Modifier.card())
-        if (r.note.isNotBlank()) Card(padding = WySize.PagePadding, spacing = 4.dp) {
-            Text("Note", style = WyType.Muted)
-            Text(r.note, style = WyType.BodyRegular)
+        if (r.note.isNotBlank()) {
+            SectionHeader("Note")
+            Card(padding = WySize.PagePadding) { Text(r.note, style = WyType.BodyRegular) }
         }
-        if (r.photos.isNotEmpty()) SlipPhotos(r.photos)
+        if (r.photos.isNotEmpty()) {
+            SectionHeader("Slip photos")
+            PhotosCard(r.photos, "Slip photos")
+        }
         pdf.error?.let { Notice(it, kind = NoticeKind.Error) }
         EntryActions(entryId, pdf, mayCancel = can(Permission.EditOld))
     }
@@ -148,7 +151,7 @@ private fun PickupRow(p: Pickup, people: Map<String, Person>, last: Boolean) {
     ListRow(
         name, subtitle = listOfNotNull(Fmt.munn(p.kg) + if (rates) " \u00d7 ${Fmt.rs(p.ratePerMunn)}" else "", partner).joinToString(" \u00b7 "), last = last,
         onClick = open?.let { { router.push(it) } },
-        leading = { Avatar(Fmt.initials(name), (seller?.type ?: PersonType.Workshop).tone, 40.dp) },
+        leading = { Avatar(Fmt.initials(name), (seller?.type ?: PersonType.Workshop).tone) },
         trailing = { EndFigure(money(Permission.SeeRates, Fmt.rs(p.bill)), paid.takeIf { rates }, Wy.Text) },
     )
 }
@@ -160,7 +163,7 @@ private fun LabourerRow(p: Person?, kg: Double, wage: Long?, last: Boolean) {
     ListRow(
         name, subtitle = Fmt.munn(kg), last = last,
         onClick = p?.let { { router.push(Route.Ledger(it.id)) } },
-        leading = { Avatar(Fmt.initials(name), Tones.Labour, 40.dp) },
+        leading = { Avatar(Fmt.initials(name), Tones.Labour) },
         trailing = { Text(money(Permission.SeeAdvance, wage?.let(Fmt::rs) ?: tr("No wage")), style = WyType.BodyStrong) },
     )
 }
@@ -171,21 +174,7 @@ private fun CostsCard(r: StockInRecord) = Card(padding = WySize.PagePadding, spa
     line("Sawdust", r.sawdust)
     if (r.wagesTotal > 0) line("Wages", r.wagesTotal)
     r.costs.forEach { line(it.label, it.amount) }
-    SumTotal("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(r.total)), labelStyle = WyType.Button, style = WyType.Button)
-}
-
-/** How many photos stand beside each other. */
-private const val PHOTOS = 4
-
-@Composable
-private fun SlipPhotos(photos: List<String>) {
-    SectionHeader("Slip photos", note = Fmt.count(photos.size, "photo"))
-    photos.chunked(PHOTOS).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            row.forEach { id -> PhotoViewer(listOf(id), "Slip photos") { open -> PhotoThumb(id, Modifier.weight(1f).height(76.dp).press(onClick = open)) } }
-            repeat(PHOTOS - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
+    SumTotal("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(r.total)))
 }
 
 /** The whole stock in as a PDF: its look, its language, and what to leave out. */

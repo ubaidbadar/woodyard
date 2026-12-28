@@ -1,9 +1,9 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.TurnRow
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.components.greyBox
 import app.woodyard.ui.components.Figure
 import app.woodyard.ui.components.SkeletonSummary
 import app.woodyard.ui.components.SummaryCard
@@ -72,11 +72,12 @@ fun DayBookScreen() {
 @Composable
 private fun CashCard(day: LocalDate) {
     val repo = useRepo()
-    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonSummary()
-    SummaryCard("Closing cash", Fmt.rsMinus(cash.closing), end = { Figure("Opening cash", Fmt.rsMinus(cash.opening)) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f).greyBox(), WyType.Section, Wy.MoneyIn)
-            Figure("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f).greyBox(), WyType.Section, Wy.MoneyOut)
+    val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonSummary(figures = 3)
+    SummaryCard("Closing cash", Fmt.rsMinus(cash.closing)) {
+        Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Figure("Opening cash", Fmt.rsMinus(cash.opening), Modifier.weight(1f))
+            Figure("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f), color = Wy.MoneyIn)
+            Figure("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f), color = Wy.MoneyOut)
         }
     }
 }
@@ -104,7 +105,7 @@ private fun DayEntries(search: PageSearch, ofDay: Query<List<Entry>>, header: @C
         if (payment == null) all else all.filter { it.detail.contains(payment.label, ignoreCase = true) }
     }
     RecordList(
-        list, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
+        list, { it.id },
         header = {
             if (!finding) {
                 header()
@@ -133,9 +134,9 @@ internal fun TapToChange() {
     if (can(Permission.EditOld)) Text("Tap an entry to change or cancel it.", Modifier.padding(start = 2.dp), style = WyType.Muted)
 }
 
-/** One entry as in the day book. A tap opens a stock in, or a payment to be changed, and asks "Cancel this entry?" for anything else. */
+/** One entry, the same in every list. Without its own [onClick] a tap opens a stock in, or a payment to be changed, and asks "Cancel this entry?" for anything else. */
 @Composable
-internal fun EntryRow(e: Entry, last: Boolean, modifier: Modifier = Modifier, showDay: Boolean = false) {
+internal fun EntryRow(e: Entry, last: Boolean, modifier: Modifier = Modifier, showDay: Boolean = false, onClick: (() -> Unit)? = null) {
     val router = LocalRouter.current
     val (icon, tone) = e.kind.visual()
     val cancelled = e.status == EntryStatus.Cancelled
@@ -150,15 +151,15 @@ internal fun EntryRow(e: Entry, last: Boolean, modifier: Modifier = Modifier, sh
         // The rest is on its own page, a tap away.
         subtitleLines = 2,
         last = last,
-        titleLines = 2, titleStyle = WyType.Body, cancelled = cancelled,
-        onClick = {
+        titleLines = 2, cancelled = cancelled,
+        onClick = onClick ?: {
             when {
                 cancelled -> Unit
                 e.kind == EntryKind.StockIn -> router.push(Route.StockInDetail(e.id))
                 mayEdit -> router.push(if (e.isPayment) Route.EditPayment(e.id) else Route.CancelEntry(e.id))
             }
         },
-        leading = { IconCircle(icon, tone, 40.dp) },
+        leading = { IconCircle(icon, tone) },
         trailing = {
             if (e.amount != 0L) Text(
                 Fmt.sign(e.amount > 0) + Fmt.rs(e.amount),

@@ -1,9 +1,10 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.FormCard
+import app.woodyard.ui.components.SectionHeader
 import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -30,16 +31,13 @@ import app.woodyard.feature.common.rateLabel
 import app.woodyard.feature.stockin.AddRow
 import app.woodyard.feature.stockin.PurchaseRow
 import app.woodyard.feature.stockin.addRow
-import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.EndIconButton
-import app.woodyard.ui.components.LabelRow
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.live
 import app.woodyard.ui.icons.WyIcons
@@ -67,8 +65,8 @@ internal fun FormScope.PickedUpFrom(people: TruckPeople, places: List<Warehouse>
     val add: @Composable (@Composable (() -> Unit) -> Unit) -> Unit = { trigger ->
         AddRow(people.workshops, rows, stock, { if (it == STOCK) form.addStock() else form.addRow(it) }, trigger)
     }
-    Column {
-        LabelRow("Picked up from", Modifier.underHeader()) { add { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } }
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SectionHeader("Picked up from", end = { add { EndIconButton(WyIcons.Plus, "Add workshop or cash purchase", it) } })
         RowsCard(rows, empty = {
             if (started) add { ListRow("No workshop yet", subtitle = "Tap to choose where you picked up from", last = true, onClick = it) }
         }) { row, last ->
@@ -98,7 +96,7 @@ private fun FormScope.StockRow(places: List<Warehouse>, last: Boolean) {
 /** What the trip cost. The price to your own business only divides the profit with a partner. */
 @Composable
 internal fun FormScope.TripCosts(people: TruckPeople) {
-    Card(padding = PaddingValues(14.dp), spacing = 12.dp) {
+    FormCard {
         InsidePrice(people)
         Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             MoneyInput(register(T.Labour), "Labour, rickshaw", Modifier.weight(1f))

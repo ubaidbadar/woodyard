@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.theme.WySize
+import app.woodyard.ui.components.SectionHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,7 +29,6 @@ import app.woodyard.feature.people.QuickPersonForm
 import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.ChoiceSheet
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.LabeledField
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.SegmentedTabs
@@ -46,19 +47,20 @@ import app.woodyard.util.Fmt
 @Composable
 internal fun FormScope.SoldTo(people: TruckPeople) {
     val rows = watch<List<String>>(RowField.Buyers)
-    LabeledField("Sold to") {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+        SectionHeader("Sold to")
         if (people.many) OlderBuyers(people, rows)
         else Card {
             val row = rows.firstOrNull()
             PickBuyer(people, row) { open ->
                 if (row == null) ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = open)
                 else ListRow(
-                    people.name(row), last = !takes(), padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    people.name(row), last = !takes(), padding = PaddingValues(horizontal = WySize.Gutter, vertical = 10.dp),
                     subtitleContent = { if (can(Permission.SeeRates)) RateButton(row) { rateLabel(saleRate(row, people), truck(people).kg) } },
                     trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
                 )
             }
-            if (row != null && takes()) key(row) { BuyerPaysNow(row, null, Modifier.padding(14.dp)) { truck(people).drops.firstOrNull() } }
+            if (row != null && takes()) key(row) { BuyerPaysNow(row, null, Modifier.padding(WySize.PagePadding)) { truck(people).drops.firstOrNull() } }
         }
     }
 }
@@ -69,11 +71,11 @@ private fun takes() = can(Permission.SeeRates) && can(Permission.AddMoney)
 
 /** An older truck went to more buyers than one: each has his own weight and payment. */
 @Composable
-private fun FormScope.OlderBuyers(people: TruckPeople, rows: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun FormScope.OlderBuyers(people: TruckPeople, rows: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
     RowsCard(rows, empty = {}) { row, last ->
         WeightRow(row, people.name(row), last, { setValue(RowField.Buyers, rows - row) }) { rateLabel(saleRate(row, people), rowKg(row)) }
     }
-    if (takes() && rows.isNotEmpty()) Card(padding = PaddingValues(14.dp), spacing = 16.dp) {
+    if (takes() && rows.isNotEmpty()) Card(padding = WySize.PagePadding, spacing = WySize.CardGap) {
         rows.forEach { row -> key(row) { BuyerPaysNow(row, people.name(row)) { truck(people).drops.firstOrNull { it.buyerId == buyerOf(row) } } } }
     }
 }
@@ -95,7 +97,7 @@ private fun FormScope.PickBuyer(people: TruckPeople, row: String?, trigger: @Com
 private fun FormScope.BuyerPaysNow(row: String, name: String?, modifier: Modifier = Modifier, drop: FormState.() -> TruckDrop?) {
     val pays = watch<BuyerPays?>(payCell(row)) ?: BuyerPays.None
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (name != null) Text(name, style = WyType.BodyStrong)
+        if (name != null) Text(name, style = WyType.Section)
         SegmentedTabs(BuyerPays.entries.map { it to it.label }, pays, { form.setPays(row, it) })
         if (pays == BuyerPays.Part) MoneyInput(register(partCell(row)), "Advance received")
         BillLeft(drop)

@@ -41,20 +41,20 @@ class SignInScreensTest {
         val (router, repo) = start(Route.Login)
         with(Ui(t, "sign-in")) {
             see("Welcome back"); shot("login")
-            tap("Log in"); see("Type a phone number like 0300 1234567, or an email."); see("Type your password."); shot("login-mistakes")
+            tap("Log in"); see("Type a phone number like 0300 1234567, or an email"); see("Type your password"); shot("login-mistakes")
             type("Phone number", "0301 1111111"); type("Password", "secret123"); tap("Log in")
             see("No account with this phone or email."); shot("login-unknown")
             tap("Create account"); see("Sign up with Google"); shot("create-account")
             // Log in and Create account lead to each other without piling up.
             tap("I already have an account"); see("Welcome back"); t.runOnIdle { assertEquals(Route.Login, router.current) }
             tap("Create account"); see("Sign up with Google")
-            tap("Create account"); see("Type your name."); see("Type your phone number."); see("Type your email."); see("At least 6 letters or numbers."); shot("create-mistakes")
+            tap("Create account"); see("Type a name"); see("Type your phone number"); see("Type your email"); see("At least 6 letters or numbers"); shot("create-mistakes")
             type("Your name", "Sana Khan"); type("Phone number", "0300 1234567"); type("Email", "sana"); type("Password", "secret123")
             tap("Create account"); see("Check the email. It looks like name@gmail.com."); type("Email", "sana@example.com")
             tap("Create account"); see("This phone already has an account. Log in instead."); shot("create-phone-taken"); type("Phone number", "0301 7654321")
             tap("Create account"); see("Set up your business"); shot("your-business")
             assertEquals("sana@example.com" to "0301 7654321", repo.session.value?.let { it.email to it.phone })
-            tap("Next"); see("Type the business name."); see("Choose the city"); shot("your-business-mistakes")
+            tap("Next"); see("Type a name"); see("Choose the city"); shot("your-business-mistakes")
         }
     }
 
@@ -65,7 +65,7 @@ class SignInScreensTest {
         t.runOnIdle { router.reset(Route.ChooseBusiness) }
         with(Ui(t, "google-phone")) {
             see("Your phone number"); see("rehan@gmail.com"); shot("phone")
-            tap("Continue"); see("Type your phone number."); type("Phone number", "0301 7654321"); tap("Continue"); see("Set up your business")
+            tap("Continue"); see("Type your phone number"); type("Phone number", "0301 7654321"); tap("Continue"); see("Set up your business")
             assertEquals("0301 7654321", repo.session.value?.phone)
         }
     }

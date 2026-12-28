@@ -1,6 +1,5 @@
 package app.woodyard.ui.components
 
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.AlignmentLine
@@ -252,7 +251,7 @@ fun Screen(
     top: @Composable () -> Unit = {},
     bottom: (@Composable () -> Unit)? = null,
     contentPadding: PaddingValues = WySize.ScreenPadding,
-    spacing: Dp = 14.dp,
+    spacing: Dp = WySize.CardGap,
     scroll: Boolean = true,
     step: Int? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -331,8 +330,8 @@ fun StepBars(step: Int, total: Int, barHeight: Dp = 5.dp) {
 
 /** One line of a calculation: "Loading labour  Rs 1,200", with how it was worked out in grey under the name. */
 @Composable
-fun SumLine(label: String, value: String, under: String? = null) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun SumLine(label: String, value: String, under: String? = null, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         if (under == null) Text(label, Modifier.weight(1f), style = WyType.BodyRegular)
         else Column(Modifier.weight(1f)) {
             Text(label, style = WyType.BodyRegular)
@@ -342,20 +341,20 @@ fun SumLine(label: String, value: String, under: String? = null) {
     }
 }
 
-/** The line that ends a sum, with a rule over it: "Total cost  Rs 48,000", "Profit  Rs 12,000". */
+/** The line that ends a sum, with a [rule] over it: "Total cost  Rs 48,000", "Profit  Rs 12,000". */
 @Composable
-fun SumTotal(label: String, value: String, color: Color = Wy.Text, labelStyle: TextStyle = WyType.BodyStrong, style: TextStyle = WyType.Total) =
-    Row(Modifier.lineAbove(Wy.Line)) {
-        Text(label, Modifier.weight(1f), style = labelStyle)
-        Text(value, style = style.copy(color = color))
+fun SumTotal(label: String, value: String, color: Color = Wy.Text, rule: Boolean = true) =
+    Row(if (rule) Modifier.lineAbove(Wy.Line) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = WyType.Section)
+        Text(value, style = WyType.Total.copy(color = color))
     }
 
 /** A labelled value row inside a card: "Rate · Rs 350 per munn". */
 @Composable
-fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text, bold: Boolean = false) {
+fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = WyType.BodyMuted)
-        Text(value, style = ts(14, if (bold) 800 else 600, valueColor))
+        Text(value, style = WyType.BodyStrong.copy(color = valueColor))
     }
 }
 

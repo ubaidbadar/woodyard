@@ -1,11 +1,11 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
 import app.woodyard.feature.settings.SwitchLine
 import app.woodyard.ui.components.FormCard
 import app.woodyard.data.wholeAverage
-import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.feature.common.PhotoField
 import app.woodyard.ui.components.ChipField
@@ -14,7 +14,6 @@ import androidx.compose.runtime.key
 import app.woodyard.data.model.priceOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
@@ -24,10 +23,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.WeightFields
 import app.woodyard.feature.common.asChoices
@@ -39,7 +36,6 @@ import app.woodyard.ui.components.Card
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.MoneyInput
-import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SelectField
 import app.woodyard.ui.components.TextInput
@@ -49,21 +45,10 @@ import app.woodyard.data.UserError
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.schema
-import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
-
-/** Save bar with a grey note on the left: "Total stock stays same · Move". */
-@Composable
-private fun FormScope.NoteSaveBar(note: String, action: String) {
-    FormSaveBar {
-        Text(note, Modifier.weight(1f), style = WyType.Muted)
-        PrimaryButton(action, submit, loading = loading)
-    }
-}
 
 /** Picks [fallback] (or the first warehouse) when the field is still empty. */
 @Composable
@@ -83,7 +68,7 @@ fun MoveStockScreen(fromId: String?) {
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     Form(
         defaultValues = mapOf("fromId" to "", "toId" to "", "truck" to "", "cost" to "", "photos" to emptyList<String>()) +
-            weightDefaults(unit = WeightUnit.Mixed),
+            weightDefaults(),
         schema = schema {
             rule("toId") { v -> "Choose another warehouse".takeIf { v.string("toId").isBlank() || v.string("toId") == v.string("fromId") } }
             rule("munn") { v -> "Type the weight".takeIf { v.weightKg() <= 0 && v.weightField() == "munn" } }
@@ -91,23 +76,24 @@ fun MoveStockScreen(fromId: String?) {
         },
         onSubmit = {
             val from = warehouses.first { it.id == data.string("fromId") }
-            if (data.weightKg() > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.city}.", data.weightField())
+            if (data.weightKg() > from.stockKg) throw UserError("Only ${Fmt.munn(from.stockKg)} in ${from.name}", data.weightField())
             repo.moveStock(data.string("fromId"), data.string("toId"), data.weightKg(), data.string("truck").ifBlank { null }, data.number("cost").toLong(), data.get("photos"))
             router.back()
         },
     ) {
-        Screen(top = { TopBar("Move stock") }, bottom = { NoteSaveBar("Total stock stays same", "Move") }) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Screen(top = { TopBar("Move stock") }, bottom = { SaveButtonBar("Move stock") }) {
+            FormCard {
                 WarehouseField("fromId", "From warehouse", warehouses, fromId)
-                WyIcon(WyIcons.Move, 22.dp, Wy.Primary700, modifier = Modifier.align(Alignment.CenterHorizontally))
                 WarehouseField("toId", "To warehouse", warehouses, warehouses.firstOrNull { it.id != (fromId ?: warehouses.firstOrNull()?.id) }?.id)
+                WeightFields("Weight to move")
             }
-            WeightFields("Weight to move")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextInput(register("truck"), "Truck (optional)", Modifier.weight(1f), placeholder = "LEA-221")
-                MoneyInput(register("cost"), "Transport cost", Modifier.weight(1f))
+            FormCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                    TextInput(register("truck"), "Truck (optional)", Modifier.weight(1f), placeholder = "LEA-221")
+                    MoneyInput(register("cost"), "Transport cost", Modifier.weight(1f))
+                }
+                PhotosField("Photo", "Add photo")
             }
-            PhotosField("Photo", "Add photo")
             AfterMove(warehouses)
         }
     }
@@ -120,7 +106,7 @@ private fun FormScope.AfterMove(list: List<Warehouse>) {
     val from = list.firstOrNull { it.id == v.string("fromId") } ?: return
     val to = list.firstOrNull { it.id == v.string("toId") } ?: return
     val kg = v.weightKg()
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row {
             Text("After: ${from.city} / ${to.city}", Modifier.weight(1f), style = WyType.BodyRegular)
             Text("${Fmt.munn(from.stockKg - kg, unit = false)} / ${Fmt.munn(to.stockKg + kg, unit = false)}", style = WyType.BodyStrong)
@@ -139,22 +125,26 @@ fun StockCorrectionScreen(warehouseId: String?) {
     val router = LocalRouter.current
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     Form(
-        defaultValues = mapOf("warehouseId" to "", "reason" to "Dried", "photos" to emptyList<String>()) + weightDefaults(unit = WeightUnit.Mixed),
+        defaultValues = mapOf("warehouseId" to "", "reason" to "Dried", "photos" to emptyList<String>()) + weightDefaults(),
         schema = schema {
             rule("munn") { v -> "Type what you counted".takeIf { v.weightKg() <= 0 && v.weightField() == "munn" } }
             rule("kg") { v -> "Type what you counted".takeIf { v.weightKg() <= 0 && v.weightField() == "kg" } }
         },
         onSubmit = {
+            val said = warehouses.first { it.id == data.string("warehouseId") }.stockKg
+            if (abs(data.weightKg() - said) < 0.001) throw UserError("The app already says this. Nothing to correct.", data.weightField())
             repo.correctStock(data.string("warehouseId"), data.weightKg(), data.string("reason"), data.get("photos"))
             router.back()
         },
     ) {
-        Screen(top = { TopBar("Stock correction") }, bottom = { NoteSaveBar("Saved in the Day book", "Save") }) {
-            WarehouseField("warehouseId", "Warehouse", warehouses, warehouseId, prefix = "App says")
-            WeightFields("You counted")
+        Screen(top = { TopBar("Stock correction") }, bottom = { SaveButtonBar() }) {
+            FormCard {
+                WarehouseField("warehouseId", "Warehouse", warehouses, warehouseId, prefix = "App says")
+                WeightFields("You counted")
+                ChipField(register<String>("reason"), "Reason", reasons.map { it to it })
+                PhotosField("Photo of weighing", "Add photo of weighing")
+            }
             Difference(warehouses)
-            ChipField(register<String>("reason"), "Reason", reasons.map { it to it })
-            PhotosField("Photo of weighing", "Add photo of weighing")
         }
     }
 }
@@ -166,13 +156,13 @@ private fun FormScope.Difference(list: List<Warehouse>) {
     val counted = v.weightKg()
     if (counted <= 0) return
     val diff = counted - w.stockKg
-    Card(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+    Card(padding = WySize.PagePadding) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Difference", Modifier.weight(1f), style = WyType.BodyRegular)
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     Fmt.sign(diff >= 0) + Fmt.munn(abs(diff)),
-                    style = ts(18, 700, if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
+                    style = WyType.Total.copy(color = if (diff >= 0) Wy.MoneyIn else Wy.MoneyOut),
                 )
                 Text(
                     "about ${Fmt.rs(priceOf(abs(diff), w.wholeAverage))}",
@@ -238,18 +228,13 @@ private fun WarehouseForm(existing: Warehouse?) {
     ) {
         Screen(
             top = { TopBar(if (existing == null) "Add warehouse" else "Edit warehouse") },
-            spacing = WySize.SectionGap,
             bottom = {
-                FormSaveBar {
-                    Text(if (existing == null) "Add as many as you need" else "You can edit later",
-                        Modifier.weight(1f), style = WyType.Muted)
-                    PrimaryButton("Save", submit, loading = loading)
-                }
+                SaveButtonBar()
             },
         ) {
             FormCard {
                 PhotoField(beside = "Warehouse photo")
-                TextInput(register("name"), "Warehouse name", placeholder = "Multan warehouse")
+                TextInput(register("name"), "Warehouse name", placeholder = "Main warehouse")
             }
             FormCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
