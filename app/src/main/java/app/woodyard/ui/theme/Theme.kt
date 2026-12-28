@@ -34,17 +34,10 @@ fun WoodYardTheme(
     // Wy colours are plain getters that read Wy.dark, so the whole app follows this one switch.
     if (Snapshot.withoutReadObservation { Wy.dark } != dark) Wy.dark = dark
     val scheme = remember(dark) {
-        if (dark) {
-            darkColorScheme(
-                primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
-                surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
-            )
-        } else {
-            lightColorScheme(
-                primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
-                surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
-            )
-        }
+        (if (dark) darkColorScheme() else lightColorScheme()).copy(
+            primary = Wy.Primary, onPrimary = Color.White, background = Wy.Page,
+            surface = Wy.Card, onSurface = Wy.Text, error = Wy.MoneyOut,
+        )
     }
     val selection = remember(dark) { TextSelectionColors(Wy.Primary, Wy.Primary200) }
     MaterialTheme(colorScheme = scheme) {

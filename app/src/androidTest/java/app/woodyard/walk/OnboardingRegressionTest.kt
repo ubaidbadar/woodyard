@@ -613,7 +613,7 @@ class OnboardingRegressionTest {
             findCity("Chak 45")
             see("Not in the list yet."); gone("Not your city?"); shot("new")
             tap("Add \u201cChak 45\u201d")
-            gone("Choose city"); see("Chak 45"); gone("City name (English)")
+            gone("Find a city"); see("Chak 45"); gone("City name (English)")
             tap("Next")
             see("Where do you keep the sawdust?")
         }

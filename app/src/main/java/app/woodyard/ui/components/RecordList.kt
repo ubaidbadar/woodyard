@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,9 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 
+/** The frame of a page whose content scrolls by itself, up to its edges: a [LazyPage]. */
+@Composable
+internal fun ListScreen(top: @Composable () -> Unit, bottom: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    Screen(top = top, bottom = bottom, contentPadding = PaddingValues(), scroll = false, content = content)
+
 /**
  * One scrolling surface for a page with a long list: only what is on screen exists. [header] comes first, then
- * [rows], then [footer]. The frame around it is `Screen(scroll = false, contentPadding = PaddingValues(0.dp))`.
+ * [rows], then [footer]. The frame around it is a [ListScreen].
  */
 @Composable
 internal fun LazyPage(
@@ -39,9 +45,7 @@ internal fun LazyPage(
         }
         rows()
         item(key = "end", contentType = "end") {
-            Column(Modifier.padding(bottom = LocalPageEnd.current)) {
-                if (footer != null) Box(Modifier.padding(top = gap)) { footer() }
-            }
+            Column(Modifier.padding(top = if (footer != null) gap else 0.dp, bottom = LocalPageEnd.current)) { footer?.invoke() }
         }
     } }
 }

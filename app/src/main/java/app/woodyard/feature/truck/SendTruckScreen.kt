@@ -2,7 +2,6 @@ package app.woodyard.feature.truck
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -21,7 +20,6 @@ import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.priceOf
-import app.woodyard.data.model.rentShare
 import app.woodyard.data.paidOn
 import app.woodyard.data.take
 import app.woodyard.data.useLive
@@ -59,7 +57,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
 import app.woodyard.ui.components.TopBarDate
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.ui.form.FormScope
@@ -302,15 +299,7 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
     Sheet("Total sale", onClose) {
         SumLine("Total weight", "${Fmt.kg(t.kg)} = ${Fmt.munnAndKg(t.kg)}")
         if (costs) {
-            SawdustLines(t, people.byId)
-            if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
-            if (t.loadingLabour > 0) SumLine("Labour, rickshaw", Fmt.rs(t.loadingLabour))
-            rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
-            t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
-            Row(Modifier.lineAbove()) {
-                Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
-                Text(Fmt.rs(t.totalCost), style = WyType.BodyStrong)
-            }
+            CostLines(t, people.byId)
         }
         t.drops.forEach { d ->
             val rated = d.ratePerMunn > 0

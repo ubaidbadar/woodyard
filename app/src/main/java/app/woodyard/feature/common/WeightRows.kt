@@ -106,6 +106,9 @@ internal fun rowValues(rows: List<String> = emptyList()): Map<String, Any?> = ma
 internal fun FormValues.rowKg(row: String): Double =
     WeightCells(row).let { weightKg(get(RowField.Unit), number(it.munn), number(it.kg)) }
 
+/** The same, read from the page itself: whoever asks is drawn again only when this row changes. */
+internal fun FormState.rowKg(row: String): Double = WeightCells(row).let { read(RowField.Unit, it.munn, it.kg).rowKg(row) }
+
 /** Puts a row on the page with empty boxes ([cells]); one that is there already stays as it is. */
 internal fun FormState.addRow(row: String, cells: List<String>): Boolean {
     val rows = watch<List<String>>(RowField.Rows)
@@ -170,7 +173,7 @@ internal fun FormState.changeUnit(unit: WeightUnit) {
     val rows = watch<List<String>>(RowField.Rows) + listOfNotNull(watch<RemovedRow?>(RowField.Removed)?.row) + watch<List<String>?>(RowField.Buyers).orEmpty()
     val texts = rows.distinct().map { row ->
         val c = WeightCells(row)
-        c to weightTexts(read(RowField.Unit, c.munn, c.kg).rowKg(row), unit)
+        c to weightTexts(rowKg(row), unit)
     }
     setValue(RowField.Unit, unit)
     texts.forEach { (c, text) -> setValue(c.munn, text.first); setValue(c.kg, text.second) }
@@ -196,7 +199,7 @@ internal fun FormScope.WeightLine(row: String, name: String, last: Boolean, onRe
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(name, style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, style = WyType.RowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             under()
         }
         WeightBoxes(row, name)
@@ -366,7 +369,7 @@ private fun CostRow(costs: Field<List<Cost>>, at: Int, cost: Cost, focus: Boolea
     LaunchedEffect(focus) { if (focus) { cursor.requestFocus(); onFocused() } }
     val name = tr(cost.label)
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f).padding(end = 10.dp), style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.weight(1f).padding(end = 10.dp), style = WyType.RowTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         MoneyBox(
             if (cost.amount > 0) "${cost.amount}" else "",
             { typed -> costs.value = costs.value.mapIndexed { i, c -> if (i == at) c.copy(amount = typed.toLongOrNull() ?: 0) else c } },

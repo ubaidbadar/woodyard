@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.underHeader
 import app.woodyard.ui.theme.WySize
@@ -28,9 +30,7 @@ import app.woodyard.app.LocalAccess
 import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SkeletonTiles
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -112,14 +112,12 @@ fun SlipsScreen() {
         val k = kind?.takeIf { it != SlipKind.Person && it != SlipKind.Cnic } ?: SlipKind.Receipt
         scope.launch { repo.addSlip(id, k, search.text.ifBlank { "Photo" }) }
     }
-    Screen(
+    ListScreen(
         top = {
             SearchTopBar("Slips and photos", search, "Person, truck or date") {
                 AddPhoto(add) { open -> IconButton(WyIcons.Camera, "Take photo", open, iconSize = 20.dp) }
             }
         },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
     ) {
         val slips = useLive { repo.slips() }
         val text = search.text
@@ -294,7 +292,7 @@ fun RemindersScreen() {
 private fun ReminderTick(id: String, done: Boolean) {
     val repo = useRepo()
     val scope = rememberCoroutineScope()
-    Box(Modifier.press { scope.launch { repo.setReminderDone(id, !done) } }) { CheckBox(done) }
+    CheckBox(done, Modifier.press { scope.launch { repo.setReminderDone(id, !done) } })
 }
 
 @Composable
@@ -310,7 +308,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 SelectField(register<String>("personId"), "Who", "Who", people.asChoices())
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     MoneyInput(register("amount"), "Amount", Modifier.weight(1f))
@@ -318,6 +316,7 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 }
                 TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
                 PhotosField("Photo (optional)", "Add photo")
+                error?.let { FieldError(it) }
                 SubmitButton("Add reminder", submit, loading = loading)
             }
         }

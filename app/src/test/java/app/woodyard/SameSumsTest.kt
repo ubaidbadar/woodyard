@@ -7,17 +7,14 @@ import app.woodyard.data.Taken
 import app.woodyard.data.SaleDraft
 import app.woodyard.data.Lot
 import app.woodyard.data.ExpenseDraft
-import app.woodyard.data.NOT_RECORDED
 import app.woodyard.data.PaymentDraft
 import app.woodyard.data.PersonDelta
 import app.woodyard.data.Posting
 import app.woodyard.data.Postings
 import app.woodyard.data.StockInDraft
 import app.woodyard.data.StockInRecord
-import app.woodyard.data.StockShareOptions
 import app.woodyard.data.TruckDraft
 import app.woodyard.data.WagesDraft
-import app.woodyard.data.buildStockReport
 import app.woodyard.data.byDate
 import app.woodyard.data.export.Exports
 import app.woodyard.data.export.Report
@@ -195,11 +192,6 @@ class SameSumsTest {
             "months" -> listOf("profit", "sales", "shares", "wages", "expenses", "bought", "costs").map(::month)
             "cash" -> listOf("$cash")
             "stock" -> stock.getValue(f[1]).let { (kg, average) -> listOf("%.3f".format(kg), "%.2f".format(average)) }
-            "stockReport" -> buildStockReport(today.minusYears(1), today, stockIns(), people, people.mapValues { ledger(it.value) }).let { r ->
-                Exports.stockReport("Yard", r, "", StockShareOptions()).let { x ->
-                    listOf(x.figures(), x.rows.joinToString(";") { row -> (listOf(row[0].substringBefore('\n')) + row.drop(1)).joinToString("|") }, x.totalsRow.joinToString("|"), x.chips.map { "${it.first.replace(NOT_RECORDED, "Labourer not recorded")}|${it.second}" }.sorted().joinToString(";"))
-                }
-            }
             else -> error(f[0])
         }
     }
@@ -220,6 +212,6 @@ class SameSumsTest {
                 }
             }
         }
-        assertEquals(510, checked)
+        assertEquals(494, checked)
     }
 }

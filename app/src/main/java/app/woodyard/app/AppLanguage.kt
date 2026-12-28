@@ -14,7 +14,7 @@ object AppLanguage {
     var current by mutableStateOf(Language.English)
     val urdu get() = current == Language.Urdu
 
-    fun tr(en: String): String = if (urdu) urduStrings[en] ?: en else en
+    fun tr(en: String): String = if (urdu) urduStrings[en] ?: urduLine(en) else en
 }
 
 /** Translate a label: `tr("Stock in")`. */

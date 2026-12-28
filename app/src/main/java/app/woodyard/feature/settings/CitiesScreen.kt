@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
@@ -106,7 +107,7 @@ private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 NameFields("City name", known = city == null)
                 if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
                 error?.let { FieldError(it) }

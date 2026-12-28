@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import androidx.compose.foundation.layout.Spacer
 import app.woodyard.ui.form.Field
 import androidx.compose.runtime.remember
 import app.woodyard.navigation.Router
@@ -33,7 +34,6 @@ import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.form.Form
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -106,9 +106,9 @@ internal fun EmailInput(field: Field<String>) =
 @Composable
 fun OrDivider() {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
+        Spacer(Modifier.weight(1f).height(1.dp).background(Wy.Border))
         Text("or", style = WyType.Muted)
-        Box(Modifier.weight(1f).height(1.dp).background(Wy.Border))
+        Spacer(Modifier.weight(1f).height(1.dp).background(Wy.Border))
     }
 }
 

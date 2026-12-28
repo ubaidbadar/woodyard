@@ -1,5 +1,6 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.feature.stockin.Sellers
 import app.woodyard.data.Postings
 import app.woodyard.data.StockPart
 import app.woodyard.data.TruckDraft
@@ -13,7 +14,6 @@ import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
 import app.woodyard.data.model.WeightUnit
 import app.woodyard.data.ownBusinessId
-import app.woodyard.data.sharedBy
 import app.woodyard.feature.common.INSIDE
 import app.woodyard.feature.common.RowField
 import app.woodyard.feature.common.WeightCells
@@ -138,17 +138,13 @@ internal fun FormState.addStock(): String {
 
 /** Everyone the page needs ([seen]: those this login may choose), what buyers paid per munn before, and the truck being changed. [insideRate] is the usual price to your own business. */
 internal class TruckPeople(
-    val all: List<Person>, seen: List<Person>, val trucks: List<Truck>, private val insideRate: Long, private val changing: Truck?,
+    all: List<Person>, seen: List<Person>, val trucks: List<Truck>, private val insideRate: Long, private val changing: Truck?,
     /** The page was opened from this buyer. */
     val first: String? = null,
-) {
+) : Sellers(all, changing?.pickups.orEmpty()) {
     val buyers = seen.filter { it.type == PersonType.Buyer && it.ownBusinessId == null }
     val workshops = seen.filter { it.type == PersonType.Workshop }
     val suppliers = all.filter { it.partnerRole == PartnerRole.Supply }
-    val partners = all.filter { it.partnerRole == PartnerRole.Collect }
-    /** Someone collects with you, so each purchase says whose its profit is. */
-    val shares = partners.isNotEmpty()
-    val byId = all.associateBy { it.id }
     private val before = changing?.rows().orEmpty()
     /** A truck saved with more buyers than one: each keeps his own weight. Any other truck goes to one buyer, who gets all of it. */
     val many = before.size > 1
@@ -161,9 +157,6 @@ internal class TruckPeople(
 
     /** Who sold the last truck with you, or the only one there is. */
     val usualSupplier get() = trucks.firstOrNull { it.pickups.isNotEmpty() }?.supplyPartnerId.let { last -> suppliers.firstOrNull { it.id == last } ?: suppliers.firstOrNull() }?.id.orEmpty()
-
-    /** With who shares in it, and how much of the profit is his. */
-    fun shared(p: Pickup) = p.sharedBy(byId, changing?.pickups.orEmpty())
 
     /** What the partner who sells it gets: the same one keeps the percentage the truck was saved with. */
     fun supplyShare(id: String): Long = changing?.takeIf { it.supplyPartnerId == id }?.supplyShare ?: byId[id]?.sharePercent ?: HALF

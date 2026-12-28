@@ -1,5 +1,7 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.FieldError
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
@@ -99,9 +101,10 @@ private fun UnitSheet(unit: MeasureUnit?, onClose: () -> Unit) {
             },
             onSubmit = { repo.saveUnit(unit?.id, data.string("name"), data.number("kg")); onClose() },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                 TextInput(register("name"), "Name", placeholder = "Sack")
                 TextInput(register("kg"), "How many kg in one", placeholder = "20", keyboard = KeyboardType.Decimal)
+                error?.let { FieldError(it) }
                 SubmitButton(if (unit == null) "Add unit" else "Save", submit, loading = loading)
             }
         }
@@ -120,9 +123,7 @@ private fun TryIt(units: List<MeasureUnit>) {
             TextInput(amount, { amount = it }, Modifier.weight(1f), keyboard = KeyboardType.Decimal)
             Text(main.name.lowercase(), style = WyType.Section)
         }
-        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center) {
-            WyIcon(WyIcons.Move, 20.dp, Wy.Primary700)
-        }
+        WyIcon(WyIcons.Move, 20.dp, Wy.Primary700, modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 10.dp))
         Text("${Fmt.num(kg)} kg", Modifier.fillMaxWidth(), style = ts(26, 800), textAlign = TextAlign.Center)
         if (other != null) Text(
             "or ${Fmt.num(kg / other.kg)} ${other.name.lowercase()}",

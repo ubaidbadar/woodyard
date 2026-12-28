@@ -29,7 +29,7 @@ import app.woodyard.ui.form.LocalImeDone
 import app.woodyard.ui.theme.Wy
 
 /**
- * The one text editor under every box: [TextInput], [SearchBar] and [BigAmountInput] only draw around it.
+ * The one text editor under every box: [TextInput], [SearchBar] and [BigAmountCard] only draw around it.
  * Screens keep giving a plain value and [onChange]; the cursor and the keyboard's own state stay in here.
  * [input] drops letters that do not belong, [output] only changes how the text looks.
  * [secret]: null = ordinary text, true = a hidden password, false = a password being shown.

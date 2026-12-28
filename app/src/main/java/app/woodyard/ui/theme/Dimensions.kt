@@ -20,10 +20,10 @@ object WySize {
     val BarOverlap = 24.dp
     val SectionGap = 12.dp
     val FieldGap = 10.dp
-    /** Between a label and its box. */
+    /** Between a label and its chips or tabs. */
     val LabelGap = 8.dp
-    /** Between the labelled boxes of a form, and above its button: twice [LabelGap], so each label sits with its own box. */
-    val FormGap = 16.dp
+    /** Between the boxes of a form, and above its button: room for the small label on the edge of each box. */
+    val FormGap = 14.dp
     /** A row straight on a sheet, in line with its title. A sheet is a white card already, so it never holds another one. */
     val SheetRow = PaddingValues(vertical = 12.dp)
     /** Extra room above the button that ends a form or a sheet, so it stands apart from the last box. */

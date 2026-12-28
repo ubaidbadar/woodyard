@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.ui.components.ListScreen
 import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
@@ -13,7 +14,6 @@ import app.woodyard.feature.common.balancePermission
 import app.woodyard.ui.components.Notice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.PaddingValues
 import app.woodyard.feature.common.matchingPeople
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +35,6 @@ import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
@@ -48,9 +47,7 @@ private val filters = listOf(null, PersonType.Buyer, PersonType.Labourer)
 fun PeopleScreen() {
     val router = LocalRouter.current
     val search = rememberPageSearch()
-    Screen(
-        scroll = false,
-        contentPadding = PaddingValues(0.dp),
+    ListScreen(
         top = {
             SearchTopBar("People", search, "Name, phone or city") {
                 if (can(Permission.EditPeople)) IconButton(WyIcons.Plus, "Add person", { router.push(Route.PersonForm()) }, color = Wy.Text)

@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.components.PickText
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -78,12 +79,12 @@ class MenuGroup(val title: String?, val items: List<MenuItem>)
  * [name] is what a screen reader says. It lines up with the end of the [trigger], or with its [start].
  */
 @Composable
-fun DropDown(name: String, groups: () -> List<MenuGroup>, start: Boolean = false, trigger: @Composable (open: () -> Unit) -> Unit) {
+fun DropDown(name: String, groups: () -> List<MenuGroup>, start: Boolean = false, modifier: Modifier = Modifier, trigger: @Composable (open: () -> Unit) -> Unit) {
     val tools = useShow()
     var anchor by remember { mutableStateOf(Rect.Zero) }
     val closing = tr("Close")
     val right = start == (LocalLayoutDirection.current == LayoutDirection.Rtl)
-    Box(Modifier.onGloballyPositioned { anchor = it.boundsInRoot() }) { trigger(tools.show) }
+    Box(modifier.onGloballyPositioned { anchor = it.boundsInRoot() }) { trigger(tools.show) }
     if (tools.state) Portal {
         SystemBackHandler(true, tools.hide)
         val shown = remember { Animatable(0f) }
@@ -148,7 +149,7 @@ private fun Menu(name: String, groups: List<MenuGroup>, close: () -> Unit, modif
     ) {
         groups.forEach { group ->
             // The same room above these words as under the last line.
-            if (group.title != null) Text(group.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 2.dp), style = ts(13, 400, Wy.Muted), maxLines = 1)
+            if (group.title != null) Text(group.title, Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 2.dp), style = WyType.Muted, maxLines = 1)
             group.items.forEach { item ->
                 MenuLine(item) {
                     if (!item.stays) close()

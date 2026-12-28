@@ -1,11 +1,13 @@
 package app.woodyard.feature.stockin
 
-import java.time.LocalDate
+import app.woodyard.data.rememberById
+import app.woodyard.feature.common.ofSeveralMonths
+import app.woodyard.feature.common.DayListSkeleton
+import app.woodyard.feature.common.DayListScreen
+import app.woodyard.feature.common.DayCircle
 import app.woodyard.data.costPerMunn
 import app.woodyard.data.Query
 import app.woodyard.data.Days
-import app.woodyard.ui.overlay.Overlay
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.woodyard.ui.components.SplitBar
 import app.woodyard.ui.components.StatLines
@@ -16,36 +18,24 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.ts
 import app.woodyard.ui.components.CardTabs
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.DaysSheet
-import app.woodyard.ui.components.PickText
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.SkeletonSummary
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
-import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.rememberPageSearch
 import app.woodyard.ui.components.PageSearch
-import app.woodyard.ui.components.SearchTopBar
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import app.woodyard.app.can
 import app.woodyard.app.money
 import app.woodyard.app.tr
@@ -70,12 +60,9 @@ import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.components.ListRow
 import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.RecordList
-import app.woodyard.ui.components.Screen
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.util.Fmt
-import java.time.YearMonth
 
 /** The stock of the chosen days, newest first, with all it cost. A tap opens one in full. */
 @Composable
@@ -85,34 +72,10 @@ fun StockListScreen() {
     val search = rememberPageSearch()
     val stock = useLive { repo.stockList() }
     val all = stock.data.orEmpty()
-    var chosen by rememberSaveable { mutableStateOf<Days?>(null) }
-    // Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
-    val days = chosen ?: remember(all) { Days.wholeMonth(all.maxOfOrNull { YearMonth.from(it.date) } ?: YearMonth.now(), LocalDate.now()) }
-    Screen(
-        top = {
-            SearchTopBar("Stock", search, "Workshop or labourer", tab = true, before = { ListDays(days, all.map { it.date }, "stock", "stocks") { chosen = it } }) {
-                if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text)
-            }
-        },
-        contentPadding = PaddingValues(0.dp),
-        scroll = false,
-    ) { StockRecords(stock, days, search) }
-}
-
-/** "December": the days a list shows. A tap opens the calendar, where a dot is a day with something ([dates]), said as "Show 3 stocks". */
-@Composable
-internal fun ListDays(days: Days, all: List<LocalDate>, one: String, many: String, onPick: (Days) -> Unit) {
-    if (all.isEmpty()) return
-    Overlay(trigger = { PickText(days.label(), "Dates", it.show) }) { tools ->
-        val marked = remember(all) { all.toHashSet() }
-        DaysSheet(days, onPick, tools.hide, all = true, marked = marked, button = { chosen ->
-            when (val n = all.count { it in chosen }) {
-                0 -> "Show"
-                1 -> "${tr("Show")} 1 ${tr(one)}"
-                else -> "${tr("Show")} $n ${tr(many)}"
-            }
-        })
-    }
+    DayListScreen(
+        "Stock", search, "Workshop or labourer", remember(all) { all.map { it.date } }, "stock", "stocks",
+        add = { if (can(Permission.AddStockIn)) IconButton(WyIcons.Plus, "Stock in", { router.push(Route.StockIn()) }, color = Wy.Text) },
+    ) { days -> StockRecords(stock, days, search) }
 }
 
 /** What came on these days and what it cost, then each stock. While something is typed, what was found on all days. */
@@ -120,7 +83,7 @@ internal fun ListDays(days: Days, all: List<LocalDate>, one: String, many: Strin
 private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: PageSearch) {
     val repo = useRepo()
     val people = useLive { repo.people() }.data.orEmpty()
-    val byId = remember(people) { people.associateBy { it.id } }
+    val byId = rememberById(people)
     val all = stock.data.orEmpty()
     val name = search.text.trim()
     val finding = name.isNotEmpty()
@@ -132,17 +95,12 @@ private fun StockRecords(stock: Query<List<StockInRecord>>, days: Days, search: 
     val whose = if (tabs) chosen else Whose.All
     val shown = remember(found, whose) { found.filter { it.pickupsOf(whose).isNotEmpty() } }
     // The day alone says enough while all are of the month on top. Not when they are of several, or found by a name on any day.
-    val month = finding || remember(shown) { shown.distinctBy { YearMonth.from(it.date) }.size > 1 }
+    val month = finding || remember(shown) { shown.map { it.date }.ofSeveralMonths() }
     RecordList(
         shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
         header = { if (!finding && all.isNotEmpty()) StockTotals(found, owners) },
         empty = {
-            QueryView(stock, loading = {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
-                    SkeletonSummary()
-                    SkeletonList(4)
-                }
-            }) {
+            QueryView(stock, loading = { DayListSkeleton() }) {
                 when {
                     tabs -> EmptyState(WyIcons.StockIn, "Nothing here", "Tap the date at the top to choose other days.")
                     finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
@@ -237,26 +195,4 @@ private fun StockRow(r: StockInRecord, people: Map<String, Person>, owners: Bool
             if (can(Permission.SeeMoneyTotals)) EndFigure(Fmt.rs(part.cost), if (whole && r.otherCosts > 0) "${tr("Expenses")} ${Fmt.rs(r.otherCosts)}" else null, Wy.Text)
         },
     )
-}
-
-/**
- * The day it came, in the colour of whose it is: green yours, amber shared, half and half when some of it is each. With [month] its
- * name is under the day.
- */
-@Composable
-internal fun DayCircle(date: LocalDate, whose: Whose?, month: Boolean) {
-    val (day, name) = Fmt.dayMonth(date).split(' ')
-    val start = if (whose == Whose.Shared) Tones.Workshop else Tones.Green
-    val end = if (whose == Whose.All) Tones.Workshop else start
-    val colour = if (whose == Whose.All) Wy.Text else start.fg
-    Column(
-        Modifier.size(40.dp).clip(CircleShape).drawBehind {
-            drawRect(start.bg)
-            drawRect(end.bg, Offset(size.width / 2, 0f), Size(size.width / 2, size.height))
-        },
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(day, style = ts(if (month) 14 else 16, 700, colour, lineHeight = 1.1.em))
-        if (month) Text(name, style = ts(10, 600, colour, lineHeight = 1.1.em))
-    }
 }

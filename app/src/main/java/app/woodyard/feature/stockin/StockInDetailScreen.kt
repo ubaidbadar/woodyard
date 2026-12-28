@@ -1,5 +1,7 @@
 package app.woodyard.feature.stockin
 
+import app.woodyard.data.rememberById
+import app.woodyard.ui.components.SumTotal
 import app.woodyard.ui.components.card
 import app.woodyard.ui.components.SkeletonScreen
 import app.woodyard.feature.common.ShareSheet
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -60,14 +61,12 @@ import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.press
 import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 /** One stock in, with all of it: who it was collected from, the labourers, everything paid for it, and its slips. */
@@ -86,7 +85,7 @@ fun StockInDetailScreen(entryId: String) {
     val truckId = r?.truckId
     LaunchedEffect(truckId) { if (truckId != null) router.replace(Route.TruckDetail(truckId)) }
     if (truckId != null) return SkeletonScreen("Truck")
-    val byId = remember(people) { people.orEmpty().associateBy { it.id } }
+    val byId = rememberById(people)
     val pdf = rememberPdfSender()
     Screen(
         top = {
@@ -162,7 +161,7 @@ private fun LabourerRow(p: Person?, kg: Double, wage: Long?, last: Boolean) {
         name, subtitle = Fmt.munn(kg), last = last,
         onClick = p?.let { { router.push(Route.Ledger(it.id)) } },
         leading = { Avatar(Fmt.initials(name), Tones.Labour, 40.dp) },
-        trailing = { Text(money(Permission.SeeAdvance, wage?.let(Fmt::rs) ?: tr("No wage")), style = ts(14, 700)) },
+        trailing = { Text(money(Permission.SeeAdvance, wage?.let(Fmt::rs) ?: tr("No wage")), style = WyType.BodyStrong) },
     )
 }
 
@@ -172,10 +171,7 @@ private fun CostsCard(r: StockInRecord) = Card(padding = WySize.PagePadding, spa
     line("Sawdust", r.sawdust)
     if (r.wagesTotal > 0) line("Wages", r.wagesTotal)
     r.costs.forEach { line(it.label, it.amount) }
-    Row(Modifier.lineAbove(Wy.Line)) {
-        Text("Total cost", Modifier.weight(1f), style = WyType.Button)
-        Text(money(Permission.SeeMoneyTotals, Fmt.rs(r.total)), style = ts(16, 700))
-    }
+    SumTotal("Total cost", money(Permission.SeeMoneyTotals, Fmt.rs(r.total)), labelStyle = WyType.Button, style = WyType.Button)
 }
 
 /** How many photos stand beside each other. */

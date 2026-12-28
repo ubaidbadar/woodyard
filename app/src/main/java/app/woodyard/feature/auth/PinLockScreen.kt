@@ -1,9 +1,10 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.card
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +33,6 @@ import app.woodyard.platform.useBiometricUnlock
 import app.woodyard.ui.components.LinkText
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.icons.WyIcon
 import app.woodyard.ui.icons.WyIconPath
 import app.woodyard.ui.icons.WyIcons
@@ -81,7 +81,7 @@ fun PinLockScreen() {
 private fun PinDots(filled: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         repeat(4) { i ->
-            Box(Modifier.size(16.dp).clip(CircleShape).background(if (i < filled) Wy.Primary else Color.Transparent).border(2.dp, Wy.Primary, CircleShape))
+            Spacer(Modifier.size(16.dp).clip(CircleShape).background(if (i < filled) Wy.Primary else Color.Transparent).border(2.dp, Wy.Primary, CircleShape))
         }
     }
 }
@@ -102,17 +102,9 @@ private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onFingerprin
 }
 
 @Composable
-private fun DigitKey(d: String, onDigit: (String) -> Unit) {
-    Box(
-        Modifier.size(76.dp).softShadow(CircleShape).clip(CircleShape).background(Wy.Card).press { onDigit(d) },
-        contentAlignment = Alignment.Center,
-    ) { Text(d, style = ts(28, 700)) }
-}
+private fun DigitKey(d: String, onDigit: (String) -> Unit) =
+    Text(d, Modifier.size(76.dp).card(CircleShape).press { onDigit(d) }.wrapContentSize(), style = ts(28, 700))
 
 @Composable
-private fun IconKey(icon: WyIconPath, label: String, color: Color, size: Int, onClick: () -> Unit) {
-    Box(
-        Modifier.size(76.dp).clip(CircleShape).press(onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(icon, size.dp, color) }
-}
+private fun IconKey(icon: WyIconPath, label: String, color: Color, size: Int, onClick: () -> Unit) =
+    WyIcon(icon, size.dp, color, modifier = Modifier.size(76.dp).clip(CircleShape).press(onClick = onClick).semantics { contentDescription = label }.wrapContentSize())

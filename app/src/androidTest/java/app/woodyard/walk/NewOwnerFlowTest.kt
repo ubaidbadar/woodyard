@@ -113,7 +113,7 @@ class NewOwnerFlowTest {
             go(Route.Home); open(Route.Expense); see("Paid to")
             tap("Tea and food"); typeAmount("1500"); choose("Pay later"); tap("Save")
             see("Choose who you will pay later."); shot("pay-later-needs-person")
-            tap("Choose a person"); see("Bashir"); tap("Bashir"); tap("Save"); gone("Pay to")
+            tapIcon("Pay to"); see("Bashir"); tap("Bashir"); tap("Save"); gone("Pay to")
             assert(person("Bashir").owedByMe >= 1_500L)
 
             open(Route.Balances(BalanceTab.ToGive)); see("Total you have to give"); shot("balances-give")

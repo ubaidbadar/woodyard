@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.Spacer
 import app.woodyard.ui.theme.WyMotion
 import app.woodyard.ui.theme.WySize
 import androidx.compose.animation.core.LinearEasing
@@ -50,7 +51,7 @@ import app.woodyard.ui.theme.Wy
  *   SkeletonBanner  the green banner of Home   -> BannerCard
  *   SkeletonSummary the card on top of a page  -> SummaryCard
  *   SkeletonTiles   square photo tiles         -> slip photos
- *   SkeletonForm    label + field boxes        -> a form or sheet that waits for its defaults
+ *   SkeletonForm    boxes                      -> a form or sheet that waits for its defaults
  *
  * Colours are the design's: #EAECF0 (Wy.Line) for the main bar, #F2F4F7 (Wy.LineSoft) for the
  * second line. On the green banner the bars are see-through white. All read the dark theme too.
@@ -71,7 +72,7 @@ fun Bone(modifier: Modifier = Modifier, soft: Boolean = false, shape: Shape = ro
         else -> Wy.Line
     }
     val pulse = LocalPulse.current
-    Box(modifier.graphicsLayer { alpha = pulse() }.clip(shape).background(color))
+    Spacer(modifier.graphicsLayer { alpha = pulse() }.clip(shape).background(color))
 }
 
 /**
@@ -121,7 +122,7 @@ private fun SkeletonRows(rows: Int, circle: Dp, padded: Boolean = true) {
 
 /** Small white number cards in a grid ([count] cards, [columns] per row), like [StatCard]. */
 @Composable
-fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2, lines: Int = 2) {
+fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2) {
     SkeletonBlock(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             (0 until count).chunked(columns).forEach { row ->
@@ -130,30 +131,26 @@ fun SkeletonStats(count: Int, modifier: Modifier = Modifier, columns: Int = 2, l
                         Card(Modifier.weight(1f), padding = WySize.PagePadding, spacing = 10.dp) {
                             Bone(Modifier.fillMaxWidth(0.7f).height(10.dp), soft = true)
                             Bone(Modifier.fillMaxWidth(0.5f).height(18.dp))
-                            if (lines > 2) Bone(Modifier.fillMaxWidth(0.8f).height(10.dp), soft = true)
                         }
                     }
-                    repeat(columns - row.size) { Box(Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
     }
 }
 
-/** The green banner of Home with see-through bars: a label, the big number and [pills] boxes. */
+/** The green banner of Home with see-through bars: a label, the big number and two boxes. */
 @Composable
-fun SkeletonBanner(modifier: Modifier = Modifier, pills: Int = 2) = SkeletonBlock(modifier) {
-    CompositionLocalProvider(LocalOnBanner provides true) { BannerCard { SummaryBones(pills, 52.dp) } }
+fun SkeletonBanner(modifier: Modifier = Modifier) = SkeletonBlock(modifier) {
+    CompositionLocalProvider(LocalOnBanner provides true) { BannerCard { SummaryBones(2, 52.dp) } }
 }
 
-/** The white card at the top of a page: a label, the big number, then [figures] or a bar for each of [weeks]. */
+/** The white card at the top of a page: a label, the big number, then [figures]. */
 @Composable
-fun SkeletonSummary(modifier: Modifier = Modifier, figures: Int = 2, weeks: Int = 0) = SkeletonBlock(modifier) {
+fun SkeletonSummary(modifier: Modifier = Modifier, figures: Int = 2) = SkeletonBlock(modifier) {
     Card(padding = WySize.PagePadding, spacing = WySize.SectionGap) {
         SummaryBones(figures, 34.dp)
-        if (weeks > 0) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
-            repeat(weeks) { i -> Bone(Modifier.weight(1f).height((56 + 44 * ((i * 37) % 5) / 4).dp), soft = true, shape = rounded(8)) }
-        }
     }
 }
 
@@ -168,29 +165,26 @@ private fun SummaryBones(figures: Int, height: Dp) {
 
 /** Square photo tiles, [columns] per row. */
 @Composable
-fun SkeletonTiles(count: Int, modifier: Modifier = Modifier, columns: Int = 3) {
+fun SkeletonTiles(count: Int, modifier: Modifier = Modifier) {
     SkeletonBlock(modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            (0 until count).chunked(columns).forEach { row ->
+            (0 until count).chunked(3).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    repeat(columns) { Bone(Modifier.weight(1f).aspectRatio(1f), shape = rounded(14)) }
+                    repeat(3) { Bone(Modifier.weight(1f).aspectRatio(1f), shape = rounded(14)) }
                 }
             }
         }
     }
 }
 
-/** A form waiting for its starting values: [fields] label bars over empty field boxes. */
+/** A form waiting for its starting values: [fields] boxes with a bar where the label stands. */
 @Composable
 fun SkeletonForm(fields: Int, modifier: Modifier = Modifier) {
     SkeletonBlock(modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             repeat(fields) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Bone(Modifier.fillMaxWidth(0.3f).height(12.dp))
-                    Box(Modifier.fillMaxWidth().height(48.dp).background(Wy.Card, rounded(14)).border(1.dp, Wy.Border, rounded(14)).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                        Bone(Modifier.fillMaxWidth(0.45f).height(12.dp), soft = true)
-                    }
+                Box(Modifier.fillMaxWidth().height(48.dp).background(Wy.Card, rounded(14)).border(1.dp, Wy.Border, rounded(14)).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+                    Bone(Modifier.fillMaxWidth(0.45f).height(12.dp), soft = true)
                 }
             }
         }

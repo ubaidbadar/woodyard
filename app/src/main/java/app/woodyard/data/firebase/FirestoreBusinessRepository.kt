@@ -616,6 +616,11 @@ class FirestoreBusinessRepository(
         return Entry(entryRef.id, p.kind, p.title, p.detail, p.amount, p.weightKg, p.date, time, myName, p.warehouseId, p.status, p.photos.size, p.refId)
     }
 
+    /** New people for whoever sold and is not saved yet, in the same batch as what they sold. */
+    private fun WriteBatch.addSellers(sellers: List<Person>) = sellers.associate { p ->
+        p.id to col("people").document(p.id).also { set(it, p.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
+    }
+
     /** Stock and average cost of each warehouse as the writes of one batch leave them: a changed truck comes back and goes out again in one. */
     private class Held(val kg: Double, val average: Double)
     private val inBatch = WeakHashMap<WriteBatch, MutableMap<String, Held>>()
@@ -691,8 +696,7 @@ class FirestoreBusinessRepository(
         }
         // A new seller is saved in the same batch, so the two arrive together even offline.
         val batch = Fire.db.batch()
-        val refs = sellers.associate { it.id to col("people").document(it.id) }
-        sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
+        val refs = batch.addSellers(sellers)
         return post(posting, batch, refs) { entry ->
             keepRates(Postings.newRates(resolved, known, old), known, draft.date, entry.id)
             // Both in one batch, so stock and balances never count both. The new one first: then the average is worked out over all that is there.
@@ -743,8 +747,7 @@ class FirestoreBusinessRepository(
         // Everything in one batch, so stock and balances never count both, and it all arrives together.
         val batch = Fire.db.batch()
         entries.forEach { takeBack(batch, it, "Truck changed", replaced = true) }
-        val refs = sellers.associate { it.id to col("people").document(it.id) }
-        sellers.forEach { batch.set(refs.getValue(it.id), it.formFields() + mapOf("balance" to 0L, "createdAt" to FieldValue.serverTimestamp())) }
+        val refs = batch.addSellers(sellers)
         if (bought != null) write(bought, batch, refs)
         val entry = write(sale.copy(photos = draft.slipPhotos, payload = sale.payload + ("photos" to truck.photos)), batch, refs)
         if (old == null) batch.set(ref, truck.toMap(truck.photos) + ("createdAt" to FieldValue.serverTimestamp())) else batch.update(ref, truck.toMap(truck.photos))

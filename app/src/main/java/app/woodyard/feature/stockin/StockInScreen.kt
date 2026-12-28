@@ -1,6 +1,5 @@
 package app.woodyard.feature.stockin
 
-import app.woodyard.data.model.PartnerRole
 import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.feature.common.FooterTotal
 import app.woodyard.feature.common.RowField
@@ -21,11 +20,9 @@ import app.woodyard.data.StockInRecord
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.Person
 import app.woodyard.data.model.PersonType
-import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.mostUsedFirst
 import app.woodyard.data.recentStockIns
-import app.woodyard.data.sharedBy
 import app.woodyard.data.useLive
 import app.woodyard.data.useQuery
 import app.woodyard.navigation.LocalRouter
@@ -47,16 +44,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** People this person may choose from, the ones used most first, what the last stock ins were like, and the one being [changing]. */
 @Stable
-internal class RunPeople(val all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>, val changing: StockInRecord? = null) {
-    val byId = all.associateBy { it.id }
-    val partners = all.filter { it.partnerRole == PartnerRole.Collect }
-    /** Someone collects with you, so each purchase says whose its profit is. */
-    val shares = partners.isNotEmpty()
+internal class RunPeople(all: List<Person>, val labourers: List<Person>, val workshops: List<Person>, val runs: List<StockInRecord>, val changing: StockInRecord? = null) :
+    Sellers(all, changing?.pickups.orEmpty()) {
 
     fun workshop(row: String) = byId[workshopOf(row)]
-
-    /** With who shares in it. What was agreed on a saved stock in stays. */
-    fun shared(p: Pickup) = p.sharedBy(byId, changing?.pickups.orEmpty())
 
     /** The workshop of a row as if the stock in being changed had never been saved, so its bill is not cut from the advance twice. */
     fun before(row: String): Person? = workshop(row)?.let { w ->

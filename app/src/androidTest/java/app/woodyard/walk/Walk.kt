@@ -156,10 +156,10 @@ class Ui(val t: ComposeContentTestRule, name: String) {
 
     /** City fields are pickers now: choose [name] from the list, or add it when it is not there yet. */
     fun openCities() {
-        tap("Choose city")
+        tapIcon("City")
         // A tap the moving keyboard swallowed is made once more, as in choose().
         val open = { t.onAllNodes(hasText("Find a city", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        try { t.waitUntil(5000) { open() } } catch (_: Throwable) { tap("Choose city") }
+        try { t.waitUntil(5000) { open() } } catch (_: Throwable) { tapIcon("City") }
     }
 
     fun pickCity(name: String) { openCities(); searchCity(name) }
@@ -178,7 +178,7 @@ class Ui(val t: ComposeContentTestRule, name: String) {
         findCity(name)
         t.onAllNodes(hasText(name) and hasClickAction() and !hasSetTextAction()).onLast().still().performClick()
         // The sheet has closed and the box shows the city.
-        gone("Choose city")
+        gone("Find a city")
     }
     /** Types into the field under the label [label]. */
     fun type(label: String, value: String, touch: Boolean = false) {

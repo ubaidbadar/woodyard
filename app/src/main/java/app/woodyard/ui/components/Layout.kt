@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.AlignmentLine
@@ -300,11 +301,11 @@ internal fun stepMotion(step: Int): Modifier {
 
 /** Step bar of a 3-step form: three bars, the title and "Step 2 of 3". */
 @Composable
-fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifier, barHeight: Dp = 5.dp) {
+fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StepBars(step, total, barHeight)
+        StepBars(step, total, 5.dp)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(title, Modifier.weight(1f), style = ts(17, 700))
+            Text(title, Modifier.weight(1f), style = WyType.Heading)
             Text("Step $step of $total", style = WyType.Muted)
         }
     }
@@ -341,6 +342,14 @@ fun SumLine(label: String, value: String, under: String? = null) {
     }
 }
 
+/** The line that ends a sum, with a rule over it: "Total cost  Rs 48,000", "Profit  Rs 12,000". */
+@Composable
+fun SumTotal(label: String, value: String, color: Color = Wy.Text, labelStyle: TextStyle = WyType.BodyStrong, style: TextStyle = WyType.Total) =
+    Row(Modifier.lineAbove(Wy.Line)) {
+        Text(label, Modifier.weight(1f), style = labelStyle)
+        Text(value, style = style.copy(color = color))
+    }
+
 /** A labelled value row inside a card: "Rate · Rs 350 per munn". */
 @Composable
 fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Wy.Text, bold: Boolean = false) {
@@ -348,4 +357,11 @@ fun InfoRow(label: String, value: String, modifier: Modifier = Modifier, valueCo
         Text(label, Modifier.weight(1f), style = WyType.BodyMuted)
         Text(value, style = ts(14, if (bold) 800 else 600, valueColor))
     }
+}
+
+/** Moves the content up over what is above it, and takes that much less room. */
+fun Modifier.pullUp(by: Dp) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val up = by.roundToPx()
+    layout(placeable.width, placeable.height - up) { placeable.place(0, -up) }
 }

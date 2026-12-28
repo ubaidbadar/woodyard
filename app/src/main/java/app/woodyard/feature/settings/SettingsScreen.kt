@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.FieldError
 import app.woodyard.BuildConfig
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
@@ -58,7 +59,6 @@ import app.woodyard.ui.components.SegmentedTabs
 import androidx.compose.foundation.layout.width
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import kotlinx.coroutines.launch
 import app.woodyard.app.can
@@ -217,13 +217,14 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
                     list.forEach { p ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Text(p.name, style = ts(15, 600, Wy.Text), maxLines = 1)
+                                Text(p.name, style = WyType.RowTitle, maxLines = 1)
                                 if (p.place.isNotBlank()) Text(p.place, style = WyType.Muted, maxLines = 1)
                             }
                             MoneyInput(register("rate:${p.id}"), null, Modifier.width(132.dp))
                         }
                     }
                 }
+                error?.let { FieldError(it) }
                 SubmitButton("Save rates", submit, loading = loading)
             }
         }
@@ -267,7 +268,7 @@ private val pinSchema = schema {
 @Composable
 private fun NewPinForm(onSave: suspend (String) -> Unit) {
     Form(defaultValues = mapOf("pin" to "", "pin2" to ""), schema = pinSchema, onSubmit = { onSave(data.string("pin")) }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
             Text("Choose 4 numbers. The app asks for them, or your fingerprint, each time it opens on this phone.", style = WyType.BodyLabel)
             PasswordInput(register("pin"), "New PIN", keyboard = KeyboardType.NumberPassword)
             PasswordInput(register("pin2"), "Type it again", keyboard = KeyboardType.NumberPassword)

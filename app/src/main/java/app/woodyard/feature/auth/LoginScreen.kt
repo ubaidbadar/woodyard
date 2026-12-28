@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.components.SubmitButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -19,8 +20,6 @@ import app.woodyard.ui.components.Text
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.schema
 import app.woodyard.ui.icons.WyIcons
-import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.ts
 
 // Both boxes are always needed here, so they carry no red star.
 private val loginSchema = schema {
@@ -53,7 +52,7 @@ fun LoginScreen() {
             OrDivider()
             GoogleButton(Modifier.fillMaxWidth(), busy = oneTap)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                Text("New to WoodYard?", style = ts(14, 400, Wy.Muted))
+                Text("New to WoodYard?", style = WyType.BodyMuted)
                 LinkText("Create account", { router.swap(Route.CreateAccount) })
             }
         }

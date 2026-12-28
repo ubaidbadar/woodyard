@@ -1,5 +1,6 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.components.pullUp
 import app.woodyard.ui.components.roomBelow
 import androidx.compose.ui.unit.Dp
 import app.woodyard.ui.theme.WySize
@@ -55,6 +56,8 @@ private val SheetShape = RoundedCornerShape(topStart = WySize.SheetRadius, topEn
 
 /** The room at both sides of a sheet. */
 private val SheetSide = 20.dp
+/** The scrolling part begins this much higher, or it would cut the small label on the edge of its first box. */
+private val LabelRoom = 10.dp
 
 /**
  * Bottom sheet from the Dropdowns board: grey scrim, white top-rounded panel, grab handle,
@@ -140,7 +143,7 @@ fun Sheet(
                 if (closeButton) IconButton(WyIcons.Close, "Close", close, color = Wy.Label)
             }
             Column(
-                Modifier.weight(1f, fill = false).padding(horizontal = SheetSide).heightIn(max = maxHeight).verticalScroll(rememberScrollState()),
+                Modifier.weight(1f, fill = false).pullUp(LabelRoom).padding(horizontal = SheetSide).heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(top = LabelRoom),
                 verticalArrangement = Arrangement.spacedBy(gap),
                 content = {
                     // Do not submit a screen's form from the keyboard in an overlay.

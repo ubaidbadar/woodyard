@@ -46,7 +46,6 @@ import app.woodyard.ui.components.press
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -62,7 +61,7 @@ internal fun ShareOption(title: String, detail: String, checked: Boolean, locked
     ) {
         CheckBox(checked)
         Column(Modifier.weight(1f)) {
-            Text(title, style = ts(15, 600))
+            Text(title, style = WyType.RowTitle)
             Text(detail, style = WyType.Muted)
         }
     }

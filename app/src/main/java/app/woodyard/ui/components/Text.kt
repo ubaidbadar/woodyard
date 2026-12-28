@@ -3,7 +3,6 @@ package app.woodyard.ui.components
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,15 +16,10 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import app.woodyard.app.tr
 import app.woodyard.platform.NastaliqUrdu
 import app.woodyard.ui.theme.forText
@@ -43,40 +37,24 @@ internal fun CrossedOut(on: Boolean, content: @Composable () -> Unit) = Composit
 /**
  * The app's Text: Material's Text, but every label is looked up in the Urdu list when Urdu is on.
  * Names, numbers and anything not in the list show as they are. Use it instead of material3.Text.
+ * How it looks comes from [style] alone, one of [app.woodyard.ui.theme.WyType], so the same thing looks the same on every page.
  */
 @Composable
 fun Text(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    fontSize: TextUnit = TextUnit.Unspecified,
-    fontStyle: FontStyle? = null,
-    fontWeight: FontWeight? = null,
-    fontFamily: FontFamily? = null,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
-    textDecoration: TextDecoration? = null,
+    style: TextStyle = LocalTextStyle.current,
     textAlign: TextAlign? = null,
-    lineHeight: TextUnit = TextUnit.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     softWrap: Boolean = true,
-    maxLines: Int = Int.MAX_VALUE,
-    minLines: Int = 1,
-    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-    style: TextStyle = LocalTextStyle.current,
 ) {
     val shown = tr(text)
     val fitted = style.forText(shown)
-    // One font and nothing to report: Android's lighter kind of text. Urdu needs the rich one, for its Latin words.
-    if (fitted.fontFamily != NastaliqUrdu && onTextLayout == null) androidx.compose.material3.Text(
-        text = shown, modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
-        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-        minLines = minLines, style = fitted,
-    ) else Text(
-        text = AnnotatedString(shown), modifier = modifier, color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
-        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-        minLines = minLines, onTextLayout = onTextLayout ?: {}, style = style,
+    // One font: Android's lighter kind of text. Urdu needs the rich one, for its Latin words.
+    if (fitted.fontFamily == NastaliqUrdu) Text(AnnotatedString(shown), modifier, style, textAlign, maxLines, overflow, softWrap)
+    else androidx.compose.material3.Text(
+        shown, modifier, style = fitted, textDecoration = crossedOut, textAlign = textAlign, maxLines = maxLines, overflow = overflow, softWrap = softWrap,
     )
 }
 
@@ -99,31 +77,17 @@ internal fun MovingText(text: String, style: TextStyle, modifier: Modifier = Mod
 fun Text(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
-    color: Color = Color.Unspecified,
-    fontSize: TextUnit = TextUnit.Unspecified,
-    fontStyle: FontStyle? = null,
-    fontWeight: FontWeight? = null,
-    fontFamily: FontFamily? = null,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
-    textDecoration: TextDecoration? = null,
+    style: TextStyle = LocalTextStyle.current,
     textAlign: TextAlign? = null,
-    lineHeight: TextUnit = TextUnit.Unspecified,
+    maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
     softWrap: Boolean = true,
-    maxLines: Int = Int.MAX_VALUE,
-    minLines: Int = 1,
-    inlineContent: Map<String, InlineTextContent> = mapOf(),
-    onTextLayout: (TextLayoutResult) -> Unit = {},
-    style: TextStyle = LocalTextStyle.current,
 ) {
     val fitted = style.forText(text.text)
     // Numbers and English words inside Urdu keep the Latin font.
     val parts = remember(text, fitted.fontFamily) { if (fitted.fontFamily == NastaliqUrdu) withLatinWords(text) else text }
     androidx.compose.material3.Text(
-        text = parts, modifier = modifier.urduLine(fitted), color = color, fontSize = fontSize, fontStyle = fontStyle,
-        fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing, textDecoration = textDecoration ?: crossedOut,
-        textAlign = textAlign, lineHeight = lineHeight, overflow = overflow, softWrap = softWrap, maxLines = maxLines,
-        minLines = minLines, inlineContent = inlineContent, onTextLayout = onTextLayout, style = fitted,
+        parts, modifier.urduLine(fitted), style = fitted, textDecoration = crossedOut, textAlign = textAlign, maxLines = maxLines, overflow = overflow, softWrap = softWrap,
     )
 }
 

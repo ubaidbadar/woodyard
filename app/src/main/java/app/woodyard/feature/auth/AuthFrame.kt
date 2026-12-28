@@ -1,9 +1,11 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.pullUp
+import androidx.compose.foundation.layout.wrapContentSize
+import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -34,13 +36,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -117,18 +117,17 @@ private fun TitleLine(title: String, hint: String?, onBack: (() -> Unit)?) {
 }
 
 @Composable
-private fun BackCircle(onBack: () -> Unit) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(Wy.Card)
-            .border(1.dp, Wy.Border, CircleShape)
-            .press(onClick = onBack)
-            .semantics { role = Role.Button; contentDescription = tr("Back") },
-        contentAlignment = Alignment.Center,
-    ) { WyIcon(WyIcons.Back, 20.dp, Wy.Text, 2.2f) }
-}
+private fun BackCircle(onBack: () -> Unit) = WyIcon(
+    WyIcons.Back, 20.dp, Wy.Text, 2.2f,
+    Modifier
+        .size(44.dp)
+        .clip(CircleShape)
+        .background(Wy.Card)
+        .border(1.dp, Wy.Border, CircleShape)
+        .press(onClick = onBack)
+        .semantics { role = Role.Button; contentDescription = tr("Back") }
+        .wrapContentSize(),
+)
 
 @Composable
 private fun GreenTop(promise: String?, mark: @Composable RowScope.() -> Unit) {
@@ -178,8 +177,8 @@ private fun StockSample() {
     ) {
         IconCircle(WyIcons.Warehouse, size = 40.dp)
         Column(Modifier.weight(1f)) {
-            Text("Total sawdust in stock", style = ts(12, 400, Wy.Muted), maxLines = 1)
-            Text("2,450 ${tr("munn")}", style = ts(20, 700), maxLines = 1)
+            Text("Total sawdust in stock", style = WyType.Caption, maxLines = 1)
+            Text("2,450 ${tr("munn")}", style = WyType.TopBar, maxLines = 1)
         }
         Text(
             "3 ${tr("warehouses")}",
@@ -195,13 +194,6 @@ private fun Modifier.logRings(statusBar: Int) = drawBehind {
     val center = Offset(x, statusBar + 60.dp.toPx())
     listOf(51, 99, 147, 194).forEach { drawCircle(Color.White.copy(alpha = .08f), it.dp.toPx(), center, style = Stroke(16.dp.toPx())) }
     drawCircle(Color.White.copy(alpha = .1f), 16.dp.toPx(), center)
-}
-
-/** Moves the content up over what is above it, and takes that much less room. */
-private fun Modifier.pullUp(by: Dp) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val up = by.roundToPx()
-    layout(placeable.width, placeable.height - up) { placeable.place(0, -up) }
 }
 
 /** The clock and battery are white over the green top, also in light mode. */

@@ -1,5 +1,6 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.FieldError
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.ChipField
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +18,7 @@ import app.woodyard.ui.components.OutlineButton
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.overlay.Sheet
-import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 
 private val reasons = listOf("Entered twice", "Wrong amount", "Wrong person", "Other")
@@ -47,7 +46,7 @@ fun CancelEntrySheet(entryId: String) {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 ChipField(register<String>("reason"), "Why are you cancelling?", reasons.map { it to it })
                 TextInput(register("note"), "Note (optional)")
-                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                error?.let { FieldError(it) }
                 Row(SubmitTop, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlineButton("Keep entry", router::back, Modifier.weight(1f))
                     DangerButton(if (loading) "Cancelling…" else "Cancel entry", submit, Modifier.weight(1f), filled = true)

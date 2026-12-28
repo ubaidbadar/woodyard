@@ -1,5 +1,9 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.components.InfoRow
+import app.woodyard.ui.components.IconCircle
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.wrapContentWidth
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -25,10 +29,8 @@ import app.woodyard.app.AppLanguage
 import androidx.compose.runtime.remember
 import kotlin.math.abs
 import app.woodyard.ui.theme.WySize
-import app.woodyard.ui.theme.WyType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +40,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import app.woodyard.util.Fmt
@@ -76,19 +77,12 @@ fun SavedScreen(route: Route.Saved) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
         ) {
-            Box(Modifier.size(96.dp).clip(CircleShape).background(Tones.Success.bg), contentAlignment = Alignment.Center) {
-                WyIcon(WyIcons.Check, 52.dp, Wy.MoneyIn, 3f)
-            }
+            IconCircle(WyIcons.Check, Tones.Success.copy(fg = Wy.MoneyIn), 96.dp, 52.dp, 3f)
             Text("Saved", style = ts(28, 800))
             Text(route.body, Modifier.widthIn(max = 280.dp), style = ts(15, 400, Wy.Muted), textAlign = TextAlign.Center)
             if (route.rows.isNotEmpty()) {
                 Card(padding = WySize.PagePadding, spacing = 8.dp) {
-                    route.rows.forEach { (k, v) ->
-                        Row {
-                            Text(k, Modifier.weight(1f), style = WyType.BodyMuted)
-                            Text(v, style = WyType.BodyStrong)
-                        }
-                    }
+                    route.rows.forEach { (k, v) -> InfoRow(k, v) }
                 }
             }
             Row(
@@ -114,13 +108,12 @@ fun SavedScreen(route: Route.Saved) {
 internal fun EntryActions(entryId: String, pdf: PdfSender, modifier: Modifier = Modifier, mayCancel: Boolean = true) {
     val router = LocalRouter.current
     Row(modifier.fillMaxWidth()) {
-        Box(Modifier.weight(1f)) {
-            if (mayCancel) Text(
-                "Cancel this entry",
-                Modifier.press { router.push(Route.CancelEntry(entryId)) }.padding(vertical = 12.dp),
-                style = ts(14, 700, Wy.MoneyOut),
-            )
-        }
+        val start = Modifier.weight(1f)
+        if (!mayCancel) Spacer(start) else Text(
+            "Cancel this entry",
+            start.wrapContentWidth(Alignment.Start).press { router.push(Route.CancelEntry(entryId)) }.padding(vertical = 12.dp),
+            style = ts(14, 700, Wy.MoneyOut),
+        )
         ShareEntry(entryId, pdf)
     }
 }

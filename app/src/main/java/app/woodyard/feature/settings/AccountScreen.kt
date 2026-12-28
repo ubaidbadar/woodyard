@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.SubmitTop
 import app.woodyard.ui.components.SubmitButton
 import app.woodyard.app.useSearches
@@ -73,7 +74,7 @@ private fun ProfileCard() {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(name).take(1), Tones.Green, 56.dp, 20)
             Column {
-                Text(name, style = ts(18, 800))
+                Text(name, style = WyType.Total)
                 Text(listOfNotNull(business?.role?.label, business?.name).joinToString(" · "), style = WyType.Muted)
             }
         }
@@ -119,7 +120,7 @@ private fun EmailRow() {
                 schema = schema { rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type an email like name@gmail.com." else null } },
                 onSubmit = { auth.addEmail(data.string("email").trim()); onSuccess("Sent. Open the link in your email, then log in again.") },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                     Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = WyType.BodyLabel)
                     message?.let { Notice(it, kind = NoticeKind.Success) }
                     FormErrorNotice()
@@ -141,7 +142,7 @@ private fun ChangePasswordRow() {
                 schema = newPasswordSchema,
                 onSubmit = { auth.changePassword(data.string("password")); tools.hide() },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                     FormErrorNotice()
                     PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers.")
                     PasswordInput(register("password2"), "Type it again")
@@ -198,7 +199,7 @@ private fun DeleteAccount() {
                     router.reset(Route.Login)
                 },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
                     Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
                     if (hasPassword) PasswordInput(register("password"), "Your password")
                     DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true)

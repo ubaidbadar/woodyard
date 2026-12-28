@@ -17,7 +17,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.runtime.key
 import app.woodyard.data.Query
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.graphics.Shape
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.Notices
 import androidx.compose.foundation.background
@@ -93,9 +92,8 @@ fun IconCircle(
     size: Dp = 36.dp,
     iconSize: Dp = 18.dp,
     stroke: Float = 2f,
-    shape: Shape = CircleShape,
 ) {
-    WyIcon(icon, iconSize, tone.fg, stroke, Modifier.size(size).clip(shape).background(tone.bg).wrapContentSize())
+    WyIcon(icon, iconSize, tone.fg, stroke, Modifier.size(size).clip(CircleShape).background(tone.bg).wrapContentSize())
 }
 
 /** Status word in a soft pill: Paid, Part paid, Unpaid, Cancelled, On road. */
@@ -157,7 +155,7 @@ fun InfoBox(icon: WyIconPath, text: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
     ) {
         WyIcon(icon, 20.dp, Wy.Primary700)
-        Text(text, style = ts(13, 400, Wy.Label))
+        Text(text, style = WyType.Note)
     }
 }
 
@@ -167,7 +165,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = WyType.Section)
         if (note != null) Text(note, style = WyType.Muted)
-        if (action != null) Text(action, Modifier.press(onClick = onAction), style = ts(13, 600, Wy.Primary700))
+        if (action != null) Text(action, Modifier.press(onClick = onAction), style = WyType.Link)
     }
 }
 
@@ -186,7 +184,7 @@ fun ListRow(
     last: Boolean = false,
     onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-    titleStyle: TextStyle = ts(15, 600),
+    titleStyle: TextStyle = WyType.RowTitle,
     divider: Color = Wy.LineSoft,
     titleLines: Int = 1,
     subtitleLines: Int = Int.MAX_VALUE,
@@ -252,17 +250,17 @@ fun CardGroup(title: String, content: @Composable () -> Unit) {
 
 /** The figure at the end of a row with its grey line under it: "+ Rs 80,000 / Left Rs 37,737". */
 @Composable
-fun EndFigure(value: String, note: String?, color: Color, style: TextStyle = ts(14, 700), noteColor: Color = Wy.Muted) {
-    if (note == null) return Text(value, style = style.copy(color = color))
+fun EndFigure(value: String, note: String?, color: Color, noteColor: Color = Wy.Muted) {
+    if (note == null) return Text(value, style = WyType.BodyStrong.copy(color = color))
     Column(horizontalAlignment = Alignment.End) {
-        Text(value, style = style.copy(color = color))
+        Text(value, style = WyType.BodyStrong.copy(color = color))
         Text(note, style = WyType.Muted.copy(color = noteColor), textAlign = TextAlign.End)
     }
 }
 
 /** A grey label over its figure: one column of a summary. */
 @Composable
-fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: TextStyle = ts(14, 700), color: Color = Wy.Text) {
+fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: TextStyle = WyType.BodyStrong, color: Color = Wy.Text) {
     Column(modifier) {
         Text(label, style = WyType.Muted)
         Text(value, style = style.copy(color = color), maxLines = 1)
@@ -271,8 +269,8 @@ fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: T
 
 /** Amount on the right of a row, coloured by direction, never colour alone (the words say it too). */
 @Composable
-fun BalanceText(text: String, color: Color, modifier: Modifier = Modifier, size: Int = 13) =
-    Text(text, modifier.widthIn(max = 120.dp), style = ts(size, 700, color), textAlign = TextAlign.End)
+fun BalanceText(text: String, color: Color, modifier: Modifier = Modifier) =
+    Text(text, modifier.widthIn(max = 120.dp), style = ts(13, 700, color), textAlign = TextAlign.End)
 
 /**
  * White card at the top of a page: a grey [label], the big [value] and a grey [note], with [end] at its right and [more]
@@ -297,12 +295,11 @@ fun SummaryCard(
 fun BannerCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: Dp = 20.dp,
     spacing: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val shape = rounded(24)
-    CardColumn(modifier.fillMaxWidth().boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow).clip(shape).background(Wy.Banner), onClick, PaddingValues(padding), spacing, content)
+    CardColumn(modifier.fillMaxWidth().boxShadow(shape, 12.dp, 28.dp, Wy.BannerShadow).clip(shape).background(Wy.Banner), onClick, PaddingValues(20.dp), spacing, content)
 }
 
 /** Small white number card ("Cash in hand Rs 184,500"), with a grey [note] under the number when it needs one. */
@@ -383,13 +380,12 @@ fun MenuRow(
 fun ProgressTrack(
     fraction: Float,
     modifier: Modifier = Modifier,
-    height: Dp = 8.dp,
     trackColor: Color = Wy.BarBorder,
     fillColor: Color = Wy.Primary,
 ) {
     val share = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
     Spacer(
-        modifier.fillMaxWidth().height(height).clip(Pill).drawBehind {
+        modifier.fillMaxWidth().height(8.dp).clip(Pill).drawBehind {
             drawRect(trackColor)
             val done = size.width * share
             val start = if (layoutDirection == LayoutDirection.Rtl) size.width - done else 0f
@@ -424,6 +420,12 @@ fun Modifier.dotBefore(color: Color) = drawBehind {
     val r = 4.dp.toPx()
     drawCircle(color, r, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - r else r, size.height / 2))
 }.padding(start = 16.dp)
+
+/** The same dot after the words, a little smaller. */
+fun Modifier.dotAfter(color: Color) = drawBehind {
+    val r = 3.5.dp.toPx()
+    drawCircle(color, r, Offset(if (layoutDirection == LayoutDirection.Rtl) r else size.width - r, size.height / 2))
+}.padding(end = 13.dp)
 
 /** Several compact labelled figures inside one card, with dividers instead of separate cards. */
 @Composable

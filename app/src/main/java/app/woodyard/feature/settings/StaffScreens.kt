@@ -51,7 +51,6 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import androidx.compose.ui.Alignment
 import app.woodyard.data.model.PermissionGroup
 import app.woodyard.ui.components.Avatar
@@ -100,7 +99,7 @@ private fun StaffRow(m: StaffMember, where: String, last: Boolean, onPick: () ->
     val seesMoney = m.role == Role.Owner || m.permissions.any { it.group == PermissionGroup.Money }
     ListRow(
         if (m.isYou) "You (${m.role.label.lowercase()})" else "${m.name} (${m.role.label.lowercase()})",
-        subtitle = where, last = last, titleStyle = ts(15, 600), titleLines = 2,
+        subtitle = where, last = last, titleStyle = WyType.RowTitle, titleLines = 2,
         onClick = if (m.role == Role.Owner) null else onPick,
         leading = { Avatar(Fmt.initials(m.name), if (m.role == Role.Owner) Tones.Green else Tones.Labour, 40.dp) },
         trailing = {
@@ -128,7 +127,7 @@ fun StaffPermissionsScreen(staffId: String) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Avatar(Fmt.initials(m.name), Tones.Labour, 44.dp)
                     Column {
-                        Text(m.name, style = ts(17, 700))
+                        Text(m.name, style = WyType.Heading)
                         Text("${m.role.label} · ${m.login}", style = WyType.Muted)
                     }
                 }
@@ -168,7 +167,7 @@ private fun PermissionCard(m: StaffMember, g: PermissionGroup) {
         Rows(items, { it }) { p, last ->
             val on = p in m.permissions
             ListRow(
-                p.label, subtitle = p.detail, last = last, titleStyle = ts(15, 600), titleLines = 2,
+                p.label, subtitle = p.detail, last = last, titleStyle = WyType.RowTitle, titleLines = 2,
                 padding = PaddingValues(vertical = 12.dp),
                 onClick = { scope.launch { repo.setPermission(m.id, p, !on) } },
                 trailing = { Switch(on, { v -> scope.launch { repo.setPermission(m.id, p, v) } }) },

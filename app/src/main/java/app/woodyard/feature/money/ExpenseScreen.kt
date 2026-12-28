@@ -1,25 +1,25 @@
 package app.woodyard.feature.money
 
-import androidx.compose.runtime.remember
+import app.woodyard.data.rememberById
 import app.woodyard.util.Fmt
-import app.woodyard.app.tr
 import app.woodyard.feature.common.PhotosField
 import app.woodyard.ui.components.ChipField
-import app.woodyard.ui.components.LabeledField
 import app.woodyard.app.LocalAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.woodyard.app.useRepo
 import app.woodyard.data.ExpenseDraft
 import app.woodyard.data.useLive
 import app.woodyard.feature.common.asChoices
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
-import app.woodyard.ui.components.BigAmountInput
+import app.woodyard.ui.components.FormCard
+import app.woodyard.ui.components.MoneyInput
+import androidx.compose.foundation.layout.Column
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.Choice
 import app.woodyard.ui.components.SegmentedTabs
@@ -69,16 +69,20 @@ fun ExpenseScreen() {
             bottom = { MoneySaveBar(if (onTruck) "Counts in truck profit" else "Saved with date and time") },
         ) {
             FormErrorNotice()
-            TypeChips()
-            BigAmountInput(register("amount"))
-            WhereFields()
-            PaidTo()
-            val paidNow = register<Boolean>("paidNow")
-            LabeledField("Payment") {
-                SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange)
-                Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
+            FormCard {
+                TypeChips()
+                MoneyInput(register("amount"), "Amount")
+                WhereFields()
             }
-            PhotosField("Bill photo", "Add bill photo")
+            FormCard {
+                val paidNow = register<Boolean>("paidNow")
+                Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+                    SegmentedTabs(listOf(true to "Paid now", false to "Pay later"), paidNow.value, paidNow.onChange)
+                    Text("Pay later keeps it in \"To give\" until you pay.", style = WyType.Muted)
+                }
+                PaidTo()
+                PhotosField("Bill photo", "Add bill photo")
+            }
         }
     }
 }
@@ -100,17 +104,17 @@ private fun FormScope.WhereFields() {
     val warehouses = useLive { repo.warehouses() }.data.orEmpty()
     val trucks = useLive { repo.trucks() }.data.orEmpty()
     val people = useLive { repo.people() }.data.orEmpty()
-    val byId = remember(people) { people.associateBy { it.id } }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val byId = rememberById(people)
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         SelectField(
             register<String>("warehouseId"), "Warehouse", "Warehouse",
             warehouses.map { Choice(it.id, it.city, it.name, icon = WyIcons.Warehouse, tone = Tones.Green) },
-            Modifier.weight(1f), placeholder = "None", showPicture = false,
+            Modifier.weight(1f), none = "None",
         )
         SelectField(
             register<String>("truckId"), "Truck", "Truck",
             trucks.filter { it.soldTo == null && !it.cancelled }.map { Choice(it.id, it.name(byId), listOf(Fmt.dayMonth(it.date), it.number).filter(String::isNotEmpty).joinToString(" · "), icon = WyIcons.Truck, tone = Tones.Buyer) },
-            Modifier.weight(1f), placeholder = "None", showPicture = false,
+            Modifier.weight(1f), none = "None",
         )
     }
 }
@@ -122,6 +126,6 @@ private fun FormScope.PaidTo() {
     val later = !watch<Boolean>("paidNow")
     SelectField(
         register<String>("paidToId"), if (later) "Pay to" else "Paid to (optional)", "Paid to",
-        people.asChoices { it.type.label }, placeholder = "Choose a person",
+        people.asChoices { it.type.label },
     )
 }

@@ -2,10 +2,6 @@ package app.woodyard.ui.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import app.woodyard.util.Fmt
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,8 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,28 +27,8 @@ import app.woodyard.app.tr
 import app.woodyard.ui.form.Field
 import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.theme.Wy
-import app.woodyard.ui.theme.WyType
 import app.woodyard.ui.theme.forText
 import app.woodyard.ui.theme.ts
-
-/** The big "Amount  Rs 100,000" card on money forms. Typing goes straight into the number. */
-@Composable
-fun BigAmountInput(field: Field<String>, modifier: Modifier = Modifier, label: String = "Amount") {
-    val style = amountStyle(field)
-    Column(modifier) {
-        Card(padding = PaddingValues(14.dp)) {
-            Column(Modifier.align(Alignment.CenterHorizontally), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, style = WyType.Muted)
-                // As wide as the number, so "Rs" and the figure stay together in the middle.
-                val shown = Fmt.grouped(field.value).ifEmpty { "0" }
-                val measurer = rememberTextMeasurer()
-                val width = remember(shown, style) { measurer.measure(shown, style, maxLines = 1).size.width }
-                AmountLine(field, style, style.color) { Modifier.width(with(LocalDensity.current) { width.toDp() } + 4.dp).widthIn(min = 28.dp) }
-            }
-        }
-        field.error?.let { FieldError(it) }
-    }
-}
 
 /**
  * The amount as the main thing of a page: "Rs 100,000" from the start of the card, the whole line taking the tap,

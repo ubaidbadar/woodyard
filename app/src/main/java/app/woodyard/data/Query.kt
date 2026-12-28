@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
@@ -75,3 +76,7 @@ internal fun <T> useLiveState(vararg keys: Any?, subscribe: () -> Flow<T>): Stat
     }
     return state
 }
+
+/** Everyone by id, worked out once for the same list; nobody while they load. */
+@Composable
+internal fun rememberById(people: List<Person>?): Map<String, Person> = remember(people) { people.orEmpty().associateBy { it.id } }
