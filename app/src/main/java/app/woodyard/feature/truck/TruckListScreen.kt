@@ -1,5 +1,7 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.ui.components.Chip
+import app.woodyard.ui.components.ScrollRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -29,7 +31,6 @@ import app.woodyard.feature.stockin.ListDays
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.CardTabs
 import app.woodyard.ui.components.EmptyState
 import app.woodyard.ui.components.EndFigure
 import app.woodyard.ui.components.IconButton
@@ -57,10 +58,16 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /** Which orders the list shows. */
-private enum class Orders(val label: String) { All("All"), Open("Open"), Completed("Completed") }
+private enum class Orders(val label: String) { All("All"), Open("Open"), Completed("Completed"), Cancelled("Cancelled") }
 
-/** A sale to another business of yours has nothing to complete: it is finished once it is paid. */
-private fun Truck.finished(paid: Long) = completed != null || (soldTo != null && paid >= sale)
+/** A sale to another business of yours has nothing to complete: it is finished once it is paid. Neither has a truck that came back with all of it. */
+private fun Truck.finished(paid: Long) = completed != null || allBack || (soldTo != null && paid >= sale)
+
+private fun Truck.isIn(orders: Orders, paid: Long) = when (orders) {
+    Orders.All -> true
+    Orders.Cancelled -> cancelled
+    else -> !cancelled && finished(paid) == (orders == Orders.Completed)
+}
 
 /** The trucks of the chosen days, newest first: who they went to, what is received of the bill and what is left. A tap opens one in full. */
 @Composable
@@ -71,7 +78,7 @@ fun TruckListScreen() {
     val query = useLive { repo.trucks() }
     val people = useLive { repo.people() }.data.orEmpty()
     val byId = remember(people) { people.associateBy { it.id } }
-    val all = remember(query.data) { query.data.orEmpty().filterNot { it.cancelled }.sortedByDescending { it.date } }
+    val all = remember(query.data) { query.data.orEmpty().sortedByDescending { it.date } }
     val paid = remember(all, people) { all.paid(people) }
     var chosen by rememberSaveable { mutableStateOf<Days?>(null) }
     // Until some are chosen: this month, or the newest that has any, so the page is not empty on the first of a month.
@@ -81,7 +88,7 @@ fun TruckListScreen() {
     val finding = words.isNotEmpty()
     val found = remember(all, days, byId, words) { if (finding) all.filter { it.about(words, byId) } else all.filter { it.date in days } }
     val shown = remember(found, paid, orders, finding) {
-        if (finding || orders == Orders.All) found else found.filter { it.finished(paid[it.id] ?: 0) == (orders == Orders.Completed) }
+        if (finding) found else found.filter { it.isIn(orders, paid[it.id] ?: 0) }
     }
     val month = finding || remember(shown) { shown.distinctBy { YearMonth.from(it.date) }.size > 1 }
     Screen(
@@ -95,7 +102,12 @@ fun TruckListScreen() {
     ) {
         RecordList(
             shown, { it.id }, WySize.ScreenPadding, WySize.SectionGap,
-            header = { if (!finding && found.isNotEmpty()) TruckTotals(found, paid) },
+            header = {
+                if (!finding && found.isNotEmpty()) {
+                    TruckTotals(found.filterNot { it.cancelled }, paid)
+                    ScrollRow { Orders.entries.forEach { o -> Chip(o.label, orders == o, { orders = o }) } }
+                }
+            },
             empty = {
                 QueryView(query, loading = {
                     Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) { SkeletonSummary(); SkeletonList(4) }
@@ -104,19 +116,19 @@ fun TruckListScreen() {
                         finding -> EmptyState(WyIcons.Search, "Nothing found", "Try another name.")
                         all.isEmpty() -> EmptyState(WyIcons.Truck, "No trucks yet", "Every truck you send shows here.")
                         found.isEmpty() -> EmptyState(WyIcons.Truck, "No trucks on these days", "Tap the date at the top to choose other days.")
+                        orders == Orders.Cancelled -> EmptyState(WyIcons.Truck, "Nothing cancelled", "A truck you cancel stays here.", fill = false)
                         orders == Orders.Open -> EmptyState(WyIcons.Truck, "No open orders", "Every order of these days is completed.", fill = false)
                         else -> EmptyState(WyIcons.Truck, "Nothing completed yet", "Open a truck and tap Complete order when the buyer has paid.", fill = false)
                     }
                 }
             },
-            tabs = if (!finding && found.isNotEmpty()) ({ CardTabs(Orders.entries.map { it to it.label }, orders, { orders = it }) }) else null,
         ) { t, last, part -> TruckRow(t, byId, paid[t.id], month, last, part) }
     }
 }
 
-/** Its number, its driver or one of its buyers has this name. */
+/** Its name, its number plate, its driver or one of its buyers has these words. */
 private fun Truck.about(words: String, people: Map<String, Person>) =
-    number.contains(words, true) || driver.contains(words, true) || drops.any { people[it.buyerId]?.names?.has(words) == true }
+    name(people).contains(words, true) || number.contains(words, true) || driver.contains(words, true) || drops.any { people[it.buyerId]?.names?.has(words) == true }
 
 /** How many went, what they were sold for, and how much of that is received, let go and left. */
 @Composable
@@ -139,13 +151,16 @@ private fun TruckTotals(list: List<Truck>, paid: Map<String, Long>) {
 
 /** The bar of a bill, with what is received, let go and still to take under it. */
 @Composable
-internal fun Received(bill: Long, received: Long, letGo: Long, bar: Boolean = true) {
+internal fun Received(bill: Long, received: Long, letGo: Long, bar: Boolean = true, given: Long = 0) {
     val left = (bill - letGo - received).coerceAtLeast(0)
+    // He gave more than the bill is now: a truck that came back.
+    val advance = (given - (bill - letGo)).coerceAtLeast(0)
     if (bar) ProgressTrack(if (bill > 0) received.toFloat() / bill else 0f, trackColor = Tones.Danger.bg)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        DotLine("Received", Fmt.rs(received), Wy.Primary)
+        DotLine("Received", Fmt.rs(received + advance), Wy.Primary)
         if (letGo > 0) DotLine("Let go", Fmt.rs(letGo), Wy.Icon)
-        if (left > 0 || letGo == 0L) DotLine("Left to take", Fmt.rs(left), Wy.MoneyOut, if (left > 0) Wy.MoneyOut else Wy.Text)
+        if (advance > 0) DotLine("His advance with you", Fmt.rs(advance), Wy.Primary, Wy.MoneyIn)
+        else if (left > 0 || letGo == 0L) DotLine("Left to take", Fmt.rs(left), Wy.MoneyOut, if (left > 0) Wy.MoneyOut else Wy.Text)
     }
 }
 
@@ -169,9 +184,10 @@ internal fun weightChange(kg: Double, where: String = ""): String {
 @Composable
 private fun TruckRow(t: Truck, people: Map<String, Person>, paid: Long?, month: Boolean, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
-    val done = t.finished(paid ?: 0)
+    val done = t.finished(paid ?: 0) && !t.allBack
     val left = t.sale - (paid ?: 0)
     val state = when {
+        t.returned != null -> if (t.allBack) null else "${Fmt.munnAndKg(t.backKg)} ${tr("came back")}"
         t.weighed -> weightChange(t.factoryKg - t.kg)
         t.step != TruckStep.Delivered -> tr("On road")
         else -> null
@@ -179,15 +195,15 @@ private fun TruckRow(t: Truck, people: Map<String, Person>, paid: Long?, month: 
     val seen = can(Permission.SeeRates) && can(Permission.SeeBuyerBalances) && paid != null
     ListRow(
         t.name(people), modifier,
-        subtitle = listOfNotNull(Fmt.dayMonth(t.date).takeIf { done }, Fmt.munnAndKg(t.factoryKg), state.takeIf { !done }).joinToString(" · "),
-        subtitleLines = 2, last = last,
+        subtitle = listOfNotNull(Fmt.dayMonth(t.date).takeIf { done }, if (t.allBack) "${Fmt.munnAndKg(t.backKg)} ${tr("came back")}" else Fmt.munnAndKg(t.factoryKg), state.takeIf { !done && !t.cancelled }).joinToString(" · "),
+        subtitleLines = 2, last = last, cancelled = t.cancelled,
         onClick = { router.push(Route.TruckDetail(t.id)) },
         leading = { if (done) IconCircle(WyIcons.Check, Tone(Color.White, Wy.Primary), 40.dp, 18.dp, 3f) else DayCircle(t.date, null, month) },
         trailing = {
             EndFigure(
                 money(Permission.SeeRates, Fmt.rs(t.sale)),
-                if (done) tr("Completed") else if (!seen) null else if (left > 0) "${tr("Left")} ${Fmt.rs(left)}" else tr("Paid"),
-                Wy.Text, noteColor = if (done || left <= 0) Wy.Primary700 else Wy.MoneyOut,
+                if (t.cancelled) tr("Cancelled") else if (t.allBack) tr("Returned") else if (done) tr("Completed") else if (!seen) null else if (left > 0) "${tr("Left")} ${Fmt.rs(left)}" else tr("Paid"),
+                Wy.Text, noteColor = if (t.cancelled) Wy.Muted else if (t.allBack) Wy.Warning else if (done || left <= 0) Wy.Primary700 else Wy.MoneyOut,
             )
         },
     )

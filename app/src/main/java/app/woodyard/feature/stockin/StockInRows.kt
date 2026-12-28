@@ -81,15 +81,17 @@ private fun FormScope.Workshops(people: RunPeople, started: Boolean) {
     }
 }
 
-/** Opens the other workshops, a cash purchase, or a new workshop. */
+/** Opens the other workshops, a cash purchase, or a new workshop; a truck can take [stock] too, which [onAdd] then puts on the page. */
 @Composable
-internal fun FormScope.AddRow(workshops: List<Person>, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
+internal fun FormScope.AddRow(
+    workshops: List<Person>, rows: List<String>, stock: Choice<String>? = null, onAdd: (String) -> String = { form.addRow(it) }, trigger: @Composable (open: () -> Unit) -> Unit,
+) {
     // A cash purchase has no usual rate, so only someone who may see rates can record one.
     val cash = Choice(NEW_CASH, "Bought with cash", "Not from a workshop", icon = WyIcons.Cash, tone = Tones.Green).takeIf { can(Permission.SeeRates) }
     Overlay(trigger = { trigger(it.show) }) { tools ->
         AddRowsSheet(
-            "Choose workshops", "workshop", workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), { form.addRow(it) }, tools.hide,
-            searchHint = "Search workshop or city", cash = NEW_CASH,
+            "Choose workshops", "workshop", listOfNotNull(stock) + workshops.filterNot { it.id in rows }.asChoices() + listOfNotNull(cash), onAdd, tools.hide,
+            searchHint = "Search workshop or city", cash = NEW_CASH, stock = stock?.value,
             addLabel = "New workshop".takeIf { can(Permission.EditPeople) },
             addForm = { choose -> QuickPersonForm(PersonType.Workshop) { choose(it.id) } },
         )

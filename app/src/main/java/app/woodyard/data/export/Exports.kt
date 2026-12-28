@@ -410,14 +410,17 @@ object Exports {
             val s = row.share
             if (t == null || s.role == PartnerRole.Collect) {
                 s.pickups.forEach { add("${w.t(it.sourceName(people))} \u00b7 ${w.munn(it.kg)} \u00b7 ${at("Bought", it.ratePerMunn)}" to w.rs(it.bill)) }
+                if (s.back > 0) add(w.t("Came back") to "\u2212 " + w.rs(s.back))
                 if (s.labour > 0) add(w.t("Labour, rickshaw") to w.rs(s.labour))
                 // Out of the warehouse: what his sawdust was sold for, and what it had cost.
                 if (s.pickups.isEmpty()) { add(w.t("Sold") to w.rs(s.inside)); add(w.t("Workshop and labour") to w.rs(s.inside - s.profit)) }
                 else add(at("Given", s.insideRate) to w.rs(s.inside))
             } else {
                 add("${w.munn(s.kg)} \u00b7 ${at("Taken", s.insideRate)}" to w.rs(s.inside))
-                t.money.sendCosts.let { if (it > 0) add(w.t("Truck rent and costs") to w.rs(it)) }
-                t.drops.forEach { d -> add(at("Sold", d.ratePerMunn) + (if (d.less > 0) " \u2212 " + w.rs(d.less) else "") to w.rs(d.amount)) }
+                // With other sawdust on the same truck, only the part of the sale that is for this one.
+                if (t.stockKg > 0) add(w.t("Sale, less truck costs") to w.rs(t.money.pickedTaking))
+                else t.money.sendCosts.let { if (it > 0) add(w.t("Truck rent and costs") to w.rs(it)) }
+                if (t.stockKg <= 0) t.drops.forEach { d -> add(at("Sold", d.ratePerMunn) + (if (d.less > 0) " \u2212 " + w.rs(d.less) else "") to w.rs(d.amount)) }
             }
             add(w.t(if (s.profit < 0) "Loss" else "Profit") to w.rs(s.profit))
             add("${w.t("Your share")}, ${s.percent}%" to w.rs(s.amount))

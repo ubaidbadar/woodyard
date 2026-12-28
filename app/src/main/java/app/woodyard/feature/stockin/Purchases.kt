@@ -126,8 +126,8 @@ internal fun FormState.purchases(people: RunPeople): List<Pickup> =
 
 internal fun FormValues.purchases(people: RunPeople): List<Pickup> = purchases(people.all).map(people::shared)
 
-internal fun FormValues.purchases(people: List<Person>): List<Pickup> =
-    get<List<String>>(RowField.Rows).map { row -> purchase(row, people.firstOrNull { it.id == workshopOf(row) }) }.filter { it.kg > 0 }
+internal fun FormValues.purchases(people: List<Person>, rows: List<String> = get(RowField.Rows)): List<Pickup> =
+    rows.map { row -> purchase(row, people.firstOrNull { it.id == workshopOf(row) }) }.filter { it.kg > 0 }
 
 /** Writes what the rate sheet handed back into the row's boxes. */
 internal fun FormState.set(row: String, new: RateAndPayment) {

@@ -82,6 +82,8 @@ internal object RowField {
     const val Unit = "unit"
     /** The rows on the page, by id. Rows with no weight are not saved. */
     const val Rows = "rows"
+    /** A second list with its own rows, on the page of a truck: who buys it. */
+    const val Buyers = "buyers"
     /** The row whose rate sheet is open, "" for none. */
     const val Asking = "askingRow"
     /** The row just added from "+": its box takes the cursor. */
@@ -115,17 +117,17 @@ internal fun FormState.addRow(row: String, cells: List<String>): Boolean {
 
 /**
  * The people behind "+" who are not on the page yet: tick as many as needed, and one button adds them all. The first of them
- * takes the cursor. [onAdd] puts one on the page and returns its row; [cash] is the choice that is not a person.
+ * takes the cursor. [onAdd] puts one on the page and returns its row; [cash] and [stock] are the choices that are not a person.
  */
 @Composable
 internal fun FormScope.AddRowsSheet(
     title: String, word: String, choices: List<Choice<String>>, onAdd: (String) -> String, onClose: () -> Unit,
-    searchHint: String, addLabel: String?, addForm: @Composable (onAdded: (String) -> Unit) -> Unit, cash: String? = null,
+    searchHint: String, addLabel: String?, addForm: @Composable (onAdded: (String) -> Unit) -> Unit, cash: String? = null, stock: String? = null,
 ) {
     var picked by remember { mutableStateOf(emptyList<String>()) }
     MultiChoiceSheet(
         picked, { picked = it }, title, choices, onClose, addLabel, addForm, searchHint,
-        button = if (picked.isEmpty()) title else addText(picked.count { it != cash }, word, cash in picked),
+        button = if (picked.isEmpty()) title else if (stock in picked) "${tr("Add")} ${picked.size}" else addText(picked.count { it != cash }, word, cash in picked),
         enabled = picked.isNotEmpty(),
         onDone = {
             setValue(RowField.Added, picked.map(onAdd).first())
@@ -165,7 +167,7 @@ internal fun FormState.undoRemove() {
 internal fun FormState.changeUnit(unit: WeightUnit) {
     if (unit == watch<WeightUnit>(RowField.Unit)) return
     // The removed row too: it may come back.
-    val rows = watch<List<String>>(RowField.Rows) + listOfNotNull(watch<RemovedRow?>(RowField.Removed)?.row)
+    val rows = watch<List<String>>(RowField.Rows) + listOfNotNull(watch<RemovedRow?>(RowField.Removed)?.row) + watch<List<String>?>(RowField.Buyers).orEmpty()
     val texts = rows.distinct().map { row ->
         val c = WeightCells(row)
         c to weightTexts(read(RowField.Unit, c.munn, c.kg).rowKg(row), unit)
@@ -183,17 +185,22 @@ internal fun FormScope.RowsCard(rows: List<String>, empty: @Composable () -> Uni
 
 /** One person: the name, the rate as a small text button ([rate]), the weight box, and the bin that takes the row away. */
 @Composable
-internal fun FormScope.WeightRow(row: String, name: String, last: Boolean, rate: FormState.() -> RateLabel) {
+internal fun FormScope.WeightRow(row: String, name: String, last: Boolean, onRemove: () -> Unit = { form.removeRow(row) }, rate: FormState.() -> RateLabel) =
+    WeightLine(row, name, last, onRemove) { if (can(Permission.SeeRates)) RateButton(row, rate) }
+
+/** A name with [under] it, its weight and the bin. */
+@Composable
+internal fun FormScope.WeightLine(row: String, name: String, last: Boolean, onRemove: () -> Unit = { form.removeRow(row) }, under: @Composable () -> Unit) {
     Row(
         Modifier.fillMaxWidth().lineBelow(shown = !last).padding(start = 14.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Text(name, style = ts(15, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (can(Permission.SeeRates)) RateButton(row, rate)
+            under()
         }
         WeightBoxes(row, name)
-        IconButton(WyIcons.Trash, "${tr("Remove")} $name", { form.removeRow(row) }, iconSize = 20.dp)
+        IconButton(WyIcons.Trash, "${tr("Remove")} $name", onRemove, iconSize = 20.dp)
     }
 }
 
@@ -285,14 +292,14 @@ internal fun FormScope.UndoBar(nameOf: (row: String) -> String) {
 
 /**
  * The warehouse, as its city in the top bar; [first] is chosen by itself when the form starts empty.
- * With one place there is nothing to ask. [title] is "To warehouse" or "From warehouse"; [other] is a place that is not a warehouse.
+ * With one place there is nothing to ask. [title] is "To warehouse" or "From warehouse".
  */
 @Composable
-internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String, first: String? = list.firstOrNull()?.id, other: Pair<String, String>? = null) {
+internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String, first: String? = list.firstOrNull()?.id) {
     val field = register<String>("warehouseId")
     LaunchedEffect(first) { if (field.value.isBlank() && first != null) field.value = first }
     // Two warehouses in one city need their full names.
-    val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city } + listOfNotNull(other)
+    val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city }
     if (names.size < 2) return
     PickMenu(title, names, field.value, field.onChange)
 }
@@ -365,7 +372,7 @@ private fun CostRow(costs: Field<List<Cost>>, at: Int, cost: Cost, focus: Boolea
             { typed -> costs.value = costs.value.mapIndexed { i, c -> if (i == at) c.copy(amount = typed.toLongOrNull() ?: 0) else c } },
             "$name, ${tr("Amount")}", Modifier.width(128.dp).focusRequester(cursor),
         )
-        EndIconButton(WyIcons.Trash, "${tr("Remove")} $name", { costs.value = costs.value.filterIndexed { i, _ -> i != at } }, iconSize = 20.dp)
+        EndIconButton(WyIcons.Trash, "${tr("Remove")} $name", { costs.value = costs.value.filterIndexed { i, _ -> i != at } })
     }
 }
 

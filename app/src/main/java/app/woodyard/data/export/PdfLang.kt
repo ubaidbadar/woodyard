@@ -72,6 +72,8 @@ class PdfWords(val language: PdfLanguage) {
             "Used in bills" to "بلوں میں لگی",
             "Left to pay" to "ادائیگی باقی",
             "Sold" to "بیچا",
+            "Sale, less truck costs" to "فروخت، ٹرک کے خرچ کے بعد",
+            "Came back" to "واپس آیا",
             "Received" to "وصول",
             "Earned" to "کمائی",
             "Paid" to "ادا کیا",

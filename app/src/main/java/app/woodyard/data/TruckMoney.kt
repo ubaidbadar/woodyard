@@ -25,6 +25,12 @@ import kotlinx.coroutines.flow.map
  * price, less what it was bought for and the labour. Supply: it is sold to the buyer, less the inside price and the truck's
  * costs. A partner gets his percentage of his side. The inside price only divides the profit; it is never cash and never a sale.
  *
+ * A truck can have both on it. Its sale, less the truck's costs, is then divided by weight between what came out of the warehouse and
+ * what was bought for it, and each part follows its own rule.
+ *
+ * What came back is your stock again, at what it had cost and with the same partners. The truck then has only what the buyer kept,
+ * with all of its costs and the rent of the way back.
+ *
  * What leaves a warehouse knows how much of it was shared (Lots.kt): that part gets the sale by weight, less the truck's costs, and the
  * partner has his percentage of what is left after its cost. Stock ins from before that kept his share themselves, at an inside price.
  */
@@ -34,14 +40,16 @@ data class Share(
     val partnerId: String, val role: PartnerRole, val percent: Long, val kg: Double, val profit: Long,
     /** When he collects: what was bought at the workshops he shares, their part of the labour, and what it was given at. */
     val pickups: List<Pickup>, val labour: Long, val inside: Long, val insideRate: Long,
+    /** What of the bills of [pickups] came back as stock. */
+    val back: Long = 0,
 ) {
     /** The odd rupee stays with the owner, and so does a loss. */
     val amount: Long = Math.floorDiv(profit * percent, 100L).coerceAtLeast(0L)
 }
 
-/** One workshop's part of the collecting side. */
-data class WorkshopPart(val pickup: Pickup, val labour: Long, val inside: Long) {
-    val profit get() = inside - pickup.bill - labour
+/** One workshop's part of the collecting side; [bill] is what the sawdust that did not come back had cost. */
+data class WorkshopPart(val pickup: Pickup, val labour: Long, val inside: Long, val bill: Long = pickup.bill) {
+    val profit get() = inside - bill - labour
 }
 
 /** An amount divided by weight, adding up to the rupee. */
@@ -57,8 +65,8 @@ fun splitBy(total: Long, weights: List<Double>): List<Long> {
 }
 
 /** The workshops shared with one partner count together, a loss on one against the profit of another. */
-private fun collectShare(partnerId: String, pickups: List<Pickup>, labour: Long, inside: Long, insideRate: Long) =
-    Share(partnerId, PartnerRole.Collect, pickups.first().partnerShare, pickups.sumOf { it.kg }, inside - pickups.sumOf { it.bill } - labour, pickups, labour, inside, insideRate)
+private fun collectShare(partnerId: String, pickups: List<Pickup>, labour: Long, inside: Long, insideRate: Long, kept: Double = 1.0, back: Long = 0) =
+    Share(partnerId, PartnerRole.Collect, pickups.first().partnerShare, pickups.sumOf { it.kg } * kept, inside - pickups.sumOf { it.bill } + back - labour, pickups, labour, inside, insideRate, back)
 
 /** Who shares in a stock in that was saved with an inside price. [spent] is the wages and everything else paid to bring it, divided by weight over all of it. */
 fun stockShares(pickups: List<Pickup>, spent: Long, insideRate: Long): List<Share> =
@@ -88,33 +96,48 @@ data class StockSide(val part: StockPart, val taking: Long) {
 
 class TruckMoney(t: Truck) {
     val sale = t.drops.sumOf { it.amount }
-    val sawdust = if (t.straight) t.pickups.sumOf { it.bill } else if (t.parts.isNotEmpty()) t.parts.sumOf { it.cost } else priceOf(t.kg, t.avgCostPerMunn)
+    /** How much of the load the buyer kept, from 0 to 1. */
+    private val gone = t.backPart
+    private val kept = 1.0 - gone
+    /** What of a [cost] is left on the truck. */
+    private fun left(cost: Long) = if (kept == 1.0) cost else cost - Math.round(cost * gone)
+    /** What the sawdust out of the warehouse had cost when it left, by whose it was. All yours while nothing there is shared. */
+    val sent: List<StockPart> = if (t.straight) emptyList() else t.parts.ifEmpty { listOf(StockPart(null, HALF, t.stockKg, priceOf(t.stockKg, t.avgCostPerMunn))) }
+    val stockSent = sent.sumOf { it.cost }
+    /** The same, less what came back. */
+    val stockCost = sent.sumOf { left(it.cost) }
+    val sawdust = t.pickups.sumOf { left(it.bill) } + stockCost
+    /** What the sawdust that came back had cost. */
+    val back = t.pickups.sumOf { it.bill } + stockSent - sawdust
+    val backRent = t.returned?.rent ?: 0L
     /** What it took to bring it to the buyer; [costs] has the labour of collecting too. */
-    val sendCosts = t.loadingLabour + rentShare(t.rent, t.rentBy) + t.otherCosts.sumOf { it.amount }
+    val sendCosts = t.loadingLabour + rentShare(t.rent, t.rentBy) + t.otherCosts.sumOf { it.amount } + backRent
     val costs = sendCosts + t.collectCost
     /** Before any partner gets his share. */
     val whole = sale - sawdust - costs
 
     /** It has two sides, with the inside price between them. */
-    val sides = t.straight && (t.supplyPartnerId != null || t.pickups.any { it.partnerId != null })
+    val sides = t.pickups.isNotEmpty() && (t.supplyPartnerId != null || t.pickups.any { it.partnerId != null })
     /** Someone shares in it. */
     val partners = sides || t.parts.any { it.partnerId != null }
-    val inside = if (sides) priceOf(t.kg, t.insideRate) else 0L
+    val inside = if (sides) priceOf(t.pickedKg * kept, t.insideRate) else 0L
+    /** The sale after the truck's costs: the part of what came out of the warehouse, and of what was bought at the workshops. */
+    private val takings = splitBy(sale - sendCosts, listOf(t.stockKg, t.pickedKg).let { if (t.straight) listOf(0.0, 1.0) else if (t.pickups.isEmpty()) listOf(1.0, 0.0) else it })
+    val stockTaking = takings[0]
+    val pickedTaking = takings[1]
     val collected: List<WorkshopPart> = t.pickups.map { it.kg }.let { kgs ->
         val labour = splitBy(t.collectCost, kgs)
-        splitBy(inside, kgs).mapIndexed { i, moved -> WorkshopPart(t.pickups[i], labour[i], moved) }
+        splitBy(inside, kgs).mapIndexed { i, moved -> WorkshopPart(t.pickups[i], labour[i], moved, left(t.pickups[i].bill)) }
     }
     val collectProfit get() = collected.sumOf { it.profit }
-    val supply = sale - inside - sendCosts
-    /** Out of a warehouse: whose sawdust it was. All yours while nothing there is shared. */
-    val stockSides: List<StockSide> = if (t.straight) emptyList() else t.parts.ifEmpty { listOf(StockPart(null, HALF, t.kg, sawdust)) }.let { parts ->
-        parts.zip(splitBy(sale - sendCosts, parts.map { it.kg })) { part, taking -> StockSide(part, taking) }
-    }
-    val shares: List<Share> = if (!sides) stockSides.filter { it.part.partnerId != null }.map {
+    val supply = pickedTaking - inside
+    /** Out of a warehouse: whose sawdust it was. */
+    val stockSides: List<StockSide> = sent.zip(splitBy(stockTaking, sent.map { it.kg })) { part, taking -> StockSide(part.copy(kg = part.kg * kept, cost = left(part.cost)), taking) }
+    val shares: List<Share> = stockSides.filter { it.part.partnerId != null }.map {
         Share(it.part.partnerId!!, PartnerRole.Collect, it.part.percent, it.part.kg, it.profit, emptyList(), 0, it.taking, 0)
-    } else collected.filter { it.pickup.partnerId != null }.groupBy { it.pickup.partnerId!! }.map { (id, his) ->
-            collectShare(id, his.map { it.pickup }, his.sumOf { it.labour }, his.sumOf { it.inside }, t.insideRate)
-        } + listOfNotNull(t.supplyPartnerId?.let { Share(it, PartnerRole.Supply, t.supplyShare, t.kg, supply, emptyList(), 0, inside, t.insideRate) })
+    } + if (!sides) emptyList() else collected.filter { it.pickup.partnerId != null }.groupBy { it.pickup.partnerId!! }.map { (id, his) ->
+        collectShare(id, his.map { it.pickup }, his.sumOf { it.labour }, his.sumOf { it.inside }, t.insideRate, kept, his.sumOf { it.pickup.bill - it.bill })
+    } + listOfNotNull(t.supplyPartnerId?.let { Share(it, PartnerRole.Supply, t.supplyShare, t.pickedKg * kept, supply, emptyList(), 0, inside, t.insideRate) })
     val shared = shares.sumOf { it.amount }
     /** Yours, after the partners. */
     val profit = whole - shared

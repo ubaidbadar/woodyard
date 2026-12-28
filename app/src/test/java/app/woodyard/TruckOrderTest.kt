@@ -127,8 +127,9 @@ class TruckOrderTest {
     @Test fun aTruckIsCalledByItsBuyer() {
         val people = runBlocking { repo.people().first() }.associateBy { it.id }
         val t = sent()
-        assertEquals(who("sharif").name, t.name(people))
-        assertEquals("${who("sharif").name} +1", t.copy(drops = t.drops + TruckDrop("madina", 1.0, 1)).name(people))
-        assertEquals(who("sharif").name, entries(EntryKind.Truck).first { it.refId == t.id }.title)
+        val name = "${who("sharif").name} #${t.serial}"
+        assertEquals(name, t.name(people))
+        assertEquals("$name +1", t.copy(drops = t.drops + TruckDrop("madina", 1.0, 1)).name(people))
+        assertEquals(name, entries(EntryKind.Truck).first { it.refId == t.id }.title)
     }
 }

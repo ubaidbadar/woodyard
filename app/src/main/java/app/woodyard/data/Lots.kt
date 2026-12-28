@@ -86,7 +86,7 @@ fun List<Lot>.owners(w: Warehouse): Pair<StockSum, StockSum> {
 }
 
 /** The warehouse as it was before [old] took its sawdust out. */
-fun Warehouse.with(old: Truck) = copy(stockKg = stockKg + old.kg, avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.kg, old.sawdustCost.toDouble()))
+fun Warehouse.with(old: Truck) = copy(stockKg = stockKg + old.stockKg, avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.stockKg, old.money.stockSent.toDouble()))
 
 /** What a stock in leaves in the warehouse: one lot for each partner and percentage, and one for what is yours. [spent] is the wages and other costs, divided by weight. */
 fun lotsOf(pickups: List<Pickup>, spent: Long, warehouseId: String, date: LocalDate): List<Lot> =

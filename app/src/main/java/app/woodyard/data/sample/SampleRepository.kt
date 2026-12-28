@@ -1,5 +1,7 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.numbered
+import app.woodyard.data.nextNumber
 import app.woodyard.data.with
 import app.woodyard.data.DropWeight
 import app.woodyard.data.paidDrops
@@ -57,8 +59,6 @@ import app.woodyard.data.model.Slip
 import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitingEntry
-import app.woodyard.data.model.Change
-import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
 import app.woodyard.data.asPayment
@@ -244,7 +244,6 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     private val _units = MutableStateFlow(SampleData.units)
     private val _staff = MutableStateFlow(SampleData.staff)
     private val _cities = MutableStateFlow(SampleData.cities)
-    private val _changes = MutableStateFlow(SampleData.changes)
     private val _settings = MutableStateFlow(AppSettings())
     private val _waiting = MutableStateFlow(emptyList<WaitingEntry>())
     private var cash = 184_500L
@@ -325,20 +324,20 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
             // Lahore shows the design's month; the others add up the sample entries.
             if (warehouseId == "lahore") WarehouseMonth(1_850 * Fmt.KG_PER_MUNN, 1_550 * Fmt.KG_PER_MUNN, 64_200)
             else WarehouseMonth(
-                mine.filter { it.weightKg > 0 }.sumOf { it.weightKg },
-                -mine.filter { it.weightKg < 0 }.sumOf { it.weightKg },
+                mine.filter { it.movedKg > 0 }.sumOf { it.movedKg },
+                -mine.filter { it.movedKg < 0 }.sumOf { it.movedKg },
                 mine.filter { it.kind == EntryKind.Expense }.sumOf { -it.amount },
             )
         }
 
-    override fun trucks(): Flow<List<Truck>> = _trucks
+    override fun trucks(): Flow<List<Truck>> = _trucks.map { it.numbered() }
     private val _insideRate = MutableStateFlow(0L)
     private val _lots = MutableStateFlow(emptyList<Lot>())
     override fun lots(): Flow<List<Lot>> = _lots
     /** The sample keeps the books of one business; what is sold to another shows there only in the real app. */
     override fun warehousesOf(businessId: String): Flow<List<Warehouse>> = warehouses()
     override fun insideRate(): Flow<Long> = _insideRate
-    override fun truck(id: String): Flow<Truck?> = _trucks.map { list -> list.firstOrNull { it.id == id } }
+    override fun truck(id: String): Flow<Truck?> = trucks().map { list -> list.firstOrNull { it.id == id } }
     private val _slips = MutableStateFlow(SampleData.slips)
     override fun slips(): Flow<List<Slip>> = _slips
     override suspend fun addSlip(photo: String, kind: SlipKind, title: String) {
@@ -354,7 +353,6 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     override fun units(): Flow<List<MeasureUnit>> = _units
     override fun staff(): Flow<List<StaffMember>> = _staff
     override fun cities(): Flow<List<City>> = combine(_cities, _people, _warehouses) { saved, people, warehouses -> cityList(saved, people, warehouses) }
-    override fun changes(): Flow<List<Change>> = _changes
     override fun settings(): Flow<AppSettings> = _settings
     override fun waiting(): Flow<List<WaitingEntry>> = _waiting
     override fun backupInfo(): Flow<BackupInfo> = combine(_entries, _waiting) { entries, waiting ->
@@ -511,35 +509,42 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         return e
     }
 
-    /** The purchase of a truck filled at the workshops, and nothing for one out of a warehouse. */
+    /** What was bought at the workshops for a truck, or nothing. */
     private fun purchaseOf(t: Truck, known: Map<String, Person>) =
-        if (t.straight) Postings.purchaseOf(t).let { it to Postings.stockIn(it, known, null, Fmt.KG_PER_MUNN, t) } else null
+        if (t.pickups.isNotEmpty()) Postings.purchaseOf(t).let { it to Postings.stockIn(it, known, null, Fmt.KG_PER_MUNN, t) } else null
 
     /** What each truck took from the lots, to give it back. */
     private val sent = HashMap<String, Posting>()
 
+    /** What came back of each truck, to take it out again. */
+    private val cameBack = HashMap<String, Posting>()
+
     /** Undoes all that a truck did, and marks its entries cancelled. */
-    private fun takeBack(t: Truck) {
+    private fun takeBack(t: Truck, returnToo: Boolean = true) {
         val known = _people.value.associateBy { it.id }
         val from = if (t.straight) null else warehouse(t.warehouseId).copy(stockKg = Double.MAX_VALUE)
         settle(sent.remove(t.id) ?: Postings.truck(t, known, from), sign = -1)
         purchaseOf(t, known)?.let { settle(it.second, sign = -1) }
-        val gone = _entries.value.filter { it.refId == t.id }.map { it.id }.toSet()
+        if (returnToo) cameBack.remove(t.id)?.let { settle(it, sign = -1) }
+        val gone = _entries.value.filter { it.refId == t.id && (returnToo || !it.returned) }.map { it.id }.toSet()
         _entries.update { list -> list.map { if (it.id in gone) it.copy(status = EntryStatus.Cancelled) else it } }
         _ledgers.update { all -> all.mapValues { (_, lines) -> lines.filter { it.entryId !in gone } } }
     }
 
     override suspend fun sendTruck(draft: TruckDraft): Truck {
         delay(latency)
-        val wh = if (draft.pickups.isEmpty()) warehouse(draft.warehouseId) else null
+        val wh = if (draft.warehouseId.isEmpty()) null else warehouse(draft.warehouseId)
         val old = draft.id?.let { id -> _trucks.value.first { it.id == id } }
-        Postings.checkOpen(old)
+        Postings.checkOpen(old); Postings.checkOut(old)
         val (pickups, sellers) = Postings.resolveSellers(draft.pickups, _people.value, wh ?: _warehouses.value.firstOrNull()) { id() }
         val filled = draft.copy(pickups = pickups)
         val from = if (wh != null && old?.warehouseId == wh.id) wh.with(old) else wh
-        val before = old?.let { sent[it.id]?.lots }.orEmpty()
-        val taken = from?.let { _lots.value.map { l -> before[l.id]?.let { d -> l.copy(kg = l.kg - d.kg, cost = l.cost - d.cost) } ?: l }.take(it, filled.kg) } ?: Taken.None
-        val t = if (old == null) Postings.newTruck(id(), filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)
+        val had = old?.let { sent[it.id]?.lots }.orEmpty()
+        val taken = from?.let { _lots.value.map { l -> had[l.id]?.let { d -> l.copy(kg = l.kg - d.kg, cost = l.cost - d.cost) } ?: l }.take(it, filled.stockKg) } ?: Taken.None
+        val buyerId = filled.drops.firstOrNull()?.buyerId.orEmpty()
+        val before = _trucks.value.numbered()
+        val serial = before.firstOrNull { it.id == old?.id && it.drops.firstOrNull()?.buyerId == buyerId }?.serial ?: before.nextNumber(buyerId, findPerson(buyerId)?.trucks ?: 0)
+        val t = (if (old == null) Postings.newTruck(id(), filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)).copy(serial = serial)
         val rates = Postings.newRates(t, _people.value.associateBy { it.id }, old)
         val known = (_people.value + sellers).associateBy { it.id }
         val sale = Postings.truck(t, known, from, taken)
@@ -550,6 +555,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         bought?.let { (what, posting) -> recordPurchase(what, posting) }
         val e = recordSale(t, sale)
         keepRates(rates, t.date, e.id)
+        changePerson(buyerId) { it.copy(trucks = maxOf(it.trucks, serial)) }
         if (t.money.sides) _insideRate.value = t.insideRate
         return t
     }
@@ -558,7 +564,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         settle(sale)
         sent[t.id] = sale
         val e = Entry(id(), EntryKind.Truck, sale.title, sale.detail,
-            t.sale, -t.kg, t.date, t.time, "You", sale.warehouseId, sale.status, t.slipPhotos, refId = t.id, cash = sale.cash)
+            t.sale, sale.weightKg, t.date, t.time, "You", sale.warehouseId, sale.status, t.slipPhotos, refId = t.id, personIds = sale.personIds, cash = sale.cash, stockKg = sale.payload["stockKg"] as? Double)
         addEntry(e)
         return e
     }
@@ -604,12 +610,23 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         saveAgain(old, Postings.reopened(old))
     }
 
+    override suspend fun returnTruck(truckId: String, backs: List<Double>, rent: Long, warehouseId: String) {
+        delay(latency)
+        val old = _trucks.value.numbered().first { it.id == truckId }
+        val into = warehouse(warehouseId)
+        val new = Postings.returned(old, backs, rent, into.id)
+        val back = Postings.cameBack(new, _people.value.associateBy { it.id }, into)
+        saveAgain(old, new)
+        cameBack[old.id] = settle(back)
+        addEntry(Entry(id(), back.kind, back.title, back.detail, back.amount, back.weightKg, back.date, now(), "You", back.warehouseId, refId = old.id, personIds = back.personIds, cash = back.cash, returned = true))
+    }
+
     /** The sale of [old] posted again as [new]: it carries the same sawdust, so what was bought for it stays. */
     private fun saveAgain(old: Truck, new: Truck) {
         val known = _people.value.associateBy { it.id }
         val from = if (old.straight) null else warehouse(old.warehouseId).with(old)
         val lots = sent[old.id]?.lots.orEmpty()
-        takeBack(old)
+        takeBack(old, returnToo = false)
         purchaseOf(new, known)?.let { (what, posting) -> recordPurchase(what, posting) }
         _trucks.update { list -> list.map { if (it.id == old.id) new else it } }
         recordSale(new, Postings.truck(new, known, from).copy(lots = lots))
@@ -719,16 +736,22 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         val diff = countedKg - warehouse(warehouseId).stockKg
         changeStock(warehouseId, diff)
         addEntry(Entry(id(), EntryKind.Correction, "Correction: sawdust ${reason.lowercase()}", "after weighing", 0, diff, LocalDate.now(), now(), "You", warehouseId))
-        _changes.update { listOf(Change(id(), "Stock · ${warehouse(warehouseId).name}", ChangeKind.Edited, "You", "today ${now()}", Fmt.munn(countedKg - diff), Fmt.munn(countedKg))) + it }
     }
 
     override suspend fun cancelEntry(entryId: String, reason: String) {
         delay(latency)
         if (reason.isBlank()) throw UserError("Choose or type a reason.", "reason")
         val e = _entries.value.firstOrNull { it.id == entryId }
-        val truck = _trucks.value.firstOrNull { it.id == e?.refId }?.takeIf { e?.kind == EntryKind.Truck || e?.kind == EntryKind.StockIn }
-        if (truck != null) {
+        val truck = _trucks.value.firstOrNull { it.id == e?.refId }?.takeIf { e?.kind != EntryKind.Expense }
+        val back = truck?.returned?.let { warehouse(it.warehouseId) }
+        if (e?.returned == true && truck != null) {
+            val new = Postings.notReturned(truck, back)
+            cameBack.remove(truck.id)?.let { settle(it, sign = -1) }
+            _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
+            saveAgain(truck, new)
+        } else if (truck != null) {
             Postings.checkOpen(truck)
+            Postings.checkStillThere(truck, back)
             takeBack(truck)
             _trucks.update { list -> list.map { if (it.id == truck.id) it.copy(cancelled = true) else it } }
         } else {
@@ -736,7 +759,6 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
             _entries.update { list -> list.map { if (it.id == entryId) it.copy(status = EntryStatus.Cancelled) else it } }
             e?.warehouseId?.let { changeStock(it, -e.weightKg) }
         }
-        _changes.update { listOf(Change(id(), e?.title ?: "Entry", ChangeKind.Cancelled, "You", "today ${now()}", reason = reason)) + it }
     }
 
     override suspend fun setExpenseTypeShown(id: String, shown: Boolean) =

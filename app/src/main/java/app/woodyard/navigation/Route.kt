@@ -88,7 +88,6 @@ sealed interface Route {
     data class StaffPermissions(val staffId: String) : Route
     data object Cities : Route
     data object Backup : Route
-    data object ChangeLog : Route
     data object SyncProblem : Route
 }
 

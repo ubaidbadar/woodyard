@@ -62,6 +62,9 @@ fun Warehouse.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames
 /** Keeps a name in one piece inside a line of the other language, where it would trade places with the words and numbers beside it. */
 private fun apart(name: String, line: String) = if (hasUrdu(name) || hasUrdu(line)) "\u2068$name\u2069" else name
 
+/** " #4" out of "Alghani #4 +1": which of his trucks it was. */
+private fun truckNumber(title: String) = Regex(" #\\d+").find(title)?.value.orEmpty()
+
 /** An entry keeps the words of the day it was saved. The names in them follow the person, the warehouse and the language. */
 fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse>, urdu: Boolean): Entry {
     fun words(en: String, ur: String, name: String) = (if (urdu) ur else en).let { it.replace("{}", apart(name, it)) }
@@ -78,8 +81,9 @@ fun Entry.inWords(people: Map<String, Person>, warehouses: Map<String, Warehouse
         kind == EntryKind.Truck && !title.startsWith("Sold to ") -> personIds.mapNotNull(people::get).filter { it.type != PersonType.Partner }.let { buyers ->
             val number = if (title.startsWith("Truck")) title.removePrefix("Truck").trim() else ""
             if (buyers.isEmpty()) this
-            else copy(title = buyers.first().names.shown(urdu) + if (buyers.size > 1) " +${buyers.size - 1}" else "", detail = if (number.isEmpty()) detail else "$number · $detail")
+            else copy(title = buyers.first().names.shown(urdu) + truckNumber(title) + if (buyers.size > 1) " +${buyers.size - 1}" else "", detail = if (number.isEmpty()) detail else "$number · $detail")
         }
+        returned && who != null -> copy(title = words("Returned from {}", "{} سے واپس", who + truckNumber(title)))
         kind == EntryKind.Move && to != null -> copy(title = words("Moved to {}", "{} منتقل کیا", to))
         // "Lahore · 2 workshops · Imran": the city comes first.
         kind == EntryKind.StockIn && into != null && " · " in detail -> copy(detail = apart(into, detail) + " · " + detail.substringAfter(" · "))

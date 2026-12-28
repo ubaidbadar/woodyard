@@ -119,6 +119,8 @@ data class Person(
     val sharePercent: Long = HALF,
     /** Only on a workshop: the partner who shares its profit; null when it is all yours. */
     val partnerId: String? = null,
+    /** Only on a buyer: how many trucks he was sent, ever. The next one gets the number after it. */
+    val trucks: Int = 0,
     /** Only on a partner, worked out when it is read: the part of [balance] that waits for the buyers' money. */
     val waiting: Long = 0,
 ) {
@@ -304,7 +306,14 @@ data class Entry(
     val personIds: List<String> = emptyList(),
     /** What it did to the cash in hand. */
     val cash: Long = 0,
+    /** What of a truck's weight came out of the warehouse, when it carried other sawdust too. */
+    val stockKg: Double? = null,
+    /** A truck that came back. */
+    val returned: Boolean = false,
 ) {
+    /** What it did to the stock of its warehouse. */
+    val movedKg: Double get() = stockKg?.let { -it } ?: weightKg
+
     /** What really came (above zero) or went, in cash or through a bank. A sale is not money until the buyer pays, and a bill not until it is paid. */
     val money: Long get() = if (kind in setOf(EntryKind.MoneyIn, EntryKind.MoneyOut, EntryKind.Advance, EntryKind.Wages)) amount else cash
 
@@ -329,9 +338,11 @@ data class TruckDrop(
     val less: Long = 0,
     /** The buyer pays for what the factory weighed ([receivedKg]) and not for what was sent. */
     val byFactory: Boolean = false,
+    /** What of it came back. */
+    val backKg: Double = 0.0,
 ) {
-    /** The weight the buyer pays for. */
-    val billKg: Double get() = receivedKg?.takeIf { byFactory } ?: kg
+    /** The weight the buyer pays for: what the factory weighed or what was sent, less what came back. */
+    val billKg: Double get() = restOf(receivedKg?.takeIf { byFactory } ?: kg, backKg)
     /** The bill as it was when the truck left. */
     val sentBill: Long get() = priceOf(kg, ratePerMunn)
     /** The bill before anything is let go. */
@@ -354,9 +365,14 @@ data class Completed(
     val lessBefore: List<Long> = emptyList(),
 )
 
+/** The truck came back, with all of it or some ([TruckDrop.backKg]), and that went into this warehouse as your own stock. */
+@Immutable
+data class Returned(val date: LocalDate, /** What bringing it back cost. */ val rent: Long, val warehouseId: String)
+
 @Immutable
 data class Truck(
     val id: String,
+    /** The number plate, when it was typed. The same truck goes many times: a trip is told by its [serial]. */
     val number: String,
     val warehouseId: String,
     val ownerId: String?,
@@ -373,7 +389,7 @@ data class Truck(
     val time: String = "",
     /** Photo ids (weighbridge slips). */
     val photos: List<String> = emptyList(),
-    /** Filled straight at these workshops; empty when it came out of a warehouse, and then [warehouseId] is set. */
+    /** Bought at these workshops for this truck. The rest of its weight came out of the warehouse [warehouseId], which is "" when nothing did. */
     val pickups: List<Pickup> = emptyList(),
     /** Labour and rickshaw to collect it. */
     val collectCost: Long = 0,
@@ -391,15 +407,23 @@ data class Truck(
     val paidNow: Boolean = false,
     /** Null while the order is open. */
     val completed: Completed? = null,
+    val returned: Returned? = null,
+    /** 4: the fourth truck to this buyer, ever. 0 on one that was saved before they were counted. */
+    val serial: Int = 0,
 ) {
     /** "Truck LES-4521", or "Sold to Trading"; only "Truck" when nobody typed its number. */
     val title get() = (if (soldTo == null) "Truck $number" else "Sold to $number").trim()
-    /** Who it went to: "Alghani", or "Alghani +1" for more buyers. The number, or [title], when a buyer is not known. */
+    /** Who it went to and which of his trucks it is: "Alghani #4", or "Alghani #4 +1" for more buyers. The number, or [title], when a buyer is not known. */
     fun name(people: Map<String, Person>): String {
         if (soldTo != null) return number
         val buyers = drops.map { it.buyerId }.distinct().mapNotNull { people[it]?.name }
-        return if (buyers.isEmpty()) title else buyers.first() + if (buyers.size > 1) " +${buyers.size - 1}" else ""
+        return if (buyers.isEmpty()) title else buyers.first() + (if (serial > 0) " #$serial" else "") + if (buyers.size > 1) " +${buyers.size - 1}" else ""
     }
+    val backKg: Double get() = drops.sumOf { it.backKg }
+    /** All of it came back: there is nothing left to bill. */
+    val allBack: Boolean get() = returned != null && drops.all { it.billKg < 0.005 }
+    /** How much of the load came back, from 0 to 1. */
+    val backPart: Double get() = if (returned == null || kg <= 0) 0.0 else if (allBack && drops.all { it.receivedKg == null }) 1.0 else (backKg / kg).coerceIn(0.0, 1.0)
     /** What the buyers weighed, as far as they did; the sent weight for the rest. */
     val factoryKg: Double get() = kg + drops.sumOf { (it.receivedKg ?: it.kg) - it.kg }
     val weighed: Boolean get() = drops.any { it.receivedKg != null }
@@ -408,7 +432,11 @@ data class Truck(
     /** For who may not know the buyer: the number, or the day when nobody typed one. [word] is "Truck" in the language it is shown in. */
     fun name(word: String) = number.ifEmpty { "$word · ${Fmt.dayMonth(date)}" }
     val slipPhotos: Int get() = photos.size
-    val straight get() = pickups.isNotEmpty()
+    /** Nothing of it came out of a warehouse. */
+    val straight get() = warehouseId.isEmpty()
+    /** What was bought for it at the workshops, and what came out of the warehouse. */
+    val pickedKg: Double get() = pickups.sumOf { it.kg }
+    val stockKg: Double get() = if (straight) 0.0 else restOf(kg, pickedKg)
     /** Worked out once for each truck. */
     val money by lazy(LazyThreadSafetyMode.PUBLICATION) { TruckMoney(this) }
     val sale get() = money.sale
@@ -417,6 +445,9 @@ data class Truck(
     /** Yours, after the partners. */
     val profit get() = money.profit
 }
+
+/** What is left of a weight, without the dust of adding fractions. */
+fun restOf(kg: Double, part: Double): Double = if (part == 0.0) kg else (Math.round((kg - part) * 1000) / 1000.0).coerceAtLeast(0.0)
 
 enum class RentBy(val label: String) { Me("I pay rent"), Buyer("Buyer pays"), Shared("Shared") }
 
@@ -502,7 +533,7 @@ enum class Permission(val label: String, val detail: String, val group: Permissi
     AddExpenses("Add expenses", "Rent, diesel, bags, tea, repair", PermissionGroup.Do),
     EditPeople("Add and edit people and workshops", "Names, phones, rates", PermissionGroup.Do),
     AddCities("Add cities", "Off: pick from the list only", PermissionGroup.Do),
-    EditOld("Edit or cancel old entries", "Changes stay in the change history", PermissionGroup.Do),
+    EditOld("Edit or cancel old entries", "Cancelled entries stay in the Day book", PermissionGroup.Do),
     MoveStock("Move and correct stock", "Between warehouses, after weighing", PermissionGroup.Do),
     Export("Export and print", "Excel, PDF and print buttons", PermissionGroup.Do),
     ;
@@ -593,18 +624,6 @@ data class WaitingEntry(
 )
 
 enum class ChangeKind(val label: String) { Edited("Edited"), Cancelled("Cancelled"), Deleted("Deleted") }
-
-@Immutable
-data class Change(
-    val id: String,
-    val what: String,
-    val kind: ChangeKind,
-    val who: String,
-    val time: String,
-    val from: String? = null,
-    val to: String? = null,
-    val reason: String? = null,
-)
 
 /** What [kg] is worth at a price per munn, to the nearest rupee. The one rule for bills, wages, sales and stock value. */
 fun priceOf(kg: Double, perMunn: Long, kgPerMunn: Double = Fmt.KG_PER_MUNN): Long = Math.round(kg / kgPerMunn * perMunn)

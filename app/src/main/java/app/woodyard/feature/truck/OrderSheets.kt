@@ -1,5 +1,12 @@
 package app.woodyard.feature.truck
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import app.woodyard.data.model.Returned
+import app.woodyard.data.paidOn
+import app.woodyard.data.useLive
+import app.woodyard.ui.overlay.PickMenu
+import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -148,6 +155,70 @@ private fun FormScope.NetAmount(i: Int, d: TruckDrop, paid: Long, name: String?)
         MoneyInput(register(field), "Net amount you accept")
         if (letGo > 0) Text("${Fmt.rs(letGo)} ${tr("will be let go")}", style = WyType.Muted)
     }
+}
+
+/** "Truck returned": how much came back, all of it unless less is typed, and what the way back cost. It becomes your own stock. */
+@Composable
+internal fun ReturnSheet(t: Truck, people: Map<String, Person>, onClose: () -> Unit) {
+    val repo = useRepo()
+    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val start = remember(t.id) {
+        t.drops.flatMapIndexed { i, d -> weightTexts(d.receivedKg ?: d.kg, WeightUnit.Mixed).let { (munn, kg) -> listOf(munnBox(i) to munn, kgBox(i) to kg) } }.toMap() + mapOf("rent" to "", "into" to t.warehouseId)
+    }
+    Sheet("Truck returned", onClose, gap = 14.dp, maxHeight = 640.dp) {
+        Form(defaultValues = start, onSubmit = {
+            repo.returnTruck(t.id, t.drops.indices.map(data::backKg), data.number("rent").toLong(), data.string("into"))
+            onClose()
+        }) {
+            // A truck filled at the workshops was in none of them: it goes into the first.
+            LaunchedEffect(warehouses) { if (warehouses.none { it.id == watch<String>("into") }) warehouses.firstOrNull()?.let { setValue("into", it.id) } }
+            Column(verticalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
+                t.drops.forEachIndexed { i, d -> CameBack(i, d, people[d.buyerId]?.name.takeIf { t.drops.size > 1 }) }
+                MoneyInput(register("rent"), "Return rent")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (warehouses.size > 1) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Goes into", Modifier.weight(1f), style = WyType.BodyRegular)
+                        PickMenu("Goes into", warehouses.map { it.id to it.name }, watch<String>("into"), { setValue("into", it) })
+                    } else SumLine("Goes into", tr("My stock"))
+                    if (can(Permission.SeeRates)) AfterReturn(t)
+                }
+                error?.let { Text(it, style = ts(13, 600, Wy.MoneyOut)) }
+                SubmitButton("Save", submit, loading = loading)
+            }
+        }
+    }
+}
+
+private fun FormValues.backKg(i: Int) = weightKg(WeightUnit.Mixed, number(munnBox(i)), number(kgBox(i)))
+
+@Composable
+private fun FormScope.CameBack(i: Int, d: TruckDrop, name: String?) {
+    val sent = d.receivedKg ?: d.kg
+    val keeps = live { sent - read(munnBox(i), kgBox(i)).backKg(i) }
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
+        if (name != null) Text(name, style = WyType.Section)
+        LabeledField("Weight that came back") {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                WeightInput(register(munnBox(i)), null, Modifier.weight(1f))
+                WeightInput(register(kgBox(i)), null, Modifier.weight(1f), unit = "kg")
+            }
+            Text("${tr("You sent")} ${Fmt.munnAndKg(d.kg)} · ${if (keeps < 0.005) tr("all of it") else "${tr("he keeps")} ${Fmt.munnAndKg(keeps)}"}", style = WyType.Muted)
+        }
+    }
+}
+
+/** The bill, the buyer's money and the profit as they will be, live. */
+@Composable
+private fun FormScope.AfterReturn(t: Truck) {
+    val new = live {
+        val v = read("rent", *t.drops.indices.flatMap { listOf(munnBox(it), kgBox(it)) }.toTypedArray())
+        t.copy(drops = t.drops.mapIndexed { i, d -> d.copy(backKg = v.backKg(i)) }, returned = Returned(LocalDate.now(), v.number("rent").toLong(), ""))
+    }
+    val given = t.drops.sumOf(t::paidOn)
+    SumLine("Bill when sent", Fmt.rs(t.sale))
+    SumLine("New bill", Fmt.rs(new.sale))
+    if (given > new.sale) SumLine("His advance with you", Fmt.rs(given - new.sale)) else if (new.sale > 0) SumLine("Left to take", Fmt.rs(new.sale - given))
+    if (can(Permission.SeeProfit)) ProfitTotal(new.money.whole)
 }
 
 /** Only the owner sees this. */

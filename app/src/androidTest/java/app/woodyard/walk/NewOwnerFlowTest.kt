@@ -102,7 +102,7 @@ class NewOwnerFlowTest {
             // Truck: 60 munn to Madina Bricks at Rs 600
             go(Route.Home); open(Route.SendTruck()); see("Send truck")
             // The number is not asked for: it waits under "More details".
-            type("Madina Bricks, Kg", "2400")
+            see("Madina Bricks"); type("My stock, Kg", "2400")
             tap("Add rate"); see("Rate per munn"); typeAmount("600", last = true); tap("Done"); gone("Rate per munn")
             see("Rs 36,000"); tap("Send truck"); see("Open truck"); shot("truck-saved")
             assertEquals(36_000L, person("Madina Bricks").balance)

@@ -8,7 +8,6 @@ import app.woodyard.data.model.Business
 import app.woodyard.data.model.City
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.WaitingEntry
-import app.woodyard.data.model.Change
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.RateChange
 import app.woodyard.data.model.ExpenseType
@@ -27,6 +26,7 @@ import app.woodyard.data.model.SlipKind
 import app.woodyard.data.model.StaffMember
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.TruckDrop
+import app.woodyard.data.model.restOf
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.owedByMe
@@ -115,13 +115,16 @@ data class TruckDraft(
     val date: LocalDate,
     /** The truck being changed; null sends a new one. */
     val id: String? = null,
-    /** Filled straight at these workshops; then [warehouseId] is "". */
+    /** Bought at these workshops for this truck; the rest comes out of [warehouseId], which is "" when nothing does. */
     val pickups: List<Pickup> = emptyList(),
     val collectCost: Long = 0,
     val insideRate: Long = 0,
     val supplyPartnerId: String? = null,
     val supplyShare: Long = HALF,
-)
+) {
+    /** What comes out of the warehouse. */
+    val stockKg: Double get() = if (warehouseId.isEmpty()) 0.0 else restOf(kg, pickups.sumOf { it.kg })
+}
 
 data class PaymentDraft(
     val personId: String,
@@ -237,7 +240,6 @@ interface BusinessRepository {
     fun staff(): Flow<List<StaffMember>>
     /** Settings › Cities, A to Z, with how many use each. */
     fun cities(): Flow<List<City>>
-    fun changes(): Flow<List<Change>>
     fun settings(): Flow<AppSettings>
     fun backupInfo(): Flow<BackupInfo>
     /** Entries saved on this phone that the server has not received yet. */
@@ -267,6 +269,8 @@ interface BusinessRepository {
     suspend fun saveFactoryWeight(truckId: String, weights: List<DropWeight>)
     /** Finishes the order: each buyer pays [nets], what is still missing of it is taken now by [method], and the rest is let go. */
     suspend fun completeTruck(truckId: String, nets: List<Long>, method: PayMethod)
+    /** The truck came back with [backs] kg of each drop, which go into this warehouse as your own stock. */
+    suspend fun returnTruck(truckId: String, backs: List<Double>, rent: Long, warehouseId: String)
     /** Only the owner may open a completed order again. */
     suspend fun reopenTruck(truckId: String)
     /** Saves a payment or advance, or changes one: its old entry is cancelled and a new one takes its place. */

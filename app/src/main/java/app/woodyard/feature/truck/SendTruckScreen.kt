@@ -1,39 +1,19 @@
 package app.woodyard.feature.truck
 
-import app.woodyard.data.model.Person
-import app.woodyard.data.sourceName
-import app.woodyard.data.Lot
-import app.woodyard.data.paidOn
-import app.woodyard.data.take
-import app.woodyard.data.wholeAverage
-import app.woodyard.ui.components.SkeletonList
-import app.woodyard.ui.components.ChipField
-import app.woodyard.feature.stockin.set
-import app.woodyard.feature.stockin.purchase
-import app.woodyard.feature.stockin.isCashRow
-import app.woodyard.feature.stockin.RateSheet as PurchaseSheet
-import app.woodyard.data.model.rentShare
-import app.woodyard.app.tr
-import app.woodyard.feature.common.AddRowsSheet
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import app.woodyard.ui.components.SubmitButton
-import app.woodyard.ui.form.FormSaveBar
-import app.woodyard.feature.common.RateInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.woodyard.app.LocalAccess
 import app.woodyard.app.can
 import app.woodyard.app.money
+import app.woodyard.app.tr
 import app.woodyard.app.useRepo
+import app.woodyard.data.Lot
 import app.woodyard.data.Query
 import app.woodyard.data.model.Permission
 import app.woodyard.data.model.PersonType
@@ -41,52 +21,51 @@ import app.woodyard.data.model.RentBy
 import app.woodyard.data.model.Truck
 import app.woodyard.data.model.Warehouse
 import app.woodyard.data.model.priceOf
-import app.woodyard.data.startBuyers
+import app.woodyard.data.model.rentShare
+import app.woodyard.data.paidOn
+import app.woodyard.data.take
 import app.woodyard.data.useLive
+import app.woodyard.data.wholeAverage
+import app.woodyard.data.with
 import app.woodyard.feature.common.FooterTotal
+import app.woodyard.feature.common.INSIDE
 import app.woodyard.feature.common.MoreDetails
 import app.woodyard.feature.common.OtherCosts
 import app.woodyard.feature.common.PhotosField
-import app.woodyard.feature.common.INSIDE
+import app.woodyard.feature.common.RateInput
 import app.woodyard.feature.common.RowField
-import app.woodyard.feature.common.RowsCard
 import app.woodyard.feature.common.UndoBar
-import app.woodyard.feature.common.WarehousePick
-import app.woodyard.feature.common.WeightRow
 import app.woodyard.feature.common.asChoices
 import app.woodyard.feature.common.otherCosts
-import app.woodyard.feature.common.rateLabel
-import app.woodyard.feature.people.QuickPersonForm
+import app.woodyard.feature.stockin.RateSheet as PurchaseSheet
+import app.woodyard.feature.stockin.isCashRow
+import app.woodyard.feature.stockin.purchase
+import app.woodyard.feature.stockin.set
 import app.woodyard.navigation.LocalRouter
 import app.woodyard.navigation.Route
 import app.woodyard.ui.components.Chip
-import app.woodyard.ui.components.EndIconButton
+import app.woodyard.ui.components.ChipField
 import app.woodyard.ui.components.InfoRow
-import app.woodyard.ui.components.LabelRow
 import app.woodyard.ui.components.LabeledField
-import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.MoneyInput
 import app.woodyard.ui.components.PrimaryButton
 import app.woodyard.ui.components.QueryView
-import app.woodyard.ui.components.Rows
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.SegmentedTabs
 import app.woodyard.ui.components.SelectField
+import app.woodyard.ui.components.SubmitButton
 import app.woodyard.ui.components.SumLine
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.TopBarDate
-import app.woodyard.ui.components.underHeader
-import app.woodyard.ui.components.WeightInput
+import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.form.Form
+import app.woodyard.ui.form.FormSaveBar
 import app.woodyard.ui.form.FormScope
 import app.woodyard.ui.form.LocalImeDone
 import app.woodyard.ui.form.live
 import app.woodyard.ui.form.schema
-import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.overlay.Overlay
 import app.woodyard.ui.overlay.Sheet
 import app.woodyard.ui.overlay.SheetHost
@@ -98,9 +77,9 @@ import app.woodyard.util.Fmt
 private const val LAST_TRUCKS = 6
 
 /**
- * Send truck = sawdust sold out of one warehouse to one or more buyers. One page, like Stock in: a weight for each buyer, what
- * they pay now, one button. The truck's number is not needed, so it waits in "More details". The usual buyers and their rates
- * are already there. With [truck] it changes that truck;
+ * Send truck = sawdust sold to a buyer: your own stock, what was bought at the workshops for it, or both. One page, like Stock in: a
+ * weight for each place it was picked up from, who buys all of it and what he pays now, one button. The truck's number is not needed,
+ * so it waits in "More details". The usual workshops and buyer are already there. With [truck] it changes that truck;
  * [buyerId] puts that buyer first.
  */
 @Composable
@@ -118,7 +97,7 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
     val ready = remember(people.data, last, inside.data, access) {
         val all = people.data
         if (all == null || last == null || inside.loading) null
-        else TruckPeople(all, access.visible(all), last.filter { it.soldTo == null }, inside.data ?: 0, truck)
+        else TruckPeople(all, access.visible(all), last.filter { it.soldTo == null }, inside.data ?: 0, truck, buyerId)
     }
 
     Form(
@@ -144,33 +123,29 @@ fun SendTruckScreen(truck: Truck? = null, buyerId: String? = null) {
             )
         },
     ) {
-        TruckPage(warehouses.orEmpty(), lots, Query(ready == null || warehouses == null, people.error, ready.takeIf { warehouses != null }, people.refetch), truck, buyerId)
+        TruckPage(warehouses.orEmpty(), lots, Query(ready == null || warehouses == null, people.error, ready.takeIf { warehouses != null }, people.refetch), truck)
         ready?.let { AskedRateSheet(it, truck == null) }
     }
 }
 
 @Composable
-private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, people: Query<TruckPeople>, truck: Truck?, buyerId: String?) {
+private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, people: Query<TruckPeople>, truck: Truck?) {
     val router = LocalRouter.current
     val needRate = can(Permission.SeeRates)
     val ready = people.data
+    // What a truck being changed took is back before it leaves again.
+    val places = remember(warehouses, truck) { warehouses.map { if (it.id == truck?.warehouseId) it.with(truck) else it } }
     val takes = needRate && can(Permission.AddMoney)
     val save: () -> Unit = { if (ready != null && checkTruck(ready, needRate, takes)) submit() }
     Screen(
         top = {
             TopBar(if (truck == null) "Send truck" else "Edit truck", onBack = { router.back() }) {
                 TopBarDate(register(T.Date))
-                // A new truck starts the way the last one was filled, and at the workshops when there is no stock. One that was filled there stays so.
-                if (truck?.straight != true) WarehousePick(
-                    warehouses, "From",
-                    first = if (ready == null) null else if (ready.trucks.firstOrNull()?.straight == true || warehouses.none { it.stockKg > 0 }) WORKSHOPS else warehouses.first().id,
-                    other = (WORKSHOPS to "Workshops").takeIf { truck == null },
-                )
             }
         },
         bottom = {
-            FormSaveBar(above = { UndoBar { if (isCashRow(it)) tr("Bought with cash") else ready?.name(it).orEmpty() } }) {
-                if (ready != null) TotalAndSend(ready, warehouses, lots, truck, needRate, save, Modifier.weight(1f))
+            FormSaveBar(above = { UndoBar { if (isCashRow(it)) tr("Bought with cash") else if (it == STOCK) tr("My stock") else ready?.name(it).orEmpty() } }) {
+                if (ready != null) TotalAndSend(ready, places, lots, truck, needRate, save, Modifier.weight(1f))
             }
         },
     ) {
@@ -178,14 +153,11 @@ private fun FormScope.TruckPage(warehouses: List<Warehouse>, lots: List<Lot>, pe
         CompositionLocalProvider(LocalImeDone provides save) {
             QueryView(people) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    when (watch<String>(T.Warehouse)) {
-                        "" -> SkeletonList(3)
-                        WORKSHOPS -> StraightRows(it, truck == null, buyerId)
-                        else -> Buyers(it, truck == null, buyerId)
-                    }
+                    PickedUpFrom(it, places, truck == null)
+                    SoldTo(it)
+                    TripCosts(it)
                 }
             }
-            PhotosField("Weighbridge slip", "Add slip photo")
             TruckMore(ready, truck == null)
         }
     }
@@ -210,61 +182,17 @@ private fun FormScope.TruckNumber(trucks: List<Truck>, suggest: Boolean) {
     }
 }
 
-// ---------- Who buys it ----------
-
-@Composable
-private fun FormScope.Buyers(people: TruckPeople, new: Boolean, buyerId: String?) {
-    val started = started(new) { people.trucks.startBuyers(people.buyers, buyerId).forEach { form.addBuyer(it) } }
-    val rows = watch<List<String>>(RowField.Rows)
-    Column {
-        LabelRow("Who buys it", Modifier.underHeader()) { AddBuyer(people, rows) { EndIconButton(WyIcons.Plus, "Add buyer", it) } }
-        RowsCard(rows, empty = {
-            if (started) AddBuyer(people, rows) { ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = it) }
-        }) { row, last ->
-            WeightRow(row, people.name(row), last) { drop(row, people).let { rateLabel(it.ratePerMunn, it.kg) } }
-        }
-    }
-    // A buyer without a weight is not on the truck.
-    BuyersPay(people, live { watch<List<String>>(RowField.Rows).filter { drop(it, people).kg > 0 } }) { drop(it, people) }
-}
-
-/** Fills the list of a new truck with the usual rows, also after another place was chosen at the top; true once that is done. */
-@Composable
-internal fun FormScope.started(new: Boolean, fill: () -> Unit): Boolean {
-    var done by remember { mutableStateOf(!new) }
-    LaunchedEffect(Unit) {
-        if (!new) return@LaunchedEffect
-        setValue(RowField.Removed, null)
-        setValue(RowField.Rows, emptyList<String>())
-        fill()
-        done = true
-    }
-    return done
-}
-
-/** Opens the other buyers, or a new one. */
-@Composable
-private fun FormScope.AddBuyer(people: TruckPeople, rows: List<String>, trigger: @Composable (open: () -> Unit) -> Unit) {
-    Overlay(trigger = { trigger(it.show) }) { tools ->
-        AddRowsSheet(
-            "Choose buyers", "buyer", people.buyers.filterNot { it.id in rows }.asChoices(), { form.addBuyer(it) }, tools.hide,
-            searchHint = "Search factory or brick kiln",
-            addLabel = "New buyer".takeIf { can(Permission.EditPeople) },
-            addForm = { choose -> QuickPersonForm(PersonType.Buyer) { choose(it.id) } },
-        )
-    }
-}
-
 /** The rate of the row in [RowField.Asking]: opened by its text button, or by the main button when it is missing. */
 @Composable
 private fun FormScope.AskedRateSheet(people: TruckPeople, new: Boolean) {
     val close = { setValue(RowField.Asking, "") }
     SheetHost(watch<String>(RowField.Asking).ifEmpty { null }, portal = true) { row ->
         when {
-            watch<String>(T.Warehouse) != WORKSHOPS -> form.drop(row, people).let { d ->
-                RateSheet(people.name(row), d.kg, d.ratePerMunn, people.usualRate(row), onDone = { setValue(rateCell(row), it) }, onClose = close)
+            row == INSIDE -> RateSheet("Price to my business", form.truck(people).pickedKg, form.insideRate(people), if (new) people.insideRate(0) else 0, { setValue(T.Inside, it) }, close)
+            row in watch<List<String>>(RowField.Buyers) -> {
+                val kg = form.truck(people).drops.firstOrNull { it.buyerId == buyerOf(row) }?.kg ?: 0.0
+                RateSheet(people.name(row), kg, form.saleRate(row, people), people.usualRate(row), { setValue(rateCell(row), it) }, close)
             }
-            row == SALE || row == INSIDE -> SideRateSheet(row, people, new, close)
             else -> people.byId[row].let { workshop ->
                 PurchaseSheet(workshop?.name ?: "Bought with cash", people.shared(form.purchase(row, workshop)), workshop, people.partners, onDone = { form.set(row, it) }, onClose = close)
             }
@@ -302,55 +230,43 @@ private fun FormScope.Bill(kg: Double) {
 
 @Composable
 private fun FormScope.TruckMore(people: TruckPeople?, new: Boolean) {
-    val straight = watch<String>(T.Warehouse) == WORKSHOPS
     val number = live { read(T.Number).string(T.Number).uppercase() }
     val driver = live { read(T.Driver).string(T.Driver) }
-    val less = live { read(T.Less).number(T.Less).toLong() }.takeIf { straight } ?: 0
-    val spent = live {
-        val v = read(T.Loading, T.Rent, T.Costs)
-        // Truck rent has its own box on the page of a truck filled at the workshops.
-        (if (straight) 0 else v.number(T.Loading).toLong() + v.number(T.Rent).toLong()) + v.otherCosts().sumOf { it.amount }
-    }
+    val spent = live { read(T.Costs).otherCosts().sumOf { it.amount } }
+    val photos = watch<List<String>>(T.Photos)
     MoreDetails(
         listOfNotNull(
             number.ifEmpty { null }, driver.ifEmpty { null }, money(Permission.SeeRates, Fmt.rs(spent)).takeIf { spent > 0 },
-            "${tr("Buyer pays less")} ${money(Permission.SeeRates, Fmt.rs(less))}".takeIf { less > 0 },
+            "${photos.size} ${tr("photos")}".takeIf { photos.isNotEmpty() },
         ),
-        empty = if (straight) "Truck number, driver, other costs" else "Truck number, driver, rent, other costs",
+        empty = "Truck number, driver, other costs, slip photos",
     ) {
         TruckNumber(people?.trucks.orEmpty(), suggest = new)
         val suppliers = people?.suppliers.orEmpty()
-        if (straight && suppliers.isNotEmpty()) ChipField(register<String>(T.Supply), "Who sells it with you", suppliers.map { it.id to it.name } + ("" to "Only me"))
+        if (suppliers.isNotEmpty() && live { watch<List<String>>(RowField.Rows).any { it != STOCK } }) ChipField(register<String>(T.Supply), "Who sells it with you", suppliers.map { it.id to it.name } + ("" to "Only me"))
         val owners = people?.all.orEmpty().filter { it.type == PersonType.TruckOwner }
         TextInput(register(T.Driver), "Driver")
         SelectField(register<String>(T.Owner), "Truck owner", "Truck owner", owners.asChoices())
-        if (!straight) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-            MoneyInput(register(T.Loading), "Loading labour", Modifier.weight(1f))
-            MoneyInput(register(T.Rent), "Truck rent", Modifier.weight(1f))
-        }
         val rent = live { read(T.Rent).number(T.Rent) > 0 }
         if (rent) LabeledField("Who pays the rent") { SegmentedTabs(register<RentBy>(T.RentBy), RentBy.entries.map { it to it.label }) }
         OtherCosts()
-        if (!straight) WeightInput(register(T.Munn), "Total weight on truck", hint = "Only when it is more than the buyers get")
-        else if (can(Permission.SeeRates)) MoneyInput(register(T.Less), "Buyer pays less by", hint = "When you let some of the bill go")
+        PhotosField("Slip photos", "Add slip photo")
     }
 }
 
 // ---------- Total and save ----------
 
-/** The weight and the sale so far, or your profit once a truck has partners (a tap shows how it is made up), and the one button, which says what is missing. */
+/** The weight and your profit so far, or the sale for who may not see that (a tap shows how it is made up), and the one button, which says what is missing. */
 @Composable
-private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehouse>, lots: List<Lot>, truck: Truck?, needRate: Boolean, save: () -> Unit, button: Modifier) {
+private fun FormScope.TotalAndSend(people: TruckPeople, places: List<Warehouse>, lots: List<Lot>, truck: Truck?, needRate: Boolean, save: () -> Unit, button: Modifier) {
     val warehouseId = watch<String>(T.Warehouse)
-    // A truck being changed keeps the cost it was sent at.
-    val average = truck?.takeIf { it.warehouseId == warehouseId }?.avgCostPerMunn
-        ?: warehouses.firstOrNull { it.id == warehouseId }.wholeAverage
-    // What a truck being changed took is back before it leaves again; its parts stay as they are while its weight does.
-    val from = warehouses.firstOrNull { it.id == warehouseId }
-    val now = live { truck(people, average) { kg -> if (truck != null && truck.warehouseId == warehouseId && truck.kg == kg) truck.parts else from?.let { lots.take(it, minOf(kg, it.stockKg)).parts }.orEmpty() } }
-    // Not "drops": a truck filled at the workshops can have a weight before it has a buyer.
-    val filled = now.straight || now.drops.isNotEmpty()
-    val profit = warehouseId == WORKSHOPS && can(Permission.SeeProfit) && can(Permission.SeeRates)
+    val from = places.firstOrNull { it.id == warehouseId }
+    // A truck being changed keeps the cost it was sent at, and its parts while the weight out of the warehouse stays.
+    val same = truck?.takeIf { it.warehouseId == warehouseId }
+    val average = same?.avgCostPerMunn ?: from.wholeAverage
+    val now = live { truck(people, average) { kg -> if (same != null && same.stockKg == kg) same.parts else from?.let { lots.take(it, minOf(kg, it.stockKg)).parts }.orEmpty() } }
+    val filled = now.kg > 0
+    val profit = can(Permission.SeeProfit) && can(Permission.SeeRates)
     val priced = now.priced
     if (filled) Overlay(trigger = {
         when {
@@ -359,14 +275,14 @@ private fun FormScope.TotalAndSend(people: TruckPeople, warehouses: List<Warehou
             else -> FooterTotal(now.kg, now.profit, if (now.profit < 0) "Loss" else if (now.money.partners) "Your profit" else "Profit", profit = true, onClick = it.show)
         }
     }) { tools ->
-        if (profit && priced && now.money.partners) Sheet("Who gets what", tools.hide) {
+        if (profit && priced && now.money.sides) Sheet("Who gets what", tools.hide) {
             ShareLines(now, people.byId)
             SideLines(now, people.byId)
         } else SaleSheet(now, people, tools.hide)
     }
     val label = when {
         !filled -> "Type a weight to send"
-        needRate && live { unclear(people, truck(people, average)) != null } -> "Add rate"
+        needRate && live { unclear(people, truck(people)) != null } -> "Add rate"
         truck != null -> "Save"
         else -> "Send truck"
     }
@@ -386,10 +302,9 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
     Sheet("Total sale", onClose) {
         SumLine("Total weight", "${Fmt.kg(t.kg)} = ${Fmt.munnAndKg(t.kg)}")
         if (costs) {
-            if (t.straight) PickupLines(t, people.byId)
-            else SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost), if (t.parts.isNotEmpty()) null else "${Fmt.munnAndKg(t.kg)} × ${Fmt.rs(t.avgCostPerMunn)}")
+            SawdustLines(t, people.byId)
             if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
-            if (t.loadingLabour > 0) SumLine("Loading labour", Fmt.rs(t.loadingLabour))
+            if (t.loadingLabour > 0) SumLine("Labour, rickshaw", Fmt.rs(t.loadingLabour))
             rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
             t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
             Row(Modifier.lineAbove()) {
@@ -414,25 +329,14 @@ private fun SaleSheet(t: Truck, people: TruckPeople, onClose: () -> Unit) {
     }
 }
 
-/** Each workshop of a truck filled at them, with what it cost, as on Stock in. */
-@Composable
-internal fun PickupLines(t: Truck, people: Map<String, Person>) = t.pickups.forEach { p ->
-    SumLine(tr(p.sourceName(people)), Fmt.rs(p.bill), "${Fmt.munnAndKg(p.kg)} × ${Fmt.rs(p.ratePerMunn)}")
-}
-
 /** Everything that must be there before sending. A missing rate opens its own sheet. */
 private fun FormScope.checkTruck(people: TruckPeople, needRate: Boolean, takes: Boolean): Boolean {
     errors.clear()
-    val t = form.truck(people, 0)
-    if (watch<String>(T.Warehouse).isBlank()) form.setError(T.Warehouse, "Choose a warehouse")
-    if (!t.straight && t.drops.isEmpty()) form.setError(RowField.Rows, "Type the weight")
-    if (t.straight && t.drops.isEmpty()) form.setError(T.Buyer, "Choose who buys it")
-    if (t.straight && t.drops.any { it.less > 0 && it.amount <= 0 && it.ratePerMunn > 0 }) form.setError(T.Less, "It must be less than the bill")
-    if (takes) {
-        val paying = if (t.straight) t.drops.map { it.buyerId to it } else watch<List<String>>(RowField.Rows).map { it to form.drop(it, people) }
-        paying.forEach { (row, d) -> form.payProblem(row, d)?.let { form.setError(partCell(row), it) } }
-    }
-    if (t.drops.sumOf { it.kg } > t.kg + 0.01) form.setError(T.Munn, "Buyers get more than is on the truck")
+    val t = form.truck(people)
+    val buyers = watch<List<String>>(RowField.Buyers)
+    if (t.drops.isEmpty()) form.setError(RowField.Buyers, "Choose who buys it")
+    if (takes) buyers.forEach { row -> t.drops.firstOrNull { it.buyerId == buyerOf(row) }?.let { form.payProblem(row, it) }?.let { form.setError(partCell(row), it) } }
+    if (t.drops.sumOf { it.kg } > t.kg + 0.01) form.setError(RowField.Buyers, "Buyers get more than is on the truck")
     if (errors.isNotEmpty()) return false
     val missing = form.unclear(people, t)?.takeIf { needRate } ?: return true
     setValue(RowField.Asking, missing)

@@ -5,7 +5,7 @@ Package `pk.woodyard` (Play app "Wood Yard", Badar Digital), internal testing.
 Every push to `main` touching `app/**` (or a manual run of
 `.github/workflows/play-store.yml`) tests, lints, builds a signed AAB with
 version code = highest Play bundle + 1, and publishes it to the internal
-testing track as `main-<versionCode>`. Version name stays `1.0` until changed
+testing track as `main-<versionCode>`. Version name stays `1.0.5` until changed
 in `app/build.gradle.kts`.
 
 Required Actions secrets (values never committed):

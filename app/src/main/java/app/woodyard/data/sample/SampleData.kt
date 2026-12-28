@@ -5,8 +5,6 @@ import app.woodyard.data.StockInRecord
 import app.woodyard.data.completeCity
 import app.woodyard.data.model.Pickup
 import app.woodyard.data.model.Business
-import app.woodyard.data.model.Change
-import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.City
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Entry
@@ -179,11 +177,4 @@ internal object SampleData {
         WaitingEntry("w3", "Expense · Truck rent", "Rs 18,000 · 4:20 PM", EntryKind.Expense, WaitReason.LoginAgain),
     )
 
-    val changes = listOf(
-        Change("c1", "Stock in · Ali Workshop", ChangeKind.Edited, "Imran", "today 6:10 PM", "120 munn", "120.75 munn"),
-        Change("c2", "Payment · Bashir", ChangeKind.Edited, "You", "today 4:45 PM", "Rs 800", "Rs 1,000"),
-        Change("c3", "Expense · Tea and food", ChangeKind.Cancelled, "You", "today 1:05 PM", reason = "entered twice"),
-        Change("c4", "Truck LEA-221 · weight", ChangeKind.Edited, "Tariq", "17 Dec 9:30 AM", "300 munn", "298.5 munn"),
-        Change("c5", "Person · Hamid Furniture", ChangeKind.Edited, "You", "14 Dec", "Faisalabad", "Faisalabad city"),
-    )
 }

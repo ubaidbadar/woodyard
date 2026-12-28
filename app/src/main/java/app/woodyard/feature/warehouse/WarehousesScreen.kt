@@ -271,7 +271,7 @@ private val movementIcon = mapOf(
 private fun MovementRow(e: Entry, last: Boolean, modifier: Modifier) {
     val router = LocalRouter.current
     val day = if (e.date == LocalDate.now()) "Today" else Fmt.dayMonth(e.date)
-    val plus = e.weightKg > 0
+    val plus = e.movedKg > 0
     val tone = when {
         e.kind == EntryKind.Correction -> Tones.Off
         plus -> Tones.Green
@@ -285,7 +285,7 @@ private fun MovementRow(e: Entry, last: Boolean, modifier: Modifier) {
         onClick = { if (e.refId != null && e.kind == EntryKind.Truck) router.push(Route.TruckDetail(e.refId)) },
         leading = { IconCircle(movementIcon[e.kind] ?: WyIcons.History, tone, 40.dp, 18.dp) },
         trailing = {
-            EndFigure(Fmt.sign(plus) + Fmt.munn(abs(e.weightKg), unit = false), "munn", if (plus) Wy.MoneyIn else Wy.MoneyOut)
+            EndFigure(Fmt.sign(plus) + Fmt.munn(abs(e.movedKg), unit = false), "munn", if (plus) Wy.MoneyIn else Wy.MoneyOut)
         },
     )
 }
