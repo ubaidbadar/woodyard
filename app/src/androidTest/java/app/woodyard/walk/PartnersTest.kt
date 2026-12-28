@@ -65,7 +65,7 @@ class PartnersTest {
             see("Ready to pay"); see("No shares yet"); tap("Workshops you share"); see("Done"); tap("Ali Workshop"); shot("workshops"); tap("Done"); see("1 workshop"); shot("page")
 
             t.runOnIdle { router.reset(Route.Home); router.push(Route.SendTruck()) }
-            see("Who buys it"); tapIcon("From, Lahore"); shot("from"); tap("Workshops"); see("Picked up from"); see("Sold to"); see("Rs 350 per munn · 40%"); shot("truck")
+            see("Picked up from"); see("Sold to"); see("Rs 350 per munn · 40%"); shot("truck")
             type("Ali Workshop, Kg", "2400"); type("Hamid Furniture, Kg", "1600")
             type("Labour, rickshaw", "1000"); type("Truck rent", "2000"); shot("typed")
             // The price to your own business is asked once, by the main button.

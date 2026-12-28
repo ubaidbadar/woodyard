@@ -152,10 +152,10 @@ class SameSumsTest {
                 val old = id?.let { saved.getValue(it).truck!! }
                 val had = id?.let { saved.getValue(it).postings.last().lots }.orEmpty()
                 val base = if (from != null && old?.warehouseId == from.id) from.with(old) else from
-                val taken = base?.let { b -> lots.values.map { l -> had[l.id]?.let { l.copy(kg = l.kg - it.kg, cost = l.cost - it.cost) } ?: l }.take(b, draft.kg) } ?: Taken.None
+                val taken = base?.let { b -> lots.values.map { l -> had[l.id]?.let { l.copy(kg = l.kg - it.kg, cost = l.cost - it.cost) } ?: l }.take(b, draft.stockKg) } ?: Taken.None
                 val truck = if (old == null) Postings.newTruck("$op", draft, base, taken) else Postings.changedTruck(old, draft, base, taken)
                 if (id != null) takeBack(id)
-                val bought = if (truck.straight) Postings.purchaseOf(truck) else null
+                val bought = if (truck.pickups.isNotEmpty()) Postings.purchaseOf(truck) else null
                 val sale = Postings.truck(truck, people, from?.copy(stockKg = Double.MAX_VALUE), taken)
                 save(id ?: op, Saved(listOfNotNull(bought?.let { Postings.stockIn(it, people, null, 40.0, truck) }, sale), truck, bought))
             }

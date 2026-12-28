@@ -211,7 +211,7 @@ fun FormScope.PhotosField(label: String, add: String, hint: String? = null) {
     val photos = register<List<String>>("photos")
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         LabelRow(label) {
-            AddFormPhoto(photos.name, { photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show, iconSize = 20.dp) }
+            AddFormPhoto(photos.name, { photos.value = photos.value + it }) { show -> EndIconButton(WyIcons.Camera, add, show) }
         }
         PhotoStrip(photos.value, onRemove = { photos.value = photos.value - it })
         PhotoError(photos.name)

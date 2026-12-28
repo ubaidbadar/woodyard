@@ -73,7 +73,6 @@ import app.woodyard.feature.auth.LoginScreen
 import app.woodyard.feature.settings.AccountScreen
 import app.woodyard.feature.settings.AddStaffScreen
 import app.woodyard.feature.settings.BackupScreen
-import app.woodyard.feature.settings.ChangeLogScreen
 import app.woodyard.feature.settings.ExpenseTypesScreen
 import app.woodyard.feature.settings.SettingsScreen
 import app.woodyard.feature.settings.StaffScreen
@@ -277,7 +276,6 @@ fun ScreenFor(visit: Visit, homeSummary: State<Query<HomeSummary>>?) {
         is Route.StaffPermissions -> StaffPermissionsScreen(route.staffId)
         Route.Cities -> CitiesScreen()
         Route.Backup -> BackupScreen()
-        Route.ChangeLog -> ChangeLogScreen()
         Route.SyncProblem -> SyncProblemScreen()
         // Sheet routes are drawn by SheetFor over the screen below them.
         Route.NewEntry, is Route.CancelEntry -> Unit

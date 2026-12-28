@@ -155,7 +155,7 @@ fun StockCorrectionScreen(warehouseId: String?) {
             router.back()
         },
     ) {
-        Screen(top = { TopBar("Stock correction") }, bottom = { NoteSaveBar("Saved in change history", "Save") }) {
+        Screen(top = { TopBar("Stock correction") }, bottom = { NoteSaveBar("Saved in the Day book", "Save") }) {
             WarehouseField("warehouseId", "Warehouse", warehouses, warehouseId, prefix = "App says")
             WeightFields("You counted")
             Difference(warehouses)

@@ -1,51 +1,31 @@
 package app.woodyard.feature.settings
 
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.ink
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import app.woodyard.ui.components.Figure
 import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.IconButton
-import app.woodyard.ui.components.lineBelow
-import app.woodyard.ui.components.RecordList
-import androidx.compose.runtime.remember
 import app.woodyard.ui.icons.WyIconPath
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import app.woodyard.ui.components.ScrollRow
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import app.woodyard.app.useRepo
-import app.woodyard.data.model.Change
-import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.useLive
 import app.woodyard.ui.components.Card
-import app.woodyard.ui.components.Chip
 import app.woodyard.ui.components.IconCircle
-import app.woodyard.ui.components.InfoBox
 import app.woodyard.ui.components.ListRow
-import app.woodyard.ui.components.QueryView
 import app.woodyard.ui.components.Screen
 import app.woodyard.ui.components.SectionHeader
-import app.woodyard.ui.components.EmptyState
-import app.woodyard.ui.components.Tag
 import app.woodyard.ui.components.TopBar
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.FormErrorNotice
 import app.woodyard.app.useAuth
@@ -150,57 +130,3 @@ private fun DownloadExcelRow() {
 }
 
 private fun fileName(business: String?) = (business ?: "WoodYard").replace(Regex("[^A-Za-z0-9]+"), "-").trim('-').ifBlank { "WoodYard" }
-
-// ---------- Change history ----------
-
-/** Every edit and cancel, newest first. Nothing is really deleted. */
-@Composable
-fun ChangeLogScreen() {
-    val repo = useRepo()
-    var kind by rememberSaveable { mutableStateOf<ChangeKind?>(null) }
-    val changes = useLive { repo.changes() }
-    val list = remember(changes.data, kind) { changes.data.orEmpty().filter { kind == null || it.kind == kind } }
-    Screen(top = { TopBar("Change history") }, contentPadding = PaddingValues(0.dp), scroll = false) {
-        RecordList(
-            list, { it.id }, WySize.ScreenPadding, 16.dp,
-            header = {
-                ScrollRow {
-                    Chip("All", kind == null, { kind = null })
-                    ChangeKind.entries.forEach { k -> Chip(k.label, kind == k, { kind = k }) }
-                }
-            },
-            empty = { QueryView(changes) { EmptyState(WyIcons.History, "Nothing here", "Edits and cancelled entries show here.") } },
-            footer = { InfoBox(WyIcons.History, "Nothing is ever really deleted. Cancelled entries stay here with a reason, and balances update automatically.") },
-        ) { change, last, part -> ChangeItem(change, last, part) }
-    }
-}
-
-private val ChangeKind.tone get() = when (this) {
-    ChangeKind.Edited -> Tones.Warn
-    ChangeKind.Cancelled -> Tones.Off
-    ChangeKind.Deleted -> Tones.Danger
-}
-
-@Composable
-private fun ChangeItem(c: Change, last: Boolean, modifier: Modifier) {
-    Column(modifier.fillMaxWidth().lineBelow(shown = !last).padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(c.what, Modifier.weight(1f), style = WyType.Body)
-            Tag(c.kind.label, c.kind.tone, size = 13)
-        }
-        Text("${c.who} · ${c.time}", style = WyType.Muted)
-        if (c.from != null && c.to != null) Row(
-            Modifier.padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                c.from, Modifier.background(Tones.Danger.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp),
-                style = ts(13, 400, Tones.Danger.fg).copy(textDecoration = TextDecoration.LineThrough),
-            )
-            WyIcon(WyIcons.ChevronRight, 14.dp, Wy.Icon)
-            Text(c.to, Modifier.background(Tones.Success.bg, rounded(8)).padding(horizontal = 8.dp, vertical = 2.dp), style = ts(13, 600, Tones.Success.fg))
-        }
-        if (c.reason != null) Text("Reason: ${c.reason}", Modifier.padding(top = 4.dp), style = WyType.Muted)
-    }
-}

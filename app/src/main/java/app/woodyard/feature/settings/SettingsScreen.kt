@@ -89,13 +89,12 @@ fun SettingsScreen() {
             if (can(Permission.SeeRates)) UsualRatesRow(last = true)
         }
         CardGroup("Safety") {
-            PinRow()
+            PinRow(last = !owner)
             if (owner) {
                 Row(WyIcons.Person, "Staff", "Who can use this business and what they see") { router.push(Route.Staff) }
                 BackupRow()
-                Row(WyIcons.Camera, "Slips and photos", "Every picture you added") { router.push(Route.Slips) }
+                Row(WyIcons.Camera, "Slips and photos", "Every picture you added", last = true) { router.push(Route.Slips) }
             }
-            Row(WyIcons.Slip, "Change history", "See every edit and delete", last = true) { router.push(Route.ChangeLog) }
         }
         // Which one is on this phone: an update can take a while to reach it.
         Text("${tr("Version")} ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.fillMaxWidth(), style = WyType.Muted, textAlign = TextAlign.Center)
@@ -233,12 +232,12 @@ private fun UsualRatesSheet(onClose: () -> Unit) {
 
 /** PIN is kept on this phone only. */
 @Composable
-private fun PinRow() {
+private fun PinRow(last: Boolean) {
     val repo = useRepo()
     val lock = useLock()
     val settings = useLive { repo.settings() }.data
     val on = settings?.pinOn == true && lock.pinOn
-    Overlay(trigger = { Row(WyIcons.Lock, "PIN and fingerprint", settings?.let { if (on) "On" else "Off" }, onClick = it.show) }) { tools ->
+    Overlay(trigger = { Row(WyIcons.Lock, "PIN and fingerprint", settings?.let { if (on) "On" else "Off" }, last, it.show) }) { tools ->
         Sheet("PIN and fingerprint", tools.hide) {
             if (on) {
                 // Its own small Form for the button's loading state.

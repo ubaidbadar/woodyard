@@ -190,7 +190,7 @@ fun IconButton(
  * edge, lines up with the cards under it. [name] is what a screen reader says.
  */
 @Composable
-fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize: Dp = 22.dp) =
+fun EndIconButton(icon: WyIconPath, name: String, onClick: () -> Unit, iconSize: Dp = 20.dp) =
     InkRow(before = 22.dp) { IconButton(icon, tr(name), onClick, color = Wy.Text, iconSize = iconSize) }
 
 /** Round button that turns a day, a month or a year. Its arrow points the other way in Urdu. */

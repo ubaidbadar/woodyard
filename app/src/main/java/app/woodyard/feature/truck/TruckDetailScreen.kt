@@ -1,5 +1,11 @@
 package app.woodyard.feature.truck
 
+import app.woodyard.data.paidOn
+import app.woodyard.ui.overlay.DropDown
+import app.woodyard.ui.overlay.MenuGroup
+import app.woodyard.ui.overlay.MenuItem
+import app.woodyard.ui.overlay.SheetHost
+import app.woodyard.ui.overlay.useShow
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import app.woodyard.app.LocalAccess
@@ -78,14 +84,11 @@ fun TruckDetailScreen(truckId: String) {
     val paid = usePaidTrucks()?.drops?.get(truckId)
     val t = truck.data
     // Changing a truck takes back its old entry, which not everyone may do.
-    val canEdit = can(Permission.SendTrucks) && can(Permission.EditOld) && t != null && t.soldTo == null && !t.cancelled && t.completed == null
+    val canEdit = can(Permission.SendTrucks) && can(Permission.EditOld) && t != null && t.soldTo == null && !t.cancelled && t.completed == null && t.returned == null
 
     Screen(
         top = {
-            TopBar(t?.name(byId).orEmpty()) {
-                if (t != null) Text(Fmt.shortDate(t.date), style = ts(14, 600, Wy.Label))
-                if (canEdit) IconButton(WyIcons.Edit, "Edit truck", { router.push(Route.SendTruck(t)) }, iconSize = 20.dp)
-            }
+            TopBar(t?.name(byId).orEmpty(), subtitle = t?.let { Fmt.shortDate(it.date) }) { if (canEdit) TruckActions(t, byId) }
         },
         spacing = 16.dp,
         bottom = { if (t != null && !t.cancelled) OrderActions(t, byId, paid, canEdit) },
@@ -97,6 +100,9 @@ fun TruckDetailScreen(truckId: String) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (found.cancelled) Notice("This truck was cancelled.", "Its money and weight are taken back.")
                 found.completed?.let { Notice("Order completed", "${Fmt.shortDate(it.date)} · ${tr("Locked until the owner reopens it")}", NoticeKind.Success) }
+                found.returned?.let { back ->
+                    Notice("Truck returned", "${Fmt.shortDate(back.date)} · ${Fmt.munnAndKg(found.backKg)} ${tr("went into My stock")}", NoticeKind.Warning)
+                }
                 BillCard(found, paid)
                 if (found.drops.size > 1) Buyers(found, byId, paid)
                 if (found.soldTo == null) {
@@ -110,6 +116,20 @@ fun TruckDetailScreen(truckId: String) {
     }
 }
 
+/** The three dots: change the truck, or say that it came back. */
+@Composable
+private fun TruckActions(t: Truck, people: Map<String, Person>) {
+    val router = LocalRouter.current
+    val back = useShow()
+    DropDown("More actions", {
+        listOf(MenuGroup(null, listOf(
+            MenuItem("Edit", WyIcons.Edit) { router.push(Route.SendTruck(t)) },
+            MenuItem("Truck returned", WyIcons.Truck, onClick = back.show),
+        )))
+    }) { open -> IconButton(WyIcons.MoreVertical, "More actions", open, color = Wy.Text) }
+    SheetHost(back.takeIf { it.state }, portal = true) { ReturnSheet(t, people, it.hide) }
+}
+
 /** The bill, and what is received, let go and left of it. The buyer's money pays his oldest truck first. */
 @Composable
 private fun BillCard(t: Truck, paid: List<Long>?) {
@@ -117,7 +137,7 @@ private fun BillCard(t: Truck, paid: List<Long>?) {
     val rate = t.drops.singleOrNull()?.let { " · ${Fmt.rs(it.ratePerMunn)} ${tr("per munn")}" }.orEmpty()
     SummaryCard(
         tr("Total bill") + rate, Fmt.rs(t.bill),
-        more = if (t.cancelled || paid == null || !can(Permission.SeeBuyerBalances)) null else ({ Received(t.bill, paid.sum(), t.letGo, bar = t.completed == null) }),
+        more = if (t.cancelled || paid == null || !can(Permission.SeeBuyerBalances)) null else ({ Received(t.bill, paid.sum(), t.letGo, bar = t.completed == null && !t.allBack, given = if (t.returned == null) 0 else t.drops.sumOf(t::paidOn)) }),
     )
 }
 
@@ -154,8 +174,9 @@ private fun Weights(t: Truck, people: Map<String, Person>, change: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         Overlay(trigger = { SectionHeader("Weight", action = if (change) "Change" else null, onAction = it.show) }) { FactoryWeightSheet(t, people, it.hide) }
         Card(padding = WySize.PagePadding) {
-            Row(Modifier.linesBetween(3, 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(Modifier.linesBetween(if (t.returned != null) 2 else 3, 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Figure("Sent", Fmt.munnAndKg(t.kg), Modifier.weight(1f), ts(13, 700))
+                if (t.returned != null) return@Row Figure("Came back", Fmt.munnAndKg(t.backKg), Modifier.weight(1f), ts(13, 700))
                 Figure("At factory", if (t.weighed) Fmt.munnAndKg(t.factoryKg) else if (t.step == TruckStep.Delivered) "—" else tr("On road"), Modifier.weight(1f), ts(13, 700))
                 Figure("Difference", if (t.weighed) weightChange(more) else "—", Modifier.weight(1f), ts(13, 700), if (t.weighed && more < -0.005) Wy.MoneyOut else Wy.Text)
             }
@@ -179,10 +200,10 @@ private fun About(t: Truck, people: Map<String, Person>) {
 @Composable
 private fun Profit(t: Truck, people: Map<String, Person>) {
     Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
-        SectionHeader(if (t.money.partners || t.soldTo != null) "Who gets what" else "Profit")
+        SectionHeader(if (t.money.partners || t.soldTo != null) "Who gets what" else if (t.money.whole < 0) "Loss" else "Profit")
         when {
             t.soldTo != null -> Card(padding = WySize.PagePadding, spacing = 10.dp) { StockSides(t, people, "${t.number} ${tr("pays")}") }
-            t.money.partners && t.straight -> {
+            t.money.sides -> {
                 Card(padding = WySize.PagePadding, spacing = 8.dp) { ShareLines(t, people); ProfitTotal(t.money.whole) }
                 Card(padding = WySize.PagePadding, spacing = 8.dp) { SideLines(t, people) }
             }
@@ -199,18 +220,20 @@ private fun Profit(t: Truck, people: Map<String, Person>) {
 private fun OrderActions(t: Truck, people: Map<String, Person>, paid: List<Long>?, canEdit: Boolean) {
     val router = LocalRouter.current
     val buyer = t.drops.map { it.buyerId }.distinct().singleOrNull()
-    val pays = can(Permission.AddMoney) && !t.paidNow && t.completed == null
+    val pays = can(Permission.AddMoney) && !t.paidNow && t.completed == null && !t.allBack
     val owner = LocalAccess.current.role == Role.Owner
+    // What came back is settled, and the rest can still be completed.
+    val mayClose = can(Permission.SendTrucks) && can(Permission.EditOld)
     val next: (@Composable RowScope.() -> Unit)? = when {
         t.completed != null -> if (!owner) null else ({
             Overlay(trigger = { OutlineButton("Reopen order", it.show, Modifier.weight(1f)) }) { ReopenSheet(t, it.hide) }
         })
-        t.soldTo != null -> null
+        t.soldTo != null || t.allBack -> null
         t.step != TruckStep.Delivered && canEdit -> ({
             Overlay(trigger = { PrimaryButton("Reached factory", it.show, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp) }) { FactoryWeightSheet(t, people, it.hide) }
         })
         t.step != TruckStep.Delivered -> ({ Delivered(t.id, Modifier.weight(1f)) })
-        canEdit && pays && can(Permission.SeeRates) && paid != null -> ({
+        mayClose && pays && can(Permission.SeeRates) && paid != null -> ({
             Overlay(trigger = { PrimaryButton("Complete order", it.show, Modifier.weight(1f), ButtonSize.Block, padding = 10.dp) }) { CompleteSheet(t, people, paid, it.hide) }
         })
         else -> null
@@ -235,11 +258,14 @@ private fun Delivered(truckId: String, modifier: Modifier) {
 @Composable
 private fun CostsCard(t: Truck, people: Map<String, Person>) {
     Card(padding = WySize.PagePadding, spacing = 8.dp) {
-        if (t.straight) PickupLines(t, people) else SumLine("Cost of sawdust", Fmt.rs(t.sawdustCost))
+        if (!t.allBack) SawdustLines(t, people)
         if (t.collectCost > 0) SumLine("Labour, rickshaw", Fmt.rs(t.collectCost))
-        if (t.loadingLabour > 0) SumLine("Loading labour", Fmt.rs(t.loadingLabour))
+        if (t.loadingLabour > 0) SumLine("Labour, rickshaw", Fmt.rs(t.loadingLabour))
         rentShare(t.rent, t.rentBy).let { if (it > 0) SumLine("Truck rent", Fmt.rs(it)) }
         t.otherCosts.forEach { SumLine(it.label, Fmt.rs(it.amount)) }
+        if (t.money.backRent > 0) SumLine("Return rent", Fmt.rs(t.money.backRent))
+        // Nothing was sold: all that is left are the costs of the way.
+        if (t.allBack) return@Card ProfitTotal(t.money.whole)
         Row(Modifier.lineAbove(Wy.Line)) {
             Text("Total cost", Modifier.weight(1f), style = WyType.BodyRegular)
             Text(Fmt.rs(t.sawdustCost + t.costs), style = WyType.BodyStrong)

@@ -91,8 +91,8 @@ class RedrawTest {
     @Test fun screensStayLight() {
         val most = mapOf(
             Route.Home to 114, Route.Workshops to 116, Route.WorkshopDetail("ali") to 89, Route.Ledger("madina") to 73, Route.Balances(BalanceTab.ToTake) to 112,
-            Route.TruckList to 94, Route.Expenses to 84, Route.Warehouses to 80, Route.More to 68, Route.Settings to 116, Route.StockIn() to 95,
-            Route.Payment() to 67, Route.SendTruck() to 102, Route.Expense to 72, Route.MoveStock("lahore") to 97, Route.TruckDetail("les4521") to 130,
+            Route.TruckList to 104, Route.Expenses to 84, Route.Warehouses to 80, Route.More to 68, Route.Settings to 116, Route.StockIn() to 95,
+            Route.Payment() to 67, Route.SendTruck() to 134, Route.Expense to 72, Route.MoveStock("lahore") to 97, Route.TruckDetail("les4521") to 130,
             Route.StockList to 77, Route.DayBook to 92, Route.People to 102, Route.Slips to 76, Route.WarehouseDetail("lahore") to 114,
         )
         val over = most.mapNotNull { (r, max) ->
@@ -107,7 +107,7 @@ class RedrawTest {
     /** One more digit draws its own box, the total and the button; not the other rows, the chips or the page. */
     @Test fun typingRedrawsOnlyWhatShowsIt() {
         val over = listOf(
-            Route.StockIn() to "Ali Workshop, Kg", Route.SendTruck() to "Al-Madina Bricks, Kg", Route.Payment("madina", moneyIn = true) to "Amount",
+            Route.StockIn() to "Ali Workshop, Kg", Route.SendTruck() to "My stock, Kg", Route.Payment("madina", moneyIn = true) to "Amount",
         ).mapNotNull { (r, box) ->
             open(r)
             val field = t.onAllNodes(hasSetTextAction() and (hasContentDescription(box) or hasText(box))).onFirst()

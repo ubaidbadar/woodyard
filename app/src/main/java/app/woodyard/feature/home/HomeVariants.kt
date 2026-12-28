@@ -100,7 +100,7 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
         var incoming = 0.0
         var outgoing = 0.0
         for (entry in entries) if (entry.warehouseId == warehouse.id && entry.status != EntryStatus.Cancelled) {
-            if (entry.weightKg > 0) incoming += entry.weightKg else outgoing -= entry.weightKg
+            if (entry.movedKg > 0) incoming += entry.movedKg else outgoing -= entry.movedKg
         }
         incoming to outgoing
     }

@@ -190,13 +190,6 @@ class SharedPartsTest {
         ui.tapIcon("Back"); ui.see("People"); ui.see("Al-Madina Bricks")
     }
 
-    @Test fun changeHistoryFiltersAndEndsWithItsNote() {
-        val ui = open({ Route.ChangeLog }, "change-history")
-        ui.see("Stock in \u00b7 Ali Workshop"); ui.shot("all")
-        ui.choose("Cancelled"); ui.gone("Stock in \u00b7 Ali Workshop"); ui.see("entered twice"); ui.see("Nothing is ever really deleted")
-        ui.shot("cancelled")
-    }
-
     @Test fun slipsFilterInALazyPage() {
         val ui = open({ Route.Slips }, "slips")
         ui.see("Weighbridge slip"); ui.shot("all")
@@ -236,6 +229,7 @@ class SharedPartsTest {
             Route.StockCorrection(warehouse) to "Add photo of weighing", Route.SendTruck() to "Add slip photo", Route.Payment() to "Add receipt photo",
         ).forEach { (route, camera) ->
             t.runOnIdle { router.push(route) }
+            if (route is Route.SendTruck) ui.tap("More details")
             ui.tapIcon(camera); ui.see("Choose from gallery"); ui.tapIcon("Close"); ui.gone("Choose from gallery")
             ui.shot(camera.lowercase().replace(' ', '-'))
         }

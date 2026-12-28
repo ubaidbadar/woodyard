@@ -1,5 +1,6 @@
 package app.woodyard.data.firebase
 
+import app.woodyard.data.model.Returned
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
 import app.woodyard.data.StockPart
@@ -10,12 +11,9 @@ import app.woodyard.data.model.HALF
 import app.woodyard.data.model.settled
 import app.woodyard.data.asMap
 import app.woodyard.data.model.PartnerRole
-import app.woodyard.util.Fmt
 import app.woodyard.data.StockInRecord
-import app.woodyard.data.model.Change
 import app.woodyard.data.Names
 import app.woodyard.data.model.City
-import app.woodyard.data.model.ChangeKind
 import app.woodyard.data.model.Cost
 import app.woodyard.data.model.Entry
 import app.woodyard.data.model.EntryKind
@@ -68,7 +66,7 @@ internal fun DocumentSnapshot.toPerson() = Person(
     extraTypes = (get("extraTypes") as? List<*>).orEmpty().mapNotNull { t -> PersonType.entries.firstOrNull { it.name == t } }.toSet(),
     cnic = str("cnic"), phone2 = str("phone2"), whatsapp = getBoolean("whatsapp") ?: true, photo = getString("photo"),
     cnicPhoto = getString("cnicPhoto"), names = names(), cityId = cityId(), cityNames = oldCity(),
-    partnerRole = if (getString("type") == PersonType.Partner.name) enum("partnerRole", PartnerRole.Collect) else null, sharePercent = percent(getLong("sharePercent")), partnerId = getString("partnerId"),
+    partnerRole = if (getString("type") == PersonType.Partner.name) enum("partnerRole", PartnerRole.Collect) else null, sharePercent = percent(getLong("sharePercent")), partnerId = getString("partnerId"), trucks = long("trucks").toInt(),
 ).settled()
 
 /** Until the owner's phone has changed the old records (CityConversion.kt), a city's name stands in for its id, also in a staff member's cities. */
@@ -106,6 +104,7 @@ internal fun DocumentSnapshot.toEntry() = Entry(
     warehouseId = getString("warehouseId"), status = enum("status", EntryStatus.Done),
     photos = strings("photos").size, refId = getString("refId"), toWarehouseId = getString("toWarehouseId"),
     personIds = strings("personIds"), cash = (get("effects.cash") as? Number)?.toLong() ?: 0,
+    stockKg = getDouble("stockKg"), returned = getBoolean("returned") ?: false,
 )
 
 private fun DocumentSnapshot.toPickups(): List<Pickup> = maps("pickups").mapIndexedNotNull { i, m ->
@@ -140,7 +139,7 @@ internal fun DocumentSnapshot.toTruck() = Truck(
     kg = dbl("kg"),
     drops = maps("drops").map {
         TruckDrop(it["buyerId"] as? String ?: "", it.num("kg")?.toDouble() ?: 0.0, it.num("rate")?.toLong() ?: 0,
-            it.num("receivedKg")?.toDouble(), it.num("paid")?.toLong() ?: 0, it.num("less")?.toLong() ?: 0, it["byFactory"] == true)
+            it.num("receivedKg")?.toDouble(), it.num("paid")?.toLong() ?: 0, it.num("less")?.toLong() ?: 0, it["byFactory"] == true, it.num("backKg")?.toDouble() ?: 0.0)
     },
     loadingLabour = long("loadingLabour"), rent = long("rent"), rentBy = enum("rentBy", RentBy.Me),
     otherCosts = maps("otherCosts").map { Cost(it["label"] as? String ?: "", it.num("amount")?.toLong() ?: 0) },
@@ -155,6 +154,8 @@ internal fun DocumentSnapshot.toTruck() = Truck(
             (c["lessBefore"] as? List<*>).orEmpty().map { (it as? Number)?.toLong() ?: 0 },
         )
     },
+    returned = (get("returned") as? Map<*, *>)?.let { Returned(LocalDate.parse(it["day"] as String), (it["rent"] as? Number)?.toLong() ?: 0, it["warehouseId"] as? String ?: "") },
+    serial = long("serial").toInt(),
 )
 
 /** When a stock in was first saved: one that was changed keeps its place among the lots of its day. */
@@ -182,13 +183,14 @@ internal fun DocumentSnapshot.lotDeltas(): Map<String, LotDelta> = ((get("effect
 
 internal fun Truck.toMap(photos: List<String>): Map<String, Any?> = mapOf(
     "number" to number, "warehouseId" to warehouseId, "ownerId" to ownerId, "driver" to driver, "kg" to kg,
-    "drops" to drops.map { mapOf("buyerId" to it.buyerId, "kg" to it.kg, "rate" to it.ratePerMunn, "receivedKg" to it.receivedKg, "paid" to it.paid, "less" to it.less, "byFactory" to it.byFactory) },
+    "drops" to drops.map { mapOf("buyerId" to it.buyerId, "kg" to it.kg, "rate" to it.ratePerMunn, "receivedKg" to it.receivedKg, "paid" to it.paid, "less" to it.less, "byFactory" to it.byFactory, "backKg" to it.backKg) },
     "loadingLabour" to loadingLabour, "rent" to rent, "rentBy" to rentBy.name,
     "otherCosts" to otherCosts.map { mapOf("label" to it.label, "amount" to it.amount) },
     "avgCostPerMunn" to avgCostPerMunn, "step" to step.name, "day" to date.toString(), "time" to time, "photos" to photos,
     "pickups" to pickups.map { it.asMap() }, "collectCost" to collectCost, "insideRate" to insideRate, "supplyPartnerId" to supplyPartnerId, "supplyShare" to supplyShare, "cancelled" to cancelled,
     "parts" to parts.map { mapOf("partnerId" to it.partnerId, "percent" to it.percent, "kg" to it.kg, "cost" to it.cost) }, "soldTo" to soldTo, "paidNow" to paidNow,
     "completed" to completed?.let { mapOf("day" to it.date.toString(), "payments" to it.payments, "lessBefore" to it.lessBefore) },
+    "returned" to returned?.let { mapOf("day" to it.date.toString(), "rent" to it.rent, "warehouseId" to it.warehouseId) }, "serial" to serial,
 )
 
 internal fun DocumentSnapshot.toReminder() = Reminder(
@@ -213,10 +215,3 @@ internal fun DocumentSnapshot.toStaff(myUid: String?) = enum("role", Role.Assist
 }
 
 internal fun DocumentSnapshot.toCity() = City(id, names(), getBoolean("hidden") ?: false)
-
-internal fun DocumentSnapshot.toChange() = Change(
-    id, str("what"), enum("kind", ChangeKind.Edited), str("who"),
-    // Worked out from when it was saved, so an old change never still says "today".
-    getTimestamp("createdAt", DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)?.let { Fmt.stamp(it.toDate().time) } ?: str("time"),
-    getString("from"), getString("to"), getString("reason"),
-)
