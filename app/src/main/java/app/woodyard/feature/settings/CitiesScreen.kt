@@ -1,10 +1,8 @@
 package app.woodyard.feature.settings
 
 import app.woodyard.ui.form.FormSubmit
-import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.components.CardRows
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,11 +104,9 @@ private fun CityNamesSheet(city: City?, onClose: () -> Unit) {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                NameFields("City name", known = city == null)
-                if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
-                FormSubmit(if (city == null) "Add city" else "Save city")
-            }
+            NameFields("City name", known = city == null)
+            if (city != null) Text("The new name shows on every person, workshop and warehouse there.", style = WyType.Muted)
+            FormSubmit(if (city == null) "Add city" else "Save city")
         }
     }
 }

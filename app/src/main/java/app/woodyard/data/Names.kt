@@ -1,5 +1,6 @@
 package app.woodyard.data
 
+import app.woodyard.data.model.City
 import androidx.compose.runtime.Immutable
 import app.woodyard.app.AppLanguage
 import app.woodyard.data.model.PersonType
@@ -56,6 +57,8 @@ data class Names(val en: String = "", val ur: String = "") {
 
 fun Person.inLanguage(urdu: Boolean) = copy(name = names.shown(urdu), city = cityNames.shown(urdu))
 fun Warehouse.inLanguage(urdu: Boolean) = copy(city = cityNames.shown(urdu))
+/** The names of each city by its id. */
+fun List<City>.byId() = associate { it.id to it.names }
 fun Person.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: cityNames).inLanguage(urdu)
 fun Warehouse.placed(cities: Map<String, Names>, urdu: Boolean) = copy(cityNames = cities[cityId] ?: cityNames).inLanguage(urdu)
 

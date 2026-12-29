@@ -1,5 +1,6 @@
 package app.woodyard.feature.settings
 
+import app.woodyard.ui.components.FigureRow
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.components.ink
@@ -8,7 +9,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import app.woodyard.ui.components.IconButton
 import app.woodyard.ui.icons.WyIconPath
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,7 +55,7 @@ fun BackupScreen() {
         }
         SectionHeader("Works without internet")
         Card(padding = WySize.PagePadding) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
                 WyIcon(WyIcons.Wifi, 20.dp, Wy.Primary700)
                 Text(
                     "In a warehouse with no signal, keep adding entries. They are saved on the phone and sent when internet returns. Waiting entries show a small clock.",
@@ -82,11 +82,10 @@ private fun BackupCard() {
             subtitle = "Last backup ${info?.lastBackup ?: "…"}", titleStyle = WyType.Section, titleLines = 2,
             leading = { IconCircle(WyIcons.Cloud, Tones.Green) },
         )
-        Row(Modifier.padding(WySize.RowPadding), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Entries", number(info?.entries), Modifier.weight(1f), WyType.Section)
-            Figure("Photos", number(info?.photos), Modifier.weight(1f), WyType.Section)
-            Figure("Waiting", number(info?.waiting), Modifier.weight(1f), WyType.Section)
-        }
+        FigureRow(
+            Figure("Entries", number(info?.entries)), Figure("Photos", number(info?.photos)), Figure("Waiting", number(info?.waiting)),
+            modifier = Modifier.padding(WySize.RowPadding),
+        )
     }
 }
 
@@ -120,11 +119,9 @@ private fun DownloadExcelRow() {
             )
         }
         share("${fileName(business?.name)}-${LocalDate.now()}.xlsx", Exports.XLSX, bytes, null)
-    }) {
-        Column {
-            DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", last = true, onClick = submit)
-            FormErrorNotice()
-        }
+    }, spacing = 0.dp) {
+        DataRow(WyIcons.FileDown, "Download Excel", if (loading) "Making the file…" else "All entries, people and stock", last = true, onClick = submit)
+        FormErrorNotice()
     }
 }
 

@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import app.woodyard.data.StockInDraft
+import app.woodyard.data.DropWeight
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -182,5 +184,32 @@ class TruckReturnTest {
         runBlocking { repo.savePayment(PaymentDraft("sharif", true, 30_000, PayMethod.Cash, false, null, emptyList(), LocalDate.now())) }
         back(sent.id, all, rent = 0)
         assertEquals(owed - 30_000, who("sharif").balance)
+    }
+
+    /** 100 munn go out, then 100 munn come in dearer: what the truck cost stays with the truck, however often it is saved. */
+    @Test fun savingATruckAgainLeavesTheCostOfWhatStayed() = runBlocking {
+        val mine = draft().copy(kg = 4_000.0, pickups = emptyList(), collectCost = 0, drops = listOf(TruckDrop("sharif", 4_000.0, 700)))
+        val sent = send(mine)
+        repo.saveStockIn(StockInDraft("lahore", LocalDate.now(), emptyList(), listOf(Pickup("1", "ali", 4_000.0, 900)), emptyList(), emptyList(), ""))
+        val before = value()
+        repo.saveFactoryWeight(sent.id, listOf(DropWeight(3_900.0)))
+        assertEquals(before, value(), 1.0)
+        repo.completeTruck(sent.id, listOf(68_000), PayMethod.Cash)
+        repo.reopenTruck(sent.id)
+        assertEquals(before, value(), 1.0)
+        send(mine.copy(id = sent.id, rent = 6_000))
+        assertEquals(before, value(), 1.0)
+    }
+
+    /** What it was filled from was cancelled since: its sawdust still left, so its weight can be typed. */
+    @Test fun aTruckIsSavedAgainWithNothingInStock() = runBlocking {
+        val left = yard().stockKg
+        val came = repo.saveStockIn(StockInDraft("lahore", LocalDate.now(), emptyList(), listOf(Pickup("1", "ali", 4_000.0, 500)), emptyList(), emptyList(), ""))
+        val sent = send(draft().copy(kg = left + 4_000, pickups = emptyList(), collectCost = 0, drops = listOf(TruckDrop("sharif", left + 4_000, 700))))
+        repo.cancelEntry(came.id, "Wrong")
+        assertEquals(-4_000.0, yard().stockKg, 0.001)
+        repo.saveFactoryWeight(sent.id, listOf(DropWeight(left)))
+        assertEquals(left, truck(sent.id).drops.single().receivedKg!!, 0.001)
+        assertEquals(-4_000.0, yard().stockKg, 0.001)
     }
 }

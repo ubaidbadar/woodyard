@@ -85,8 +85,8 @@ fun List<Lot>.owners(w: Warehouse): Pair<StockSum, StockSum> {
     return StockSum((w.stockKg - shared.kg).coerceAtLeast(0.0), (w.stockValue - shared.cost).coerceAtLeast(0)) to shared
 }
 
-/** The warehouse as it was before [old] took its sawdust out. */
-fun Warehouse.with(old: Truck) = copy(stockKg = stockKg + old.stockKg, avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.stockKg, old.money.stockSent.toDouble()))
+/** The warehouse as it was before [old] took its sawdust out. All of that was there, also when what came in was cancelled since and the stock is below zero. */
+fun Warehouse.with(old: Truck) = copy(stockKg = maxOf(stockKg + old.stockKg, old.stockKg), avgCostPerMunn = if (old.parts.isEmpty()) avgCostPerMunn else blendAverage(stockKg, avgCostPerMunn, old.stockKg, old.money.stockSent.toDouble()))
 
 /** What a stock in leaves in the warehouse: one lot for each partner and percentage, and one for what is yours. [spent] is the wages and other costs, divided by weight. */
 fun lotsOf(pickups: List<Pickup>, spent: Long, warehouseId: String, date: LocalDate): List<Lot> =

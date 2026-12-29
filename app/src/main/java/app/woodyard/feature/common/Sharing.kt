@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.data.Days
 import app.woodyard.ui.components.DaysSheet
 import app.woodyard.ui.icons.WyIcons
@@ -56,7 +57,7 @@ import kotlinx.coroutines.launch
 internal fun ShareOption(title: String, detail: String, checked: Boolean, locked: Boolean = false, onClick: () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().then(if (locked) Modifier else Modifier.press(onClick = onClick)).padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CheckBox(checked)
@@ -98,7 +99,7 @@ internal fun rememberPdfChoice(look: PdfLook): PdfChoice {
 @Composable
 internal fun PdfChoices(pdf: PdfChoice) {
     Text("Look", style = WyType.BodyStrong)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         PdfLook.entries.forEach { Chip(it.label, pdf.look == it, { pdf.look = it }) }
     }
     Text(
@@ -106,7 +107,7 @@ internal fun PdfChoices(pdf: PdfChoice) {
         style = WyType.Muted,
     )
     Text("Language", style = WyType.BodyStrong)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         PdfLanguage.entries.forEach { Chip(it.label, pdf.language == it, { pdf.language = it }) }
     }
 }

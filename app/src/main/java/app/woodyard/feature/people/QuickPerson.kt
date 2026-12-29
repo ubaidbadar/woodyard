@@ -2,7 +2,6 @@ package app.woodyard.feature.people
 
 import app.woodyard.ui.form.FormSubmit
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -88,9 +87,7 @@ internal fun QuickPersonForm(type: PersonType, onAdded: (Person) -> Unit) {
         schema = quickPersonSchema,
         onSubmit = { onAdded(repo.addQuickPerson(type, data)) },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-            QuickPersonFields(type)
-            FormSubmit(addLabel(type))
-        }
+        QuickPersonFields(type)
+        FormSubmit(addLabel(type))
     }
 }

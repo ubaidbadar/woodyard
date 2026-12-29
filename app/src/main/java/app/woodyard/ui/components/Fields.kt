@@ -225,7 +225,7 @@ fun TextInput(
                         .background(Wy.Card, rounded(radius))
                         .padding(start = if (leading != null) 12.dp else 14.dp, end = if (trailing != null) 2.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap),
                 ) {
                     leading?.invoke()
                     if (before != null && ready) Text(before, style = WyType.Unit)
@@ -364,7 +364,7 @@ fun SearchBar(value: String, onChange: (String) -> Unit, placeholder: String, mo
                     .fieldBorder(focused, false, SearchHeight / 2)
                     .background(Wy.Card, Pill)
                     .padding(start = 16.dp, end = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 WyIcon(WyIcons.Search, 20.dp, Wy.Muted)

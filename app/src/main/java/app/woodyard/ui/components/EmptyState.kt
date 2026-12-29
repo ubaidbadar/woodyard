@@ -1,5 +1,6 @@
 package app.woodyard.ui.components
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,9 +50,9 @@ fun EmptyState(
 ) {
     val room = LocalPageRoom.current
     Column(
-        modifier.testTag("empty-state").fillMaxWidth().then(if (fill && room != null) Modifier.restOf(room) else Modifier).padding(horizontal = 16.dp, vertical = if (fill) 6.dp else 32.dp),
+        modifier.testTag("empty-state").fillMaxWidth().then(if (fill && room != null) Modifier.restOf(room) else Modifier).padding(horizontal = WySize.Gutter, vertical = if (fill) 6.dp else 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(WySize.LabelGap, Alignment.CenterVertically),
     ) {
         IconCircle(icon, Tones.Green, 56.dp, 26.dp)
         Text(title, style = WyType.BodyStrong, textAlign = TextAlign.Center)

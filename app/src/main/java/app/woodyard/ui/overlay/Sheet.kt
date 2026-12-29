@@ -1,14 +1,12 @@
 package app.woodyard.ui.overlay
 
+import app.woodyard.ui.components.keepsFocus
 import app.woodyard.ui.components.pullUp
 import app.woodyard.ui.components.roomBelow
 import androidx.compose.ui.unit.Dp
 import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.CompositionLocalProvider
@@ -112,17 +110,10 @@ fun Sheet(
                 .boxShadow(SheetShape, (-8).dp, 28.dp, Wy.PanelShadow)
                 .clip(SheetShape)
                 .background(background)
-                .focusProperties {
-                    onExit = {
-                        if (requestedFocusDirection == FocusDirection.Next || requestedFocusDirection == FocusDirection.Previous) {
-                            cancelFocusChange()
-                        }
-                    }
-                }
-                .focusGroup()
+                .keepsFocus()
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .padding(top = 10.dp, bottom = roomBelow(SheetSide)),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(WySize.LabelGap),
         ) {
             Box(
                 Modifier

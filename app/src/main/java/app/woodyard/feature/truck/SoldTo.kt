@@ -47,21 +47,19 @@ import app.woodyard.util.Fmt
 @Composable
 internal fun FormScope.SoldTo(people: TruckPeople) {
     val rows = watch<List<String>>(RowField.Buyers)
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader("Sold to")
-        if (people.many) OlderBuyers(people, rows)
-        else Card {
-            val row = rows.firstOrNull()
-            PickBuyer(people, row) { open ->
-                if (row == null) ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = open)
-                else ListRow(
-                    people.name(row), last = !takes(), padding = PaddingValues(horizontal = WySize.Gutter, vertical = 10.dp),
-                    subtitleContent = { if (can(Permission.SeeRates)) RateButton(row) { rateLabel(saleRate(row, people), truck(people).kg) } },
-                    trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
-                )
-            }
-            if (row != null && takes()) key(row) { BuyerPaysNow(row, null, Modifier.padding(WySize.PagePadding)) { truck(people).drops.firstOrNull() } }
+    SectionHeader("Sold to")
+    if (people.many) OlderBuyers(people, rows)
+    else Card {
+        val row = rows.firstOrNull()
+        PickBuyer(people, row) { open ->
+            if (row == null) ListRow("No buyer yet", subtitle = "Tap to choose who buys it", last = true, onClick = open)
+            else ListRow(
+                people.name(row), last = !takes(), padding = PaddingValues(horizontal = WySize.Gutter, vertical = 10.dp),
+                subtitleContent = { if (can(Permission.SeeRates)) RateButton(row) { rateLabel(saleRate(row, people), truck(people).kg) } },
+                trailing = { IconButton(WyIcons.ChevronDown, tr("Change buyer"), open, Modifier.offset(x = 13.dp), Wy.Text, 18.dp) },
+            )
         }
+        if (row != null && takes()) key(row) { BuyerPaysNow(row, null, Modifier.padding(WySize.PagePadding)) { truck(people).drops.firstOrNull() } }
     }
 }
 
@@ -71,7 +69,7 @@ private fun takes() = can(Permission.SeeRates) && can(Permission.AddMoney)
 
 /** An older truck went to more buyers than one: each has his own weight and payment. */
 @Composable
-private fun FormScope.OlderBuyers(people: TruckPeople, rows: List<String>) = Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
+private fun FormScope.OlderBuyers(people: TruckPeople, rows: List<String>) {
     RowsCard(rows, empty = {}) { row, last ->
         WeightRow(row, people.name(row), last, { setValue(RowField.Buyers, rows - row) }) { rateLabel(saleRate(row, people), rowKg(row)) }
     }
@@ -96,7 +94,7 @@ private fun FormScope.PickBuyer(people: TruckPeople, row: String?, trigger: @Com
 @Composable
 private fun FormScope.BuyerPaysNow(row: String, name: String?, modifier: Modifier = Modifier, drop: FormState.() -> TruckDrop?) {
     val pays = watch<BuyerPays?>(payCell(row)) ?: BuyerPays.None
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
         if (name != null) Text(name, style = WyType.Section)
         SegmentedTabs(BuyerPays.entries.map { it to it.label }, pays, { form.setPays(row, it) })
         if (pays == BuyerPays.Part) MoneyInput(register(partCell(row)), "Advance received")
@@ -109,7 +107,7 @@ private fun FormScope.BuyerPaysNow(row: String, name: String?, modifier: Modifie
 private fun FormScope.BillLeft(drop: FormState.() -> TruckDrop?) {
     val (bill, left) = live { drop()?.let { it.amount to it.amount - it.paid.coerceIn(0, it.amount) } ?: (0L to 0L) }
     if (bill <= 0) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), verticalAlignment = Alignment.CenterVertically) {
         Text("${tr("Bill")} ${Fmt.rs(bill)}", Modifier.weight(1f), style = WyType.Body)
         Text(if (left > 0) "${tr("Still to take")} ${Fmt.rs(left)}" else tr("Added to cash in hand"), style = ts(13, 600, if (left > 0) Wy.MoneyOut else Wy.MoneyIn))
     }

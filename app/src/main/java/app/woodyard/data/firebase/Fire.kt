@@ -1,5 +1,7 @@
 package app.woodyard.data.firebase
 
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.firestore.WriteBatch
 import com.google.firebase.firestore.EventListener
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.auth.FirebaseAuth
@@ -34,6 +36,16 @@ internal object Fire {
     }
 
     private const val CACHE_BYTES = 200L * 1024 * 1024
+}
+
+/** Firestore takes 500 writes at once. */
+internal const val PER_BATCH = 400
+
+/** Writes them all, part after part: the next one only when the one before is saved. */
+internal suspend fun <T> List<T>.inBatches(write: WriteBatch.(T) -> Unit) = chunked(PER_BATCH).forEach { part ->
+    val batch = Fire.db.batch()
+    part.forEach { batch.write(it) }
+    batch.commit().await()
 }
 
 /**

@@ -1,7 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.app.useWarehouses
 import app.woodyard.data.StockSum
-import app.woodyard.ui.components.GlassPill
 import app.woodyard.ui.components.CardRows
 import app.woodyard.data.Query
 import app.woodyard.app.LocalAccess
@@ -19,15 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import app.woodyard.app.useRepo
 import app.woodyard.ui.components.GlassBox
 import app.woodyard.data.model.Warehouse
@@ -51,7 +44,6 @@ import app.woodyard.ui.icons.WyIcons
 import app.woodyard.ui.theme.Tones
 import app.woodyard.ui.theme.Wy
 import app.woodyard.ui.theme.WyType
-import app.woodyard.ui.theme.ts
 import app.woodyard.util.Fmt
 import java.time.LocalDate
 
@@ -74,7 +66,7 @@ fun StaffHomeScreen() {
 private fun StaffOverview(modifier: Modifier) {
     val repo = useRepo()
     val today = LocalDate.now()
-    val warehouses = useLive { repo.warehouses() }.data
+    val warehouses = useWarehouses()
     val entries = useLive(today) { repo.entries(today) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(start = WySize.Gutter, end = WySize.Gutter, bottom = 14.dp),
@@ -105,19 +97,7 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
         incoming to outgoing
     }
     BannerCard(onClick = onClick) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text("Sawdust in ${warehouse.name}", style = WyType.BannerLabel)
-                Text(
-                    buildAnnotatedString {
-                        append(Fmt.munn(warehouse.stockKg, unit = false) + " ")
-                        withStyle(SpanStyle(fontSize = 16.sp, fontWeight = ts(16, 600).fontWeight, letterSpacing = 0.em)) { append("munn") }
-                    },
-                    style = ts(36, 800, Color.White, letterSpacing = (-0.02).em),
-                )
-            }
-            GlassPill("= ${Fmt.num(warehouse.stockKg)} kg")
-        }
+        BannerStock("Sawdust in ${warehouse.name}", warehouse.stockKg)
         owners?.let { (mine, shared) -> BannerOwners(mine, shared) }
         if (owners == null || inKg > 0 || outKg > 0) Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             GlassBox("Came in today", (if (inKg > 0) "+" else "") + Fmt.munn(inKg), Modifier.weight(1f))
@@ -130,7 +110,7 @@ internal fun WarehouseBanner(warehouses: List<Warehouse>?, entries: List<Entry>,
 @Composable
 private fun StaffToday(warehouse: Warehouse?, entries: Query<List<Entry>>) {
     val router = LocalRouter.current
-    SectionHeader("Today, ${warehouse?.city.orEmpty()}", action = "All entries") { router.push(Route.DayBook) }
+    SectionHeader("Today, ${warehouse?.city.orEmpty()}", action = "All entries", onAction = { router.push(Route.DayBook) })
     QueryView(entries) { all ->
         val list = remember(all, warehouse?.id) {
             val kinds = setOf(EntryKind.StockIn, EntryKind.Truck, EntryKind.Expense, EntryKind.Move)

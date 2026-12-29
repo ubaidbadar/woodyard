@@ -1,5 +1,7 @@
 package app.woodyard.feature.home
 
+import app.woodyard.app.useWarehouses
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.FormCard
 import app.woodyard.ui.components.BackArrow
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -34,7 +36,6 @@ import app.woodyard.data.BusinessRepository
 import app.woodyard.data.HomeSummary
 import app.woodyard.data.model.PersonType
 import app.woodyard.data.model.Warehouse
-import app.woodyard.data.useLive
 import app.woodyard.feature.auth.BusinessTitle
 import app.woodyard.feature.auth.LogoutAction
 import app.woodyard.feature.common.CityField
@@ -178,9 +179,8 @@ private fun FormScope.QuickAdd(step: SetupStep, nameModifier: Modifier, onAdd: (
 /** What this step already has, or null while it loads. */
 @Composable
 private fun setupItems(step: SetupStep): List<SetupItem>? {
-    val repo = useRepo()
-    val people = useLive { repo.people() }.data ?: return null
-    val warehouses = useLive { repo.warehouses() }.data ?: return null
+    val people = usePeople() ?: return null
+    val warehouses = useWarehouses() ?: return null
     return when (step) {
         SetupStep.Warehouses -> warehouses
             .map { SetupItem(it.name, line(it.city, Fmt.munn(it.stockKg), it.inCharge), Route.EditWarehouse(it.id)) }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.components.CardShape
 import app.woodyard.ui.components.FormCard
 import app.woodyard.data.Landing
 import app.woodyard.ui.form.FormSaveBar
@@ -61,7 +62,6 @@ import app.woodyard.ui.components.SkeletonList
 import app.woodyard.ui.components.Text
 import app.woodyard.ui.components.TextInput
 import app.woodyard.ui.components.press
-import app.woodyard.ui.components.rounded
 import app.woodyard.ui.components.softShadow
 import app.woodyard.ui.form.Form
 import app.woodyard.ui.form.schema
@@ -142,14 +142,12 @@ fun ChooseBusinessScreen(canGoBack: Boolean) {
         Text("Choose the business to open", style = WyType.BodyMuted)
         openError?.let { Notice(it, kind = NoticeKind.Error) }
         QueryView(businesses, loading = { SkeletonList(3) }) { items ->
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                items.forEach { b ->
-                    BusinessCard(b, b.id == (chosen ?: active), opening, b.id == chosen && opening) {
-                        if (!opening) { chosen = b.id; open(b.id) }
-                    }
+            items.forEach { b ->
+                BusinessCard(b, b.id == (chosen ?: active), opening, b.id == chosen && opening) {
+                    if (!opening) { chosen = b.id; open(b.id) }
                 }
-                if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = WySize.CardRadius, icon = WyIcons.Plus)
             }
+            if (!opening) DashedButton("Create a new business", { router.push(Route.SetUpBusiness) }, height = 56.dp, radius = WySize.CardRadius, icon = WyIcons.Plus)
         }
     }
 }
@@ -166,7 +164,7 @@ private fun OpeningScreen() {
 
 @Composable
 private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending: Boolean, onClick: () -> Unit) {
-    val shape = rounded(20)
+    val shape = CardShape
     Row(
         Modifier
             .fillMaxWidth()
@@ -175,7 +173,7 @@ private fun BusinessCard(b: Business, selected: Boolean, busy: Boolean, pending:
             .border(if (selected) 1.5.dp else 1.dp, if (selected) Wy.Primary else Wy.Line, shape)
             .press(enabled = !busy, onClick = onClick)
             .padding(WySize.PagePadding),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BusinessAvatar(b)

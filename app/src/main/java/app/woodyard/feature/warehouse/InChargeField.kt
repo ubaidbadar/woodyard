@@ -1,5 +1,6 @@
 package app.woodyard.feature.warehouse
 
+import app.woodyard.app.usePeople
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import app.woodyard.app.can
@@ -20,7 +21,7 @@ internal fun InChargeField(field: Field<String>, modifier: Modifier = Modifier) 
     val repo = useRepo()
     val staff = useLive { repo.staff() }.data.orEmpty().filter { it.role != Role.Owner }
         .map { Choice(it.name, it.name, it.role.label, tone = Tones.Off) }
-    val labourers = useLive { repo.people() }.data.orEmpty().filter { PersonType.Labourer in it.types }
+    val labourers = usePeople().orEmpty().filter { PersonType.Labourer in it.types }
         .map { Choice(it.name, it.name, PersonType.Labourer.label, tone = Tones.Labour) }
     val known = (staff + labourers).distinctBy { it.value }
     // Someone who has left stays readable on the warehouse they were chosen for.

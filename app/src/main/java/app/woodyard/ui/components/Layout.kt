@@ -1,5 +1,7 @@
 package app.woodyard.ui.components
 
+import androidx.compose.foundation.layout.GridScope
+import androidx.compose.foundation.layout.Grid
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.AlignmentLine
@@ -236,6 +238,11 @@ internal fun Modifier.pageRoom(room: PageRoom, end: Dp) = layout { measurable, c
     layout(part.width, part.height) { part.place(0, 0) }
 }
 
+/** [columns] of the same width, filled one row after the other, with [space] between them: one layout, no rows inside a column. */
+@Composable
+internal fun EqualGrid(columns: Int, modifier: Modifier = Modifier, space: Dp = 0.dp, rowSpace: Dp = space, content: @Composable GridScope.() -> Unit) =
+    Grid({ repeat(columns) { column(minmax(0.dp, 1.fr)) }; gap(row = rowSpace, column = space) }, modifier.fillMaxWidth(), content)
+
 /** Room to leave after the last thing on a page, so it can scroll clear of what floats over the page. */
 internal val LocalPageEnd = compositionLocalOf { 0.dp }
 
@@ -301,7 +308,7 @@ internal fun stepMotion(step: Int): Modifier {
 /** Step bar of a 3-step form: three bars, the title and "Step 2 of 3". */
 @Composable
 fun StepHeader(step: Int, total: Int, title: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         StepBars(step, total, 5.dp)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(title, Modifier.weight(1f), style = WyType.Heading)

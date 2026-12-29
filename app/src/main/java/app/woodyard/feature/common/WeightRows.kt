@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import androidx.compose.runtime.SideEffect
 import app.woodyard.data.model.Pickup
 import app.woodyard.ui.overlay.PickMenu
 import app.woodyard.ui.components.MultiChoiceSheet
@@ -243,7 +244,7 @@ internal fun FormScope.WeightBoxes(row: String, name: String) {
     }
     val both = unit == WeightUnit.Mixed
     val width = Modifier.width(if (both) 64.dp else 84.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         if (unit != WeightUnit.Kg) WeightBox(register(c.munn), "$name, ${tr("Munn")}", width.focusRequester(focus), if (both) "Munn" else "0")
         if (unit != WeightUnit.Munn) WeightBox(register(c.kg), "$name, ${tr("Kg")}", if (both) width else width.focusRequester(focus), if (both) "Kg" else "0")
     }
@@ -284,7 +285,7 @@ internal fun FormScope.UndoBar(nameOf: (row: String) -> String) {
     }
     if (gone.row in watch<List<String>>(RowField.Rows)) return
     Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(rounded(14)).background(Wy.Text)
+        Modifier.padding(horizontal = WySize.Gutter, vertical = 8.dp).fillMaxWidth().clip(rounded(14)).background(Wy.Text)
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -300,7 +301,7 @@ internal fun FormScope.UndoBar(nameOf: (row: String) -> String) {
 @Composable
 internal fun FormScope.WarehousePick(list: List<Warehouse>, title: String, first: String? = list.firstOrNull()?.id) {
     val field = register<String>("warehouseId")
-    LaunchedEffect(first) { if (field.value.isBlank() && first != null) field.value = first }
+    SideEffect(first) { if (field.value.isBlank() && first != null) field.value = first }
     // Two warehouses in one city need their full names.
     val names = list.map { w -> w.id to if (list.count { it.city == w.city } > 1) w.name else w.city }
     if (names.size < 2) return
@@ -391,11 +392,9 @@ private fun AddCostSheet(onAdd: (Cost) -> Unit, onClose: () -> Unit) {
             },
             onSubmit = { onAdd(Cost(data.string("label"), data.number("amount").toLong())); onClose() },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                TextInput(register("label"), "What for", placeholder = "Toll, repair")
-                MoneyInput(register("amount"), "Amount")
-                SubmitButton("Add", submit)
-            }
+            TextInput(register("label"), "What for", placeholder = "Toll, repair")
+            MoneyInput(register("amount"), "Amount")
+            SubmitButton("Add", submit)
         }
     }
 }

@@ -172,7 +172,7 @@ internal fun Modifier.closeToCard() = layout { measurable, constraints ->
  */
 @Composable
 fun SectionHeader(
-    title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, onAction: () -> Unit = {}, end: (@Composable () -> Unit)? = null,
+    title: String, modifier: Modifier = Modifier, action: String? = null, note: String? = null, end: (@Composable () -> Unit)? = null, onAction: () -> Unit = {},
 ) {
     Row(
         modifier.fillMaxWidth().closeToCard().then(if (end == null) Modifier else Modifier.height(24.dp).wrapContentHeight(unbounded = true)),
@@ -258,10 +258,8 @@ fun <T> CardRows(items: List<T>, id: (T) -> Any, modifier: Modifier = Modifier, 
 /** A heading over a white card: a part of a settings page, one kind of search result. */
 @Composable
 fun CardGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-        SectionHeader(title)
-        Card { content() }
-    }
+    SectionHeader(title)
+    Card { content() }
 }
 
 /** The figure at the end of a row with its grey line under it: "+ Rs 80,000 / Left Rs 37,737". */
@@ -274,12 +272,20 @@ fun EndFigure(value: String, note: String?, color: Color, noteColor: Color = Wy.
     }
 }
 
-/** A grey label over its figure: one column of a summary. */
+/** A grey [label] over its [value]: one column of a [FigureRow]. */
+class Figure(val label: String, val value: String, val color: Color? = null)
+
+/** [Figure]s beside each other, each as wide as the next, with upright [lines] between them if asked. */
 @Composable
-fun Figure(label: String, value: String, modifier: Modifier = Modifier, style: TextStyle = WyType.BodyStrong, color: Color = Wy.Text) {
-    Column(modifier) {
-        Text(label, style = WyType.Muted)
-        Text(value, style = style.copy(color = color), maxLines = 1)
+fun FigureRow(vararg figures: Figure?, modifier: Modifier = Modifier, style: TextStyle = WyType.BodyStrong, gap: Dp = WySize.LabelGap, lines: Boolean = false) {
+    val shown = figures.filterNotNull()
+    Row(modifier.fillMaxWidth().then(if (lines) Modifier.linesBetween(shown.size, gap) else Modifier), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        shown.forEach {
+            Column(Modifier.weight(1f)) {
+                Text(it.label, style = WyType.Muted)
+                Text(it.value, style = style.copy(color = it.color ?: Wy.Text), maxLines = 1)
+            }
+        }
     }
 }
 
@@ -358,11 +364,15 @@ fun <T> QueryView(
     val data = query.data
     when {
         data != null -> content(data)
-        query.error != null -> Notice("Could not load", query.error, NoticeKind.Error, modifier,
-            trailing = { Text("Try again", Modifier.press(onClick = query.refetch), style = ts(13, 700, Wy.MoneyOut)) })
+        query.error != null -> CouldNotLoad(query, modifier)
         else -> loading()
     }
 }
+
+/** The red box of a [query] that failed, with the way to ask again. */
+@Composable
+fun CouldNotLoad(query: Query<*>, modifier: Modifier = Modifier) = Notice("Could not load", query.error, NoticeKind.Error, modifier,
+    trailing = { Text("Try again", Modifier.press(onClick = query.refetch), style = ts(13, 700, Wy.MoneyOut)) })
 
 /** Settings-style row: round icon, name, grey line, chevron (or anything on the right). */
 @Composable
@@ -437,21 +447,10 @@ fun Modifier.dotAfter(color: Color) = drawBehind {
     drawCircle(color, r, Offset(if (layoutDirection == LayoutDirection.Rtl) r else size.width - r, size.height / 2))
 }.padding(end = 13.dp)
 
-/** Several compact labelled figures inside one card, with dividers instead of separate cards. */
+/** A [FigureRow] in a card of its own. */
 @Composable
-fun CompactStats(items: List<Pair<String, String>>, modifier: Modifier = Modifier, colors: List<Color> = emptyList()) {
-    Card(modifier, padding = WySize.PagePadding) {
-        val gap = WySize.SectionGap * 2
-        Row(Modifier.fillMaxWidth().linesBetween(items.size, gap), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            items.forEachIndexed { index, (label, value) ->
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(label, style = WyType.Muted)
-                    Text(value, style = WyType.BodyStrong.copy(color = colors.getOrElse(index) { Wy.Text }))
-                }
-            }
-        }
-    }
-}
+fun CompactStats(vararg figures: Figure?, modifier: Modifier = Modifier) =
+    Card(modifier, padding = WySize.PagePadding) { FigureRow(*figures, gap = WySize.SectionGap * 2, lines = true) }
 
 @Composable
 internal fun GlassBox(label: String, value: String, modifier: Modifier) {

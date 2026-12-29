@@ -1,5 +1,8 @@
 package app.woodyard.feature.warehouse
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.useWarehouses
+import app.woodyard.feature.common.weight
 import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
@@ -19,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
 import app.woodyard.feature.common.CityField
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -54,7 +56,7 @@ import app.woodyard.util.Fmt
 @Composable
 private fun FormScope.WarehouseField(name: String, label: String, list: List<Warehouse>, fallback: String?, prefix: String = "Now") {
     val field = register<String>(name)
-    LaunchedEffect(list) { if (field.value.isBlank()) (fallback ?: list.firstOrNull()?.id)?.let { field.value = it } }
+    SideEffect(list) { if (field.value.isBlank()) (fallback ?: list.firstOrNull()?.id)?.let { field.value = it } }
     SelectField(field, label, label, list.asChoices(prefix))
 }
 
@@ -65,14 +67,13 @@ private fun FormScope.WarehouseField(name: String, label: String, list: List<War
 fun MoveStockScreen(fromId: String?) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     Form(
         defaultValues = mapOf("fromId" to "", "toId" to "", "truck" to "", "cost" to "", "photos" to emptyList<String>()) +
             weightDefaults(),
         schema = schema {
             rule("toId") { v -> "Choose another warehouse".takeIf { v.string("toId").isBlank() || v.string("toId") == v.string("fromId") } }
-            rule("munn") { v -> "Type the weight".takeIf { v.weightKg() <= 0 && v.weightField() == "munn" } }
-            rule("kg") { v -> "Type the weight".takeIf { v.weightKg() <= 0 && v.weightField() == "kg" } }
+            weight("Type the weight")
         },
         onSubmit = {
             val from = warehouses.first { it.id == data.string("fromId") }
@@ -123,12 +124,11 @@ private val reasons = listOf("Dried", "Wet", "Waste", "Spoiled", "Theft", "Recou
 fun StockCorrectionScreen(warehouseId: String?) {
     val repo = useRepo()
     val router = LocalRouter.current
-    val warehouses = useLive { repo.warehouses() }.data.orEmpty()
+    val warehouses = useWarehouses().orEmpty()
     Form(
         defaultValues = mapOf("warehouseId" to "", "reason" to "Dried", "photos" to emptyList<String>()) + weightDefaults(),
         schema = schema {
-            rule("munn") { v -> "Type what you counted".takeIf { v.weightKg() <= 0 && v.weightField() == "munn" } }
-            rule("kg") { v -> "Type what you counted".takeIf { v.weightKg() <= 0 && v.weightField() == "kg" } }
+            weight("Type what you counted")
         },
         onSubmit = {
             val said = warehouses.first { it.id == data.string("warehouseId") }.stockKg

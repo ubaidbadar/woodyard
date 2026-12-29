@@ -90,7 +90,7 @@ data class Posting(
     val stock: Map<String, Double> = emptyMap(),
     /** Warehouse id → what that stock cost, with the same sign. What arrives, or is taken back, changes the average cost there (same as the portal). */
     val cost: Map<String, Double> = emptyMap(),
-    /** Shared sawdust left with its own cost, so what stays has another average. */
+    /** It left with its own cost, as shared sawdust does and a truck that is saved again, so what stays has another average. */
     val exact: Boolean = false,
     /** What it takes from the lots, and the lots it leaves (Lots.kt). */
     val lots: Map<String, LotDelta> = emptyMap(),

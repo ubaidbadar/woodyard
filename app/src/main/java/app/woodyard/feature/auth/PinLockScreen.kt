@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import androidx.compose.foundation.layout.Grid
 import app.woodyard.ui.components.card
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.background
@@ -86,25 +87,23 @@ private fun PinDots(filled: Int) {
     }
 }
 
+private val KeySize = 76.dp
+
 @Composable
 private fun Keypad(onDigit: (String) -> Unit, onDelete: () -> Unit, onFingerprint: (() -> Unit)?) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        listOf("123", "456", "789").forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { row.forEach { d -> DigitKey(d.toString(), onDigit) } }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (onFingerprint != null) IconKey(WyIcons.Fingerprint, "Fingerprint", Wy.Primary700, 34, onFingerprint)
-            else Spacer(Modifier.size(76.dp))
-            DigitKey("0", onDigit)
-            IconKey(WyIcons.Backspace, "Delete", Wy.Label, 28, onDelete)
-        }
+    Grid({ repeat(3) { column(KeySize) }; gap(16.dp) }) {
+        ('1'..'9').forEach { d -> DigitKey(d.toString(), onDigit) }
+        if (onFingerprint != null) IconKey(WyIcons.Fingerprint, "Fingerprint", Wy.Primary700, 34, onFingerprint)
+        else Spacer(Modifier.size(KeySize))
+        DigitKey("0", onDigit)
+        IconKey(WyIcons.Backspace, "Delete", Wy.Label, 28, onDelete)
     }
 }
 
 @Composable
 private fun DigitKey(d: String, onDigit: (String) -> Unit) =
-    Text(d, Modifier.size(76.dp).card(CircleShape).press { onDigit(d) }.wrapContentSize(), style = ts(28, 700))
+    Text(d, Modifier.size(KeySize).card(CircleShape).press { onDigit(d) }.wrapContentSize(), style = ts(28, 700))
 
 @Composable
 private fun IconKey(icon: WyIconPath, label: String, color: Color, size: Int, onClick: () -> Unit) =
-    WyIcon(icon, size.dp, color, modifier = Modifier.size(76.dp).clip(CircleShape).press(onClick = onClick).semantics { contentDescription = label }.wrapContentSize())
+    WyIcon(icon, size.dp, color, modifier = Modifier.size(KeySize).clip(CircleShape).press(onClick = onClick).semantics { contentDescription = label }.wrapContentSize())

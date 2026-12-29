@@ -1,7 +1,6 @@
 package app.woodyard.ui.components
 
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.wrapContentSize
 import app.woodyard.ui.theme.WyType
 import app.woodyard.data.Days
@@ -147,8 +146,6 @@ private fun Calendar(month: YearMonth, onMonth: (YearMonth) -> Unit, today: Loca
     }
 }
 
-private const val WEEKS = 6
-
 @Composable
 private fun MonthDays(month: YearMonth, day: @Composable (LocalDate, Modifier) -> Unit) {
     val lead = month.atDay(1).dayOfWeek.value - 1
@@ -158,15 +155,10 @@ private fun MonthDays(month: YearMonth, day: @Composable (LocalDate, Modifier) -
                 Text(it, Modifier.weight(1f), style = ts(13, 600, Wy.Muted), textAlign = TextAlign.Center, maxLines = 1)
             }
         }
-        Column(Modifier.padding(top = 8.dp)) {
-            repeat(WEEKS) { week ->
-                Row {
-                    repeat(7) { i ->
-                        val n = week * 7 + i - lead + 1
-                        val place = Modifier.weight(1f).height(44.dp)
-                        if (n in 1..month.lengthOfMonth()) day(month.atDay(n), place) else Spacer(place)
-                    }
-                }
+        EqualGrid(7, Modifier.padding(top = 8.dp)) {
+            repeat(month.lengthOfMonth()) { i ->
+                val at = lead + i
+                day(month.atDay(i + 1), Modifier.gridItem(row = at / 7 + 1, column = at % 7 + 1).fillMaxWidth().height(44.dp))
             }
         }
     }
@@ -213,23 +205,20 @@ private fun DrawScope.dayBand(color: Color, before: Boolean, after: Boolean) {
 /** The twelve months of [year], for going far in two taps. */
 @Composable
 private fun MonthPicker(year: Int, selected: YearMonth, allowed: (YearMonth) -> Boolean, onPick: (YearMonth) -> Unit) {
-    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        (1..12).map { YearMonth.of(year, it) }.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
-                row.forEach { m ->
-                    val on = m == selected
-                    val open = allowed(m)
-                    Text(
-                        Fmt.monthShort(m),
-                        Modifier.weight(1f).height(56.dp).clip(CircleShape)
-                            .pick(on, CircleShape, if (open) Wy.Border else Wy.Line)
-                            .press(enabled = open) { onPick(m) }
-                            .semantics { this.selected = on }
-                            .wrapContentSize(),
-                        style = ts(15, 600, when { on -> Color.White; !open -> Wy.Faint; else -> Wy.Label }),
-                    )
-                }
-            }
+    EqualGrid(3, Modifier.padding(top = 8.dp), space = WySize.FieldGap, rowSpace = 16.dp) {
+        repeat(12) {
+            val m = YearMonth.of(year, it + 1)
+            val on = m == selected
+            val open = allowed(m)
+            Text(
+                Fmt.monthShort(m),
+                Modifier.fillMaxWidth().height(56.dp).clip(CircleShape)
+                    .pick(on, CircleShape, if (open) Wy.Border else Wy.Line)
+                    .press(enabled = open) { onPick(m) }
+                    .semantics { this.selected = on }
+                    .wrapContentSize(),
+                style = ts(15, 600, when { on -> Color.White; !open -> Wy.Faint; else -> Wy.Label }),
+            )
         }
     }
 }

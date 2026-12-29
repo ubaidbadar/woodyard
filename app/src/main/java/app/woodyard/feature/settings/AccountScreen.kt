@@ -70,7 +70,7 @@ private fun ProfileCard() {
     val business by useAuth().business.collectAsState()
     val name = session?.name.orEmpty()
     Card(padding = WySize.PagePadding) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.CardGap), verticalAlignment = Alignment.CenterVertically) {
             Avatar(Fmt.initials(name).take(1), Tones.Green, 56.dp, 20)
             Column {
                 Text(name, style = WyType.Total)
@@ -119,12 +119,10 @@ private fun EmailRow() {
                 schema = schema { rule("email") { v -> if (LoginId.parse(v.string("email")) !is LoginId.Email) "Type an email like name@gmail.com" else null } },
                 onSubmit = { auth.addEmail(data.string("email").trim()); onSuccess("Sent. Open the link in your email, then log in again.") },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                    Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = WyType.BodyLabel)
-                    message?.let { Notice(it, kind = NoticeKind.Success) }
-                    TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
-                    FormSubmit("Send link")
-                }
+                Text("If you forget your password, we send the reset link here. You still log in with your phone.", style = WyType.BodyLabel)
+                message?.let { Notice(it, kind = NoticeKind.Success) }
+                TextInput(register("email"), "Email", placeholder = "name@gmail.com", keyboard = KeyboardType.Email)
+                FormSubmit("Send link")
             }
         }
     }
@@ -140,11 +138,9 @@ private fun ChangePasswordRow() {
                 schema = newPasswordSchema,
                 onSubmit = { auth.changePassword(data.string("password")); tools.hide() },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                    PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers")
-                    PasswordInput(register("password2"), "Type it again")
-                    FormSubmit("Save password")
-                }
+                PasswordInput(register("password"), "New password", hint = "At least 6 letters or numbers")
+                PasswordInput(register("password2"), "Type it again")
+                FormSubmit("Save password")
             }
         }
     }
@@ -160,11 +156,9 @@ private fun ConnectedAccountsRow() {
         MenuRow(WyIcons.Shield, "Connected accounts", "Google · connected", trailing = null, last = true)
         return
     }
-    Form(onSubmit = { getToken()?.let { auth.connectGoogle(it) } }) {
-        Column {
-            MenuRow(WyIcons.Shield, "Connected accounts", if (loading) "Opening Google…" else "Google · tap to connect", submit, last = true)
-            FormErrorNotice()
-        }
+    Form(onSubmit = { getToken()?.let { auth.connectGoogle(it) } }, spacing = 0.dp) {
+        MenuRow(WyIcons.Shield, "Connected accounts", if (loading) "Opening Google…" else "Google · tap to connect", submit, last = true)
+        FormErrorNotice()
     }
 }
 
@@ -196,12 +190,10 @@ private fun DeleteAccount() {
                     router.reset(Route.Login)
                 },
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                    Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
-                    if (hasPassword) PasswordInput(register("password"), "Your password")
-                    FormErrorNotice()
-                    DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true, loading = loading)
-                }
+                Text("You will not be able to log in again. Your business records stay for your staff.", style = WyType.BodyLabel)
+                if (hasPassword) PasswordInput(register("password"), "Your password")
+                FormErrorNotice()
+                DangerButton("Delete my account", submit, SubmitTop.fillMaxWidth(), filled = true, loading = loading)
             }
         }
     }

@@ -1,5 +1,6 @@
 package app.woodyard.feature.people
 
+import app.woodyard.app.usePeople
 import app.woodyard.ui.form.SaveButtonBar
 import app.woodyard.ui.components.SkeletonFormCards
 import app.woodyard.ui.theme.WySize
@@ -231,8 +232,7 @@ private fun FormScope.HisShare() {
 /** A workshop's profit is all yours, or part of it goes to a partner who collects. Nothing to ask while there is no such partner. */
 @Composable
 private fun FormScope.WhoseProfit() {
-    val repo = useRepo()
-    val partners = useLive { repo.people() }.data.orEmpty().filter { it.partnerRole == PartnerRole.Collect }
+    val partners = usePeople().orEmpty().filter { it.partnerRole == PartnerRole.Collect }
     if (partners.isEmpty()) return
     val partner = register<String>("partnerId")
     val options = partners.map { it.id to "${it.sharePercent}% ${tr("with")} ${it.name}" } + ("" to "Only mine")
@@ -262,12 +262,12 @@ private val Set<PersonType>.buysOnly get() = PersonType.Buyer in this && PersonT
 @Composable
 private fun FormScope.MoreDetails(onDone: () -> Unit) {
     val workshop = PersonType.Workshop in watch<Set<PersonType>>("types")
-    Sheet("More details", onDone, gap = 14.dp, maxHeight = 640.dp) {
+    Sheet("More details", onDone, gap = WySize.FormGap, maxHeight = WySize.TallSheet) {
         if (workshop) {
             TextInput(register("fatherName"), "Owner name")
             TextInput(register("address"), "Workshop address", placeholder = "Street, market or area")
         } else TextInput(register("fatherName"), "Father's name")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap), verticalAlignment = Alignment.Bottom) {
             TextInput(register("cnic"), "CNIC", Modifier.weight(1f), keyboard = KeyboardType.Number, placeholder = "35202-XXXXXXX-X")
             CnicPhoto()
         }
@@ -275,7 +275,7 @@ private fun FormScope.MoreDetails(onDone: () -> Unit) {
         if (workshop) TextInput(register("phone2"), "Second phone", keyboard = KeyboardType.Phone)
         else {
             TextInput(register("address"), "Address")
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
                 // A buyer's is on the page itself.
                 if (!watch<Set<PersonType>>("types").buysOnly) MoneyInput(register("rate"), if (PersonType.Labourer in watch<Set<PersonType>>("types")) "Wage per munn" else "Usual rate per munn", Modifier.weight(1f))
                 TextInput(register("phone2"), "Second phone", Modifier.weight(1f), keyboard = KeyboardType.Phone)

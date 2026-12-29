@@ -1,5 +1,8 @@
 package app.woodyard.feature.common
 
+import androidx.compose.ui.graphics.Color
+import app.woodyard.ui.components.StatLines
+import androidx.compose.foundation.layout.RowScope
 import app.woodyard.ui.components.SkeletonChips
 import app.woodyard.ui.components.SkeletonFigures
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +78,11 @@ private fun PickDays(days: Days, dates: List<LocalDate>, one: String, many: Stri
 
 /** Whether each row says its month: the day alone says enough while all are of the month on top. */
 internal fun List<LocalDate>.ofSeveralMonths() = distinctBy(YearMonth::from).size > 1
+
+/** One of the two totals at the top of such a page. */
+@Composable
+internal fun RowScope.DayTotal(label: String, value: String, color: Color = Wy.Text, note: String? = null, unit: String? = null) =
+    Column(Modifier.weight(1f)) { StatLines(label, value, color, note, 22, unit) }
 
 /** What such a page shows while it loads: its total, or [figures] beside each other with their [parts] or [lines] below, the [chips] of its filter, and the rows. */
 @Composable

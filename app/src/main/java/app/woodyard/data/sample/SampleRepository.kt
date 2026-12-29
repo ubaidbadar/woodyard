@@ -1,5 +1,6 @@
 package app.woodyard.data.sample
 
+import app.woodyard.data.byId
 import app.woodyard.data.numbered
 import app.woodyard.data.nextNumber
 import app.woodyard.data.with
@@ -290,11 +291,11 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
     /** Sample ids are the folded name, which is also what `Person(..., city = "Lahore")` gets by itself. */
     private fun cityKey(names: Names) = Names.fold(names.en.ifBlank { names.ur })
     override fun warehouses(): Flow<List<Warehouse>> = combine(_warehouses, _cities, language) { list, cities, urdu ->
-        val names = cities.associate { it.id to it.names }
+        val names = cities.byId()
         list.map { it.placed(names, urdu) }
     }
     override fun people(): Flow<List<Person>> = combine(_people, _cities, language) { list, cities, urdu ->
-        val names = cities.associate { it.id to it.names }
+        val names = cities.byId()
         list.map { it.placed(names, urdu) }
     }.map { list -> list.map { it.settled() } }.withWaiting(::trucks)
     override fun person(id: String): Flow<Person?> = people().map { list -> list.firstOrNull { it.id == id } }
@@ -430,7 +431,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         )
     }
     private fun changePerson(id: String, f: (Person) -> Person) = _people.update { list -> list.map { if (it.id == id) f(it) else it } }
-    private fun cityNames() = _cities.value.associate { it.id to it.names }
+    private fun cityNames() = _cities.value.byId()
     private fun placedPeople() = cityNames().let { names -> _people.value.map { it.placed(names, AppLanguage.urdu) } }
     private fun warehouse(id: String) = _warehouses.value.first { it.id == id }.placed(cityNames(), AppLanguage.urdu)
     private fun findPerson(id: String?) = placedPeople().firstOrNull { it.id == id }
@@ -547,7 +548,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         val t = (if (old == null) Postings.newTruck(id(), filled, from, taken).copy(time = now()) else Postings.changedTruck(old, filled, from, taken)).copy(serial = serial)
         val rates = Postings.newRates(t, _people.value.associateBy { it.id }, old)
         val known = (_people.value + sellers).associateBy { it.id }
-        val sale = Postings.truck(t, known, from, taken)
+        val sale = Postings.truck(t, known, from, taken).let { if (from == wh) it else it.copy(exact = true) }
         val bought = purchaseOf(t, known)
         if (old != null) takeBack(old)
         _people.update { it + sellers }
@@ -629,7 +630,7 @@ class SampleRepository(private val latency: Long = 350) : AuthRepository, Busine
         takeBack(old, returnToo = false)
         purchaseOf(new, known)?.let { (what, posting) -> recordPurchase(what, posting) }
         _trucks.update { list -> list.map { if (it.id == old.id) new else it } }
-        recordSale(new, Postings.truck(new, known, from).copy(lots = lots))
+        recordSale(new, Postings.truck(new, known, from).copy(exact = true, lots = lots))
     }
 
     override suspend fun savePayment(draft: PaymentDraft): Entry {

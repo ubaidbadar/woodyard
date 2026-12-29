@@ -190,7 +190,7 @@ fun <T> ChipLine(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> U
 /** Items side by side with the usual gap; scrolls sideways when they do not fit. Chips always sit in one. */
 @Composable
 fun ScrollRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap), content = content)
 }
 
 /** On/off switch, 46 x 28, green when on. The white knob is the inside of the same component. */
@@ -251,7 +251,7 @@ fun CheckBox(checked: Boolean, modifier: Modifier = Modifier) {
 fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(
         modifier.heightIn(min = 44.dp).press { onChange(!checked) }.semantics { role = Role.Checkbox; this.selected = checked },
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CheckBox(checked, Modifier)

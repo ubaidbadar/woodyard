@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import androidx.compose.runtime.SideEffect
+import app.woodyard.app.usePeople
 import app.woodyard.ui.form.FormSubmit
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.LinkText
@@ -136,7 +138,7 @@ fun SlipsScreen() {
                 QueryView(slips, loading = { SkeletonTiles(9) }) { EmptyState(WyIcons.Camera, "No photos", "Slips you add to entries show here.") }
             }
             items(tiles, key = { "row/" + it.first().id }, contentType = { "tiles" }) { row ->
-                Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap)) {
                     row.forEach { SlipTile(it, Modifier.weight(1f)) }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
@@ -192,7 +194,7 @@ private fun RecentList(searches: List<String>, onPick: (String) -> Unit, onClear
         Text("Try a name, a truck number or an amount.", style = WyType.Muted)
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
         LabelRow("Recent", Modifier.underHeader()) {
             LinkText("Clear", onClear, Modifier.padding(horizontal = 8.dp), size = 13, weight = 600)
         }
@@ -209,7 +211,7 @@ private const val SHOWN = 30
 private fun SearchResults(text: String, onFound: (String) -> Unit) {
     val repo = useRepo()
     val access = LocalAccess.current
-    val all = useLive { repo.people() }.data.orEmpty()
+    val all = usePeople().orEmpty()
     val visible = remember(access, all) { access.visible(all) }
     val people = remember(visible, text) { visible.matchingPeople(text) }
     val everyEntry = useLive { repo.allEntries() }
@@ -217,7 +219,7 @@ private fun SearchResults(text: String, onFound: (String) -> Unit) {
     val photos = useLive { repo.slips() }.data.orEmpty()
     val slips = remember(photos, text) { photos.filter { it.title.contains(text, true) } }
     val any = people.isNotEmpty() || slips.isNotEmpty() || !entries.isNullOrEmpty()
-    LaunchedEffect(text, any) { if (any) onFound(text) }
+    SideEffect(text, any) { if (any) onFound(text) }
     if (people.isNotEmpty()) CardGroup("People") { Rows(people, { it.type to it.id }) { p, last -> PersonRow(p, last) } }
     if (entries == null && everyEntry.error == null) SkeletonList(3)
     entries?.takeIf { it.isNotEmpty() }?.let { list -> CardGroup("Entries") { Rows(list.take(SHOWN), { it.id }) { e, last -> EntryRow(e, last, showDay = true) } } }
@@ -258,29 +260,27 @@ fun RemindersScreen() {
                 "Later" to list.filter { !it.done && ChronoUnit.DAYS.between(today, it.date) > 7 },
                 "Done" to list.filter { it.done },
             ).filter { it.second.isNotEmpty() }
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.CardGap)) {
-                if (groups.isEmpty()) EmptyState(WyIcons.Bell, "No reminders", "Add one for a payment you have to take or give.")
-                groups.forEach { (title, items) ->
-                    SectionHeader(title)
-                    Card {
-                        Rows(items, { it.id }) { r, last ->
-                            ListRow(
-                                r.title,
-                                subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.shortDate(r.date)}" else r.detail,
-                                last = last,
-                                titleStyle = if (r.done) WyType.RowTitle.copy(color = Wy.Icon, textDecoration = TextDecoration.LineThrough) else WyType.RowTitle,
-                                onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
-                                leading = { ReminderTick(r.id, r.done) },
-                                trailing = {
-                                    if (r.photos.isNotEmpty()) PhotoViewer(r.photos, r.title) { open -> PhotoTile(r.photos.first(), "See photo", open, Modifier.size(44.dp), radius = 10) }
-                                    Text(Fmt.rs(r.amount), style = WyType.BodyStrong.copy(color = if (r.done) Wy.Muted else if (r.kind == ReminderKind.ToTake) Wy.MoneyIn else Wy.MoneyOut))
-                                },
-                            )
-                        }
+            if (groups.isEmpty()) EmptyState(WyIcons.Bell, "No reminders", "Add one for a payment you have to take or give.")
+            groups.forEach { (title, items) ->
+                SectionHeader(title)
+                Card {
+                    Rows(items, { it.id }) { r, last ->
+                        ListRow(
+                            r.title,
+                            subtitle = if (r.date > today) "${r.detail} · ${Fmt.weekday(r.date).take(3)} ${Fmt.shortDate(r.date)}" else r.detail,
+                            last = last,
+                            titleStyle = if (r.done) WyType.RowTitle.copy(color = Wy.Icon, textDecoration = TextDecoration.LineThrough) else WyType.RowTitle,
+                            onClick = r.personId?.let { id -> { router.push(Route.Ledger(id)) } },
+                            leading = { ReminderTick(r.id, r.done) },
+                            trailing = {
+                                if (r.photos.isNotEmpty()) PhotoViewer(r.photos, r.title) { open -> PhotoTile(r.photos.first(), "See photo", open, Modifier.size(44.dp), radius = 10) }
+                                Text(Fmt.rs(r.amount), style = WyType.BodyStrong.copy(color = if (r.done) Wy.Muted else if (r.kind == ReminderKind.ToTake) Wy.MoneyIn else Wy.MoneyOut))
+                            },
+                        )
                     }
                 }
-                if (groups.isNotEmpty()) InfoBox(WyIcons.Bell, "You get a phone notification at 9 AM on the day. It works without internet.")
             }
+            if (groups.isNotEmpty()) InfoBox(WyIcons.Bell, "You get a phone notification at 9 AM on the day. It works without internet.")
         }
     }
 }
@@ -296,7 +296,7 @@ private fun ReminderTick(id: String, done: Boolean) {
 @Composable
 fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
     val repo = useRepo()
-    val people = useLive { repo.people() }.data.orEmpty()
+    val people = usePeople().orEmpty()
     Sheet("Add reminder", onClose) {
         Form(
             defaultValues = mapOf("personId" to personId, "amount" to "", "date" to LocalDate.now().plusDays(1), "note" to "", "photos" to emptyList<String>()),
@@ -306,16 +306,14 @@ fun AddReminderSheet(onClose: () -> Unit, personId: String = "") {
                 onClose()
             },
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(WySize.FormGap)) {
-                SelectField(register<String>("personId"), "Who", "Who", people.asChoices())
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MoneyInput(register("amount"), "Amount", Modifier.weight(1f))
-                    DateField(register("date"), Modifier.weight(1f), coming = true)
-                }
-                TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
-                PhotosField("Photo (optional)", "Add photo")
-                FormSubmit("Add reminder")
+            SelectField(register<String>("personId"), "Who", "Who", people.asChoices())
+            Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
+                MoneyInput(register("amount"), "Amount", Modifier.weight(1f))
+                DateField(register("date"), Modifier.weight(1f), coming = true)
             }
+            TextInput(register("note"), "Note (optional)", placeholder = "Promised on phone")
+            PhotosField("Photo (optional)", "Add photo")
+            FormSubmit("Add reminder")
         }
     }
 }

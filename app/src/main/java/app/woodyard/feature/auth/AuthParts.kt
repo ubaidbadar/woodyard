@@ -1,5 +1,6 @@
 package app.woodyard.feature.auth
 
+import app.woodyard.ui.theme.WySize
 import app.woodyard.ui.form.FormErrorNotice
 import androidx.compose.foundation.layout.Spacer
 import app.woodyard.ui.form.Field
@@ -105,7 +106,7 @@ internal fun EmailInput(field: Field<String>) =
 /** Thin line with "or" in the middle. */
 @Composable
 fun OrDivider() {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WySize.SectionGap), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.weight(1f).height(1.dp).background(Wy.Border))
         Text("or", style = WyType.Muted)
         Spacer(Modifier.weight(1f).height(1.dp).background(Wy.Border))
@@ -153,7 +154,7 @@ fun GoogleButton(modifier: Modifier = Modifier, text: String = "Continue with Go
     val auth = useAuth()
     val router = LocalRouter.current
     val getToken = useGoogleIdToken()
-    Form(modifier = modifier, onSubmit = {
+    Form(modifier = modifier, spacing = 0.dp, onSubmit = {
         val token = getToken() ?: return@Form
         router.enter(auth.signInWithGoogle(token))
     }) {

@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.ui.theme.WySize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -71,7 +72,7 @@ internal fun CropScreen(request: CropRequest) = Portal {
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(WySize.SectionGap),
     ) {
         Text("Crop photo", style = WyType.TopBar)
         Text("Drag to move, pinch to zoom.", style = WyType.Muted)
@@ -106,7 +107,7 @@ internal fun CropScreen(request: CropRequest) = Portal {
                 drawCircle(Color.White, size.width / 2 - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.FieldGap)) {
             OutlineButton("Cancel", request.cancel, Modifier.weight(1f))
             PrimaryButton(
                 "Use photo",

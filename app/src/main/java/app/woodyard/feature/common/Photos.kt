@@ -127,7 +127,7 @@ fun FormScope.PhotoField(name: String = "photo", kind: PhotoKind = PhotoKind.Por
         AddFormPhoto(name, photo.onChange, kind, onRemove = if (id == null) null else ({ photo.value = null; form.photos.remove(name) })) { show ->
             val button = Modifier.testTag("photo-field").press(enabled = !loading && !preparing, onClick = show)
             val what = if (preparing) words.preparing else if (id == null) words.add else words.change
-            Row(button.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Row(button.fillMaxWidth(), Arrangement.spacedBy(WySize.CardGap), Alignment.CenterVertically) {
                 Face(id)
                 Column {
                     Text(beside, style = WyType.RowTitle)
@@ -208,9 +208,9 @@ private const val PHOTOS = 4
 
 /** The slips of an entry in one card; a tap shows one large. */
 @Composable
-fun PhotosCard(ids: List<String>, title: String) = Card(padding = WySize.PagePadding, spacing = 8.dp) {
+fun PhotosCard(ids: List<String>, title: String) = Card(padding = WySize.PagePadding, spacing = WySize.LabelGap) {
     ids.chunked(PHOTOS).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(WySize.LabelGap)) {
             row.forEach { id -> PhotoViewer(listOf(id), title) { open -> PhotoThumb(id, Modifier.weight(1f).aspectRatio(1f).press(onClick = open)) } }
             repeat(PHOTOS - row.size) { Spacer(Modifier.weight(1f)) }
         }

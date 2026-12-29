@@ -1,5 +1,7 @@
 package app.woodyard.feature.records
 
+import app.woodyard.ui.components.FigureRow
+import app.woodyard.app.usePeople
 import app.woodyard.ui.components.lineAbove
 import app.woodyard.ui.components.ListScreen
 import app.woodyard.ui.components.TurnRow
@@ -15,8 +17,6 @@ import app.woodyard.ui.theme.WyType
 import app.woodyard.data.model.Permission
 import app.woodyard.app.can
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import app.woodyard.ui.components.Text
 import androidx.compose.runtime.Composable
@@ -74,11 +74,10 @@ private fun CashCard(day: LocalDate) {
     val repo = useRepo()
     val cash = useLive(day) { repo.cashDay(day) }.data ?: return SkeletonSummary(figures = 3)
     SummaryCard("Closing cash", Fmt.rsMinus(cash.closing)) {
-        Row(Modifier.lineAbove(gap = WySize.SectionGap), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Figure("Opening cash", Fmt.rsMinus(cash.opening), Modifier.weight(1f))
-            Figure("Money in", Fmt.rs(cash.moneyIn), Modifier.weight(1f), color = Wy.MoneyIn)
-            Figure("Money out", Fmt.rs(cash.moneyOut), Modifier.weight(1f), color = Wy.MoneyOut)
-        }
+        FigureRow(
+            Figure("Opening cash", Fmt.rsMinus(cash.opening)), Figure("Money in", Fmt.rs(cash.moneyIn), Wy.MoneyIn), Figure("Money out", Fmt.rs(cash.moneyOut), Wy.MoneyOut),
+            modifier = Modifier.lineAbove(gap = WySize.SectionGap),
+        )
     }
 }
 
@@ -87,7 +86,7 @@ private fun CashCard(day: LocalDate) {
 private fun found(text: String): Query<List<Entry>> {
     val repo = useRepo()
     val all = useLive { repo.allEntries() }
-    val people = useLive { repo.people() }.data
+    val people = usePeople()
     val match = remember(all.data, people, text) { if (people == null) null else all.data?.matching(text, people) }
     return Query(match == null && all.error == null, all.error, match, all.refetch)
 }

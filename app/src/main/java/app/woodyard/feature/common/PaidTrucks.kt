@@ -1,5 +1,6 @@
 package app.woodyard.feature.common
 
+import app.woodyard.app.usePeople
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.woodyard.app.useRepo
@@ -17,6 +18,6 @@ internal class PaidTrucks(val trucks: List<Truck>, val drops: Map<String, List<L
 internal fun usePaidTrucks(): PaidTrucks? {
     val repo = useRepo()
     val trucks = useLive { repo.trucks() }.data
-    val people = useLive { repo.people() }.data
+    val people = usePeople()
     return remember(trucks, people) { if (trucks == null || people == null) null else PaidTrucks(trucks, trucks.paidDrops(people)) }
 }
